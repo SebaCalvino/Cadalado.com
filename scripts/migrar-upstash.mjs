@@ -12,19 +12,38 @@ if (!UPSTASH_URL || !UPSTASH_TOKEN || (!prueba && (!DESTINO || !IMPORTAR_CLAVE))
   process.exit(1);
 }
 
-async function redis(...cmd) {
-  const r = await fetch(UPSTASH_URL, { method: 'POST', headers: { authorization: `Bearer ${UPSTASH_TOKEN}` }, body: JSON.stringify(cmd.map(String)) });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok || d.error) throw new Error(`Upstash: ${d.error || r.status}`);
-  return d.result;
+// Si Upstash se pasó del límite del plan, a veces rechaza y a veces no: se reintenta hasta que pase
+// (así ningún dato se pierde por un rechazo suelto).
+const LIMITE = /max requests limit|rate limit/i;
+const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
+async function conReintentos(hacer) {
+  for (let i = 0; ; i++) {
+    try {
+      return await hacer();
+    } catch (e) {
+      if (!LIMITE.test(e.message) || i >= 200) throw e;
+      if (i % 10 === 0) console.log('Upstash está en su límite; reintentando…');
+      await esperar(1500);
+    }
+  }
 }
+const redis = (...cmd) =>
+  conReintentos(async () => {
+    const r = await fetch(UPSTASH_URL, { method: 'POST', headers: { authorization: `Bearer ${UPSTASH_TOKEN}` }, body: JSON.stringify(cmd.map(String)) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.error) throw new Error(`Upstash: ${d.error || r.status}`);
+    return d.result;
+  });
 // varios comandos en un solo viaje
-async function tubo(cmds) {
-  const r = await fetch(UPSTASH_URL.replace(/\/$/, '') + '/pipeline', { method: 'POST', headers: { authorization: `Bearer ${UPSTASH_TOKEN}` }, body: JSON.stringify(cmds.map((c) => c.map(String))) });
-  const d = await r.json();
-  if (!r.ok || !Array.isArray(d)) throw new Error(`Upstash: ${d.error || r.status}`);
-  return d.map((x) => (x.error ? null : x.result));
-}
+const tubo = (cmds) =>
+  conReintentos(async () => {
+    const r = await fetch(UPSTASH_URL.replace(/\/$/, '') + '/pipeline', { method: 'POST', headers: { authorization: `Bearer ${UPSTASH_TOKEN}` }, body: JSON.stringify(cmds.map((c) => c.map(String))) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !Array.isArray(d)) throw new Error(`Upstash: ${d.error || r.status}`);
+    const limite = d.find((x) => x.error && LIMITE.test(x.error));
+    if (limite) throw new Error(`Upstash: ${limite.error}`);
+    return d.map((x) => (x.error ? null : x.result));
+  });
 
 // lo que no se pasa: salas y cosas de segundos/minutos
 const NO = /^(sala|lock|pres|pos|room|truco|grupo|grupo-de|lobby|grupos|invit):|^(lobby|grupos:abiertos)$/;
