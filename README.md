@@ -18,6 +18,9 @@ Todo es **un solo sitio en Vercel**, con cada juego en su ruta:
 | Make it Meme | [`games/memes`](games/memes) | `cadalado.com/memes` |
 | Battle Shmitz (battle royale 3D) | [`games/royale`](games/royale) | `cadalado.com/royale` |
 | Haxball (fútbol 2D por equipos) | [`games/haxball`](games/haxball) | `cadalado.com/haxball` |
+| Piña Final (pelea 2D, 1v1 y 2v2) | [`games/pelea`](games/pelea) | `cadalado.com/pelea` |
+| La Canchita (fútbol 5 a 8 en 3D) | [`games/futbol`](games/futbol) | `cadalado.com/futbol` |
+| Empujón (todos contra todos o equipos, hasta 20) | [`games/empujon`](games/empujon) | `cadalado.com/empujon` |
 | Cuentas, historial, amigos y chats | [`shared`](shared) | `cadalado.com/club` |
 
 ```
@@ -82,6 +85,33 @@ mirá `games/memes/lib/memes.js`: es el ejemplo más corto.
 - **Carrera:** las posiciones viajan **directo entre navegadores** (WebRTC, ~15 por segundo); el servidor solo
   los presenta y ordena las llegadas con su reloj. Si una red bloquea la conexión directa, se usa el servidor
   como plan B. Los bots y los obstáculos salen de una "semilla", así que todos ven lo mismo sin mandarse nada.
+- **Piña Final:** pelea 2D con los modelos 3D del club (todos los del elenco con modelo de Meshy). Contra bots
+  (1v1 o 2v2), 2 jugadores en la misma compu (teclado o joysticks) y salas online 1v1 o 2v2 con bots que completan.
+  En cada ronda a cada luchador le toca un **elemento** (fuego, hielo, rayo, veneno, ninja, tierra, viento) y un
+  **arma** (katana, hacha, nunchaku, martillo) al azar; el elemento define su poder, su súper y el remate final.
+  El motor (`public/js/motor.js` y `combate.js`) es puro y lo comparten la compu, el anfitrión online y los tests.
+  Online funciona como el haxball: el anfitrión simula y manda la pelea por WebRTC, cada uno manda sus teclas.
+- **La Canchita:** fútbol 5 a fútbol 8 en 3D con los mismos personajes. Cancha cerrada (la pelota rebota en las
+  paredes), pase al compañero según para dónde apretás, remate con carga, barrida, volea y cabezazo, arqueros que se
+  estiran y cambio de jugador. Cámara de transmisión o en tercera persona (C). Contra bots, 2 jugadores en la misma
+  compu y salas online rojo contra azul (cada persona maneja un jugador; el arquero y los que faltan son bots).
+  Reutiliza de Piña Final las partículas y el barrio (`/pelea/js/calles.js`, `/pelea/js/objetos3d.js`).
+  Trucos con las teclas 1 a 8 (bicicleta, amague, caño, sombrero, ruleta, taco, elástica y pared; con joystick, LT +
+  botones). Cada persona elige su puesto (arquero, defensa, medio, delantero o aleatorio): `armarEquipo` en el motor
+  reparte los lugares, y online usa una semilla común para que todas las compus armen lo mismo. Seis canchas:
+  Barrio Chino, Terraza, Noche de lluvia, Estadio, Playa y Potrero.
+  Si se activa "Si empatan: penales", el empate se define en una tanda (5 por lado y muerte súbita; la persona
+  elige el palo y carga el tiro, o se tira con L si ataja). Cuando hay campeón, ceremonia con una copa propia:
+  el equipo se junta, el capitán la levanta, papelitos, fuegos artificiales y bailes.
+- **Empujón:** arena para muchos arriba de edificios con peligros (Terraza con claraboyas que se rompen, Obra con grúa que barre, Fábrica con cintas, Plato que gira y Puente con tablas flojas), por puntos o último en pie. Te movés, empujás (mantener =
+  más fuerte), agarrás y revoleás, y saltás. Tirar a alguien da un punto y te hace crecer; el primero lleva la
+  corona (vale doble). Caer no te saca: volvés a entrar. Al final la plataforma se achica. Objetos: guante
+  gigante, cáscara de banana y bomba. Todos contra todos (hasta 20) o por equipos de 1v1 a 4v4. En las salas
+  online se entra en cualquier momento: si la ronda ya arrancó, te suma al toque (y deja su lugar un bot).
+- **Bots que aprenden (Piña Final y La Canchita):** durante el partido anotan cómo jugás (en la pelea: qué hacés a
+  cada distancia, cuánto saltás o te cubrís; en el fútbol: a qué palo pateás, para qué lado gambeteás, qué trucos
+  repetís) y se acomodan: gancho al que salta, barrida al que se cubre, el arquero se tira a tu palo, te cortan la
+  gambeta y se comen menos el truco que repetís. Cuando te leen, aparece un aviso.
 - **Make it Meme:** las 100 plantillas son las más usadas de imgflip.com y se cargan desde ahí.
 
 ### Cuentas
