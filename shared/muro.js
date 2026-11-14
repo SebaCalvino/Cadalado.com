@@ -2,7 +2,8 @@
 // cada publicación devuelve una "clave" que el navegador guarda para poder borrarla después.
 // Con cuenta, la publicación sale con tu nombre y tu personaje, y la podés borrar desde cualquier lado.
 import { getStore } from './store.js';
-import { ErrorCuenta } from './cuenta.js';
+import { ErrorCuenta, esAdmin, fichasDe } from './cuenta.js';
+export { esAdmin };
 import { limpiarLook } from './public/look.js';
 
 const MAX_POSTS = 200;
@@ -45,8 +46,14 @@ async function limitar(request, accion, max) {
   const n = await getStore().incr(`rl:${accion}:${ipDe(request)}:${Math.floor(Date.now() / 600_000)}`, 900);
   if (n > max) throw err('Pará un poquito: probá de nuevo en unos minutos.', 429);
 }
-const admins = () => (globalThis.process?.env?.CLUB_ADMINS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-export const esAdmin = (u) => !!u && admins().includes(String(u.usuario).toLowerCase());
+// Autores al día: aunque la publicación sea vieja, se muestra el nombre, la foto y la insignia de HOY.
+async function alDia(lista) {
+  const fichas = await fichasDe(lista.map((p) => p.uid));
+  return lista.map((p) => {
+    const f = p.uid && fichas.get(p.uid);
+    return f ? { ...p, nombre: f.nombre, usuario: f.usuario, fotoPerfil: f.foto, admin: f.admin, look: f.look || p.look } : p;
+  });
+}
 
 // Autor: con cuenta, su nombre y su personaje; sin cuenta, el nombre que escribió.
 function autor(u, nombre) {
@@ -65,7 +72,7 @@ export async function leerMuro(u, { antes } = {}) {
   const tope = Number(antes) || Infinity;
   const lista = Object.values(todos).map(parse).filter((p) => p && p.t < tope).sort((a, b) => b.t - a.t);
   return {
-    posts: lista.slice(0, POR_PAGINA).map((p) => vista(p, u, { likes: Number(cuentas[`l:${p.id}`] || 0), respuestas: Number(cuentas[`r:${p.id}`] || 0) })),
+    posts: (await alDia(lista.slice(0, POR_PAGINA))).map((p) => vista(p, u, { likes: Number(cuentas[`l:${p.id}`] || 0), respuestas: Number(cuentas[`r:${p.id}`] || 0) })),
     mas: lista.length > POR_PAGINA,
     admin: esAdmin(u),
   };
@@ -161,7 +168,7 @@ export async function responder(request, u, { id, nombre, texto }) {
 export async function respuestas(u, id) {
   if (!idOk(id)) throw err('No existe esa publicación.', 404);
   const raw = await getStore().lrange(`muro:resp:${id}`, 0, 99);
-  return { respuestas: raw.map(parse).filter(Boolean).reverse().map((r) => vista(r, u)) };
+  return { respuestas: (await alDia(raw.map(parse).filter(Boolean).reverse())).map((r) => vista(r, u)) };
 }
 
 export async function borrar(u, { id, clave }) {

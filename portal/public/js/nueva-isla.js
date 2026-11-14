@@ -3,7 +3,8 @@ import {JUEGOS,salasAbiertas,RENDIMIENTO} from './datos.js';
 const rend=j=>{const r=RENDIMIENTO[j.rendimiento];return r?`<span class="rend rend-${j.rendimiento}" title="${r.titulo}">${r.texto}</span>`:''};
 import {NPCS} from '/comun/npcs.js';
 import {montarElenco} from './elenco.js';
-import {montarMuro,montarSugerencias} from './muro.js';
+import {montarMuro} from './muro.js';
+import {montarBarra} from './barra.js';
 import {montarLobby} from './lobby.js';
 const $=s=>document.querySelector(s);
 const elenco=montarElenco($('#elenco'));
@@ -21,5 +22,5 @@ cargar();setInterval(()=>{if(!document.hidden)cargar();},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)cargar();});
 // Muro de publicaciones (arriba) y sugerencias (abajo de todo).
 montarMuro($('[data-muro]'));
-montarSugerencias($('[data-sugerencias]'));
+montarBarra({ fija: false });
 montarLobby(document.querySelector('#lobby'));

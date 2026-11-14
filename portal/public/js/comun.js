@@ -96,27 +96,7 @@ export function pidDe(clave) {
 }
 
 // ---------- cabecera y pie ----------
-function cabecera() {
-  const ruta = location.pathname.replace(/\/$/, '') || '/';
-  const link = (href, txt) => `<a href="${href}"${href === ruta ? ' aria-current="page"' : ''}>${txt}</a>`;
-  return `
-  <header class="cabecera">
-    <div class="contenedor">
-      <a class="logo" href="/" data-logo aria-label="cadalado, inicio"><img src="/marca.svg" alt=""><span>cadalado</span></a>
-      <nav class="nav" id="nav" aria-label="Principal">
-        ${link('/#muro', 'Muro')}${link('/#juegos', 'Juegos')}${link('/personaje', 'Casillero')}${link('/tienda', 'Tienda')}${link('/club', 'Club')}
-      </nav>
-      <div class="cabecera-der">
-        <span data-cuenta></span>
-        <a class="btn btn-lima btn-chico" href="/#juegos">Jugar</a>
-        <button class="menu-btn" aria-label="Menú" aria-expanded="false" aria-controls="nav">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-        </button>
-      </div>
-    </div>
-  </header>`;
-}
-
+// La barra de arriba está en barra.js (la misma en todas las páginas).
 function pie() {
   return `
   <footer class="pie">
@@ -131,7 +111,7 @@ function pie() {
       </div>
       <div>
         <h4>Club</h4>
-        <ul><li><a href="/club">Tu cuenta</a></li><li><a href="/personaje">Casillero</a></li><li><a href="/club#amigos">Amigos</a></li><li><a href="/club#chats">Chats</a></li><li><a href="/#sugerencias">Sugerencias</a></li></ul>
+        <ul><li><a href="/perfil">Tu perfil</a></li><li><a href="/personaje">Casillero</a></li><li><a href="/perfil#amigos">Amigos</a></li><li><a href="/perfil#chats">Chats</a></li><li><a href="/tienda">Tienda</a></li></ul>
       </div>
       <div>
         <h4>Créditos</h4>
@@ -141,15 +121,6 @@ function pie() {
       </div>
     </div>
   </footer>`;
-}
-
-async function pintarCuenta() {
-  const el = document.querySelector('[data-cuenta]');
-  if (!el) return;
-  const u = await yo();
-  el.innerHTML = u
-    ? `<a class="cuenta-link" href="/perfil" title="Tu perfil">${avatarDe(u)}<span>${esc(u.nombre)}</span></a>`
-    : `<a class="cuenta-link" href="/entrar?volver=${encodeURIComponent(location.pathname)}" style="padding:7px 14px"><span style="display:inline">Entrar</span></a>`;
 }
 
 // Easter egg: tocá el logo cinco veces seguidas.
@@ -188,23 +159,14 @@ export function revelar(raiz = document) {
 }
 
 export function iniciarPagina() {
-  import('/comun/seguir-grupo.js').then((m) => m.seguirGrupo()).catch(() => {});
-  document.querySelector('#cabecera')?.insertAdjacentHTML('afterend', cabecera());
-  document.querySelector('#cabecera')?.remove();
+  // la barra de arriba y lo social (amigos, lobbys, notificaciones) son los mismos en todo el portal
+  import('./barra.js').then(({ montarBarra }) => {
+    montarBarra();
+    easterEgg();
+    return import('./social.js');
+  }).then((m) => m.montarSocial()).catch((e) => console.warn('barra', e));
   document.querySelector('#pie')?.insertAdjacentHTML('afterend', pie());
   document.querySelector('#pie')?.remove();
   document.querySelectorAll('[data-anio]').forEach((e) => (e.textContent = new Date().getFullYear()));
-  const cab = document.querySelector('.cabecera');
-  const borde = () => cab?.classList.toggle('con-borde', scrollY > 8);
-  addEventListener('scroll', borde, { passive: true });
-  borde();
-  const menu = document.querySelector('.menu-btn');
-  menu?.addEventListener('click', () => {
-    const abierta = document.querySelector('#nav').classList.toggle('abierta');
-    menu.setAttribute('aria-expanded', abierta);
-  });
-  document.querySelectorAll('#nav a').forEach((a) => a.addEventListener('click', () => document.querySelector('#nav').classList.remove('abierta')));
-  pintarCuenta();
-  easterEgg();
   revelar();
 }

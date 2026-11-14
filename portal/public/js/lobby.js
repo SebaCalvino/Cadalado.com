@@ -20,8 +20,6 @@ export async function montarLobby(raiz) {
   const miNombre = u?.nombre || localStorage.getItem('cadalado.nombre') || 'Vos';
   const guardado = u?.look || leer('cadalado.look', null) || LOOK_BASE;
   const miLook = lookParaDibujo(guardado);
-  const cuenta = $('[data-cuenta]', raiz);
-  if (u) { cuenta.textContent = u.nombre; cuenta.href = '/club'; }
 
   // ---------------- entradas de los juegos
   let modo = Math.max(0, JUEGOS.findIndex((j) => j.id === (localStorage.getItem('cadalado.modo') || 'casino')));
@@ -73,7 +71,8 @@ export async function montarLobby(raiz) {
         if (el) el.textContent = n ? `${n} ${n === 1 ? 'sala' : 'salas'}` : '';
       } catch {}
     }));
-    $('[data-salas]', raiz).textContent = total ? `${total} ${total === 1 ? 'sala abierta' : 'salas abiertas'}` : 'Sin salas: armá una';
+    const salasEl = $('[data-salas]', raiz);
+    if (salasEl) { salasEl.parentElement.hidden = false; salasEl.textContent = total ? `${total} ${total === 1 ? 'sala abierta' : 'salas abiertas'}` : 'Sin salas: armá una'; }
   }
   async function cinta() {
     let items = [];
@@ -201,10 +200,9 @@ export async function montarLobby(raiz) {
     const faltan = total >= 16 ? 0 : total % 4 === 0 ? 4 : 4 - (total % 4);
     libres = LUGARES.slice(ocupados, ocupados + faltan);
     lugaresEl.innerHTML = libres.map((_, k) => `<button class="lb-mas" data-mas="${k}" title="Sumar a alguien a tu lobby"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></span><small>Invitar</small></button>`).join('');
-    lugaresEl.querySelectorAll('[data-mas]').forEach((b) => (b.onclick = () => grupoApi.mostrar(true)));
+    lugaresEl.querySelectorAll('[data-mas]').forEach((b) => (b.onclick = () => grupoApi.mostrar(true, 'amigos')));
   }
   const proyectar = new THREE.Vector3();
-  const btnLobbys = $('[data-lobbys]', raiz);
   const jugarBtn = $('[data-jugar]', raiz);
   grupoApi = montarGrupo({
     usuario: u, nombre: () => miNombre,
@@ -213,8 +211,6 @@ export async function montarLobby(raiz) {
       ponerCompas(g);
       pintarLibres(g);
       const n = g?.miembros.length || 1;
-      btnLobbys.querySelector('b').textContent = n > 1 ? n : '+';
-      btnLobbys.classList.toggle('con-gente', n > 1);
       const lider = g?.miembros.find((m) => m.lider);
       const sigo = n > 1 && !g.soyLider;
       if (n > 1 && g.juego) { const i = JUEGOS.findIndex((j) => j.id === g.juego); if (i >= 0 && i !== modo) elegir(i, true); }
@@ -222,7 +218,6 @@ export async function montarLobby(raiz) {
       jugarBtn.querySelector('small').textContent = sigo ? `Elige ${lider?.nombre || 'el líder'}` : n > 1 ? `Jugar con tu lobby (${n})` : 'Jugar a';
     },
   });
-  btnLobbys.onclick = () => grupoApi.mostrar();
   jugarBtn.addEventListener('click', (e) => { e.preventDefault(); grupoApi.jugar(JUEGOS[modo].id, JUEGOS[modo].url); });
 
   let ultimo = performance.now();

@@ -39,13 +39,13 @@ const LECTORES = {
   ajedrez: ({ open = [], live = [] }) => ({
     abiertas: open.map((g) => ({
       titulo: g.white || g.black,
-      detalle: `Ajedrez · ${ritmo(g.tc)} · juega con ${g.white ? 'blancas' : 'negras'}`,
+      detalle: `Chessort · ${ritmo(g.tc)} · juega con ${g.white ? 'blancas' : 'negras'}`,
       url: `/ajedrez/game/${g.id}`,
       accion: 'Unirse',
     })),
     vivo: live.map((g) => ({
       titulo: `${g.white} vs ${g.black}`,
-      detalle: `Ajedrez · ${ritmo(g.tc)} · jugada ${Math.ceil((g.moves || 1) / 2)}`,
+      detalle: `Chessort · ${ritmo(g.tc)} · jugada ${Math.ceil((g.moves || 1) / 2)}`,
       url: `/ajedrez/game/${g.id}`,
       accion: 'Mirar',
     })),

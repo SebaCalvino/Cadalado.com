@@ -1,4 +1,4 @@
-// La Picada: carrera de karts con los personajes de cadalado. Menú, sala, carrera, ítems y charla de los NPC.
+// Chapamax Kart: carrera de karts con los personajes de cadalado. Menú, sala, carrera, ítems y charla de los NPC.
 import { Sala, marco, api, pid, esc, toast, sonar, recordar, nombreGuardado, guardarNombre } from '/comun/sala.js';
 import { POR_ID } from '/comun/npcs.js';
 import { lookParaDibujo } from '/comun/look.js';
@@ -15,7 +15,7 @@ import { charla, nombreNpc } from './charla.js';
 const app = document.querySelector('#app');
 const COLOR = '#ff6b2c';
 const COLORES = ['#e0413a', '#2f80ed', '#27ae60', '#f2c94c', '#9b51e0', '#f2994a', '#56ccf2', '#c5f04a', '#ff4fa3', '#219653', '#bb6bd9', '#eb5757'];
-const cuenta = await marco({ juego: 'La Picada', color: COLOR, volver: '/picada/' });
+const cuenta = await marco({ juego: 'Chapamax Kart', color: COLOR, volver: '/picada/' });
 let limpiar = [];
 const pistaColegio = crearPista('colegio');
 
@@ -94,11 +94,11 @@ function pistaDeFondo(canvas) {
 }
 
 function menu() {
-  document.title = 'La Picada · cadalado';
+  document.title = 'Chapamax Kart · cadalado';
   app.innerHTML = `
   <div class="menu">
-    <div class="menu-hero"><div><span class="etq">Karts 3D · hasta 12 · con los personajes del club</span><h1>La <em>Picada.</em></h1>
-      <p>Picadas de karts por el <b>Circuito del Colegio</b>: derrapá para cargar el mini-turbo, saltá la loma y agarrá las <b>cajas del club</b> para tirar tizas, medialunas, resúmenes y el WOOOP de Volcho. Los NPC corren, pelean y hablan todo el tiempo.</p></div></div>
+    <div class="menu-hero"><div><span class="etq">Karts 3D · hasta 12 · con los personajes del club</span><h1>Chapamax <em>Kart.</em></h1>
+      <p>Carreras de karts por el <b>Circuito del Colegio</b>: derrapá para cargar el mini-turbo, saltá la loma y agarrá las <b>cajas del club</b> para tirar tizas, medialunas, resúmenes y el WOOOP de Volcho. Los NPC corren, pelean y hablan todo el tiempo.</p></div></div>
     <section class="panel">
       <h2>Armar una carrera</h2>
       <form data-crear style="display:grid;gap:12px">
@@ -166,7 +166,7 @@ function decodificar(t) {
 
 // ---------------------------------------------------------------- sala y carrera
 function abrirSala(code) {
-  document.title = `La Picada ${code} · cadalado`;
+  document.title = `Chapamax Kart ${code} · cadalado`;
   document.body.classList.add('en-carrera');
   const tactil = matchMedia('(pointer: coarse)').matches;
   app.innerHTML = `
@@ -267,7 +267,7 @@ function abrirSala(code) {
       ir('/picada/');
     },
   });
-  recordar('picada', `/picada/sala/${code}`, `La Picada ${code}`);
+  recordar('picada', `/picada/sala/${code}`, `Chapamax Kart ${code}`);
   let raf = 0;
   limpiar.push(() => {
     sala.cerrar();
@@ -460,7 +460,7 @@ function abrirSala(code) {
       const firma = JSON.stringify([est.jugadores, est.bots, est.botNpc, est.vueltas, soyHost]);
       if (lobby.dataset.firma !== firma) {
         lobby.dataset.firma = firma;
-        lobby.innerHTML = `<span class="etq">Circuito del Colegio</span><h2>La Picada</h2>
+        lobby.innerHTML = `<span class="etq">Circuito del Colegio</span><h2>Chapamax Kart</h2>
           <p>Mientras esperan, manejá por la pista para calentar motores.</p>
           <div class="lista-j">${est.jugadores.filter((j) => j.online).map((j) => `<div><i style="background:${colorDe(j.id)}"></i>${esc(j.nombre)}${j.id === est.host ? '<small>arma la carrera</small>' : j.id === est.yo ? '<small>vos</small>' : ''}</div>`).join('')}</div>
           ${soyHost ? `
@@ -488,7 +488,7 @@ function abrirSala(code) {
       if (podio.dataset.firma !== firma) {
         podio.dataset.firma = firma;
         const top = [res[1], res[0], res[2]];
-        podio.innerHTML = `<span class="etq">La Picada · Circuito del Colegio</span><h2>${res[0] ? `¡Ganó ${esc(res[0].nombre)}!` : 'Terminó la carrera'}</h2>
+        podio.innerHTML = `<span class="etq">Chapamax Kart · Circuito del Colegio</span><h2>${res[0] ? `¡Ganó ${esc(res[0].nombre)}!` : 'Terminó la carrera'}</h2>
           <div class="podio-top">${top.map((x, j) => (x ? `<div class="p${[2, 1, 3][j]}"><span class="etq">${[2, 1, 3][j]}º</span><b>${esc(x.nombre)}</b><small class="mono">${x.tiempo != null ? tiempoTxt(x.tiempo) : '—'}</small></div>` : '<div></div>')).join('')}</div>
           <div class="tabla-res">${res.map((x) => `<div class="${x.id === est.yo ? 'yo' : ''}"><b>${x.puesto}º</b><span>${esc(x.nombre)}${x.bot ? ' <small>(bot)</small>' : ''}</span><span class="mono">${x.tiempo != null ? tiempoTxt(x.tiempo) : 'no llegó'}</span></div>`).join('')}</div>
           ${soyHost ? '<button class="btn btn-lima btn-grande" data-otra style="width:100%;margin-top:14px">Otra carrera</button>' : '<p style="margin-top:12px">En un ratito vuelven todos a la grilla.</p>'}`;

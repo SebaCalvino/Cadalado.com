@@ -2,7 +2,7 @@
 // el líder elige el juego y cuando aprieta JUGAR se van todos a la misma sala.
 // Funciona con y sin cuenta: la clave de cada uno es su cuenta ('u:<id>') o su dispositivo ('p:<pid>').
 import { getStore } from './store.js';
-import { ErrorCuenta, anotarJuntos } from './cuenta.js';
+import { ErrorCuenta, anotarJuntos, esAdmin, limpiarPerfil } from './cuenta.js';
 import { limpiarLook } from './public/look.js';
 
 const TTL = 3 * 3600;
@@ -16,7 +16,7 @@ const limpiarNombre = (n) => String(n ?? '').replace(/[\u0000-\u001f]/g, '').tri
 
 // quién sos: con cuenta, tu cuenta; sin cuenta, tu dispositivo
 export function quien(u, body) {
-  if (u) return { k: 'u:' + u.id, nombre: u.nombre, uid: u.id, usuario: u.usuario, look: u.look ? limpiarLook(u.look) : null };
+  if (u) return { k: 'u:' + u.id, nombre: u.nombre, uid: u.id, usuario: u.usuario, look: u.look ? limpiarLook(u.look) : null, foto: limpiarPerfil(u.perfil).foto || 0, admin: esAdmin(u) };
   const p = String(body.pid || '');
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(p)) throw err('Falta tu identificador.');
   return { k: 'p:' + p, nombre: limpiarNombre(body.nombre), look: body.look ? limpiarLook(body.look) : null };
@@ -50,7 +50,7 @@ async function guardar(g) {
 }
 const vista = (g, yo) => g && {
   id: g.id, abierto: g.abierto, juego: g.juego, config: g.config || CONFIG_INICIAL[g.juego] || {}, ir: g.ir, soyLider: g.lider === yo.k,
-  miembros: g.miembros.map((m) => ({ id: m.id, nombre: m.nombre, usuario: m.usuario || null, look: m.look, lider: m.k === g.lider, yo: m.k === yo.k, gesto: m.gesto && Date.now() - m.gesto.ts < 10_000 ? m.gesto : null })),
+  miembros: g.miembros.map((m) => ({ id: m.id, nombre: m.nombre, usuario: m.usuario || null, foto: m.foto || 0, admin: !!m.admin, look: m.look, lider: m.k === g.lider, yo: m.k === yo.k, gesto: m.gesto && Date.now() - m.gesto.ts < 10_000 ? m.gesto : null })),
 };
 
 async function entrar(yo, id) {
@@ -93,7 +93,7 @@ async function miGrupoInterno(yo) {
     if (destino && !(await s.get(claveDestino(destino[1], destino[2])))) g.ir = null;
   }
   const m = g.miembros.find((x) => x.k === yo.k);
-  Object.assign(m, { nombre: yo.nombre, look: yo.look, visto: Date.now() });
+  Object.assign(m, { nombre: yo.nombre, look: yo.look, visto: Date.now(), usuario: yo.usuario || m.usuario || null, foto: yo.foto || 0, admin: !!yo.admin });
   return vista(await guardar(g), yo);
 }
 
@@ -171,7 +171,7 @@ async function accionGrupoInterno(yo, body) {
       if (!yo.uid) throw err('Para invitar amigos tenés que entrar con tu cuenta.', 401);
       const otro = await s.get(`uname:${String(body.usuario || '').trim().toLowerCase()}`);
       if (!otro || (await s.hget(`amigos:${yo.uid}`, otro)) !== 'amigo') throw err('Solo podés invitar a tus amigos.', 403);
-      await s.lpush(`invit:${otro}`, JSON.stringify({ grupo: g.id, de: yo.nombre, ts: Date.now() }), 10, 3600);
+      await s.lpush(`invit:${otro}`, JSON.stringify({ grupo: g.id, de: yo.nombre, usuario: yo.usuario || null, foto: yo.foto || 0, look: yo.look || null, ts: Date.now() }), 10, 3600);
       break;
     }
     default:
@@ -198,7 +198,7 @@ export async function listarGrupos(yo) {
     const vivos = g.miembros.filter((m) => Date.now() - m.visto < VIVO_MS);
     if (!vivos.length) return null;
     const lider = vivos.find((m) => m.k === g.lider) || vivos[0];
-    return { id: g.id, lider: lider.nombre, juego: g.juego, abierto: g.abierto, miembros: vivos.map((m) => ({ nombre: m.nombre, look: m.look })), mia: vivos.some((m) => m.k === yo.k), lleno: vivos.length >= MAX };
+    return { id: g.id, lider: lider.nombre, juego: g.juego, abierto: g.abierto, miembros: vivos.map((m) => ({ nombre: m.nombre, look: m.look, usuario: m.usuario || null, foto: m.foto || 0, admin: !!m.admin })), mia: vivos.some((m) => m.k === yo.k), lleno: vivos.length >= MAX };
   };
   const abiertos = [];
   for (const id of Object.keys(await s.hgetall('grupos:abiertos'))) {
@@ -213,7 +213,7 @@ export async function listarGrupos(yo) {
       if (!u) continue;
       const visto = Number(await s.get(`visto:${id}`)) || 0;
       const r = await resumen(await s.get(`grupo-de:u:${id}`));
-      amigos.push({ nombre: u.nombre, usuario: u.usuario, look: u.look || null, enLinea: Date.now() - visto < 5 * 60_000 || !!r, grupo: r });
+      amigos.push({ nombre: u.nombre, usuario: u.usuario, look: u.look || null, foto: limpiarPerfil(u.perfil).foto || 0, admin: esAdmin(u), enLinea: Date.now() - visto < 5 * 60_000 || !!r, grupo: r });
     }
     amigos.sort((a, b) => !!b.grupo - !!a.grupo || b.enLinea - a.enLinea);
   }

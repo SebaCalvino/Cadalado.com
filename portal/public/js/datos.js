@@ -54,7 +54,7 @@ export const JUEGOS = [
   {
     id: 'picada',
     rendimiento: 'liviano',
-    nombre: 'La Picada',
+    nombre: 'Chapamax Kart',
     estado: 'disponible',
     nuevo: true,
     url: '/picada/',
@@ -143,7 +143,7 @@ export const JUEGOS = [
   {
     id: 'ajedrez',
     rendimiento: 'liviano',
-    nombre: 'Ajedrez',
+    nombre: 'Chessort',
     estado: 'disponible',
     url: '/ajedrez/',
     linea: 'Con reloj, revancha y gente mirando. El de siempre, en serio.',

@@ -1,4 +1,4 @@
-// La Picada: carrera de karts con los personajes de cadalado.
+// Chapamax Kart: carrera de karts con los personajes de cadalado.
 // El servidor arma la sala, larga la carrera, ordena las llegadas (con SU reloj) y reparte premios.
 // Cada navegador maneja su kart; los bots los maneja un solo navegador (el "coordinador": el anfitrión
 // si está conectado, si no el primero que esté) y ese navegador avisa cuándo llega cada bot.
@@ -49,7 +49,7 @@ function cerrar(r, ctx) {
   r.fase = 'podio';
   r.fin = ctx.now + PODIO_MS;
   const g = r.resultados[0];
-  ctx.sistema(g?.tiempo != null ? `¡${g.nombre} ganó La Picada! (${(g.tiempo / 1000).toFixed(2)} s)` : 'Terminó la carrera.');
+  ctx.sistema(g?.tiempo != null ? `¡${g.nombre} ganó Chapamax Kart! (${(g.tiempo / 1000).toFixed(2)} s)` : 'Terminó la carrera.');
 }
 
 // Cuándo se termina la carrera con lo que ya se sabe.
@@ -234,7 +234,7 @@ export const picada = crearJuego({
   },
   lobby(r) {
     const host = r.jugadores[r.host];
-    return { titulo: host ? `La Picada de ${host.nombre}` : 'La Picada', fase: r.fase, jugadores: Object.keys(r.jugadores).length, bots: r.bots };
+    return { titulo: host ? `Chapamax Kart de ${host.nombre}` : 'Chapamax Kart', fase: r.fase, jugadores: Object.keys(r.jugadores).length, bots: r.bots };
   },
   async despues(r, antes, ctx) {
     if (r.fase !== 'podio' || antes.fase === 'podio') return;

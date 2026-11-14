@@ -1,4 +1,4 @@
-// La Picada: la escena 3D. Hecha para que ande en las notebooks del colegio: pocas piezas, nada de sombras
+// Chapamax Kart: la escena 3D. Hecha para que ande en las notebooks del colegio: pocas piezas, nada de sombras
 // de verdad (una mancha oscura abajo de cada kart), árboles y público repetidos de una sola vez, y la
 // resolución se ajusta sola según cuántos cuadros por segundo da la compu.
 import * as THREE from '/comun/vendor/three.module.min.js';
@@ -171,7 +171,7 @@ export class Escena {
         g.fillText(texto, x0 + W / 8, H / 2 + 4);
       };
       panel(0, LIMA, 'CADALADO', '#141413');
-      panel(W / 4, '#141413', 'LA PICADA', LIMA);
+      panel(W / 4, '#141413', 'CHAPAMAX', LIMA);
       panel(W / 2, '#f4f1ea', 'MXD', '#141413');
       panel((3 * W) / 4, '#1e3a5f', 'CASINO DOBRO', '#f2c94c');
     });
@@ -221,10 +221,10 @@ export class Escena {
       g.fillRect(0, 0, W, H);
       g.fillStyle = LIMA;
       g.fillRect(0, H - 14, W, 14);
-      g.font = '800 104px "Barlow Condensed", Arial Narrow, sans-serif';
+      g.font = '800 96px "Barlow Condensed", Arial Narrow, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText('LA PICADA', W / 2, H / 2 - 6);
+      g.fillText('CHAPAMAX KART', W / 2, H / 2 - 6);
       g.font = '700 30px Barlow, Arial, sans-serif';
       g.fillStyle = '#f4f1ea';
       g.fillText('cadalado', W - 110, H - 36);

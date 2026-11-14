@@ -11,7 +11,7 @@ Todo es **un solo sitio en Vercel**, con cada juego en su ruta:
 | Qué | Carpeta | Dirección |
 |---|---|---|
 | Portal (inicio con lobby, perfil, personaje, equipo, entrar, club) | [`portal`](portal) | `cadalado.com` |
-| Ajedrez | [`games/chessort`](games/chessort) | `cadalado.com/ajedrez` |
+| Chessort (ajedrez) | [`games/chessort`](games/chessort) | `cadalado.com/ajedrez` |
 | Truco | [`games/truco`](games/truco) | `cadalado.com/truco` |
 | Ángeles Peña (carrera de obstáculos 3D) | [`games/carrera`](games/carrera) | `cadalado.com/carrera` |
 | El casino de Dobro (ruleta, blackjack, slots) | [`games/casino`](games/casino) | `cadalado.com/casino` |
@@ -20,7 +20,7 @@ Todo es **un solo sitio en Vercel**, con cada juego en su ruta:
 | Haxball (fútbol 2D por equipos) | [`games/haxball`](games/haxball) | `cadalado.com/haxball` |
 | Piña Final (pelea 2D, 1v1 y 2v2) | [`games/pelea`](games/pelea) | `cadalado.com/pelea` |
 | La Canchita (fútbol 5 a 8 en 3D) | [`games/futbol`](games/futbol) | `cadalado.com/futbol` |
-| La Picada (karts 3D, hasta 12) | [`games/picada`](games/picada) | `cadalado.com/picada` |
+| Chapamax Kart (karts 3D, hasta 12) | [`games/picada`](games/picada) | `cadalado.com/picada` |
 | Cuentas, historial, amigos y chats | [`shared`](shared) | `cadalado.com/club` |
 
 ```
@@ -103,7 +103,7 @@ mirá `games/memes/lib/memes.js`: es el ejemplo más corto.
   Si se activa "Si empatan: penales", el empate se define en una tanda (5 por lado y muerte súbita; la persona
   elige el palo y carga el tiro, o se tira con L si ataja). Cuando hay campeón, ceremonia con una copa propia:
   el equipo se junta, el capitán la levanta, papelitos, fuegos artificiales y bailes.
-- **La Picada:** karts en 3D por el Circuito del Colegio (una vuelta de casi 1 km con loma, rampa, cordones y
+- **Chapamax Kart:** karts en 3D por el Circuito del Colegio (una vuelta de casi 1 km con loma, rampa, cordones y
   placas de turbo). Derrapás para cargar el mini-turbo (tres niveles), saltás la rampa (con pirueta en el aire, turbo
   al caer) y agarrás las cajas del club: mate y fichas de Dobro (turbos), tiza de Marti (va derecho), medialuna de
   Faur (queda atrás), resumen de Maica (persigue al de adelante), shofar de Teo (aturde a los de cerca) y WOOOP de
