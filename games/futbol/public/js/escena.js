@@ -598,28 +598,33 @@ export function crearEscena(lienzoCanvas, { cancha = 'barrio' } = {}) {
   // "tercera" (atrás de tu jugador, mirando al arco rival) y, si manejás al arquero, la del arquero
   // (atrás y arriba de tu arco, mirando hacia la cancha: ves venir la jugada de frente).
   // La de atrás (tercera o arquero) cambia también cómo se leen las flechas: arriba = hacia el arco rival.
-  let vista = 'tv', mirada = new THREE.Vector3(), zoom = 1;
+  let vista = 'tv', mirada = new THREE.Vector3(), zoom = 1, arqueroCam = null;
   const suave = (actual, objetivo, vel, dt) => actual + (objetivo - actual) * (1 - Math.exp(-vel * dt));
   function camaraSigue(v, dt, manejados) {
     const p = v.pel, m = v;
     let pos, mira, vel = 4;
     const mio = [...manejados].map((id) => v.jug.find((j) => j.id === id)).find(Boolean);
     const pateador = v.fase === 'penales' && v.pen && v.jug.find((j) => j.id === v.pen.pateador);
-    const s = mio?.eq ? -1 : 1; // hacia dónde ataca tu equipo
+    // en el saque te pasan al que saca: si venías de arquero, la cámara se queda atrás de tu arco
+    const arqueroAntes = arqueroCam && v.fase === 'saque' && camaraArquero;
+    const s = arqueroAntes ? arqueroCam.s : mio?.eq ? -1 : 1; // hacia dónde ataca tu equipo
     // la pelota "un poco más adelante": hacia donde va
     const ax = p.x + (p.vx || 0) * .35, az = p.z + (p.vz || 0) * .25;
     mirada.x = suave(mirada.x, ax, 3.5, dt); mirada.z = suave(mirada.z, az, 3.5, dt);
     const enJuego = v.fase === 'juego' || v.fase === 'saque';
-    const arquero = camaraArquero && mio?.arquero && enJuego;
+    const arquero = camaraArquero && ((mio?.arquero && enJuego) || arqueroAntes);
+    arqueroCam = arquero ? { s } : v.fase === 'saque' ? arqueroCam : null;
     vista = 'tv';
     if (arquero) {
       // atrás de tu arco, alto: se corre con la pelota de costado y se acerca cuando la jugada viene a tu arco
       vista = 'atras';
       const arco = -s * m.L / 2;
       const cerca = Math.max(0, Math.min(1, 1 - Math.abs(mirada.x - arco) / (m.L * .75))); // 1 = la pelota en tu área
-      const atrasX = arco - s * (7.5 - cerca * 2);
-      pos = new THREE.Vector3(atrasX, 6.2 - cerca * 1.4, mirada.z * .45 + mio.z * .2);
-      mira = new THREE.Vector3(arco + s * (6 + (1 - cerca) * 10), .4, mirada.z * .7 + mio.z * .2);
+      // centrada atrás del arco (se corre poco de costado) y bien alta, para que el arquero no tape la jugada
+      const atrasX = arco - s * (9.5 - cerca * 2);
+      const mz = mio?.arquero ? mio.z : 0;
+      pos = new THREE.Vector3(atrasX, 8.2 - cerca * 1.6, mirada.z * .22 + mz * .1);
+      mira = new THREE.Vector3(arco + s * (5 + (1 - cerca) * 8), -.4, mirada.z * .55 + mz * .1);
       vel = 3.2;
     } else if (modo === 'tercera' && mio) {
       // atrás de tu jugador, un poco alto, mirando hacia el arco rival (y un poco hacia la pelota)
