@@ -22,6 +22,7 @@ import { json, readJson, serverError, subruta } from './http.js';
 
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ONLINE_MS = 15_000;
+const LOBBY_ESPERA_MS = 20_000; // una sala de lobby espera a todos hasta 20 s
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const limpiarNombre = (n) => String(n ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20) || 'Invitado';
@@ -102,6 +103,9 @@ export function crearJuego(def) {
     };
     const ctx = contexto(r, { pid, pres: {} });
     Object.assign(r, def.nueva(opciones || {}, ctx));
+    // sala armada por una lobby: arranca sola apenas entran todos (o a los 20 s con los que estén)
+    const n = Number(opciones?.lobby);
+    if (Number.isInteger(n) && n >= 2 && n <= 24 && r.fase === 'lobby') r.lobbyEspera = { n, hasta: Date.now() + LOBBY_ESPERA_MS };
     if (pid) agregarJugador(r, pid, { nombre, uid }, ctx);
     return r;
   }
@@ -215,6 +219,23 @@ export function crearJuego(def) {
     return { estado: primera || hs !== h ? estado : null, eventos, cursor: r.evSeq || 0, h: hs, now };
   }
 
+  // ---------------------------------------------------------- salas armadas por una lobby
+  function listaLobby(r, pres) {
+    const online = [...enLinea(pres || {}, Date.now())].filter((p) => r.jugadores[p]);
+    return online.length >= r.lobbyEspera.n || (Date.now() >= r.lobbyEspera.hasta && online.length >= 1);
+  }
+  async function arrancarLobby(rm, ctx) {
+    if (!rm.lobbyEspera || rm.fase !== 'lobby' || !listaLobby(rm, ctx.pres)) return {};
+    const { n } = rm.lobbyEspera;
+    delete rm.lobbyEspera;
+    const host = rm.jugadores[rm.host] ? rm.host : Object.keys(rm.jugadores)[0];
+    if (!host) return {};
+    const llegaron = Object.keys(rm.jugadores).filter((p) => ctx.online.has(p)).length;
+    const res = (await def.accion(rm, { t: 'empezar' }, { ...ctx, pid: host, jugador: rm.jugadores[host], esHost: true })) || {};
+    if (!res.error) ctx.sistema(llegaron >= n ? '¡Llegó toda la lobby! Arranca la partida.' : `Arranca con los que llegaron (${llegaron} de ${n}).`);
+    return {};
+  }
+
   async function encuesta(request, code, body, url) {
     const q = body || Object.fromEntries(url.searchParams);
     const pid = limpiarPid(q.pid);
@@ -256,6 +277,11 @@ export function crearJuego(def) {
       if (msg.t === 'join' && u && res.r) await anotarJuntos([u.id, ...Object.values(res.r.jugadores).map((j) => j.uid)]).catch(() => {});
     }
 
+    // sala de una lobby: ¿ya llegaron todos? Entonces arranca sola (como si el anfitrión apretara Empezar)
+    if (r.lobbyEspera && r.fase === 'lobby' && listaLobby(r, pres)) {
+      const res = await mutar(code, (rm, ctx) => arrancarLobby(rm, ctx));
+      if (res.r) ({ r, pres } = res);
+    }
     const now = Date.now();
     if (def.tick && now >= (def.proximo ? def.proximo(r, contexto(r, { pres })) : now)) {
       const res = await mutar(code, (rm, ctx) => def.tick(rm, ctx));

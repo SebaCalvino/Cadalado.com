@@ -237,3 +237,34 @@ test('cofre diario: una vez por día, sale del pool de 12 y la garantía da lege
   assert.equal((await a('POST', '/tienda/cofre', { pid })).status, 409, 'una vez por día');
   assert.equal((await a('GET', `/tienda?pid=${pid}`)).data.cofre.ultimo.skin, r.data.skin);
 });
+
+test('grupos: se ve dónde está cada uno y la sala de la lobby arranca sola cuando llegan todos', async () => {
+  const { empujon } = await import('../../games/empujon/lib/empujon.js');
+  const a = cliente('11.0.9.1'), b = cliente('11.0.9.2');
+  const pa = 'pidpopA' + rnd(), pb = 'pidpopB' + rnd();
+  let r = await a('GET', `/grupo?pid=${pa}&nombre=Ana&donde=/empujon`);
+  const id = r.data.grupo.id;
+  await b('POST', '/grupo', { pid: pb, nombre: 'Beto', accion: 'unirse', id, donde: '/' });
+  r = await a('GET', `/grupo?pid=${pa}&nombre=Ana&donde=/empujon`);
+  assert.equal(r.data.grupo.miembros.find((m) => m.nombre === 'Ana').donde, '/empujon');
+  r = await b('GET', `/grupo?pid=${pb}&nombre=Beto&donde=/royale/sala/<script>`);
+  assert.equal(r.data.grupo.miembros.find((m) => m.nombre === 'Beto').donde, '/', 'un "dónde" raro no se guarda');
+  // config de los juegos nuevos
+  await a('POST', '/grupo', { pid: pa, accion: 'juego', juego: 'empujon' });
+  r = await a('POST', '/grupo', { pid: pa, accion: 'config', modo: 'equipos', reglas: 'ultimo' });
+  assert.deepEqual(r.data.grupo.config, { modo: 'equipos', reglas: 'ultimo' });
+  // la sala de la lobby (2) no arranca con uno solo, y arranca sola cuando entra el segundo
+  const sala = async (pid, ruta, body) => (await empujon.handle(new Request('http://x/api/empujon' + ruta, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }))).json();
+  const { code } = await sala(pa, '/crear', { pid: pa, nombre: 'Ana', opciones: { modo: 'equipos', reglas: 'ultimo', lobby: 2 } });
+  let e = (await sala(pa, `/salas/${code}`, { pid: pa, ping: 1, msg: { t: 'join', nombre: 'Ana' } })).estado;
+  assert.equal(e.fase, 'lobby', 'espera al resto de la lobby');
+  e = (await sala(pb, `/salas/${code}`, { pid: pb, ping: 1, msg: { t: 'join', nombre: 'Beto' } })).estado;
+  assert.equal(e.fase, 'juego', 'llegaron los dos: arrancó sola');
+  assert.equal(e.participantes.length, 2);
+  assert.equal(e.reglas, 'ultimo');
+  // una sala normal (sin lobby) no arranca sola
+  const otra = await sala(pa, '/crear', { pid: pa, nombre: 'Ana', opciones: {} });
+  await sala(pa, `/salas/${otra.code}`, { pid: pa, ping: 1, msg: { t: 'join', nombre: 'Ana' } });
+  e = (await sala(pb, `/salas/${otra.code}`, { pid: pb, ping: 1, msg: { t: 'join', nombre: 'Beto' } })).estado;
+  assert.equal(e.fase, 'lobby');
+});

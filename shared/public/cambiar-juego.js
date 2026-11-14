@@ -58,7 +58,7 @@ export async function abrirCambiarJuego() {
     try {
       // 1) la lobby cambia de juego, 2) se arma la sala, 3) se avisa a todos y vamos
       const r = await pedirClub('/api/club/grupo', { b: { pid, nombre, accion: 'juego', juego } });
-      const url = await crearSalaDeLobby(juego, r?.grupo?.config || {}, { pid, nombre });
+      const url = await crearSalaDeLobby(juego, r?.grupo?.config || {}, { pid, nombre, lobby: r?.grupo?.miembros?.length || 0 });
       const listo = await pedirClub('/api/club/grupo', { b: { pid, nombre, accion: 'jugar', url } });
       try { sessionStorage.setItem('cadalado.grupo.ir', String(listo?.grupo?.ir?.ts || Date.now())); } catch {}
       location.href = aIndice(url);

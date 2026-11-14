@@ -8,18 +8,20 @@ import { limpiarLook } from './public/look.js';
 const TTL = 3 * 3600;
 const VIVO_MS = 40_000; // si no aparece en 40 s, se fue
 const MAX = 16; // hasta 16 por lobby (en la lobby se ven de a 4)
-const CONFIG_INICIAL = { royale:{bots:7}, carrera:{bots:5}, memes:{bots:2}, haxball:{bots:1,minutos:3,goles:3,estadio:'classic'}, casino:{tipo:'blackjack'}, pelea:{}, futbol:{}, empujon:{} };
+const CONFIG_INICIAL = { royale:{bots:7}, carrera:{bots:5}, memes:{bots:2}, haxball:{bots:1,minutos:3,goles:3,estadio:'classic'}, casino:{tipo:'blackjack'}, pelea:{modo:'1v1'}, futbol:{formato:5}, empujon:{modo:'todos',reglas:'puntos'} };
 const err = (m, s = 400) => new ErrorCuenta(m, s);
 const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
 const codigo = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
 const limpiarNombre = (n) => String(n ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20) || 'Invitado';
 
 // quién sos: con cuenta, tu cuenta; sin cuenta, tu dispositivo
+const limpiarDonde = (d) => { const x = String(d ?? '').split('?')[0].replace(/\/$/, '') || '/'; return /^\/[A-Za-z0-9/_-]{0,60}$/.test(x) ? x : null; };
 export function quien(u, body) {
-  if (u) return { k: 'u:' + u.id, nombre: u.nombre, uid: u.id, usuario: u.usuario, look: u.look ? limpiarLook(u.look) : null };
+  const donde = limpiarDonde(body.donde);
+  if (u) return { k: 'u:' + u.id, nombre: u.nombre, uid: u.id, usuario: u.usuario, look: u.look ? limpiarLook(u.look) : null, donde };
   const p = String(body.pid || '');
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(p)) throw err('Falta tu identificador.');
-  return { k: 'p:' + p, nombre: limpiarNombre(body.nombre), look: body.look ? limpiarLook(body.look) : null };
+  return { k: 'p:' + p, nombre: limpiarNombre(body.nombre), look: body.look ? limpiarLook(body.look) : null, donde };
 }
 
 const claveDestino = (juego, code) => juego === 'ajedrez' ? `room:${code}` : juego === 'truco' ? `truco:${code.toUpperCase()}` : `sala:${juego}:${code.toUpperCase()}`;
@@ -50,7 +52,7 @@ async function guardar(g) {
 }
 const vista = (g, yo) => g && {
   id: g.id, abierto: g.abierto, juego: g.juego, config: g.config || CONFIG_INICIAL[g.juego] || {}, ir: g.ir, soyLider: g.lider === yo.k,
-  miembros: g.miembros.map((m) => ({ id: m.id, nombre: m.nombre, usuario: m.usuario || null, look: m.look, lider: m.k === g.lider, yo: m.k === yo.k, gesto: m.gesto && Date.now() - m.gesto.ts < 10_000 ? m.gesto : null })),
+  miembros: g.miembros.map((m) => ({ id: m.id, nombre: m.nombre, usuario: m.usuario || null, look: m.look, donde: m.donde || null, lider: m.k === g.lider, yo: m.k === yo.k, gesto: m.gesto && Date.now() - m.gesto.ts < 10_000 ? m.gesto : null })),
 };
 
 async function entrar(yo, id) {
@@ -62,7 +64,7 @@ async function entrar(yo, id) {
   // salir de la anterior
   const antes = await s.get(`grupo-de:${yo.k}`);
   if (antes && antes !== id) await salir(yo);
-  if (ya) Object.assign(ya, { ...yo, visto: Date.now() });
+  if (ya) Object.assign(ya, { ...yo, donde: yo.donde || ya.donde, visto: Date.now() });
   else g.miembros.push({ ...yo, visto: Date.now() });
   await s.set(`grupo-de:${yo.k}`, id, TTL);
   if (!ya && yo.uid) await anotarJuntos([yo.uid, ...g.miembros.map((m) => m.uid)]).catch(() => {});
@@ -94,6 +96,7 @@ async function miGrupoInterno(yo) {
   }
   const m = g.miembros.find((x) => x.k === yo.k);
   Object.assign(m, { nombre: yo.nombre, look: yo.look, visto: Date.now() });
+  if (yo.donde) m.donde = yo.donde;
   return vista(await guardar(g), yo);
 }
 
@@ -138,6 +141,12 @@ async function accionGrupoInterno(yo, body) {
         if(['classic','easy','small','big','rounded','bigEasy','bigRounded','huge'].includes(body.estadio))siguiente.estadio=body.estadio;
       }
       if(g.juego==='casino'&&['blackjack','ruleta','slots'].includes(body.tipo))siguiente.tipo=body.tipo;
+      if(g.juego==='pelea'&&['1v1','2v2'].includes(body.modo))siguiente.modo=body.modo;
+      if(g.juego==='futbol'&&[5,6,7,8].includes(Number(body.formato)))siguiente.formato=Number(body.formato);
+      if(g.juego==='empujon'){
+        if(['todos','equipos'].includes(body.modo))siguiente.modo=body.modo;
+        if(['puntos','ultimo'].includes(body.reglas))siguiente.reglas=body.reglas;
+      }
       g.config=siguiente;
       break;
     }
@@ -243,7 +252,7 @@ export async function miGrupo(yo) {
   const id = await s.get(`grupo-de:${yo.k}`);
   const g = id ? await leer(id) : null;
   const m = g?.miembros.find((x) => x.k === yo.k);
-  const igual = m && m.nombre === yo.nombre && JSON.stringify(m.look ?? null) === JSON.stringify(yo.look ?? null);
+  const igual = m && m.nombre === yo.nombre && JSON.stringify(m.look ?? null) === JSON.stringify(yo.look ?? null) && (!yo.donde || m.donde === yo.donde);
   // si la lobby tiene una sala a la que ir, se confirma que siga existiendo (si no, va el camino completo, que la limpia)
   const destino = g?.ir?.url.match(/^\/([a-z]+)\/(?:sala|mesa|game)\/([A-Za-z0-9-]+)$/);
   const irVale = !g?.ir || (destino && (await s.get(claveDestino(destino[1], destino[2]))));

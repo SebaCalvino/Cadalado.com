@@ -32,6 +32,8 @@ function estilos() {
 let abierto = null;
 export function menuEsc({ juego = 'Juego', volver = '/', boton = true } = {}) {
   estilos();
+  // la lobby (barrita de arriba y seguir al líder) también en los juegos que no usan la barra común
+  import('./seguir-grupo.js').then((m) => m.seguirGrupo()).catch(() => {});
   const cerrar = () => { abierto?.remove(); abierto = null; };
   const abrir = () => {
     if (abierto) return cerrar();
