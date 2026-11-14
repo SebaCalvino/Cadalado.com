@@ -145,7 +145,10 @@ export function montarGrupo({ usuario, nombre, alCambiar, juegoElegido, irA }) {
           ${grupo.juego==='casino'?`<label>Mesa<select class="gr-select" data-gr-config="tipo" ${grupo.soyLider?'':'disabled'}>${[['blackjack','Blackjack'],['ruleta','Ruleta'],['slots','Tragamonedas']].map(([id,n])=>`<option value="${id}" ${grupo.config?.tipo===id?'selected':''}>${n}</option>`).join('')}</select></label>`:''}
           ${['royale','carrera','memes','haxball'].includes(grupo.juego)?`<label>Bots<input class="gr-select" type="number" min="0" max="${grupo.juego==='royale'?15:grupo.juego==='haxball'?8:15}" value="${grupo.config?.bots??0}" data-gr-config="bots" ${grupo.soyLider?'':'disabled'}></label>`:''}
           ${grupo.juego==='haxball'?`<label>Minutos<input class="gr-select" type="number" min="0" max="30" value="${grupo.config?.minutos??3}" data-gr-config="minutos" ${grupo.soyLider?'':'disabled'}></label><label>Goles para ganar<input class="gr-select" type="number" min="0" max="30" value="${grupo.config?.goles??3}" data-gr-config="goles" ${grupo.soyLider?'':'disabled'}></label>`:''}
-          ${grupo.soyLider?'<button class="gr-btn lima" data-gr-jugar>Armar sala y entrar todos</button>':'<span class="gr-vacio">Esperando al líder…</span>'}
+          ${grupo.juego==='pelea'?`<label>Modo<select class="gr-select" data-gr-config="modo" ${grupo.soyLider?'':'disabled'}>${[['1v1','1 vs 1'],['2v2','2 vs 2']].map(([id,n])=>`<option value="${id}" ${String(grupo.config?.modo)===String(id)?'selected':''}>${n}</option>`).join('')}</select></label>`:''}
+          ${grupo.juego==='futbol'?`<label>Formato<select class="gr-select" data-gr-config="formato" ${grupo.soyLider?'':'disabled'}>${[[5,'Fútbol 5'],[6,'Fútbol 6'],[7,'Fútbol 7'],[8,'Fútbol 8']].map(([id,n])=>`<option value="${id}" ${String(grupo.config?.formato)===String(id)?'selected':''}>${n}</option>`).join('')}</select></label>`:''}
+          ${grupo.juego==='empujon'?`<label>Modo<select class="gr-select" data-gr-config="modo" ${grupo.soyLider?'':'disabled'}>${[['todos','Todos contra todos'],['equipos','Por equipos']].map(([id,n])=>`<option value="${id}" ${String(grupo.config?.modo)===String(id)?'selected':''}>${n}</option>`).join('')}</select></label><label>Reglas<select class="gr-select" data-gr-config="reglas" ${grupo.soyLider?'':'disabled'}>${[['puntos','Por puntos'],['ultimo','Último en pie']].map(([id,n])=>`<option value="${id}" ${String(grupo.config?.reglas)===String(id)?'selected':''}>${n}</option>`).join('')}</select></label>`:''}
+          ${grupo.soyLider?'<button class="gr-btn lima" data-gr-jugar>▶ Jugar con la lobby</button><small class="gr-vacio">Se arma la sala, entran todos solos y arranca apenas llegan.</small>':'<span class="gr-vacio">Esperando al líder…</span>'}
         </div>`:''}
       </section>
       <section><h3>Amigos</h3>
@@ -167,7 +170,7 @@ export function montarGrupo({ usuario, nombre, alCambiar, juegoElegido, irA }) {
     panel.querySelectorAll('[data-amigo]').forEach((b) => (b.onclick = async () => { b.disabled = true; if (!(await pedirAmistad(b.dataset.amigo, b.dataset.u))) b.disabled = false; }));
     panel.querySelector('[data-abierto]')?.addEventListener('change', (e) => accion({ accion: 'abierto', valor: e.target.checked }));
     panel.querySelector('[data-gr-juego]')?.addEventListener('change',e=>accion({accion:'juego',juego:e.target.value}));
-    panel.querySelectorAll('[data-gr-config]').forEach(el=>el.addEventListener('change',()=>accion({accion:'config',[el.dataset.grConfig]:el.type==='number'?Number(el.value):el.value})));
+    panel.querySelectorAll('[data-gr-config]').forEach(el=>el.addEventListener('change',()=>accion({accion:'config',[el.dataset.grConfig]:el.type==='number'||el.dataset.grConfig==='formato'?Number(el.value):el.value})));
     panel.querySelector('[data-gr-jugar]')?.addEventListener('click',()=>jugar(grupo.juego,JUEGOS.find(j=>j.id===grupo.juego)?.url||'/'));
     panel.querySelector('[data-link]').onclick = () => { navigator.clipboard?.writeText(link); toast('Link copiado: el que lo abra entra a tu lobby.'); };
     panel.querySelector('[data-salir]')?.addEventListener('click', () => accion({ accion: 'salir' }));
@@ -182,7 +185,7 @@ export function montarGrupo({ usuario, nombre, alCambiar, juegoElegido, irA }) {
     if (!grupo.soyLider) return toast('Arranca el líder de la lobby.', true);
     if(grupo.juego!==juego && !await accion({accion:'juego',juego}))return;
     let url = urlBase;
-    const s = SALAS[juego]?.(grupo.config||{});
+    const s = SALAS[juego]?.({ ...(grupo.config || {}), lobby: grupo.miembros.length });
     if (s) {
       try {
         const creada = await api(s.api, { pid: pid(), nombre: yo().nombre, name: yo().nombre, ...(s.directo ? s.opciones : { opciones: s.opciones }) });
