@@ -1,11 +1,11 @@
-// Empujón: todos contra todos (o por equipos, de 1v1 a 4v4) arriba de una plataforma que flota sobre la ciudad.
+// Empujón: todos contra todos (o por equipos, de 1v1 a 4v4) arriba de edificios llenos de peligros, por puntos o último en pie.
 // Con los personajes 3D del club. Contra bots o en salas online donde se entra en cualquier momento.
 // Online: el anfitrión simula la ronda y la manda por WebRTC; cada uno manda sus teclas (como los otros juegos).
 import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNombre } from '/comun/sala.js';
 import { NPCS, POR_ID } from '/comun/npcs.js';
 import { Red } from '/comun/red.js';
 import { crearEscena, COLOR_EQ, colorDe, MAPAS_LISTA } from './escena.js';
-import { nuevaPartida, paso, PASO, agregarJugador, quitarJugador, buscar, codificar, decodificar, codificarEntrada, decodificarEntrada, NIVELES } from './motor.js';
+import { nuevaPartida, paso, PASO, agregarJugador, quitarJugador, buscar, codificar, decodificar, codificarEntrada, decodificarEntrada, NIVELES, MAPAS, RONDAS_GANAR } from './motor.js';
 import { sfx } from './sonido.js';
 
 const app = document.querySelector('#app');
@@ -19,6 +19,8 @@ const azarDe = (a) => a[Math.floor(Math.random() * a.length)];
 const leer = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const NOMBRE_EQ = ['Rojo', 'Azul'];
+const REGLAS = [['puntos', 'Por puntos'], ['ultimo', 'Último en pie']];
+const DESC_REGLAS = { puntos: 'Cada uno que tirás es un punto (el de la corona vale 2). Caer no te saca: volvés a entrar.', ultimo: `El que cae queda afuera hasta la ronda siguiente. Gana la ronda el último que queda en pie y la partida el primero en ganar ${RONDAS_GANAR} (o el que más ganó cuando se acaba el tiempo).` };
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let limpiar = [];
 addEventListener('error', (e) => {
@@ -84,9 +86,9 @@ function menu() {
   document.title = 'Empujón · cadalado';
   app.innerHTML = `
   <div class="menu em-menu">
-    <div class="menu-hero"><div><span class="etq">Todos contra todos, arriba de la ciudad</span><h1><em>Empujón.</em></h1>
-      <p>Empujá, agarrá y revoleá a los demás afuera de la plataforma. Cada uno que tirás te hace más grande. El que va primero lleva la corona: tirarlo vale doble. Al final, el piso se achica.</p>
-      <div class="pf-chips"><span>Hasta 20 por sala</span><span>Equipos de 1v1 a 4v4</span><span>Rondas de 3 minutos</span><span>Entrás cuando quieras</span></div></div></div>
+    <div class="menu-hero"><div><span class="etq">Todos contra todos, arriba de los edificios</span><h1><em>Empujón.</em></h1>
+      <p>Empujá, agarrá y revoleá a los demás afuera del edificio. Cuidado con las claraboyas que se rompen, la grúa que barre la obra, las cintas de la fábrica y el plato que gira. Por puntos (cada uno que tirás te hace más grande) o último en pie.</p>
+      <div class="pf-chips"><span>Hasta 20 por sala</span><span>Equipos de 1v1 a 4v4</span><span>Por puntos o último en pie</span><span>5 edificios</span><span>Entrás cuando quieras</span></div></div></div>
     <section class="panel">
       ${cuenta ? '' : `<h2>Tu nombre</h2><input class="entrada" data-nombre maxlength="20" value="${esc(nombreGuardado())}" placeholder="¿Cómo te llaman?" style="margin-bottom:18px">`}
       <h2>Jugar</h2>
@@ -111,6 +113,7 @@ function menu() {
         <span><kbd>Espacio</kbd></span><span>Saltar (para esquivar)</span>
         <span>Agarrado</span><span>Apretá cualquier botón varias veces para zafarte</span>
         <span>🥊 🍌 💣</span><span>Guante gigante, cáscara de banana y bomba: agarralos del piso</span>
+        <span>Peligros</span><span>Los vidrios y las tablas flojas se rompen si te quedás encima; la grúa se salta; a las cajas y aires te podés subir</span>
       </div>
     </section>
   </div>`;
@@ -126,7 +129,7 @@ function menu() {
     try {
       const { salas } = await api('/api/empujon/lobby');
       const el = app.querySelector('[data-salas]'); if (!el) return;
-      el.innerHTML = salas.length ? salas.map((s) => `<a class="sala-fila" href="/empujon/sala/${s.code}" data-ir><span class="avatar" style="--av:${COLOR_JUEGO}">${s.jugadores}</span><span class="q"><b>${esc(s.titulo)}</b><small>${s.fase === 'juego' ? 'Jugando ahora (podés entrar)' : 'Esperando'} · ${s.modo === 'equipos' ? `${s.tamEq}v${s.tamEq}` : 'todos contra todos'}</small></span><span class="btn btn-chico btn-lima">Entrar</span></a>`).join('') : '<div class="vacio">No hay salas abiertas. ¡Armá una!</div>';
+      el.innerHTML = salas.length ? salas.map((s) => `<a class="sala-fila" href="/empujon/sala/${s.code}" data-ir><span class="avatar" style="--av:${COLOR_JUEGO}">${s.jugadores}</span><span class="q"><b>${esc(s.titulo)}</b><small>${s.fase === 'juego' ? 'Jugando ahora (podés entrar)' : 'Esperando'} · ${s.modo === 'equipos' ? `${s.tamEq}v${s.tamEq}` : 'todos contra todos'}${s.reglas === 'ultimo' ? ' · último en pie' : ''}</small></span><span class="btn btn-chico btn-lima">Entrar</span></a>`).join('') : '<div class="vacio">No hay salas abiertas. ¡Armá una!</div>';
     } catch {}
   };
   cargar(); const t = setInterval(cargar, 5000); limpiar.push(() => clearInterval(t));
@@ -136,7 +139,8 @@ function menu() {
 const seg = (nombre, op, valor, opciones, deshab = false) => `<div class="pf-grupo"><span>${nombre}</span><div class="pf-seg" data-op="${op}">${opciones.map(([v, t]) => `<button type="button" data-v="${v}" class="${String(v) === String(valor) ? 'on' : ''}" ${deshab ? 'disabled' : ''}>${t}</button>`).join('')}</div></div>`;
 function armado() {
   document.title = 'Contra bots · Empujón';
-  const conf = { modo: leer('empujon.modo', 'todos'), bots: Number(leer('empujon.bots', 7)), tamEq: Number(leer('empujon.tamEq', 2)), mapa: leer('empujon.mapa', 'terraza'), minutos: Number(leer('empujon.minutos', 3)), dif: Number(leer('empujon.dif', 1)) };
+  const conf = { modo: leer('empujon.modo', 'todos'), bots: Number(leer('empujon.bots', 7)), tamEq: Number(leer('empujon.tamEq', 2)), mapa: leer('empujon.mapa', 'terraza'), minutos: Number(leer('empujon.minutos', 3)), dif: Number(leer('empujon.dif', 1)), reglas: leer('empujon.reglas', 'puntos') };
+  if (!MAPAS[conf.mapa]) conf.mapa = 'terraza';
   let yo = ROSTER.includes(leer('empujon.personaje', '')) ? leer('empujon.personaje', '') : null;
   const pintar = () => {
     app.innerHTML = `<div class="pf-sel em-sel"><h2>Elegí tu personaje</h2>
@@ -146,7 +150,10 @@ function armado() {
         <div class="pf-opciones">
           ${seg('Modo', 'modo', conf.modo, [['todos', 'Todos contra todos'], ['equipos', 'Por equipos']])}
           ${conf.modo === 'equipos' ? seg('Equipos', 'tamEq', conf.tamEq, [[1, '1v1'], [2, '2v2'], [3, '3v3'], [4, '4v4']]) : seg('Bots', 'bots', conf.bots, [[3, '3'], [7, '7'], [11, '11'], [19, '19']])}
-          ${seg('Mapa', 'mapa', conf.mapa, MAPAS_LISTA.map((m) => [m.id, m.nombre]))}
+          ${seg('Reglas', 'reglas', conf.reglas, REGLAS)}
+          <p class="em-desc">${DESC_REGLAS[conf.reglas] || ''}</p>
+          ${seg('Edificio', 'mapa', conf.mapa, MAPAS_LISTA.map((m) => [m.id, m.nombre]))}
+          <p class="em-desc">${esc(MAPAS[conf.mapa]?.desc || '')}</p>
           ${seg('Minutos', 'minutos', conf.minutos, [[2, '2'], [3, '3'], [5, '5']])}
           ${seg('Nivel de los bots', 'dif', conf.dif, NIVELES.map((n, i) => [i, n.nombre]))}
         </div>
@@ -154,7 +161,7 @@ function armado() {
       </div>
       <div class="pf-lado p2"><img src="${foto(ROSTER[1])}" alt="" style="filter:brightness(.25)"><b>???</b><small>Los rivales salen al azar</small></div></div>`;
     app.querySelectorAll('.pf-cara').forEach((b) => (b.onclick = () => { yo = b.dataset.id === 'azar' ? azarDe(ROSTER) : b.dataset.id; guardar('empujon.personaje', yo); sfx('elegir'); pintar(); }));
-    app.querySelectorAll('[data-op]').forEach((s) => s.querySelectorAll('button').forEach((b) => (b.onclick = () => { const op = s.dataset.op; conf[op] = ['modo', 'mapa'].includes(op) ? b.dataset.v : Number(b.dataset.v); guardar('empujon.' + op, b.dataset.v); sfx('cursor'); pintar(); })));
+    app.querySelectorAll('[data-op]').forEach((s) => s.querySelectorAll('button').forEach((b) => (b.onclick = () => { const op = s.dataset.op; conf[op] = ['modo', 'mapa', 'reglas'].includes(op) ? b.dataset.v : Number(b.dataset.v); guardar('empujon.' + op, b.dataset.v); sfx('cursor'); pintar(); })));
     app.querySelector('[data-jugar]')?.addEventListener('click', () => {
       const usados = new Set([yo]);
       const otro = () => { const l = ROSTER.filter((x) => !usados.has(x)); const id = azarDe(l.length ? l : ROSTER); usados.add(id); return id; };
@@ -179,7 +186,7 @@ function htmlJuego() {
     <div class="em-yo" data-yo></div>
     <button class="pf-boton-menu fu-boton" data-menu>Menú · Esc</button>
     <div class="pf-pie" data-pie>${AYUDA}</div>
-    <div class="pf-cargando" data-cargando>Subiendo a la terraza…</div>
+    <div class="pf-cargando" data-cargando>Subiendo al edificio…</div>
     <div class="pf-capa hidden" data-capa></div>
   </div>`;
 }
@@ -189,37 +196,48 @@ function crearHud(raiz, info) {
   const nombre = (id) => { const i = info.get(id); return i ? (i.humano ? i.nombre : nombreNpc(i.npc)) : '?'; };
   const centro = (html, clase = '') => { const el = $('[data-centro]'); el.className = 'em-centro on ' + clase; el.innerHTML = html; centroT = performance.now(); };
   return (v, yoId) => {
-    $('[data-reloj]').textContent = v.fase === 'cuenta' ? mmss(v.tiempo) : mmss(Math.max(0, v.tiempo));
-    $('[data-reloj]').classList.toggle('apurado', v.fase === 'juego' && v.area < .999);
-    // marcador de equipos
+    const ult = v.reglas === 'ultimo', rondas = v.rondas || {};
+    $('[data-reloj]').textContent = mmss(Math.max(0, v.tiempo));
+    $('[data-reloj]').classList.toggle('apurado', v.fase === 'juego' && (v.area < .999 || (ult && v.tiempo <= 0)));
+    // marcador: equipos (tiradas o rondas) y, en último en pie, la ronda y cuántos quedan
     const mk = $('[data-marcador]');
-    mk.classList.toggle('hidden', v.modo !== 'equipos');
-    if (v.modo === 'equipos') mk.innerHTML = `<b style="color:${COLOR_EQ[0]}">${v.marcador[0]}</b><i>-</i><b style="color:${COLOR_EQ[1]}">${v.marcador[1]}</b>`;
+    const quedan = v.jug.filter((j) => !j.eliminado).length;
+    const marc = v.modo === 'equipos' ? `<b style="color:${COLOR_EQ[0]}">${v.marcador[0]}</b><i>-</i><b style="color:${COLOR_EQ[1]}">${v.marcador[1]}</b>` : '';
+    const extra = ult ? `<small>Ronda ${v.ronda || 1} · quedan ${quedan}${v.tiempo <= 0 ? ' · ¡última!' : ''}</small>` : '';
+    mk.classList.toggle('hidden', !marc && !extra);
+    const mh = marc + extra; if (mk.dataset.h !== mh) { mk.dataset.h = mh; mk.innerHTML = mh; }
     // ranking en vivo (top 5 y vos)
-    const orden = [...v.jug].sort((a, b) => b.puntos - a.puntos || a.caidas - b.caidas);
+    const orden = [...v.jug].sort((a, b) => (ult ? (rondas[b.id] || 0) - (rondas[a.id] || 0) : 0) || b.puntos - a.puntos || a.caidas - b.caidas);
     const top = orden.slice(0, 5); const mio = orden.findIndex((j) => j.id === yoId);
-    const fila = (j, i) => `<li class="${j.id === yoId ? 'yo' : ''}"><span>${i + 1}</span><i style="background:${colorDe(j)}"></i><b>${esc(nombre(j.id))}${j.corona ? ' 👑' : ''}</b><em>${j.puntos}</em></li>`;
+    const fila = (j, i) => `<li class="${j.id === yoId ? 'yo' : ''} ${ult && j.eliminado ? 'afuera' : ''}"><span>${i + 1}</span><i style="background:${colorDe(j)}"></i><b>${esc(nombre(j.id))}${j.corona ? ' 👑' : ''}</b><em>${ult ? `${'★'.repeat(Math.min(5, rondas[j.id] || 0)) || '·'}` : j.puntos}</em></li>`;
     const html = top.map(fila).join('') + (mio >= 5 ? `<li class="sep">…</li>${fila(orden[mio], mio)}` : '');
     const rk = $('[data-ranking]'); if (rk.dataset.h !== html) { rk.dataset.h = html; rk.innerHTML = html; }
     // tu jugador
     const yo = v.jug.find((j) => j.id === yoId);
-    $('[data-yo]').innerHTML = yo ? `<b>${esc(nombre(yo.id))}</b><span>${yo.puntos} tiradas · tamaño ${Math.round((yo.escala || 1) * 100)}%</span>${yo.est === 'carga' ? `<div class="em-carga"><i style="width:${Math.round(yo.carga * 100)}%"></i></div>` : ''}${yo.est === 'agarrado' ? '<span class="zafa">¡Apretá botones para zafarte!</span>' : ''}` : '';
+    $('[data-yo]').innerHTML = yo && ult && yo.eliminado && v.fase === 'juego' ? `<b>${esc(nombre(yo.id))}</b><span class="zafa">Afuera: mirá cómo sigue · quedan ${quedan}</span>` : yo ? `<b>${esc(nombre(yo.id))}</b><span>${ult ? `${rondas[yo.id] || 0} rondas · ${yo.puntos} tiradas` : `${yo.puntos} tiradas · tamaño ${Math.round((yo.escala || 1) * 100)}%`}</span>${yo.est === 'carga' ? `<div class="em-carga"><i style="width:${Math.round(yo.carga * 100)}%"></i></div>` : ''}${yo.est === 'agarrado' ? '<span class="zafa">¡Apretá botones para zafarte!</span>' : ''}` : '';
     // cuenta regresiva
     if (v.fase === 'cuenta') { const n = Math.ceil(3 - v.faseT); if (n !== cuentaVista && n > 0) { cuentaVista = n; centro(`<b>${n}</b>`, 'grande'); sfx('cursor'); } }
     // avisos
     for (const e of v.ev || []) {
       if (e.n <= visto) continue;
       visto = e.n;
-      if (e.k === 'arranca') centro('<b>¡A EMPUJAR!</b>', 'grande');
-      else if (e.k === 'achica') centro('<b>¡SE ACHICA!</b><small>La plataforma se hace más chica</small>', 'rojo');
+      if (e.k === 'arranca') centro(ult ? `<b>RONDA ${e.ronda || 1}</b><small>¡A empujar! El último en pie se la lleva</small>` : '<b>¡A EMPUJAR!</b>', 'grande');
+      else if (e.k === 'achica') centro('<b>¡SE ACHICA!</b><small>El piso se hace más chico</small>', 'rojo');
+      else if (e.k === 'rondaFin') {
+        const g = e.ganador, txt = !g ? '¡Nadie quedó en pie!' : g === 'eq0' || g === 'eq1' ? `¡Ronda para el equipo ${NOMBRE_EQ[g === 'eq1' ? 1 : 0]}!` : g === yoId ? '¡GANASTE LA RONDA!' : `¡Ronda para ${esc(nombre(g))}!`;
+        const mia = g === yoId || ((g === 'eq0' || g === 'eq1') && info.get(yoId)?.eq === (g === 'eq1' ? 1 : 0));
+        centro(`<b>${txt}</b><small>${v.modo === 'equipos' ? `${v.marcador[0]} a ${v.marcador[1]}` : g ? `${rondas[g] || 0} de ${RONDAS_GANAR}` : ''}</small>`, mia ? 'verde' : 'grande');
+      } else if (e.k === 'eliminado' && e.a !== yoId && e.quedan <= 3 && e.quedan > 1) centro(`<b>¡QUEDAN ${e.quedan}!</b>`, 'chico');
+      else if (e.k === 'grua' && e.a === yoId) centro('<b>¡TE BARRIÓ LA GRÚA!</b><small>Saltala cuando venga</small>', 'rojo');
+      else if (e.k === 'rompe' && v.jug.some((j) => j.id === yoId && j.est === 'cae')) centro(`<b>¡SE ROMPIÓ ${e.tipo === 'vidrio' ? 'EL VIDRIO' : 'LA TABLA'}!</b>`, 'rojo');
       else if (e.k === 'tirada') {
         const feed = $('[data-feed]');
-        const d = document.createElement('div'); d.innerHTML = `<b>${esc(nombre(e.a))}</b> tiró a <b>${esc(nombre(e.b))}</b>${e.corona ? ' 👑 +2' : ''}`; feed.prepend(d);
+        const d = document.createElement('div'); d.innerHTML = `<b>${esc(nombre(e.a))}</b> tiró a <b>${esc(nombre(e.b))}</b>${e.corona ? ' 👑 +2' : ''}${ult ? ' ✖' : ''}`; feed.prepend(d);
         while (feed.children.length > 4) feed.lastChild.remove();
         setTimeout(() => d.classList.add('sale'), 3500);
-        if (e.a === yoId) centro(`<b>¡TIRASTE A ${esc(nombre(e.b).toUpperCase())}!</b><small>${e.corona ? '¡Le sacaste la corona! +2' : '+1'}${e.racha >= 3 ? ` · ¡${e.racha} seguidos!` : ''}</small>`, 'verde');
-        else if (e.b === yoId) centro(`<b>¡TE TIRÓ ${esc(nombre(e.a).toUpperCase())}!</b>`, 'rojo');
-      } else if (e.k === 'cayo' && e.b === yoId) centro('<b>¡TE CAÍSTE SOLO!</b>', 'rojo');
+        if (e.a === yoId) centro(`<b>¡TIRASTE A ${esc(nombre(e.b).toUpperCase())}!</b><small>${ult ? 'Uno menos' : e.corona ? '¡Le sacaste la corona! +2' : '+1'}${e.racha >= 3 ? ` · ¡${e.racha} seguidos!` : ''}</small>`, 'verde');
+        else if (e.b === yoId) centro(`<b>¡TE TIRÓ ${esc(nombre(e.a).toUpperCase())}!</b>${ult ? '<small>Quedaste afuera hasta la próxima ronda</small>' : ''}`, 'rojo');
+      } else if (e.k === 'cayo' && e.b === yoId) centro(`<b>¡TE CAÍSTE SOLO!</b>${ult ? '<small>Quedaste afuera hasta la próxima ronda</small>' : ''}`, 'rojo');
       else if (e.k === 'objeto' && e.a === yoId) centro(`<b>${{ guante: '🥊 ¡GUANTE GIGANTE!', banana: '🍌 ¡CÁSCARA!', bomba: '💣 ¡BOMBA!' }[e.tipo]}</b>`, 'chico');
     }
     if (performance.now() - centroT > 1600) $('[data-centro]').classList.remove('on');
@@ -227,13 +245,14 @@ function crearHud(raiz, info) {
 }
 function panelFin(capa, v, info, yoId, { botones }) {
   const nombre = (id) => { const i = info.get(id); return i ? (i.humano ? i.nombre : nombreNpc(i.npc)) : '?'; };
-  const ranking = v.ranking?.length ? v.ranking : [...v.jug].sort((a, b) => b.puntos - a.puntos).map((j) => ({ id: j.id, puntos: j.puntos, caidas: j.caidas }));
+  const ult = v.reglas === 'ultimo';
+  const ranking = v.ranking?.length ? v.ranking : [...v.jug].sort((a, b) => b.puntos - a.puntos).map((j) => ({ id: j.id, puntos: j.puntos, caidas: j.caidas, rondas: v.rondas?.[j.id] || 0 }));
   const podio = ranking.slice(0, 3);
   const titulo = v.modo === 'equipos' ? (v.ganadorEq === null ? '¡Empate!' : `¡Ganó el equipo ${NOMBRE_EQ[v.ganadorEq]}!`) : `¡Ganó ${esc(nombre(podio[0]?.id))}!`;
   capa.classList.remove('hidden');
-  capa.innerHTML = `<div class="pf-caja em-fin"><div class="pf-festejo"><b>${titulo}</b>${v.modo === 'equipos' ? `<span>${v.marcador[0]} a ${v.marcador[1]}</span>` : ''}</div>
-    <div class="em-podio">${podio.map((r, i) => { const inf = info.get(r.id); return `<div class="p${i + 1}"><img src="${foto(inf?.npc || ROSTER[0])}" data-npc="${inf?.npc || ROSTER[0]}" alt=""><b>${['🥇', '🥈', '🥉'][i]} ${esc(nombre(r.id))}</b><span>${r.puntos} tiradas</span></div>`; }).join('')}</div>
-    <ol class="em-tabla">${ranking.slice(0, 20).map((r, i) => `<li class="${r.id === yoId ? 'yo' : ''}"><span>${i + 1}</span><b>${esc(nombre(r.id))}</b><em>${r.puntos} tiradas · ${r.caidas} caídas</em></li>`).join('')}</ol>
+  capa.innerHTML = `<div class="pf-caja em-fin"><div class="pf-festejo"><b>${titulo}</b>${v.modo === 'equipos' ? `<span>${v.marcador[0]} a ${v.marcador[1]}${ult ? ' en rondas' : ''}</span>` : ''}</div>
+    <div class="em-podio">${podio.map((r, i) => { const inf = info.get(r.id); return `<div class="p${i + 1}"><img src="${foto(inf?.npc || ROSTER[0])}" data-npc="${inf?.npc || ROSTER[0]}" alt=""><b>${['🥇', '🥈', '🥉'][i]} ${esc(nombre(r.id))}</b><span>${ult ? `${r.rondas || 0} rondas · ` : ''}${r.puntos} tiradas</span></div>`; }).join('')}</div>
+    <ol class="em-tabla">${ranking.slice(0, 20).map((r, i) => `<li class="${r.id === yoId ? 'yo' : ''}"><span>${i + 1}</span><b>${esc(nombre(r.id))}</b><em>${ult ? `${r.rondas || 0} rondas · ` : ''}${r.puntos} tiradas · ${r.caidas} caídas</em></li>`).join('')}</ol>
     <div class="pf-opc">${botones}</div></div>`;
 }
 
@@ -246,7 +265,7 @@ async function jugarLocal({ conf, lista, alVolver }) {
   const ctl = controles($('.pf'));
   const info = new Map(lista.map((l) => [l.id, l]));
   let m = null, pausa = false, raf = 0, viva = true, finMostrado = false;
-  const nueva = () => { m = nuevaPartida({ mapa: conf.mapa, jugadores: lista, minutos: conf.minutos, dificultad: conf.dif, modo: conf.modo }); finMostrado = false; $('[data-capa]').classList.add('hidden'); };
+  const nueva = () => { m = nuevaPartida({ mapa: conf.mapa, jugadores: lista, minutos: conf.minutos, dificultad: conf.dif, modo: conf.modo, reglas: conf.reglas }); finMostrado = false; $('[data-capa]').classList.add('hidden'); };
   nueva();
   limpiar.push(() => { viva = false; cancelAnimationFrame(raf); ctl.destruir(); escena.destruir(); });
   await escena.armar(lista).catch(() => {});
@@ -348,7 +367,7 @@ function abrirSala(code) {
   async function empezar() {
     partidaN = est.partidaN; avisado = false; vista = null;
     if (!escena || escenaMapa !== est.mapa) { escena?.destruir(); const lz = $('.pf-lienzo'), nuevo = lz.cloneNode(); lz.replaceWith(nuevo); escena = crearEscena(nuevo, { mapa: est.mapa }); escenaMapa = est.mapa; }
-    m = nuevaPartida({ mapa: est.mapa, jugadores: enJuego().map((id) => ({ id, bot: !!info.get(id)?.bot, eq: info.get(id)?.eq })), minutos: est.minutos, dificultad: est.dificultad, modo: est.modo });
+    m = nuevaPartida({ mapa: est.mapa, jugadores: enJuego().map((id) => ({ id, bot: !!info.get(id)?.bot, eq: info.get(id)?.eq })), minutos: est.minutos, dificultad: est.dificultad, modo: est.modo, reglas: est.reglas });
     base = m;
     await escena.armar(enJuego().map((id) => info.get(id))).catch(() => {});
     hud = crearHud(app, info);
@@ -382,7 +401,10 @@ function abrirSala(code) {
       <div class="pf-opciones">
         ${seg('Modo', 'modo', est.modo, [['todos', 'Todos contra todos'], ['equipos', 'Por equipos']], !host)}
         ${eqs ? seg('Equipos', 'tamEq', est.tamEq, [[1, '1v1'], [2, '2v2'], [3, '3v3'], [4, '4v4']], !host) : seg('Bots', 'bots', est.bots, [[0, '0'], [3, '3'], [7, '7'], [11, '11'], [19, '19']], !host)}
-        ${seg('Mapa', 'mapa', est.mapa, MAPAS_LISTA.map((x) => [x.id, x.nombre]), !host)}
+        ${seg('Reglas', 'reglas', est.reglas || 'puntos', REGLAS, !host)}
+        <p class="em-desc">${DESC_REGLAS[est.reglas || 'puntos']}</p>
+        ${seg('Edificio', 'mapa', est.mapa, MAPAS_LISTA.map((x) => [x.id, x.nombre]), !host)}
+        <p class="em-desc">${esc(MAPAS[est.mapa]?.desc || '')}</p>
         ${seg('Minutos', 'minutos', est.minutos, [[2, '2'], [3, '3'], [5, '5']], !host)}
         ${seg('Nivel de los bots', 'dificultad', est.dificultad, NIVELES.map((n, i) => [i, n.nombre]), !host)}
       </div>
@@ -394,7 +416,7 @@ function abrirSala(code) {
     capa.querySelector('[data-copiar]').onclick = () => { navigator.clipboard?.writeText(location.href); toast('Link copiado'); };
     capa.querySelectorAll('[data-eq]').forEach((b) => (b.onclick = () => sala.enviar({ t: 'equipo', e: b.dataset.eq })));
     capa.querySelectorAll('[data-pj]').forEach((b) => (b.onclick = () => { guardar('empujon.personaje', b.dataset.pj); sfx('elegir'); sala.enviar({ t: 'personaje', id: b.dataset.pj }); }));
-    capa.querySelectorAll('[data-op]').forEach((s) => s.querySelectorAll('button').forEach((b) => (b.onclick = () => { const op = s.dataset.op; sala.enviar({ t: 'config', [op]: ['modo', 'mapa'].includes(op) ? b.dataset.v : Number(b.dataset.v) }); })));
+    capa.querySelectorAll('[data-op]').forEach((s) => s.querySelectorAll('button').forEach((b) => (b.onclick = () => { const op = s.dataset.op; sala.enviar({ t: 'config', [op]: ['modo', 'mapa', 'reglas'].includes(op) ? b.dataset.v : Number(b.dataset.v) }); })));
     capa.querySelector('[data-empezar]')?.addEventListener('click', () => sala.enviar({ t: 'empezar' }));
   }
 
@@ -402,7 +424,7 @@ function abrirSala(code) {
   function simular() {
     const ahora = performance.now(), dt = Math.min(.5, (ahora - ultSim) / 1000); ultSim = ahora;
     if (!est || est.fase !== 'juego' || !soyAnfitrion() || !m) { acum = 0; return; }
-    if (vista && !m.tomado) { m.tomado = true; m.tiempo = vista.tiempo; m.fase = vista.fase; for (const j of vista.jug) { const x = buscar(m, j.id); if (x) Object.assign(x, { x: j.x, z: j.z, puntos: j.puntos, caidas: j.caidas, escala: j.escala }); } }
+    if (vista && !m.tomado) { m.tomado = true; m.tiempo = vista.tiempo; m.fase = vista.fase; m.ronda = vista.ronda || 1; m.rondas = { ...vista.rondas }; m.marcador = [...(vista.marcador || [0, 0])]; for (const j of vista.jug) { const x = buscar(m, j.id); if (x) Object.assign(x, { x: j.x, z: j.z, puntos: j.puntos, caidas: j.caidas, escala: j.escala }); } }
     if (est.participantes.includes(est.yo)) entradas.set(est.yo, ctl.leer());
     acum += dt;
     while (acum >= PASO) { acum -= PASO; paso(m, entradas); }

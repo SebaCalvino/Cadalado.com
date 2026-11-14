@@ -49,3 +49,8 @@
 .em-btns { grid-template-columns: repeat(3, 66px) !important; }
 .em-btns button { width: 66px !important; height: 66px !important; }
 @media (max-width: 700px) { .em-ranking { width: 150px; } .em-feed { display: none; } }
+.em-marcador { flex-direction: column; align-items: center; line-height: 1; }
+.em-marcador:has(b) { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.em-marcador small { flex-basis: 100%; text-align: center; font: 800 13px Barlow, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #ffcf4a; padding: 2px 0; }
+.em-ranking li.afuera { opacity: .4; text-decoration: line-through; }
+.em-desc { margin: -4px 0 6px; font: 500 13px Barlow, sans-serif; color: #b9bdb0; max-width: 520px; }

@@ -37,6 +37,11 @@ const SONIDOS = {
   arranca: (a) => { tono(a, { f: 440, dur: .25, vol: .14, forma: 'square' }); tono(a, { f: 660, dur: .4, vol: .14, forma: 'square', at: .25 }); },
   achica: (a) => { for (let i = 0; i < 3; i++) tono(a, { f: 880, dur: .15, vol: .1, forma: 'square', at: i * .3 }); },
   fin: (a) => { for (const [f, k] of [[523, 0], [659, .15], [784, .3], [1047, .45]]) tono(a, { f, dur: .5, vol: .12, forma: 'triangle', at: k }); ruido(a, { dur: 2, vol: .3, f: 700, q: .4, at: .4, ataque: .3 }); },
+  vidrio: (a) => { for (let i = 0; i < 7; i++) tono(a, { f: 2200 + Math.random() * 2600, dur: .12 + Math.random() * .2, vol: .06, forma: 'sine', at: i * .025 }); ruido(a, { dur: .4, vol: .6, f: 4500, q: .6 }); },
+  madera: (a) => { ruido(a, { dur: .3, vol: .8, f: 300, q: 1.4 }); tono(a, { f: 110, f2: 60, dur: .25, vol: .4, forma: 'triangle' }); ruido(a, { dur: .15, vol: .4, f: 900, at: .08 }); },
+  grua: (a) => { tono(a, { f: 90, f2: 60, dur: .3, vol: .5, forma: 'square' }); ruido(a, { dur: .35, vol: .9, f: 260, q: .8 }); tono(a, { f: 1800, f2: 1500, dur: .5, vol: .05, forma: 'sine', at: .05 }); },
+  eliminado: (a) => { tono(a, { f: 330, f2: 110, dur: .6, vol: .14, forma: 'sawtooth' }); },
+  ronda: (a) => { for (const [f, k] of [[659, 0], [784, .12], [988, .24]]) tono(a, { f, dur: .3, vol: .12, forma: 'square', at: k }); },
   cursor: (a) => tono(a, { f: 600, dur: .05, vol: .08, forma: 'square' }),
   elegir: (a) => tono(a, { f: 400, f2: 900, dur: .2, vol: .15, forma: 'triangle' }),
 };

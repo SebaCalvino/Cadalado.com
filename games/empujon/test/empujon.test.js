@@ -1,7 +1,7 @@
 // Tests de Empujón: el motor (empujar, agarrar, revolear, caídas, corona, equipos, objetos, achique), la red y la sala.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nuevaPartida, paso, PASO, buscar, empujon as empujar, agregarJugador, dentro, codificar, decodificar, codificarEntrada, decodificarEntrada } from '../public/js/motor.js';
+import { nuevaPartida, paso, PASO, buscar, empujon as empujar, agregarJugador, quitarJugador as quitar, dentro, codificar, decodificar, codificarEntrada, decodificarEntrada } from '../public/js/motor.js';
 import { empujon } from '../lib/empujon.js';
 
 const correr = (m, seg, ent = new Map()) => { for (let t = 0; t < seg; t += PASO) paso(m, ent); };
@@ -137,6 +137,61 @@ test('la red: la ronda y las entradas viajan', () => {
   assert.equal(v.jug.length, 3);
   assert.ok(Math.abs(v.jug[0].x - m.jug[0].x) < .01);
   assert.deepEqual(decodificarEntrada(codificarEntrada({ x: 1, z: -.5, empujar: true, salto: true })), { x: 1, z: -.5, empujar: true, salto: true });
+});
+
+test('último en pie: el que cae queda afuera, gana la ronda el que queda y la partida el que gana 3', () => {
+  const m = partida({ reglas: 'ultimo' });
+  const a = buscar(m, 'a'), b = buscar(m, 'b');
+  for (let ronda = 1; ronda <= 3; ronda++) {
+    if (m.fase !== 'juego') { correr(m, 7); for (const j of m.jug) j.invul = 0; }
+    assert.equal(m.fase, 'juego', `ronda ${ronda} en juego`);
+    poner(a, 8.5, 0, 0); poner(b, 9.6, 0);
+    empujar(m, a, 1);
+    correr(m, 2.5);
+    assert.equal(m.rondas.a, ronda, 'a ganó la ronda');
+    if (ronda < 3) { assert.equal(m.fase, 'entre'); assert.ok(b.eliminado); }
+  }
+  assert.equal(m.fase, 'fin');
+  assert.equal(m.ranking[0].id, 'a');
+  correr(m, 1);
+  assert.equal(b.est, 'fuera', 'no vuelve a entrar');
+});
+
+test('último en pie por equipos: la ronda es del equipo que queda, y el que llega a mitad de ronda espera', () => {
+  const m = nuevaPartida({ modo: 'equipos', reglas: 'ultimo', jugadores: [{ id: 'a', eq: 0 }, { id: 'c', eq: 0 }, { id: 'b', eq: 1 }] });
+  correr(m, 3.1); for (const j of m.jug) j.invul = 0;
+  const nuevo = agregarJugador(m, { id: 'd', eq: 1 });
+  assert.ok(nuevo.eliminado, 'espera la ronda siguiente');
+  const a = buscar(m, 'a'), b = buscar(m, 'b'), c = buscar(m, 'c');
+  poner(a, 8.5, 0, 0); poner(b, 9.6, 0); poner(c, -5, 4);
+  empujar(m, a, 1); correr(m, 2.5);
+  assert.deepEqual(m.marcador, [1, 0]);
+  correr(m, 7);
+  assert.equal(m.fase, 'juego');
+  assert.ok(!nuevo.eliminado, 'entró en la ronda nueva');
+});
+
+test('los mapas: los obstáculos frenan, el vidrio se rompe, la cinta lleva, la grúa barre y el plato gira', () => {
+  let m = partida(); // terraza
+  let a = buscar(m, 'a');
+  poner(a, 3, -3.8); quitar(m, 'b');
+  correr(m, 1, new Map([['a', { x: 1, z: 0 }]]));
+  assert.ok(a.x < 5.9, `el tanque lo frena (${a.x.toFixed(2)})`);
+  poner(a, -1.2, -2.2);
+  correr(m, 2.5);
+  assert.ok(m.ev.some((e) => e.k === 'rompe') || a.caidas > 0 || a.est === 'cae' || a.est === 'fuera', 'el vidrio se rompió');
+  m = partida({ mapa: 'fabrica' }); a = buscar(m, 'a'); quitar(m, 'b');
+  poner(a, 0, -4); correr(m, 1);
+  assert.ok(a.x > 2, `la cinta lo llevó (${a.x.toFixed(2)})`);
+  m = partida({ mapa: 'plato' }); a = buscar(m, 'a'); quitar(m, 'b');
+  poner(a, 5, 0); correr(m, 1);
+  assert.ok(a.z > .2, 'el plato gira');
+  m = partida({ mapa: 'obra' }); a = buscar(m, 'a'); quitar(m, 'b');
+  poner(a, -7, 0);
+  let barrido = false;
+  for (let t = 0; t < 14 && !barrido; t += PASO) { paso(m); if (m.ev.some((e) => e.k === 'grua')) barrido = true; a.invul = 0; if (a.est === 'fuera') poner(a, -7, 0); }
+  assert.ok(barrido, 'la grúa lo barrió');
+  assert.ok(!dentro(m, 0, 4), 'entre las losas hay vacío');
 });
 
 // ---------------------------------------------------------------- sala del servidor
