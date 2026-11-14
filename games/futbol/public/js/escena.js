@@ -383,7 +383,7 @@ export function crearEscena(lienzoCanvas, { cancha = 'barrio' } = {}) {
   const camara = new THREE.PerspectiveCamera(36, 16 / 9, .1, 400);
   const part = crearParticulas(escena, 700);
   let amb = null, clave = null, jug = new Map(), pelota = null, sombraPel = null, marca = null, ultimoEv = 0, reloj = 0, sacudida = 0;
-  let charlaT = 4, camPos = new THREE.Vector3(0, 14, 30), camMira = new THREE.Vector3(), modo = 'tv', partido = null, hablaHasta = 0;
+  let charlaT = 4, camPos = new THREE.Vector3(0, 14, 30), camMira = new THREE.Vector3(), modo = 'tv', partido = null, hablaHasta = 0, camaraArquero = true;
 
   function armar(m, jugadores, { mios = [] } = {}) {
     partido = m;
@@ -594,29 +594,62 @@ export function crearEscena(lienzoCanvas, { cancha = 'barrio' } = {}) {
     render(dt);
   }
 
+  // Cámaras: "tv" (transmisión desde el costado, se anticipa a la pelota y se acerca/aleja según la jugada),
+  // "tercera" (atrás de tu jugador, mirando al arco rival) y, si manejás al arquero, la del arquero
+  // (atrás y arriba de tu arco, mirando hacia la cancha: ves venir la jugada de frente).
+  // La de atrás (tercera o arquero) cambia también cómo se leen las flechas: arriba = hacia el arco rival.
+  let vista = 'tv', mirada = new THREE.Vector3(), zoom = 1;
+  const suave = (actual, objetivo, vel, dt) => actual + (objetivo - actual) * (1 - Math.exp(-vel * dt));
   function camaraSigue(v, dt, manejados) {
     const p = v.pel, m = v;
-    let pos, mira;
+    let pos, mira, vel = 4;
     const mio = [...manejados].map((id) => v.jug.find((j) => j.id === id)).find(Boolean);
     const pateador = v.fase === 'penales' && v.pen && v.jug.find((j) => j.id === v.pen.pateador);
-    if (modo === 'tercera' && mio) {
-      const s = mio.eq ? -1 : 1;
-      const tx = mio.x * .8 + p.x * .2, tz = mio.z * .8 + p.z * .2;
-      pos = new THREE.Vector3(tx - s * 9.5, 5.2, tz * .9);
-      mira = new THREE.Vector3(tx + s * 7, .6, tz * .6 + p.z * .2);
+    const s = mio?.eq ? -1 : 1; // hacia dónde ataca tu equipo
+    // la pelota "un poco más adelante": hacia donde va
+    const ax = p.x + (p.vx || 0) * .35, az = p.z + (p.vz || 0) * .25;
+    mirada.x = suave(mirada.x, ax, 3.5, dt); mirada.z = suave(mirada.z, az, 3.5, dt);
+    const enJuego = v.fase === 'juego' || v.fase === 'saque';
+    const arquero = camaraArquero && mio?.arquero && enJuego;
+    vista = 'tv';
+    if (arquero) {
+      // atrás de tu arco, alto: se corre con la pelota de costado y se acerca cuando la jugada viene a tu arco
+      vista = 'atras';
+      const arco = -s * m.L / 2;
+      const cerca = Math.max(0, Math.min(1, 1 - Math.abs(mirada.x - arco) / (m.L * .75))); // 1 = la pelota en tu área
+      const atrasX = arco - s * (7.5 - cerca * 2);
+      pos = new THREE.Vector3(atrasX, 6.2 - cerca * 1.4, mirada.z * .45 + mio.z * .2);
+      mira = new THREE.Vector3(arco + s * (6 + (1 - cerca) * 10), .4, mirada.z * .7 + mio.z * .2);
+      vel = 3.2;
+    } else if (modo === 'tercera' && mio) {
+      // atrás de tu jugador, un poco alto, mirando hacia el arco rival (y un poco hacia la pelota)
+      vista = 'atras';
+      const tx = mio.x * .85 + mirada.x * .15, tz = mio.z * .85 + mirada.z * .15;
+      const rapido = Math.min(1, Math.hypot(mio.vx || 0, mio.vz || 0) / 9);
+      pos = new THREE.Vector3(tx - s * (8.5 + rapido * 1.5), 4.6 + rapido * .6, tz * .92);
+      mira = new THREE.Vector3(tx + s * 8, .8, tz * .55 + mirada.z * .3);
+      vel = 5;
     } else {
-      const lim = m.L / 2 - 8;
-      const cx = Math.max(-lim, Math.min(lim, p.x));
-      const lejos = 15 + (m.formato - 5) * 3;
-      pos = new THREE.Vector3(cx, 11 + (m.formato - 5) * 1.6, m.A / 2 + lejos);
-      mira = new THREE.Vector3(cx, 0, p.z * .25);
-      if (v.fase === 'gol') { pos.lerp(new THREE.Vector3(p.x * .9, 4, p.z + 8), .6); mira.set(p.x * .9, 1, p.z); }
+      // transmisión: desde el costado, alto; sigue la pelota anticipándose, se aleja con los pelotazos
+      // y se acerca y gira un poco hacia el arco cuando la jugada llega al área
+      const lim = m.L / 2 - 6;
+      const cx = Math.max(-lim, Math.min(lim, mirada.x));
+      const rapidez = Math.min(1, Math.hypot(p.vx || 0, p.vz || 0) / 25);
+      const area = Math.max(0, (Math.abs(mirada.x) - (m.L / 2 - 12)) / 12); // 0..1 cerca de un arco
+      zoom = suave(zoom, 1 + rapidez * .22 - area * .14, 1.5, dt);
+      const lejos = (14 + (m.formato - 5) * 2.6) * zoom;
+      const alto = (9.5 + (m.formato - 5) * 1.3) * zoom;
+      const giro = Math.sign(mirada.x) * area * 4.5;
+      pos = new THREE.Vector3(cx - giro, alto, m.A / 2 + lejos);
+      mira = new THREE.Vector3(cx + giro * .4, 0, mirada.z * .35);
+      vel = 3.5;
+      if (v.fase === 'gol') { pos.lerp(new THREE.Vector3(p.x * .9, 4, p.z + 8), .6); mira.set(p.x * .9, 1, p.z); vel = 2.5; }
     }
-    const k = Math.min(1, dt * (modo === 'tercera' ? 5 : 3));
     if (pateador) {
-      const s = pateador.eq ? -1 : 1;
-      pos = new THREE.Vector3(pateador.x - s * 6.5, 2.7, pateador.z + 1.2);
-      mira = new THREE.Vector3(s * m.L / 2, 1, 0);
+      const sp = pateador.eq ? -1 : 1;
+      pos = new THREE.Vector3(pateador.x - sp * 6.5, 2.7, pateador.z + 1.2);
+      mira = new THREE.Vector3(sp * m.L / 2, 1, 0);
+      vel = 3; vista = 'tv';
     } else if (v.fase === 'fin' && v.copa) {
       const t = v.faseT, cz = m.A * .14, cap = v.jug.find((j) => j.id === v.copa.capitan);
       const a = t < 4.6 ? -.35 + t * .04 : -.2 + (t - 4.6) * .1;
@@ -624,9 +657,10 @@ export function crearEscena(lienzoCanvas, { cancha = 'barrio' } = {}) {
       const cx = cap ? cap.x * .5 : 0;
       pos = new THREE.Vector3(cx + Math.sin(a) * d, t < 4.6 ? 3 : 2.1, cz + 1 + Math.cos(a) * d);
       mira = new THREE.Vector3(cx, t < 4.6 ? 1.1 : 1.45, cz);
+      vel = 2.2; vista = 'tv';
     }
-    const k2 = v.fase === 'fin' && v.copa ? Math.min(1, dt * 2.2) : k;
-    camPos.lerp(pos, k2); camMira.lerp(mira, k2);
+    const k = 1 - Math.exp(-vel * dt);
+    camPos.lerp(pos, k); camMira.lerp(mira, Math.min(1, k * 1.3));
   }
 
   function render(dt) {
@@ -646,6 +680,9 @@ export function crearEscena(lienzoCanvas, { cancha = 'barrio' } = {}) {
     armar, actualizar, renderer, escena, camara,
     get modo() { return modo; },
     cambiarCamara() { modo = modo === 'tv' ? 'tercera' : 'tv'; return modo; },
+    // las flechas se leen desde atrás (tercera persona o cámara del arquero)
+    get desdeAtras() { return vista === 'atras'; },
+    set camaraArquero(v) { camaraArquero = !!v; },
     ponerCamara(m) { modo = m; },
     destruir() { for (const L of jug.values()) L.p.dispose?.(); part.destruir(); renderer.dispose(); },
   };

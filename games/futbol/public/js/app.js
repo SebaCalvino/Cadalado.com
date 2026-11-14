@@ -118,7 +118,7 @@ const sumar = (a, b) => { const s = { x: Math.max(-1, Math.min(1, a.x + b.x)), y
 // las teclas son de la pantalla: se pasan a la cancha según la cámara
 function aCancha(inp, escena, eq) {
   let x = inp.x, z = inp.y;
-  if (escena.modo === 'tercera') { const s = eq ? -1 : 1; x = -inp.y * s; z = inp.x * s; }
+  if (escena.desdeAtras) { const s = eq ? -1 : 1; x = -inp.y * s; z = inp.x * s; }
   const out = { x, z };
   for (const k of ACCIONES) if (inp[k]) out[k] = true;
   if (inp.truco) out.truco = inp.truco;
@@ -349,6 +349,7 @@ async function jugar({ conf, jugadores, humanos, dos, alVolver }) {
   const $ = (s) => app.querySelector(s);
   const escena = crearEscena($('.pf-lienzo'), { cancha: conf.cancha });
   if (dos) escena.ponerCamara('tv'); else escena.ponerCamara(leer('futbol.camara', 'tv'));
+  escena.camaraArquero = !dos && leer('futbol.camArquero', 'si') !== 'no'; // con dos en la misma compu, la de la tele para los dos
   const tec = teclado(), toque = tactil($('.pf'));
   const trucos = $('[data-trucos]');
   trucos.innerHTML = tiraTrucos(dos ? 'j1' : 'solo');
@@ -369,6 +370,7 @@ async function jugar({ conf, jugadores, humanos, dos, alVolver }) {
     capa.innerHTML = `<div class="pf-caja"><h2>Pausa</h2><p>${AYUDA}</p><div class="pf-opc">
       <button data-a="seguir"><b>▶ Seguir</b><small>Volver a la cancha.</small></button>
       <button data-a="camara"><b>🎥 Cámara: ${escena.modo === 'tv' ? 'transmisión' : 'tercera persona'}</b><small>Cambiá entre la de la tele y la de atrás de tu jugador (C).</small></button>
+      ${dos ? '' : `<button data-a="camArquero"><b>🧤 Cámara del arquero: ${leer('futbol.camArquero', 'si') === 'no' ? 'no' : 'sí'}</b><small>Cuando manejás al arquero, la cámara se pone atrás de tu arco.</small></button>`}
       <button data-a="otra"><b>↻ Empezar de nuevo</b><small>Mismos equipos, 0 a 0.</small></button>
       <button data-a="elegir"><b>☰ Cambiar equipo y formato</b><small>Volver a la pantalla anterior.</small></button>
       <button data-a="relator"><b>🎙 Relator</b><small>${leer('futbol.relator', 'si') === 'no' ? 'Callado' : 'Relata los goles'}</small></button>
@@ -377,6 +379,7 @@ async function jugar({ conf, jugadores, humanos, dos, alVolver }) {
       const a = b.dataset.a;
       if (a === 'seguir') { capa.classList.add('hidden'); pausa = false; }
       if (a === 'camara') { if (!dos) guardar('futbol.camara', escena.cambiarCamara()); menuPausa(); }
+      if (a === 'camArquero') { const no = leer('futbol.camArquero', 'si') !== 'no'; guardar('futbol.camArquero', no ? 'no' : 'si'); escena.camaraArquero = !no; menuPausa(); }
       if (a === 'otra') { capa.classList.add('hidden'); pausa = false; nuevo(); }
       if (a === 'elegir') alVolver();
       if (a === 'relator') { guardar('futbol.relator', leer('futbol.relator', 'si') === 'no' ? 'si' : 'no'); menuPausa(); }
@@ -502,6 +505,7 @@ function abrirSala(code) {
     const lienzo = $('.pf-lienzo'); const nuevo = lienzo.cloneNode(); lienzo.replaceWith(nuevo);
     escena = crearEscena(nuevo, { cancha: est.cancha });
     escena.ponerCamara(leer('futbol.camara', 'tv'));
+    escena.camaraArquero = leer('futbol.camArquero', 'si') !== 'no';
     $('[data-cargando]').classList.remove('hidden'); $('[data-cargando]').textContent = 'Marcando la cancha…';
     await escena.armar(m, lista).catch(() => {});
     $('[data-cargando]').classList.add('hidden');
