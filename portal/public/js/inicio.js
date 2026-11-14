@@ -1,4 +1,4 @@
-import { JUEGOS, EQUIPO, NOVEDADES, IDEAS } from './datos.js';
+import { JUEGOS, EQUIPO, NOVEDADES, IDEAS, RENDIMIENTO } from './datos.js';
 import { iniciarPagina, esc, revelar, hace, personas } from './comun.js';
 
 iniciarPagina();
@@ -15,6 +15,7 @@ function tarjeta(j, i) {
       <span class="juego-estados">
         ${disponible ? '<span class="chip chip-lima">Disponible</span>' : '<span class="chip chip-dev">En desarrollo</span>'}
         ${j.nuevo ? '<span class="chip">Nuevo</span>' : ''}
+        ${RENDIMIENTO[j.rendimiento] ? `<span class="chip chip-rend-${j.rendimiento}" title="${esc(RENDIMIENTO[j.rendimiento].titulo)}">${esc(RENDIMIENTO[j.rendimiento].texto)}</span>` : ''}
         <span class="chip chip-vivo hidden" data-vivo-chip="${j.id}"></span>
       </span>
       ${disponible ? '<span class="btn btn-lima juego-jugar">Jugar</span>' : ''}

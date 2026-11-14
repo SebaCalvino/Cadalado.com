@@ -8,6 +8,7 @@
 export const JUEGOS = [
   {
     id: 'royale',
+    rendimiento: 'pesado',
     nombre: 'Battle Shmitz',
     estado: 'disponible',
     nuevo: true,
@@ -22,6 +23,7 @@ export const JUEGOS = [
   },
   {
     id: 'carrera',
+    rendimiento: 'pesado',
     nombre: 'Full Gays',
     estado: 'disponible',
     nuevo: true,
@@ -36,6 +38,7 @@ export const JUEGOS = [
   },
   {
     id: 'casino',
+    rendimiento: 'pesado',
     nombre: 'El casino de Dobro',
     estado: 'disponible',
     nuevo: true,
@@ -50,6 +53,7 @@ export const JUEGOS = [
   },
   {
     id: 'futbol',
+    rendimiento: 'pesado',
     nombre: 'La Canchita',
     estado: 'disponible',
     nuevo: true,
@@ -64,6 +68,7 @@ export const JUEGOS = [
   },
   {
     id: 'pelea',
+    rendimiento: 'pesado',
     nombre: 'Piña Final',
     estado: 'disponible',
     nuevo: true,
@@ -78,6 +83,7 @@ export const JUEGOS = [
   },
   {
     id: 'haxball',
+    rendimiento: 'liviano',
     nombre: 'Haxball',
     estado: 'disponible',
     nuevo: true,
@@ -92,6 +98,7 @@ export const JUEGOS = [
   },
   {
     id: 'memes',
+    rendimiento: 'liviano',
     nombre: 'Make it Meme',
     estado: 'disponible',
     nuevo: true,
@@ -106,6 +113,7 @@ export const JUEGOS = [
   },
   {
     id: 'truco',
+    rendimiento: 'liviano',
     nombre: 'Truco',
     estado: 'disponible',
     url: '/truco/',
@@ -119,6 +127,7 @@ export const JUEGOS = [
   },
   {
     id: 'ajedrez',
+    rendimiento: 'liviano',
     nombre: 'Ajedrez',
     estado: 'disponible',
     url: '/ajedrez/',
@@ -171,3 +180,10 @@ export function salasAbiertas() {
   salasCache = { t: Date.now(), p };
   return p;
 }
+
+// Dónde anda bien cada juego (medido con la compu frenada, como una notebook común):
+// "liviano" anda en las notebooks del colegio (i5); "pesado" pide una PC potente como las del labo (i9).
+export const RENDIMIENTO = {
+  liviano: { texto: 'Anda en notebook', titulo: 'Anda bien en las notebooks del colegio (i5) y en las PC del labo.' },
+  pesado: { texto: 'Para PC del labo', titulo: 'En las notebooks del colegio (i5) puede ir trabado. En las PC del labo (i9) anda perfecto.' },
+};
