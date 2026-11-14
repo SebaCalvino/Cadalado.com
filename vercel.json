@@ -35,6 +35,18 @@
       "destination": "/api/juegos/haxball?ruta=:ruta*"
     },
     {
+      "source": "/api/pelea/:ruta*",
+      "destination": "/api/juegos/pelea?ruta=:ruta*"
+    },
+    {
+      "source": "/api/futbol/:ruta*",
+      "destination": "/api/juegos/futbol?ruta=:ruta*"
+    },
+    {
+      "source": "/api/empujon/:ruta*",
+      "destination": "/api/juegos/empujon?ruta=:ruta*"
+    },
+    {
       "source": "/api/memes/:ruta*",
       "destination": "/api/juegos/memes?ruta=:ruta*"
     },
@@ -53,6 +65,38 @@
     {
       "source": "/haxball/sala/:code",
       "destination": "/haxball/index"
+    },
+    {
+      "source": "/pelea/sala/:code",
+      "destination": "/pelea/index"
+    },
+    {
+      "source": "/pelea/bots",
+      "destination": "/pelea/index"
+    },
+    {
+      "source": "/pelea/local",
+      "destination": "/pelea/index"
+    },
+    {
+      "source": "/futbol/sala/:code",
+      "destination": "/futbol/index"
+    },
+    {
+      "source": "/futbol/bots",
+      "destination": "/futbol/index"
+    },
+    {
+      "source": "/futbol/local",
+      "destination": "/futbol/index"
+    },
+    {
+      "source": "/empujon/sala/:code",
+      "destination": "/empujon/index"
+    },
+    {
+      "source": "/empujon/bots",
+      "destination": "/empujon/index"
     },
     {
       "source": "/memes/sala/:code",
