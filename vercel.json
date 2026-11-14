@@ -43,6 +43,10 @@
       "destination": "/api/juegos/futbol?ruta=:ruta*"
     },
     {
+      "source": "/api/picada/:ruta*",
+      "destination": "/api/juegos/picada?ruta=:ruta*"
+    },
+    {
       "source": "/api/memes/:ruta*",
       "destination": "/api/juegos/memes?ruta=:ruta*"
     },
@@ -77,6 +81,10 @@
     {
       "source": "/futbol/sala/:code",
       "destination": "/futbol/index"
+    },
+    {
+      "source": "/picada/sala/:code",
+      "destination": "/picada/index"
     },
     {
       "source": "/futbol/bots",
