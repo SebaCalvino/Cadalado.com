@@ -39,3 +39,6 @@
 @media(prefers-reduced-motion:reduce){.game.casino-oro,.casino-oro *{animation:none!important}}
 
 .brand .brand-logo{width:34px;height:34px;display:block;flex:none}
+
+/* dónde anda bien cada juego */
+.rend{flex:none;display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:100px;font:700 10px/1 Barlow,sans-serif;letter-spacing:.6px;text-transform:uppercase;white-space:nowrap;cursor:help}.rend:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}.rend-liviano{color:#c5f04a;background:#c5f04a1c;border:1px solid #c5f04a55}.rend-pesado{color:#ffb547;background:#ffb5471c;border:1px solid #ffb54755}.game-top{gap:10px}.oro-titulo .rend{margin-top:8px}
