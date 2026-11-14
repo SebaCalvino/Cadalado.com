@@ -54,6 +54,13 @@ export async function handle(request) {
       }
       return json({ usuario: await c.cambiarNombre(u, body.nombre) });
     }
+    // cuántas fichas tenés (para la barra de arriba)
+    if (ruta === '/fichas' && metodo === 'GET') {
+      const pid = String(url.searchParams.get('pid') || '');
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(pid)) return json({ error: 'Identificador inválido' }, 400);
+      const { quien, saldo } = await import('../games/casino/lib/fichas.js');
+      return json({ saldo: await saldo(quien(pid, (await c.usuarioActual(request))?.id)) });
+    }
     // tienda de skins (se pagan con las fichas del casino)
     if (ruta === '/tienda' && metodo === 'GET') {
       const pid = String(url.searchParams.get('pid') || '');

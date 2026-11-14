@@ -1,8 +1,12 @@
-// Lobbys compartidas: tu grupo, invitar amigos, unirte a la lobby de un amigo o a una abierta (con la flechita)
-// y que el líder arranque el juego para todos. Habla con /api/club/grupo y /api/club/grupos.
+// Lo social del club, en un panel al costado (se abre con el botón de la barra):
+//   · Amigos: tu lobby, conectados, desconectados y sumar gente.
+//   · Notificaciones: solicitudes de amistad, invitaciones a lobbys y mensajes sin leer. Cuando llega algo
+//     nuevo salta un aviso grande con sonido (no pasa desapercibido).
+//   · Lobbys: las abiertas y la configuración de la próxima partida.
+// También el menú que aparece al tocar a una persona (ver perfil, chatear, agregar, invitar, expulsar).
+// Habla con /api/club/grupo, /api/club/grupos, /api/club/amigos y /api/club/sugeridos.
 import { api, esc, toast } from './comun.js';
-import { avatarSvg, lookDeNombre } from '/comun/avatar.js';
-import { lookParaDibujo } from '/comun/look.js';
+import { fotoDe, nombreCon } from '/comun/foto.js';
 import { JUEGOS } from './datos.js';
 import { pedirClub, clubEnVivo, alCambiarLobby } from '/comun/club-vivo.js';
 import { SALAS } from '/comun/juegos-lobby.js';
@@ -20,38 +24,180 @@ function pid() {
 }
 const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const flecha = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const cara = (m) => `<span class="gr-cara">${avatarSvg(m.look ? lookParaDibujo(m.look) : lookDeNombre(m.nombre))}</span>`;
+const IC = {
+  perfil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6 8-6s7.200 2 8 6"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+  mas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M2.500 21c.7-4 3.500-6 7.500-6 1.200 0 2.300.2 3.300.6M18 14v6M15 17h6"/></svg>',
+  invitar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h13M12 6l6 6-6 6"/></svg>',
+  echar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>',
+  campana: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>',
+};
+
+const CSS = `
+.sc-fondo{position:fixed;inset:0;z-index:70;background:rgba(6,8,6,.6);backdrop-filter:blur(3px)}
+.sc-panel{position:fixed;top:0;right:0;bottom:0;z-index:71;width:min(440px,100vw);display:flex;flex-direction:column;background:linear-gradient(180deg,#171a16,#12140f);border-left:1px solid #3a4234;color:#f4f1ea;font-family:Barlow,system-ui,sans-serif;box-shadow:-24px 0 70px rgba(0,0,0,.6);animation:sc-entra .22s cubic-bezier(.2,.9,.3,1)}
+.sc-panel[hidden],.sc-fondo[hidden]{display:none}
+@keyframes sc-entra{from{transform:translateX(40px);opacity:0}}
+.sc-cabeza{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 12px}
+.sc-cabeza h2{margin:0;font:800 34px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.sc-x{width:40px;height:40px;border-radius:12px;border:1px solid #3a4234;background:#20241d;color:#f4f1ea;font-size:22px;cursor:pointer}
+.sc-x:hover{border-color:#c5f04a}
+.sc-tabs{display:flex;gap:4px;padding:0 16px;border-bottom:1px solid #2f352b}
+.sc-tabs button{position:relative;flex:1;padding:12px 6px 13px;border:0;background:none;color:#9aa18d;font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;border-bottom:3px solid transparent}
+.sc-tabs button.on{color:#c5f04a;border-bottom-color:#c5f04a}
+.sc-tabs button i{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;margin-left:6px;border-radius:10px;background:#ff3b5c;color:#fff;font:800 11px/1 'JetBrains Mono',monospace;font-style:normal;vertical-align:1px}
+.sc-cuerpo{flex:1;overflow:auto;padding:14px 16px 26px;scrollbar-width:thin;scrollbar-color:#3a4034 transparent}
+.sc-h{display:flex;align-items:center;justify-content:space-between;margin:20px 4px 9px;font:800 12px/1 Barlow,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#c5f04a}
+.sc-h:first-child{margin-top:4px}
+.sc-h.gris{color:#8d9482}
+.sc-h span{font:700 12px 'JetBrains Mono',monospace;letter-spacing:.06em;color:#b9bfae}
+.sc-fila{display:flex;align-items:center;gap:11px;width:100%;margin-bottom:7px;padding:9px 10px;border-radius:12px;border:1px solid #2f352b;background:#1d211b;color:inherit;text-align:left;cursor:pointer;transition:border-color .15s,transform .15s,background .15s}
+.sc-fila:hover{border-color:#55604a;background:#22271f;transform:translateX(-2px)}
+.sc-fila .foto{width:42px}
+.sc-fila.off{opacity:.55}
+.sc-fila.off:hover{opacity:.9}
+.sc-txt{flex:1;min-width:0;display:grid;gap:3px}
+.sc-txt b{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-txt small{font-size:12px;color:#a7ad9e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-txt small.verde{color:#4be36a}
+.sc-btn{flex:none;padding:8px 12px;border-radius:9px;border:1px solid #4a5143;background:#262b22;color:#f4f1ea;font:800 13px/1 'Barlow Condensed',sans-serif;letter-spacing:.07em;text-transform:uppercase;cursor:pointer}
+.sc-btn:hover{border-color:#c5f04a}
+.sc-btn:disabled{opacity:.55;cursor:default}
+.sc-btn.lima{background:#c5f04a;border-color:#c5f04a;color:#141413}
+.sc-btn.rojo{border-color:#7a2a35;color:#ff8b9c}
+.sc-ir{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#c5f04a;color:#141413;display:grid;place-items:center;cursor:pointer;transition:transform .15s}
+.sc-ir svg{width:20px;height:20px}
+.sc-ir:hover{transform:translateX(3px) scale(1.06)}
+.sc-ir:disabled{opacity:.4;cursor:default}
+.sc-lobby{padding:13px;border-radius:14px;border:1px solid #4d5a2c;background:linear-gradient(135deg,rgba(197,240,74,.13),rgba(197,240,74,.03))}
+.sc-lobby-m{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:11px}
+.sc-miembro{display:flex;align-items:center;gap:7px;padding:4px 10px 4px 4px;border-radius:99px;border:1px solid #3a4234;background:#191c17;color:inherit;font:600 13.5px Barlow,sans-serif;cursor:pointer}
+.sc-miembro:hover{border-color:#c5f04a}
+.sc-miembro .foto{width:28px}
+.sc-miembro em{font:800 10px 'JetBrains Mono',monospace;font-style:normal;color:#141413;background:#c5f04a;border-radius:4px;padding:2px 5px}
+.sc-lobby-a{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.sc-switch{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-right:auto}
+.sc-switch input{accent-color:#c5f04a;width:17px;height:17px}
+.sc-agregar{display:flex;gap:8px;margin-bottom:6px}
+.sc-agregar input,.sc-select{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid #3a4234;background:#12140f;color:#f4f1ea;font:500 14px Barlow,sans-serif}
+.sc-agregar input:focus,.sc-select:focus{outline:2px solid #c5f04a;outline-offset:1px}
+.sc-vacio{margin:6px 4px;color:#9aa18d;font-size:14px;line-height:1.5}
+.sc-vacio a{color:#c5f04a}
+.sc-noti{display:flex;gap:11px;margin-bottom:9px;padding:12px;border-radius:14px;border:1px solid #2f352b;background:#1d211b}
+.sc-noti.nueva{border-color:#c5f04a;box-shadow:0 0 0 1px rgba(197,240,74,.25),0 0 26px rgba(197,240,74,.12)}
+.sc-noti .foto{width:46px}
+.sc-noti p{margin:0 0 9px;font-size:14.5px;line-height:1.4}
+.sc-noti p small{display:block;color:#9aa18d;font-size:12px;margin-top:2px}
+.sc-noti div div{display:flex;flex-wrap:wrap;gap:7px}
+.sc-config{display:grid;gap:9px;margin-top:6px}
+.sc-config label{display:grid;gap:5px;font:700 11px/1 Barlow,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#a7ad9e}
+/* aviso grande: llega una solicitud, una invitación o un mensaje */
+.sc-avisos{position:fixed;top:76px;right:16px;z-index:90;display:grid;gap:10px;width:min(380px,calc(100vw - 32px));pointer-events:none}
+.sc-aviso{pointer-events:auto;display:flex;gap:12px;padding:14px;border-radius:16px;border:2px solid #c5f04a;background:linear-gradient(135deg,#232a18,#191c17 60%);color:#f4f1ea;font-family:Barlow,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(197,240,74,.28);animation:sc-llega .55s cubic-bezier(.2,1.5,.35,1),sc-brilla 1.4s ease-in-out 3 .55s}
+.sc-aviso.fuera{animation:sc-sale .25s ease-in forwards}
+@keyframes sc-llega{from{opacity:0;transform:translateX(120%) scale(.9)}}
+@keyframes sc-sale{to{opacity:0;transform:translateX(120%)}}
+@keyframes sc-brilla{50%{box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 70px rgba(197,240,74,.6)}}
+.sc-aviso .foto{width:54px;box-shadow:0 0 0 2px #c5f04a}
+.sc-aviso .t{font:800 12px/1 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#c5f04a;margin-bottom:5px;display:flex;align-items:center;gap:6px}
+.sc-aviso .t svg{width:15px;height:15px}
+.sc-aviso p{margin:0 0 10px;font-size:16px;line-height:1.35}
+.sc-aviso .b{display:flex;flex-wrap:wrap;gap:8px}
+.sc-aviso .sc-btn{padding:10px 14px;font-size:14px}
+.sc-aviso .x{align-self:flex-start;margin-left:auto;background:none;border:0;color:#9aa18d;font-size:20px;cursor:pointer;line-height:1}
+/* menú de una persona */
+.sc-menu{position:fixed;z-index:95;width:262px;padding:8px;border-radius:16px;border:1px solid #3a4234;background:#191c17;color:#f4f1ea;font-family:Barlow,sans-serif;box-shadow:0 24px 70px rgba(0,0,0,.65);animation:sc-pop .16s cubic-bezier(.2,1.4,.4,1)}
+@keyframes sc-pop{from{opacity:0;transform:scale(.92)}}
+.sc-menu header{display:flex;align-items:center;gap:11px;padding:10px 10px 12px;margin-bottom:6px;border-bottom:1px solid #2f352b}
+.sc-menu header .foto{width:50px}
+.sc-menu header b{display:block;font:800 20px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.sc-menu header small{color:#9aa18d;font:600 12px 'JetBrains Mono',monospace}
+.sc-menu header small.verde{color:#4be36a}
+.sc-menu button,.sc-menu a{display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;border:0;border-radius:10px;background:none;color:#f4f1ea;font:600 15px Barlow,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
+.sc-menu button:hover,.sc-menu a:hover{background:#262b22;color:#c5f04a}
+.sc-menu button:disabled{opacity:.5;cursor:default}
+.sc-menu button.rojo{color:#ff8b9c}
+.sc-menu button.rojo:hover{background:#3a1c22;color:#ffb3bf}
+.sc-menu svg{width:19px;height:19px;flex:none}
+[data-persona]{cursor:pointer}
+@media (max-width:560px){.sc-avisos{top:66px;right:8px;width:calc(100vw - 16px)}}
+@media (prefers-reduced-motion:reduce){.sc-panel,.sc-aviso,.sc-menu{animation:none}}
+`;
 
 // Juegos donde el líder puede armar la sala para todos (los demás se suman con el link).
 // /royale/sala/ABC → /royale/?sala=ABC: esa dirección siempre la sirve el hosting (el juego acomoda la URL solo)
 const aIndice = (url) => String(url).replace(/^\/([a-z]{3,12})\/(sala|mesa)\/([A-Za-z0-9-]{3,24})\/?$/, '/$1/?$2=$3');
-// la tabla de cómo se arma la sala de cada juego está en /comun/juegos-lobby.js (la usan también los juegos)
 
-export function montarGrupo({ usuario, nombre, alCambiar, juegoElegido, irA }) {
+function sonarAviso() {
+  try {
+    if (localStorage.getItem('cadalado.audio') === 'silencio') return;
+    const ctx = (sonarAviso.ctx ??= new (window.AudioContext || window.webkitAudioContext)());
+    const t = ctx.currentTime;
+    [[784, 0], [1047, 0.13], [1319, 0.26]].forEach(([f, d]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + d);
+      g.gain.exponentialRampToValueAtTime(0.16, t + d + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.28);
+      o.connect(g).connect(ctx.destination);
+      o.start(t + d);
+      o.stop(t + d + 0.3);
+    });
+  } catch {}
+}
+
+let unico = null;
+export function montarGrupo(opciones = {}) {
+  if (unico) {
+    if (opciones.alCambiar) { unico.oyentes.add(opciones.alCambiar); opciones.alCambiar(unico.api.grupo); }
+    if (opciones.irA) unico.irA = opciones.irA;
+    return unico.api;
+  }
+  const { usuario = null, nombre = () => localStorage.getItem('cadalado.nombre') || 'Invitado' } = opciones;
+  const estado = { oyentes: new Set(), irA: opciones.irA || ((url) => (location.href = url)) };
+  if (opciones.alCambiar) estado.oyentes.add(opciones.alCambiar);
+  const avisar = () => estado.oyentes.forEach((f) => { try { f(grupo); } catch {} });
+  if (!document.getElementById('sc-estilos')) {
+    const st = document.createElement('style');
+    st.id = 'sc-estilos';
+    st.textContent = CSS;
+    document.head.append(st);
+  }
   const yo = () => ({ pid: pid(), nombre: usuario?.nombre || nombre(), look: usuario?.look || leer('cadalado.look', null) });
   const q = () => { const y = yo(); return `pid=${encodeURIComponent(y.pid)}&nombre=${encodeURIComponent(y.nombre)}${y.look ? '&look=' + encodeURIComponent(JSON.stringify(y.look)) : ''}`; };
-  let grupo = null, listas = { abiertos: [], amigos: [] }, desde = Date.now() - 60_000, irVisto = Number(sessionStorage.getItem('cadalado.grupo.ir')) || 0, abierto = false;
+  let grupo = null, listas = { abiertos: [], amigos: [] }, social = { amigos: [], recibidas: [], enviadas: [] };
+  // las invitaciones de los últimos 10 minutos (las que ya viste en esta pestaña no se repiten)
+  let desde = Math.max(Date.now() - 10 * 60_000, Number(sessionStorage.getItem('cadalado.inv.desde')) || 0), irVisto = Number(sessionStorage.getItem('cadalado.grupo.ir')) || 0, abierto = false, pestana = 'amigos';
+  const invitaciones = []; // { ts, de, grupo, ... } que todavía no contestaste
   const vistas = new Set();
+  let conocidas = null; // solicitudes y mensajes que ya se avisaron (para no repetir el aviso)
   let revision = 0, consultando = false, accionesPendientes = 0;
 
-  window.__grupoLobby = true; // la portada sigue al grupo con su propio panel
-  // ---------- panel
+  window.__grupoLobby = true; // el portal sigue al grupo con su propio panel
+  // ---------- piezas
+  const fondo = document.createElement('div');
+  fondo.className = 'sc-fondo'; fondo.hidden = true;
   const panel = document.createElement('aside');
-  panel.className = 'gr-panel'; panel.hidden = true;
-  panel.setAttribute('aria-label', 'Lobbys');
-  document.body.append(panel);
-  const fondo = document.createElement('div'); fondo.className = 'gr-fondo'; fondo.hidden = true; document.body.append(fondo);
+  panel.className = 'sc-panel'; panel.hidden = true;
+  panel.setAttribute('aria-label', 'Social: amigos, notificaciones y lobbys');
+  const avisos = document.createElement('div');
+  avisos.className = 'sc-avisos'; avisos.setAttribute('aria-live', 'assertive');
+  document.body.append(fondo, panel, avisos);
   fondo.onclick = () => mostrar(false);
-  function mostrar(v = !abierto) {
-    abierto = v; panel.hidden = fondo.hidden = !v;
-    if (v) { cargarListas(); pintar(); }
+  function mostrar(v = !abierto, cual = null) {
+    abierto = v === true || (v !== false && !abierto);
+    if (cual) pestana = cual;
+    panel.hidden = fondo.hidden = !abierto;
+    if (abierto) { cargarListas(); cargarSocial(); pintar(); }
   }
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && abierto) mostrar(false); });
 
   async function accion(datos) {
     revision++; accionesPendientes++;
     try {
       const r = await pedirClub('/api/club/grupo', { b: { ...yo(), ...datos } });
-      grupo = r.grupo; if (grupo) grupo.relojOffset = (r.now || Date.now()) - Date.now(); pintar(); alCambiar?.(grupo);
+      grupo = r.grupo; if (grupo) grupo.relojOffset = (r.now || Date.now()) - Date.now(); pintar(); avisar();
       return grupo;
     } catch (e) { toast(e.message, true); return null; } finally { revision++; accionesPendientes--; }
   }
@@ -66,9 +212,15 @@ export function montarGrupo({ usuario, nombre, alCambiar, juegoElegido, irA }) {
       grupo = r.grupo; if (grupo) grupo.relojOffset = (r.now || Date.now()) - Date.now();
       for (const inv of r.invitaciones || []) {
         desde = Math.max(desde, inv.ts);
+        sessionStorage.setItem('cadalado.inv.desde', String(desde));
         if (vistas.has(inv.ts)) continue;
         vistas.add(inv.ts);
-        invitacion(inv);
+        invitaciones.unshift(inv);
+        avisoGrande({
+          clave: 'inv' + inv.ts, persona: { nombre: inv.de, usuario: inv.usuario, foto: inv.foto, look: inv.look }, titulo: 'Invitación a una lobby',
+          texto: `<b>${esc(inv.de)}</b> te invitó a su lobby.`,
+          botones: [['Unirme', 'lima', () => unirse(inv)], ['Ahora no', '', () => descartarInvitacion(inv)]],
+        });
       }
       // el líder arrancó: se van todos
       if (grupo?.ir && grupo.ir.ts > irVisto && (r.now || Date.now()) - grupo.ir.ts < 60000 && !grupo.soyLider && location.pathname !== grupo.ir.url) {
@@ -77,112 +229,281 @@ export function montarGrupo({ usuario, nombre, alCambiar, juegoElegido, irA }) {
         toast('¡Arranca el juego! Te llevamos con tu lobby…');
         setTimeout(() => (location.href = aIndice(grupo.ir.url)), 900);
       }
-      if (JSON.stringify(antes) !== JSON.stringify(grupo)) { pintar(); alCambiar?.(grupo); }
+      if (JSON.stringify(antes) !== JSON.stringify(grupo)) { pintar(); avisar(); }
+      pintarBarra();
     } catch {} finally { consultando = false; }
+  }
+  const unirse = async (inv) => { descartarInvitacion(inv); if (await accion({ accion: 'unirse', id: inv.grupo })) toast('¡Entraste a la lobby!'); };
+  function descartarInvitacion(inv) {
+    const i = invitaciones.indexOf(inv);
+    if (i >= 0) invitaciones.splice(i, 1);
+    pintar(); pintarBarra();
   }
   async function cargarListas() {
     try {
       const [l, sug] = await Promise.all([api('/api/club/grupos?' + q()), usuario ? api('/api/club/sugeridos').catch(() => null) : null]);
       listas = { ...l, sugeridos: sug };
       if (!panel.contains(document.activeElement) || !document.activeElement.matches('input')) pintar();
+      pintarBarra();
     } catch {}
   }
-  function invitacion(inv) {
-    const t = document.createElement('div');
-    t.className = 'gr-invitacion';
-    t.innerHTML = `<b>${esc(inv.de)}</b> te invitó a su lobby <button class="gr-btn lima" data-si>Unirme ${flecha}</button><button class="gr-btn" data-no>Ahora no</button>`;
-    document.body.append(t);
-    t.querySelector('[data-si]').onclick = () => { t.remove(); accion({ accion: 'unirse', id: inv.grupo }); };
-    t.querySelector('[data-no]').onclick = () => t.remove();
-    setTimeout(() => t.remove(), 20_000);
+  // amigos, solicitudes y mensajes sin leer: lo que cambia dispara un aviso grande
+  async function cargarSocial() {
+    if (!usuario) return;
+    try {
+      const r = await pedirClub('/api/club/amigos', { q: {} });
+      const antes = social;
+      social = { amigos: r.amigos || [], recibidas: r.recibidas || [], enviadas: r.enviadas || [] };
+      const claves = new Set([
+        ...social.recibidas.map((p) => 'sol:' + p.usuario),
+        ...social.amigos.filter((a) => a.sinLeer).map((a) => 'msg:' + a.usuario + ':' + a.ultimo?.ts),
+        ...social.amigos.map((a) => 'ami:' + a.usuario),
+      ]);
+      if (conocidas) {
+        for (const p of social.recibidas) if (!conocidas.has('sol:' + p.usuario)) avisoGrande({
+          clave: 'sol:' + p.usuario, persona: p, titulo: 'Solicitud de amistad',
+          texto: `<b>${nombreCon(p)}</b> quiere ser tu amigo.`,
+          botones: [['Aceptar', 'lima', () => amistad('aceptar', p.usuario)], ['Rechazar', '', () => amistad('rechazar', p.usuario)], ['Ver perfil', '', () => (location.href = '/perfil?u=' + encodeURIComponent(p.usuario))]],
+        });
+        for (const a of social.amigos) {
+          if (a.sinLeer && !conocidas.has('msg:' + a.usuario + ':' + a.ultimo?.ts) && !location.hash.startsWith('#chats')) avisoGrande({
+            clave: 'msg:' + a.usuario, persona: a, titulo: 'Mensaje nuevo',
+            texto: `<b>${nombreCon(a)}</b>: ${esc(String(a.ultimo?.texto || '').slice(0, 90))}`,
+            botones: [['Responder', 'lima', () => (location.href = '/perfil#chats:' + encodeURIComponent(a.usuario))]],
+          });
+          // alguien aceptó tu solicitud
+          if (!conocidas.has('ami:' + a.usuario) && antes.enviadas.some((e) => e.usuario === a.usuario)) avisoGrande({
+            clave: 'ami:' + a.usuario, persona: a, titulo: '¡Nuevo amigo!',
+            texto: `<b>${nombreCon(a)}</b> aceptó tu solicitud. Ya son amigos.`,
+            botones: [['Invitar a mi lobby', 'lima', () => invitar(a.usuario)], ['Chatear', '', () => (location.href = '/perfil#chats:' + encodeURIComponent(a.usuario))]],
+          });
+        }
+      }
+      conocidas = claves;
+      pintarBarra();
+      if (abierto && (!panel.contains(document.activeElement) || !document.activeElement.matches('input'))) pintar();
+    } catch {}
   }
 
-  function filaLobby(g, etiqueta) {
-    return `<div class="gr-fila"><div class="gr-caras">${g.miembros.slice(0, 4).map(cara).join('')}</div>
-      <div class="gr-txt"><b>${esc(etiqueta || 'Lobby de ' + g.lider)}</b><small>${g.miembros.length} ${g.miembros.length === 1 ? 'persona' : 'personas'} · ${esc(g.juego || '')}${g.lleno ? ' · llena' : ''}</small></div>
-      <button class="gr-flecha" data-unirse="${g.id}" ${g.lleno ? 'disabled' : ''} title="Meterme a esta lobby" aria-label="Meterme a la lobby de ${esc(g.lider)}">${flecha}</button></div>`;
+  // ---------- aviso grande (arriba a la derecha, con sonido)
+  function avisoGrande({ clave, persona, titulo, texto, botones = [] }) {
+    avisos.querySelector(`[data-clave="${window.CSS.escape(clave)}"]`)?.remove();
+    const el = document.createElement('div');
+    el.className = 'sc-aviso';
+    el.dataset.clave = clave;
+    el.innerHTML = `${fotoDe(persona)}<div><div class="t">${IC.campana}${esc(titulo)}</div><p>${texto}</p><div class="b">${botones.map(([t, c], i) => `<button class="sc-btn ${c}" data-b="${i}">${esc(t)}</button>`).join('')}</div></div><button class="x" aria-label="Cerrar">×</button>`;
+    const cerrar = () => { el.classList.add('fuera'); setTimeout(() => el.remove(), 260); };
+    el.querySelectorAll('[data-b]').forEach((b) => (b.onclick = () => { cerrar(); botones[+b.dataset.b][2]?.(); }));
+    el.querySelector('.x').onclick = cerrar;
+    avisos.prepend(el);
+    while (avisos.children.length > 4) avisos.lastChild.remove();
+    setTimeout(cerrar, 25_000);
+    sonarAviso();
+    // el título de la pestaña titila hasta que mires
+    if (document.hidden && !avisoGrande.titulo) {
+      avisoGrande.titulo = document.title;
+      let on = false;
+      const t = setInterval(() => {
+        if (!document.hidden) { clearInterval(t); document.title = avisoGrande.titulo; avisoGrande.titulo = null; return; }
+        document.title = (on = !on) ? '● ' + titulo : avisoGrande.titulo;
+      }, 900);
+    }
   }
-  // Agregar amigos: por usuario, o de los sugeridos (con quién jugaste hace poco y amigos de tus amigos)
-  const hace = (ts) => { const m = Math.round((Date.now() - ts) / 60000); return m < 60 ? `hace ${Math.max(1, m)} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
-  const botonAmigo = (p) => p.estado === 'enviada' ? '<button class="gr-btn" disabled>Enviada</button>'
-    : p.estado === 'recibida' ? `<button class="gr-btn lima" data-amigo="aceptar" data-u="${esc(p.usuario)}">Aceptar</button>`
-    : `<button class="gr-btn" data-amigo="pedir" data-u="${esc(p.usuario)}">Agregar</button>`;
-  const filaSugerido = (p, detalle) => `<div class="gr-fila">${cara(p)}<div class="gr-txt"><b>${esc(p.nombre)}</b><small>@${esc(p.usuario)} · ${detalle}${p.enLinea ? ' · en línea' : ''}</small></div>${botonAmigo(p)}</div>`;
-  function seccionAgregar() {
-    const sug = { recientes: [], conocidos: [], enLinea: [], ...(listas.sugeridos || {}) };
-    return `<section><h3>Agregar amigos</h3>
-      <form class="gr-agregar" data-agregar><input name="usuario" placeholder="Usuario de tu amigo" autocomplete="off" maxlength="24" spellcheck="false"><button class="gr-btn lima">Agregar</button></form>
-      ${sug.recientes.length ? `<h4 class="gr-sub">Jugaste hace poco</h4>${sug.recientes.map((p) => filaSugerido(p, hace(p.cuando))).join('')}` : ''}
-      ${sug.conocidos.length ? `<h4 class="gr-sub">Quizás los conozcas</h4>${sug.conocidos.map((p) => filaSugerido(p, `${p.comunes} ${p.comunes === 1 ? 'amigo' : 'amigos'} en común`)).join('')}` : ''}
-      ${sug.enLinea.length ? `<h4 class="gr-sub">En línea ahora (${sug.enLinea.length})</h4>${sug.enLinea.map((p) => filaSugerido({ ...p, enLinea: false }, 'en línea')).join('')}` : ''}
-      ${!sug.recientes.length && !sug.conocidos.length && !sug.enLinea.length ? '<p class="gr-vacio">Cuando juegues con gente del club, te la vamos a sugerir acá.</p>' : ''}
-    </section>`;
+  const pendientes = () => social.recibidas.length + invitaciones.length + social.amigos.filter((a) => a.sinLeer).length;
+  function pintarBarra() {
+    const n = document.querySelector('[data-social-n]'), b = document.querySelector('[data-social-badge]'), boton = document.querySelector('[data-social-abrir]');
+    const enLinea = (listas.amigos || []).filter((a) => a.enLinea).length;
+    const enLobby = grupo?.miembros.length || 1;
+    if (n) n.textContent = enLobby > 1 ? enLobby : enLinea;
+    if (boton) { boton.classList.toggle('con-gente', enLobby > 1); boton.title = enLobby > 1 ? `Tu lobby: ${enLobby} personas` : `${enLinea} ${enLinea === 1 ? 'amigo conectado' : 'amigos conectados'}`; }
+    if (b) { const p = pendientes(); b.hidden = !p; b.textContent = p > 9 ? '9+' : p; }
   }
-  async function pedirAmistad(accionA, usuarioOtro) {
+
+  async function amistad(accionA, usuarioOtro) {
     try {
       const r = await api('/api/club/amigos', { accion: accionA, usuario: usuarioOtro });
-      toast(r.estado === 'amigo' ? `¡Ahora son amigos!` : 'Solicitud enviada');
-      cargarListas();
+      toast(accionA === 'rechazar' ? 'Solicitud rechazada' : accionA === 'eliminar' ? 'Listo' : r.estado === 'amigo' ? '¡Ahora son amigos!' : 'Solicitud enviada');
+      await Promise.all([cargarSocial(), cargarListas()]);
       return true;
     } catch (e) { toast(e.message, true); return false; }
+  }
+  async function invitar(usuarioOtro) {
+    if (await accion({ accion: 'invitar', usuario: usuarioOtro })) { toast('Invitación enviada'); return true; }
+    return false;
+  }
+
+  // ---------- menú de una persona (ver perfil, chatear, agregar, invitar, expulsar)
+  let menu = null;
+  const cerrarMenu = () => { menu?.remove(); menu = null; };
+  document.addEventListener('pointerdown', (e) => { if (menu && !e.target.closest('.sc-menu')) cerrarMenu(); }, true);
+  addEventListener('scroll', cerrarMenu, true);
+  function menuPersona(p, ev) {
+    cerrarMenu();
+    if (!p || (!p.usuario && !p.nombre)) return;
+    const esYo = usuario && p.usuario && p.usuario === usuario.usuario;
+    const amigo = p.usuario && social.amigos.find((a) => a.usuario === p.usuario);
+    const recibida = p.usuario && social.recibidas.some((a) => a.usuario === p.usuario);
+    const enviada = p.usuario && social.enviadas.some((a) => a.usuario === p.usuario);
+    const enMiLobby = grupo?.miembros.find((m) => !m.yo && ((p.usuario && m.usuario === p.usuario) || (!p.usuario && m.nombre === p.nombre)));
+    const deLista = p.usuario && (listas.amigos || []).find((a) => a.usuario === p.usuario);
+    const enLinea = p.enLinea ?? deLista?.enLinea ?? amigo?.enLinea;
+    const suLobby = deLista?.grupo && deLista.grupo.id !== grupo?.id ? deLista.grupo : null;
+    const op = [];
+    if (p.usuario) op.push(`<a href="/perfil?u=${encodeURIComponent(p.usuario)}">${IC.perfil}Ver perfil</a>`);
+    if (esYo) op.push(`<a href="/perfil#cuenta">${IC.perfil}Mi cuenta</a>`);
+    else if (p.usuario && usuario) {
+      if (amigo) op.push(`<a href="/perfil#chats:${encodeURIComponent(p.usuario)}">${IC.chat}Chatear</a>`);
+      if (amigo && !enMiLobby) op.push(`<button data-op="invitar">${IC.invitar}Invitar a mi lobby</button>`);
+      if (suLobby) op.push(`<button data-op="unirse">${IC.invitar}Unirme a su lobby</button>`);
+      if (recibida) op.push(`<button data-op="aceptar">${IC.mas}Aceptar solicitud</button>`);
+      else if (enviada) op.push(`<button disabled>${IC.mas}Solicitud enviada</button>`);
+      else if (!amigo) op.push(`<button data-op="pedir">${IC.mas}Agregar amigo</button>`);
+    } else if (p.usuario && !usuario) op.push(`<a href="/entrar?volver=${encodeURIComponent(location.pathname)}">${IC.mas}Entrá para agregarlo</a>`);
+    if (enMiLobby && grupo.soyLider) op.push(`<button class="rojo" data-op="echar">${IC.echar}Expulsar de la lobby</button>`);
+    if (amigo && !esYo) op.push(`<button class="rojo" data-op="eliminar">${IC.echar}Eliminar amigo</button>`);
+    menu = document.createElement('div');
+    menu.className = 'sc-menu';
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML = `<header>${fotoDe(p, { estado: enLinea ?? null })}<div><b>${nombreCon(p)}</b>${p.usuario ? `<small>@${esc(p.usuario)}</small>` : '<small>Sin cuenta</small>'}${enLinea != null ? `<small class="${enLinea ? 'verde' : ''}"> · ${enLinea ? 'en línea' : 'desconectado'}</small>` : ''}</div></header>${op.join('') || '<p class="sc-vacio">Juega sin cuenta: no tiene perfil.</p>'}`;
+    document.body.append(menu);
+    const x = ev?.clientX ?? innerWidth / 2, y = ev?.clientY ?? innerHeight / 2;
+    const r = menu.getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, x - 20)) + 'px';
+    menu.style.top = Math.max(8, Math.min(innerHeight - r.height - 8, y + 10)) + 'px';
+    menu.querySelectorAll('[data-op]').forEach((b) => (b.onclick = async () => {
+      const que = b.dataset.op;
+      cerrarMenu();
+      if (que === 'invitar') invitar(p.usuario);
+      else if (que === 'unirse') { if (await accion({ accion: 'unirse', id: suLobby.id })) toast('¡Entraste a la lobby!'); }
+      else if (que === 'echar') accion({ accion: 'echar', nombre: enMiLobby.nombre });
+      else if (que === 'eliminar') { if (confirm(`¿Eliminar a ${p.nombre} de tus amigos?`)) amistad('eliminar', p.usuario); }
+      else amistad(que, p.usuario);
+    }));
+  }
+  // cualquier cosa marcada con data-persona='{"usuario":…,"nombre":…}' abre el menú al tocarla
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-persona]');
+    if (!el || e.target.closest('button:not([data-persona]), a:not([data-persona])')) return;
+    let p = null;
+    try { p = JSON.parse(el.dataset.persona); } catch {}
+    if (!p) return;
+    e.preventDefault();
+    e.stopPropagation();
+    menuPersona(p, e);
+  });
+  const dato = (p) => `data-persona='${esc(JSON.stringify({ usuario: p.usuario || null, nombre: p.nombre, foto: p.foto ?? p.perfil?.foto ?? 0, admin: !!p.admin, look: p.look || null, enLinea: p.enLinea }))}'`;
+
+  // ---------- panel
+  const hace = (ts) => { const m = Math.round((Date.now() - ts) / 60000); return m < 60 ? `hace ${Math.max(1, m)} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
+  function filaAmigo(a) {
+    const enMi = a.grupo && a.grupo.id === grupo.id;
+    const donde = a.grupo ? (enMi ? 'En tu lobby' : `En una lobby de ${a.grupo.miembros.length}`) : a.enLinea ? 'En línea' : 'Desconectado';
+    return `<div class="sc-fila ${a.enLinea ? '' : 'off'}" ${dato(a)}>${fotoDe(a, { estado: !!a.enLinea })}
+      <div class="sc-txt"><b>${nombreCon(a)}</b><small class="${a.enLinea ? 'verde' : ''}">${donde}</small></div>
+      ${a.grupo && !enMi ? `<button class="sc-ir" data-unirse="${a.grupo.id}" ${a.grupo.lleno ? 'disabled' : ''} title="Meterme a su lobby" aria-label="Meterme a la lobby de ${esc(a.nombre)}">${flecha}</button>` : ''}
+      ${!enMi && a.enLinea ? `<button class="sc-btn" data-invitar="${esc(a.usuario)}">Invitar</button>` : ''}</div>`;
+  }
+  const botonAmigo = (p) => p.estado === 'enviada' ? '<button class="sc-btn" disabled>Enviada</button>'
+    : p.estado === 'recibida' ? `<button class="sc-btn lima" data-amigo="aceptar" data-u="${esc(p.usuario)}">Aceptar</button>`
+    : `<button class="sc-btn" data-amigo="pedir" data-u="${esc(p.usuario)}">Agregar</button>`;
+  const filaSugerido = (p, detalle) => `<div class="sc-fila" ${dato(p)}>${fotoDe(p, { estado: !!p.enLinea })}<div class="sc-txt"><b>${nombreCon(p)}</b><small>@${esc(p.usuario)} · ${detalle}</small></div>${botonAmigo(p)}</div>`;
+
+  function vistaAmigos() {
+    const amigos = listas.amigos || [];
+    const on = amigos.filter((a) => a.enLinea), off = amigos.filter((a) => !a.enLinea);
+    const sug = { recientes: [], conocidos: [], enLinea: [], ...(listas.sugeridos || {}) };
+    const link = `${location.origin}/?lobby=${grupo.id}`;
+    return `
+      <div class="sc-h">Tu lobby <span>${grupo.id}</span></div>
+      <div class="sc-lobby">
+        <div class="sc-lobby-m">${grupo.miembros.map((m) => `<button class="sc-miembro" ${dato(m)}>${fotoDe(m)}${nombreCon(m)}${m.yo ? ' (vos)' : ''}${m.lider ? '<em>LÍDER</em>' : ''}</button>`).join('')}</div>
+        <div class="sc-lobby-a">
+          ${grupo.soyLider ? `<label class="sc-switch"><input type="checkbox" data-abierto ${grupo.abierto ? 'checked' : ''}>Abierta a cualquiera</label>` : ''}
+          <button class="sc-btn" data-link data-url="${esc(link)}">Copiar invitación</button>
+          ${grupo.miembros.length > 1 ? '<button class="sc-btn rojo" data-salir>Salir</button>' : ''}
+        </div>
+      </div>
+      ${usuario ? `
+      <div class="sc-h">Conectados <span>${on.length}</span></div>
+      ${on.length ? on.map(filaAmigo).join('') : '<p class="sc-vacio">Ahora no hay amigos conectados.</p>'}
+      <div class="sc-h gris">Desconectados <span>${off.length}</span></div>
+      ${off.length ? off.map(filaAmigo).join('') : `<p class="sc-vacio">${amigos.length ? 'Están todos conectados.' : 'Todavía no sumaste amigos. Agregalos acá abajo.'}</p>`}
+      <div class="sc-h">Agregar amigos</div>
+      <form class="sc-agregar" data-agregar><input name="usuario" placeholder="Usuario de tu amigo" autocomplete="off" maxlength="24" spellcheck="false"><button class="sc-btn lima">Agregar</button></form>
+      ${sug.recientes.length ? `<div class="sc-h gris">Jugaste hace poco</div>${sug.recientes.map((p) => filaSugerido(p, hace(p.cuando))).join('')}` : ''}
+      ${sug.conocidos.length ? `<div class="sc-h gris">Quizás los conozcas</div>${sug.conocidos.map((p) => filaSugerido(p, `${p.comunes} ${p.comunes === 1 ? 'amigo' : 'amigos'} en común`)).join('')}` : ''}
+      ${sug.enLinea.length ? `<div class="sc-h gris">En línea ahora</div>${sug.enLinea.map((p) => filaSugerido(p, 'en línea')).join('')}` : ''}`
+      : '<p class="sc-vacio" style="margin-top:16px"><a href="/entrar">Entrá con tu cuenta</a> para ver a tus amigos e invitarlos. Mientras tanto, mandales la invitación.</p>'}`;
+  }
+  function vistaNotis() {
+    const items = [];
+    for (const inv of invitaciones) items.push(`<div class="sc-noti nueva">${fotoDe({ nombre: inv.de, usuario: inv.usuario, foto: inv.foto, look: inv.look })}<div><p><b>${esc(inv.de)}</b> te invitó a su lobby.<small>${hace(inv.ts)}</small></p><div><button class="sc-btn lima" data-inv-si="${inv.ts}">Unirme</button><button class="sc-btn" data-inv-no="${inv.ts}">Ahora no</button></div></div></div>`);
+    for (const p of social.recibidas) items.push(`<div class="sc-noti nueva">${fotoDe(p)}<div><p><b>${nombreCon(p)}</b> quiere ser tu amigo.<small>@${esc(p.usuario)}</small></p><div><button class="sc-btn lima" data-amigo="aceptar" data-u="${esc(p.usuario)}">Aceptar</button><button class="sc-btn" data-amigo="rechazar" data-u="${esc(p.usuario)}">Rechazar</button><a class="sc-btn" href="/perfil?u=${encodeURIComponent(p.usuario)}" style="text-decoration:none">Ver perfil</a></div></div></div>`);
+    for (const a of social.amigos.filter((x) => x.sinLeer)) items.push(`<div class="sc-noti nueva">${fotoDe(a)}<div><p><b>${nombreCon(a)}</b> te escribió: ${esc(String(a.ultimo?.texto || '').slice(0, 80))}<small>${hace(a.ultimo?.ts || Date.now())}</small></p><div><a class="sc-btn lima" href="/perfil#chats:${encodeURIComponent(a.usuario)}" style="text-decoration:none">Responder</a></div></div></div>`);
+    for (const p of social.enviadas) items.push(`<div class="sc-noti">${fotoDe(p)}<div><p>Le mandaste una solicitud a <b>${nombreCon(p)}</b>.<small>Esperando que la acepte</small></p></div></div>`);
+    return items.length ? items.join('') : `<p class="sc-vacio" style="text-align:center;margin-top:40px">${usuario ? 'No tenés notificaciones.<br>Cuando te manden una solicitud o te inviten a una lobby, aparece acá y te avisamos fuerte.' : '<a href="/entrar">Entrá con tu cuenta</a> para recibir solicitudes e invitaciones.'}</p>`;
+  }
+  function vistaLobbys() {
+    const fila = (g) => `<div class="sc-fila"><div style="display:flex">${g.miembros.slice(0, 4).map((m) => fotoDe(m, { clase: 'apilada' })).join('')}</div>
+      <div class="sc-txt"><b>Lobby de ${esc(g.lider)}</b><small>${g.miembros.length} ${g.miembros.length === 1 ? 'persona' : 'personas'} · ${esc(JUEGOS.find((j) => j.id === g.juego)?.nombre || g.juego || '')}${g.lleno ? ' · llena' : ''}</small></div>
+      <button class="sc-ir" data-unirse="${g.id}" ${g.lleno ? 'disabled' : ''} title="Meterme a esta lobby" aria-label="Meterme a la lobby de ${esc(g.lider)}">${flecha}</button></div>`;
+    const deAmigos = (listas.amigos || []).filter((a) => a.grupo && a.grupo.id !== grupo.id).map((a) => a.grupo).filter((g, i, l) => l.findIndex((x) => x.id === g.id) === i);
+    const abiertos = (listas.abiertos || []).filter((g) => !g.mia && !deAmigos.some((x) => x.id === g.id));
+    const soy = grupo.soyLider, varios = grupo.miembros.length > 1;
+    return `
+      ${varios ? `<div class="sc-h">Próxima partida</div><div class="sc-lobby"><p class="sc-vacio" style="margin:0 0 6px">${soy ? 'Elegí el juego y prepará la sala para toda tu lobby.' : 'El líder elige el juego y arma la sala. Entrás con el grupo.'}</p>
+        <div class="sc-config">
+          <label>Juego<select class="sc-select" data-gr-juego ${soy ? '' : 'disabled'}>${JUEGOS.filter((j) => j.estado === 'disponible').map((j) => `<option value="${j.id}" ${grupo.juego === j.id ? 'selected' : ''}>${esc(j.nombre)}</option>`).join('')}</select></label>
+          ${grupo.juego === 'casino' ? `<label>Mesa<select class="sc-select" data-gr-config="tipo" ${soy ? '' : 'disabled'}>${[['blackjack', 'Blackjack'], ['ruleta', 'Ruleta'], ['slots', 'Tragamonedas']].map(([id, n]) => `<option value="${id}" ${grupo.config?.tipo === id ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
+          ${['royale', 'carrera', 'memes', 'haxball', 'picada'].includes(grupo.juego) ? `<label>Bots<input class="sc-select" type="number" min="0" max="${grupo.juego === 'picada' ? 11 : grupo.juego === 'haxball' ? 8 : 15}" value="${grupo.config?.bots ?? 0}" data-gr-config="bots" ${soy ? '' : 'disabled'}></label>` : ''}
+          ${grupo.juego === 'haxball' ? `<label>Minutos<input class="sc-select" type="number" min="0" max="30" value="${grupo.config?.minutos ?? 3}" data-gr-config="minutos" ${soy ? '' : 'disabled'}></label><label>Goles para ganar<input class="sc-select" type="number" min="0" max="30" value="${grupo.config?.goles ?? 3}" data-gr-config="goles" ${soy ? '' : 'disabled'}></label>` : ''}
+          ${soy ? '<button class="sc-btn lima" data-gr-jugar style="padding:12px">Armar sala y entrar todos</button>' : '<span class="sc-vacio">Esperando al líder…</span>'}
+        </div></div>` : ''}
+      <div class="sc-h">Lobbys de tus amigos</div>
+      ${deAmigos.length ? deAmigos.map(fila).join('') : '<p class="sc-vacio">Ningún amigo está en una lobby ahora.</p>'}
+      <div class="sc-h">Lobbys abiertas</div>
+      ${abiertos.length ? abiertos.map(fila).join('') : '<p class="sc-vacio">No hay lobbys abiertas ahora. Abrí la tuya (en Amigos) y que se sume gente.</p>'}`;
   }
 
   function pintar() {
     if (!abierto || !grupo) return;
-    const link = `${location.origin}/?lobby=${grupo.id}`;
-    const amigos = listas.amigos || [];
+    const n = pendientes();
     panel.innerHTML = `
-      <header><h2>Lobbys</h2><button class="gr-cerrar" data-cerrar aria-label="Cerrar">×</button></header>
-      <section><h3>Tu lobby <span class="mono">${grupo.id}</span></h3>
-        <ul class="gr-miembros">${grupo.miembros.map((m) => `<li>${cara(m)}<span>${esc(m.nombre)}${m.yo ? ' <small>vos</small>' : ''}</span>${m.lider ? '<em>líder</em>' : grupo.soyLider ? `<button class="gr-btn" data-echar="${esc(m.nombre)}">Sacar</button>` : ''}</li>`).join('')}</ul>
-        <div class="gr-acciones">
-          ${grupo.soyLider ? `<label class="gr-switch"><input type="checkbox" data-abierto ${grupo.abierto ? 'checked' : ''}><span></span>Abierta a cualquiera</label>` : ''}
-          <button class="gr-btn" data-link>Copiar link de invitación</button>
-          ${grupo.miembros.length > 1 ? '<button class="gr-btn" data-salir>Salir de la lobby</button>' : ''}
-        </div>
-        ${grupo.miembros.length > 1 ? `<div class="gr-config"><h3>Próxima partida</h3><p>${grupo.soyLider ? 'Elegí el juego y prepará la sala para toda tu lobby.' : 'El líder elige el juego y configura la sala. Vas a entrar con el grupo.'}</p>
-          <label>Juego<select class="gr-select" data-gr-juego ${grupo.soyLider ? '' : 'disabled'}>${JUEGOS.filter(j=>j.estado==='disponible').map(j=>`<option value="${j.id}" ${grupo.juego===j.id?'selected':''}>${esc(j.nombre)}</option>`).join('')}</select></label>
-          ${grupo.juego==='casino'?`<label>Mesa<select class="gr-select" data-gr-config="tipo" ${grupo.soyLider?'':'disabled'}>${[['blackjack','Blackjack'],['ruleta','Ruleta'],['slots','Tragamonedas']].map(([id,n])=>`<option value="${id}" ${grupo.config?.tipo===id?'selected':''}>${n}</option>`).join('')}</select></label>`:''}
-          ${['royale','carrera','memes','haxball'].includes(grupo.juego)?`<label>Bots<input class="gr-select" type="number" min="0" max="${grupo.juego==='royale'?15:grupo.juego==='haxball'?8:15}" value="${grupo.config?.bots??0}" data-gr-config="bots" ${grupo.soyLider?'':'disabled'}></label>`:''}
-          ${grupo.juego==='haxball'?`<label>Minutos<input class="gr-select" type="number" min="0" max="30" value="${grupo.config?.minutos??3}" data-gr-config="minutos" ${grupo.soyLider?'':'disabled'}></label><label>Goles para ganar<input class="gr-select" type="number" min="0" max="30" value="${grupo.config?.goles??3}" data-gr-config="goles" ${grupo.soyLider?'':'disabled'}></label>`:''}
-          ${grupo.soyLider?'<button class="gr-btn lima" data-gr-jugar>Armar sala y entrar todos</button>':'<span class="gr-vacio">Esperando al líder…</span>'}
-        </div>`:''}
-      </section>
-      <section><h3>Amigos</h3>
-        ${usuario ? (amigos.length ? amigos.map((a) => `<div class="gr-fila">${cara(a)}<div class="gr-txt"><b>${esc(a.nombre)}</b><small>${a.grupo ? (a.grupo.id === grupo.id ? 'En tu lobby' : `En una lobby de ${a.grupo.miembros.length}`) : a.enLinea ? 'En línea' : 'Desconectado'}</small></div>
-          ${a.grupo && a.grupo.id !== grupo.id ? `<button class="gr-flecha" data-unirse="${a.grupo.id}" title="Meterme a su lobby" aria-label="Meterme a la lobby de ${esc(a.nombre)}">${flecha}</button>` : ''}
-          ${!a.grupo || a.grupo.id !== grupo.id ? `<button class="gr-btn" data-invitar="${esc(a.usuario)}">Invitar</button>` : ''}</div>`).join('') : '<p class="gr-vacio">Todavía no sumaste amigos. Agregalos acá abajo.</p>')
-          : '<p class="gr-vacio"><a href="/entrar">Entrá con tu cuenta</a> para ver a tus amigos e invitarlos. Mientras, mandales el link.</p>'}
-      </section>
-      ${usuario ? seccionAgregar() : ''}
-      <section><h3>Lobbys abiertas</h3>
-        ${(listas.abiertos || []).length ? listas.abiertos.map((g) => filaLobby(g)).join('') : '<p class="gr-vacio">No hay lobbys abiertas ahora. Abrí la tuya y que se sume gente.</p>'}
-      </section>`;
+      <div class="sc-cabeza"><h2>Social</h2><button class="sc-x" data-cerrar aria-label="Cerrar">×</button></div>
+      <div class="sc-tabs" role="tablist">
+        <button role="tab" data-pestana="amigos" class="${pestana === 'amigos' ? 'on' : ''}">Amigos</button>
+        <button role="tab" data-pestana="notis" class="${pestana === 'notis' ? 'on' : ''}">Notificaciones${n ? `<i>${n}</i>` : ''}</button>
+        <button role="tab" data-pestana="lobbys" class="${pestana === 'lobbys' ? 'on' : ''}">Lobbys</button>
+      </div>
+      <div class="sc-cuerpo">${pestana === 'notis' ? vistaNotis() : pestana === 'lobbys' ? vistaLobbys() : vistaAmigos()}</div>`;
     panel.querySelector('[data-cerrar]').onclick = () => mostrar(false);
+    panel.querySelectorAll('[data-pestana]').forEach((b) => (b.onclick = () => { pestana = b.dataset.pestana; pintar(); }));
     panel.querySelector('[data-agregar]')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const v = e.currentTarget.usuario.value.trim().replace(/^@/, '');
-      if (v && (await pedirAmistad('pedir', v))) e.currentTarget.usuario.value = '';
+      if (v && (await amistad('pedir', v))) e.currentTarget.usuario.value = '';
     });
-    panel.querySelectorAll('[data-amigo]').forEach((b) => (b.onclick = async () => { b.disabled = true; if (!(await pedirAmistad(b.dataset.amigo, b.dataset.u))) b.disabled = false; }));
+    panel.querySelectorAll('[data-amigo]').forEach((b) => (b.onclick = async (e) => { e.stopPropagation(); b.disabled = true; if (!(await amistad(b.dataset.amigo, b.dataset.u))) b.disabled = false; }));
     panel.querySelector('[data-abierto]')?.addEventListener('change', (e) => accion({ accion: 'abierto', valor: e.target.checked }));
-    panel.querySelector('[data-gr-juego]')?.addEventListener('change',e=>accion({accion:'juego',juego:e.target.value}));
-    panel.querySelectorAll('[data-gr-config]').forEach(el=>el.addEventListener('change',()=>accion({accion:'config',[el.dataset.grConfig]:el.type==='number'?Number(el.value):el.value})));
-    panel.querySelector('[data-gr-jugar]')?.addEventListener('click',()=>jugar(grupo.juego,JUEGOS.find(j=>j.id===grupo.juego)?.url||'/'));
-    panel.querySelector('[data-link]').onclick = () => { navigator.clipboard?.writeText(link); toast('Link copiado: el que lo abra entra a tu lobby.'); };
+    panel.querySelector('[data-gr-juego]')?.addEventListener('change', (e) => accion({ accion: 'juego', juego: e.target.value }));
+    panel.querySelectorAll('[data-gr-config]').forEach((el) => el.addEventListener('change', () => accion({ accion: 'config', [el.dataset.grConfig]: el.type === 'number' ? Number(el.value) : el.value })));
+    panel.querySelector('[data-gr-jugar]')?.addEventListener('click', () => jugar(grupo.juego, JUEGOS.find((j) => j.id === grupo.juego)?.url || '/'));
+    const lk = panel.querySelector('[data-link]');
+    if (lk) lk.onclick = () => { navigator.clipboard?.writeText(lk.dataset.url); toast('Invitación copiada: el que abra ese link entra a tu lobby.'); };
     panel.querySelector('[data-salir]')?.addEventListener('click', () => accion({ accion: 'salir' }));
-    panel.querySelectorAll('[data-echar]').forEach((b) => (b.onclick = () => accion({ accion: 'echar', nombre: b.dataset.echar })));
-    panel.querySelectorAll('[data-unirse]').forEach((b) => (b.onclick = async () => { if (await accion({ accion: 'unirse', id: b.dataset.unirse })) { toast('¡Entraste a la lobby!'); cargarListas(); } }));
-    panel.querySelectorAll('[data-invitar]').forEach((b) => (b.onclick = async () => { if (await accion({ accion: 'invitar', usuario: b.dataset.invitar })) { b.textContent = 'Invitado'; b.disabled = true; toast('Invitación enviada'); } }));
+    panel.querySelectorAll('[data-unirse]').forEach((b) => (b.onclick = async (e) => { e.stopPropagation(); if (await accion({ accion: 'unirse', id: b.dataset.unirse })) { toast('¡Entraste a la lobby!'); cargarListas(); } }));
+    panel.querySelectorAll('[data-invitar]').forEach((b) => (b.onclick = async (e) => { e.stopPropagation(); if (await invitar(b.dataset.invitar)) { b.textContent = 'Invitado'; b.disabled = true; } }));
+    panel.querySelectorAll('[data-inv-si]').forEach((b) => (b.onclick = () => { const inv = invitaciones.find((i) => String(i.ts) === b.dataset.invSi); if (inv) unirse(inv); }));
+    panel.querySelectorAll('[data-inv-no]').forEach((b) => (b.onclick = () => { const inv = invitaciones.find((i) => String(i.ts) === b.dataset.invNo); if (inv) descartarInvitacion(inv); }));
   }
 
   // JUGAR: el líder arma la sala (si el juego lo permite) y se van todos
   async function jugar(juego, urlBase) {
-    if (!grupo || grupo.miembros.length < 2) return irA(urlBase);
+    if (!grupo || grupo.miembros.length < 2) return estado.irA(urlBase);
     if (!grupo.soyLider) return toast('Arranca el líder de la lobby.', true);
-    if(grupo.juego!==juego && !await accion({accion:'juego',juego}))return;
+    if (grupo.juego !== juego && !(await accion({ accion: 'juego', juego }))) return;
     let url = urlBase;
-    const s = SALAS[juego]?.(grupo.config||{});
+    const s = SALAS[juego]?.(grupo.config || {});
     if (s) {
       try {
         const creada = await api(s.api, { pid: pid(), nombre: yo().nombre, name: yo().nombre, ...(s.directo ? s.opciones : { opciones: s.opciones }) });
@@ -192,7 +513,7 @@ export function montarGrupo({ usuario, nombre, alCambiar, juegoElegido, irA }) {
       } catch (e) { return toast(e.message, true); }
     }
     const listo = await accion({ accion: 'jugar', url });
-    if (listo) { sessionStorage.setItem('cadalado.grupo.ir', String(listo.ir.ts)); irA(aIndice(url)); }
+    if (listo) { sessionStorage.setItem('cadalado.grupo.ir', String(listo.ir.ts)); estado.irA(aIndice(url)); }
   }
 
   // entrar con un link de invitación (?lobby=CODIGO)
@@ -202,10 +523,11 @@ export function montarGrupo({ usuario, nombre, alCambiar, juegoElegido, irA }) {
       history.replaceState(null, '', location.pathname + location.hash);
       if (await accion({ accion: 'unirse', id: porLink })) toast('¡Entraste a la lobby!');
     } else await refrescar();
-    alCambiar?.(grupo);
+    avisar();
+    cargarListas();
+    cargarSocial();
   })();
-  // Cada consulta cuesta (funciones y base de datos): con amigos en la lobby, casi 1 por segundo; solo, cada 2,5 s.
-  // Al tocar algo (gesto, jugar, invitar) se consulta enseguida igual.
+  // Cada consulta cuesta: con amigos en la lobby, casi 1 por segundo; solo, cada 2,5 s.
   // En vivo (Cloudflare) el club avisa cuando la lobby cambia: alcanza con un "sigo acá" cada 15 s.
   let proxima = 0;
   setInterval(() => {
@@ -214,12 +536,22 @@ export function montarGrupo({ usuario, nombre, alCambiar, juegoElegido, irA }) {
     refrescar();
   }, 250);
   alCambiarLobby(() => { if (!document.hidden) refrescar(); });
-  setInterval(() => { if (!document.hidden && abierto) cargarListas(); }, 8000);
+  setInterval(() => { if (!document.hidden) cargarListas(); }, abierto ? 8000 : 25000);
+  setInterval(() => { if (!document.hidden) cargarSocial(); }, 12000);
+  addEventListener('focus', () => { cargarSocial(); cargarListas(); });
+  // el botón de la barra
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-social-abrir]')) mostrar(true, pendientes() ? 'notis' : null); });
 
-  return {
-    mostrar, jugar,
+  const apiPublica = {
+    mostrar, jugar, menuPersona,
     get grupo() { return grupo; },
+    get social() { return social; },
+    amistad, invitar,
     gesto: (id) => grupo?.miembros.length > 1 && accion({ accion: 'gesto', gesto: id }),
     elegirJuego: (id) => grupo?.soyLider && grupo.miembros.length > 1 && accion({ accion: 'juego', juego: id }),
   };
+  estado.api = apiPublica;
+  unico = estado;
+  window.__social = apiPublica;
+  return apiPublica;
 }

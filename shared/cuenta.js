@@ -55,7 +55,19 @@ export function cookieSesion(request, token) {
 }
 
 // Lo que se puede mostrar de un usuario (sin la contraseña).
-export const publico = (u) => u && { id: u.id, usuario: u.usuario, nombre: u.nombre, creado: u.creado, look: u.look || null, perfil: limpiarPerfil(u.perfil) };
+// Admins del club: los usuarios que figuran en CLUB_ADMINS (separados por coma). Tienen insignia y pueden moderar.
+const admins = () => (globalThis.process?.env?.CLUB_ADMINS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+export const esAdmin = (u) => !!u && admins().includes(String(u.usuario).toLowerCase());
+
+export const publico = (u) => u && { id: u.id, usuario: u.usuario, nombre: u.nombre, creado: u.creado, look: u.look || null, perfil: limpiarPerfil(u.perfil), foto: limpiarPerfil(u.perfil).foto || 0, admin: esAdmin(u) };
+// Lo mínimo para mostrar a alguien en chiquito (nombre actual, foto e insignia).
+export const fichaChica = (u) => u && { usuario: u.usuario, nombre: u.nombre, foto: limpiarPerfil(u.perfil).foto || 0, admin: esAdmin(u), look: u.look || null };
+// Las fichas de varias cuentas de una (para poner al día nombres y fotos de publicaciones y mensajes viejos).
+export async function fichasDe(uids) {
+  const unicos = [...new Set(uids.filter(Boolean))];
+  const lista = await Promise.all(unicos.map((id) => usuarioPorId(id)));
+  return new Map(unicos.map((id, i) => [id, fichaChica(lista[i])]).filter(([, f]) => f));
+}
 
 async function usuarioPorId(id) {
   return id ? parse(await getStore().get(`u:${id}`)) : null;
@@ -435,7 +447,13 @@ export async function leerChat(u, con, cuantos = 60) {
   const store = getStore();
   const lista = (await store.lrange(key, 0, cuantos - 1)).map(parse).filter(Boolean).reverse();
   if (otro) await store.hset(`leido:${u.id}`, otro.id, String(Date.now()));
-  return lista.map(({ de, ...m }) => ({ ...m, mio: de === u.id }));
+  // nombre y foto actuales de cada uno (aunque el mensaje sea viejo)
+  const fichas = await fichasDe(lista.map((m) => m.de));
+  const admin = esAdmin(u);
+  return lista.map(({ de, ...m }) => {
+    const f = fichas.get(de);
+    return { ...m, ...(f ? { nombre: f.nombre, usuario: f.usuario, foto: f.foto, admin: f.admin, look: f.look } : {}), mio: de === u.id, puedeBorrar: de === u.id || admin };
+  });
 }
 
 export async function escribirChat(request, u, con, texto) {
