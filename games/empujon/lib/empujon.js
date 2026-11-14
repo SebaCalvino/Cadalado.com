@@ -9,7 +9,8 @@ import { NPCS, POR_ID, elegirNpcs } from '../../../shared/public/npcs.js';
 
 const FIN_MS = 16_000;
 const MAX = 20;
-const MAPAS = ['terraza', 'plato', 'puente'];
+const MAPAS = ['terraza', 'obra', 'fabrica', 'plato', 'puente'];
+const REGLAS = ['puntos', 'ultimo'];
 const MINUTOS = [2, 3, 5];
 // los personajes salen solos del club (los que tienen modelo 3D)
 const ROSTER = NPCS.filter((n) => n.look?.modelo).map((n) => n.id);
@@ -32,7 +33,7 @@ export const empujon = crearJuego({
   id: 'empujon',
   nueva(opts) {
     return {
-      fase: 'lobby', modo: opts.modo === 'equipos' ? 'equipos' : 'todos', tamEq: [1, 2, 3, 4].includes(Number(opts.tamEq)) ? Number(opts.tamEq) : 2,
+      fase: 'lobby', modo: opts.modo === 'equipos' ? 'equipos' : 'todos', reglas: REGLAS.includes(opts.reglas) ? opts.reglas : 'puntos', tamEq: [1, 2, 3, 4].includes(Number(opts.tamEq)) ? Number(opts.tamEq) : 2,
       bots: [0, 3, 7, 11, 19].includes(Number(opts.bots)) ? Number(opts.bots) : 7,
       mapa: MAPAS.includes(opts.mapa) ? opts.mapa : azar(MAPAS), minutos: MINUTOS.includes(Number(opts.minutos)) ? Number(opts.minutos) : 3,
       dificultad: [0, 1, 2, 3].includes(Number(opts.dificultad)) ? Number(opts.dificultad) : 1,
@@ -85,6 +86,7 @@ export const empujon = crearJuego({
         if ([1, 2, 3, 4].includes(Number(msg.tamEq))) r.tamEq = Number(msg.tamEq);
         if ([0, 3, 7, 11, 19].includes(Number(msg.bots))) r.bots = Number(msg.bots);
         if (MAPAS.includes(msg.mapa)) r.mapa = msg.mapa;
+        if (REGLAS.includes(msg.reglas)) r.reglas = msg.reglas;
         if (MINUTOS.includes(Number(msg.minutos))) r.minutos = Number(msg.minutos);
         if ([0, 1, 2, 3].includes(Number(msg.dificultad))) r.dificultad = Number(msg.dificultad);
         return {};
@@ -98,7 +100,7 @@ export const empujon = crearJuego({
         const porEq = [0, 1].map((eq) => r.participantes.filter((p) => r.equipos[p] === (eq ? 'azul' : 'rojo')).length);
         r.botList = armarBots(r, porEq);
         r.partidaN += 1; r.fase = 'juego'; r.resultado = null;
-        ctx.sistema(r.modo === 'equipos' ? `¡A empujar! Rojo contra Azul, ${r.tamEq} contra ${r.tamEq}.` : `¡A empujar! ${r.participantes.length + r.botList.length} arriba de la plataforma.`);
+        ctx.sistema((r.modo === 'equipos' ? `¡A empujar! Rojo contra Azul, ${r.tamEq} contra ${r.tamEq}.` : `¡A empujar! ${r.participantes.length + r.botList.length} arriba del edificio.`) + (r.reglas === 'ultimo' ? ' Último en pie: gana el primero en llevarse 3 rondas.' : ''));
         return {};
       }
       case 'resultado': {
@@ -136,7 +138,7 @@ export const empujon = crearJuego({
   tick(r, ctx) { if (r.fase === 'fin' && ctx.now >= r.fin) r.fase = 'lobby'; },
   vista(r) {
     return {
-      fase: r.fase, modo: r.modo, tamEq: r.tamEq, bots: r.bots, mapa: r.mapa, minutos: r.minutos, dificultad: r.dificultad,
+      fase: r.fase, modo: r.modo, reglas: r.reglas, tamEq: r.tamEq, bots: r.bots, mapa: r.mapa, minutos: r.minutos, dificultad: r.dificultad,
       equipos: Object.fromEntries(Object.entries(r.equipos).map(([p, e]) => [idPublico(p), e])),
       personaje: Object.fromEntries(Object.entries(r.personaje).map(([p, l]) => [idPublico(p), l])),
       participantes: r.participantes.map(idPublico), botList: r.botList, partidaN: r.partidaN,
@@ -145,7 +147,7 @@ export const empujon = crearJuego({
   },
   lobby(r) {
     const host = r.jugadores[r.host];
-    return { titulo: host ? `Sala de ${host.nombre}` : 'Empujón', fase: r.fase, jugadores: Object.keys(r.jugadores).length, modo: r.modo, tamEq: r.tamEq };
+    return { titulo: host ? `Sala de ${host.nombre}` : 'Empujón', fase: r.fase, jugadores: Object.keys(r.jugadores).length, modo: r.modo, tamEq: r.tamEq, reglas: r.reglas };
   },
   async despues(r, antes, ctx) {
     if (r.fase !== 'fin' || antes.fase === 'fin' || !r.resultado) return;
@@ -160,7 +162,7 @@ export const empujon = crearJuego({
       if (!j.uid) continue;
       await registrarPartida(j.uid, {
         juego: 'empujon', sala: r.code, url: `/empujon/sala/${r.code}`, resultado,
-        detalle: `${fila?.puntos || 0} tiradas con ${POR_ID[r.personaje[pid]]?.nombre || 'su personaje'}`,
+        detalle: `${fila?.puntos || 0} tiradas${r.reglas === 'ultimo' ? ' (último en pie)' : ''} con ${POR_ID[r.personaje[pid]]?.nombre || 'su personaje'}`,
         marcador: r.modo === 'equipos' ? `${r.resultado.marcador[eq]} - ${r.resultado.marcador[1 - eq]}` : `puesto ${fila?.puesto || '-'}`,
         rivales: r.participantes.filter((p) => p !== pid).map((p) => r.jugadores[p]?.nombre).filter(Boolean).slice(0, 6),
       });

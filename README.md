@@ -103,7 +103,7 @@ mirá `games/memes/lib/memes.js`: es el ejemplo más corto.
   Si se activa "Si empatan: penales", el empate se define en una tanda (5 por lado y muerte súbita; la persona
   elige el palo y carga el tiro, o se tira con L si ataja). Cuando hay campeón, ceremonia con una copa propia:
   el equipo se junta, el capitán la levanta, papelitos, fuegos artificiales y bailes.
-- **Empujón:** arena para muchos arriba de la ciudad (Terraza, Plato y Puente). Te movés, empujás (mantener =
+- **Empujón:** arena para muchos arriba de edificios con peligros (Terraza con claraboyas que se rompen, Obra con grúa que barre, Fábrica con cintas, Plato que gira y Puente con tablas flojas), por puntos o último en pie. Te movés, empujás (mantener =
   más fuerte), agarrás y revoleás, y saltás. Tirar a alguien da un punto y te hace crecer; el primero lleva la
   corona (vale doble). Caer no te saca: volvés a entrar. Al final la plataforma se achica. Objetos: guante
   gigante, cáscara de banana y bomba. Todos contra todos (hasta 20) o por equipos de 1v1 a 4v4. En las salas
