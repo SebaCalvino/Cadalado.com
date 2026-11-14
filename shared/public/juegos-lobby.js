@@ -13,9 +13,8 @@ export const SALAS = {
 };
 
 // Crea la sala del juego para la lobby y devuelve su dirección (/royale/sala/ABCDE…).
-// lobby: cuántos son (la sala arranca sola apenas entran todos)
-export async function crearSalaDeLobby(juego, config, { pid, nombre, lobby = 0 }) {
-  const s = SALAS[juego]?.({ ...(config || {}), ...(lobby >= 2 ? { lobby } : {}) });
+export async function crearSalaDeLobby(juego, config, { pid, nombre }) {
+  const s = SALAS[juego]?.(config || {});
   if (!s) return `/${juego}/`;
   const res = await fetch(s.api, {
     method: 'POST',
