@@ -102,14 +102,28 @@ const ESTILOS = {
 const CONTENEDORES = ['#d35400', '#2e86c1', '#27ae60', '#c0392b', '#8e44ad', '#f1c40f'];
 
 const cache = new Map();
-// Dónde está la entrada a la habitación secreta (El Catalizador de Wops): en una de las cuatro puntas del
-// mapa, lejos de todo. Sale de la semilla de la partida, así es igual para todos.
-export const RADIO_SECRETO = 13;
-export function lugarSecreto(semilla) {
+// Dónde está la entrada a la habitación secreta (El Catalizador de Wops): en el agua de una de las cuatro puntas
+// del mapa, a pocos metros de la costa. Sale de la semilla de la partida, así es igual para todos.
+export const RADIO_SECRETO = 16;
+export const DE_LA_COSTA = 3; // baldosas de agua entre la costa y la entrada
+export function lugarSecreto(semilla, t = null) {
   const r = rng((semilla ^ 0x3c0ffee) >>> 0);
   const punta = Math.floor(r() * 4);
-  const tx = punta & 1 ? TAM - 5 : 4, ty = punta & 2 ? TAM - 5 : 4;
-  return { x: (tx + 0.5) * BALDOSA, y: (ty + 0.5) * BALDOSA, punta };
+  const sx = punta & 1 ? -1 : 1, sy = punta & 2 ? -1 : 1; // hacia el centro
+  const x0 = punta & 1 ? TAM - 4 : 3.5, y0 = punta & 2 ? TAM - 4 : 3.5;
+  if (!t) return { x: x0 * BALDOSA, y: y0 * BALDOSA, punta };
+  // desde la punta se camina hacia el centro (con un poco de desvío) hasta la costa, y se vuelve unas baldosas
+  const ang = Math.PI / 4 + (r() - 0.5) * 0.7;
+  const dx = Math.cos(ang) * sx, dy = Math.sin(ang) * sy;
+  let x = x0, y = y0;
+  for (let i = 0; i < TAM * 2; i++) {
+    const tx = Math.floor(x), ty = Math.floor(y);
+    if (tx < 0 || ty < 0 || tx >= TAM || ty >= TAM) break;
+    if (t[ty * TAM + tx] !== T.AGUA) break;
+    x += dx * 0.5; y += dy * 0.5;
+  }
+  x -= dx * DE_LA_COSTA; y -= dy * DE_LA_COSTA;
+  return { x: x * BALDOSA, y: y * BALDOSA, punta };
 }
 
 export function generarMapa(semilla) {
@@ -463,7 +477,7 @@ export function generarMapa(semilla) {
     salidas.push({ x: sx, y: sy });
   }
   // la entrada secreta: en el agua de una punta del mapa (cambia de punta en cada partida); no se ve nada
-  const secreto = lugarSecreto(semilla);
+  const secreto = lugarSecreto(semilla, t);
   const m = { semilla, t, casas, alturas, obstaculos, decoraciones, botin, salidas, lugares: LUGARES, rio, secreto };
   cache.set(semilla, m);
   return m;

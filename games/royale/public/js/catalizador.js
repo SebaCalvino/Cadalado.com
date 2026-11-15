@@ -171,14 +171,27 @@ export class Catalizador {
       const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), new THREE.MeshBasicMaterial({ color: ARCOIRIS[i % 7], transparent: true }));
       g.add(c); chispas.push(c);
     }
+    // columna de luz que sube del agua (se ve de más lejos)
+    const columna = new THREE.Mesh(new THREE.CylinderGeometry(6, 9, 140, 20, 1, true), new THREE.MeshBasicMaterial({ color: '#c5f04a', transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    columna.position.y = 70;
+    g.add(columna);
     g.position.set(x, 1.4, y);
     g.visible = false;
-    g.userData = { anillo, chispas };
+    g.userData = { anillo, chispas, columna };
     this.scene.add(g);
     this.brillo = g;
   }
 
+  // la habitación de otra partida (otra punta) se tira abajo
+  quitarSala() {
+    if (!this.sala) return;
+    this.scene.remove(this.sala.g);
+    this.sala.g.traverse((o) => { o.geometry?.dispose?.(); });
+    this.sala = null;
+  }
+
   construirSala(cx, cy) {
+    if (this.sala && (Math.abs(this.sala.g.position.x - cx) > 0.5 || Math.abs(this.sala.g.position.z - cy) > 0.5)) this.quitarSala();
     if (this.sala) return;
     const s = new THREE.Group();
     s.position.set(cx, PROFUNDIDAD, cy);
@@ -356,10 +369,13 @@ export class Catalizador {
       if (k >= 1) { this.scene.remove(e.m); this.efectos.splice(i, 1); }
     }
     if (this.brillo) {
-      this.brillo.visible = cerca < 80 && !enSala;
+      this.brillo.visible = cerca < 170 && !enSala;
       if (this.brillo.visible) {
-        const { anillo, chispas } = this.brillo.userData;
-        const fuerza = Math.max(0, 1 - cerca / 80);
+        const { anillo, chispas, columna } = this.brillo.userData;
+        const fuerza = Math.max(0, 1 - cerca / 170);
+        columna.material.opacity = 0.08 + fuerza * 0.3;
+        columna.material.color.copy(hsl(t * 0.25 + 0.2));
+        columna.scale.set(1 + Math.sin(t * 2) * 0.08, 1, 1 + Math.sin(t * 2) * 0.08);
         anillo.material.opacity = 0.12 + fuerza * 0.6;
         anillo.material.color.copy(hsl(t * 0.3));
         anillo.scale.setScalar(1 + Math.sin(t * 3) * 0.12);

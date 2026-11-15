@@ -194,15 +194,22 @@ test('con la tormenta cerrada del todo, los bots que nadie simula quedan afuera 
 });
 
 // ---------------------------------------------------------------- El Catalizador de Wops
-test('Catalizador: la entrada secreta está en una punta del mapa, en el agua, y cambia con la partida', async () => {
+test('Catalizador: la entrada está en el agua de una punta, cerca de la costa, y cambia con la partida', async () => {
   const { lugarSecreto } = await import('../public/js/mundo.js');
   const puntas = new Set();
   for (let s = 1; s < 60; s++) {
     const m = generarMapa(s * 7919);
     const p = m.secreto;
-    assert.deepEqual({ x: p.x, y: p.y }, { x: lugarSecreto(s * 7919).x, y: lugarSecreto(s * 7919).y });
-    assert.ok((p.x < 100 || p.x > LADO - 100) && (p.y < 100 || p.y > LADO - 100), 'en una punta');
-    assert.equal(m.t[Math.floor(p.y / 16) * TAM + Math.floor(p.x / 16)], T.AGUA, 'en el agua');
+    assert.deepEqual(p, lugarSecreto(s * 7919, m.t));
+    // en el cuadrante de su punta
+    assert.equal(p.x < LADO / 2 ? 0 : 1, p.punta & 1);
+    assert.equal(p.y < LADO / 2 ? 0 : 1, (p.punta & 2) >> 1);
+    const tx = Math.floor(p.x / 16), ty = Math.floor(p.y / 16);
+    assert.equal(m.t[ty * TAM + tx], T.AGUA, 'en el agua');
+    // la costa queda a pocas baldosas
+    let costa = Infinity;
+    for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) if (m.t[(ty + dy) * TAM + tx + dx] !== T.AGUA) costa = Math.min(costa, Math.hypot(dx, dy));
+    assert.ok(costa >= 1.5 && costa <= 4.5, `costa a ${costa} baldosas`);
     puntas.add(p.punta);
   }
   assert.equal(puntas.size, 4, 'usa las cuatro puntas');
