@@ -53,6 +53,7 @@ const CLIPS = {
   recarga: ['Standing_Reload', 'Kneeling_Reload', 'Running_Reload', 'Running_Reload_inplace'],
   granada: ['Crouch_Pull_and_Throw'],
   armaCamina: ['Rifle_Charge_inplace', 'Walking'],
+  armaCorre: ['Rifle_Charge_inplace', 'Rifle_Charge', 'Run_and_Shoot', 'RunFast'], // corre con el arma en las manos (no flotando)
   armaAtras: ['Walk_Backward_with_Gun_inplace', 'Walk_Backward_While_Shooting', 'Walk_Backward'],
   armaLado: ['Walk_Left_with_Gun_inplace'],
   agachadoLado: ['Crouch_Walk_Left_with_Gun_inplace'],
@@ -256,7 +257,7 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
         const e = estado;
         estado = e.muerto || e.vivo === false ? 'muerto' : e.caido ? 'tirado' : e.golpe ? 'golpe'
           : e.festeja ? 'festeja' : e.recargando ? 'recarga' : e.curando ? 'cura' : e.dispara ? 'dispara'
-          : e.corre ? 'corre' : e.mueve || e.velocidad > .05 ? 'camina' : e.apunta ? 'apunta' : 'quieto';
+          : e.corre && e.apunta ? 'armaCorre' : e.corre ? 'corre' : e.mueve || e.velocidad > .05 ? (e.apunta ? 'armaCamina' : 'camina') : e.apunta ? 'apunta' : 'quieto';
       }
       estado = alias[estado] || estado;
       dt = Math.max(0, Math.min(dt, .1)); reloj += dt;
