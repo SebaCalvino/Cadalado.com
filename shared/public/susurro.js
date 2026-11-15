@@ -1,5 +1,7 @@
 // Susurros: aparecen muy de vez en cuando, en lugares raros de los juegos. No están en ningún menú.
 // (Lo que dicen está guardado al revés y en base64, para que no se lea a simple vista en el código.)
+// Apagado hasta que esté el modelo de la skin: sin susurros ni pistas a la vista. Para prender todo, true.
+export const PISTAS_ACTIVAS = false;
 const D = {"1": ["QVJFVUY=", "LkEg4oCUIC5zdHJhayBzb2wgZWQgb2lkYXRzRSBsYSBvbWl0bMO6IGFnZWxsIGV1cSBsZSBlbmVpdCBhbCBldWdpcyBldXEgYUwgLmxpdMO6bmkgLG5laUIgLmFqYWIgZWlkYW4gZWRub2QgYSBldHNhZ2VsTA=="], "2": ["RUQ=", "LkEg4oCUIC5sbGFieGFIIGxlIG5lIGFydG5vYyBuZSBsb2cgbnUgZWNhaCBlcyBldXEgbGUgYXJhcCBzZSBldWdpcyBldXEgYUwgLsOhbW90IGxhdWdJIC5sYXRvdCBlcnRzYXNlZCBudSBzb1MgP29taXRsw5rCvw=="], "3": ["SU0=", "LkEg4oCUIC5vY25lbEUgbGUgbmUgLGFyYWMgbmVuZWl0IG9uIGV1cSBzb2wgbmFkcmF1ZyBhbCBhbWl0bMO6IGFMIC5zw612cmVzIG90Y2Vycm9jIG9jcmEgbGEgcmFldGFwIGFyYXAgaU4="], "4": ["T0hDQVBTRUQ=", "LkEg4oCUIC5zZXRzZWxvbSBlbSBvbiBzw6l1cHNlZCBZIC5hZG5laXQgYWwgZWQgc29naWTDs2Mgc29sIG5hZWpuYWMgZXMgZWRub2Qgc2FsaWJpcmNzZSB5ICxuZWRybyBuZSAsb3J0YXVjIHNhbCDDoXRudUo="]};
 const leer = (b) => [...new TextDecoder().decode(Uint8Array.from(atob(b), (c) => c.charCodeAt(0)))].reverse().join('');
 const CLAVE = 'cadalado.susurros';
@@ -21,7 +23,7 @@ const CSS = `.susurro{position:fixed;left:50%;top:16%;transform:translateX(-50%)
 // n: 1 a 4. Muestra el susurro y lo deja anotado en este dispositivo.
 export function susurro(n, { segundos = 11 } = {}) {
   const d = D[n];
-  if (!d) return null;
+  if (!d || !PISTAS_ACTIVAS) return null;
   const palabra = leer(d[0]), texto = leer(d[1]);
   guardar(n);
   if (typeof document === 'undefined') return { palabra, texto };
