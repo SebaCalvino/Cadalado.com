@@ -11,6 +11,7 @@ import { crearKart, paso, avance, choque, golpear, DT, MAX_FICHAS } from './kart
 import { ITEMS, sortearItem, lanzar, avanzar, tocaA, efecto, usarEnKart, RADIO_SHOFAR } from './items.js';
 import { manejar, usarItem, estilo } from './bots.js';
 import { charla, nombreNpc } from './charla.js';
+import { susurro } from '/comun/susurro.js';
 
 const app = document.querySelector('#app');
 const COLOR = '#ff6b2c';
@@ -451,6 +452,11 @@ function abrirSala(code) {
       escena.armarPodio(res.slice(0, 3).map((x) => ({ nombre: x.nombre, look: lookDe(x.id) })));
       const mio = res.find((x) => x.id === yo());
       if (mio) sonar(mio.puesto === 1 ? 'gana' : mio.puesto <= 3 ? 'jackpot' : 'pierde');
+      // el que sale último en el estadio recibe un mensaje raro en las pantallas
+      if (mio && est.pista === 'estadio' && res.length >= 3 && mio.puesto === res.length) {
+        pantallaRara = performance.now() + 14000;
+        setTimeout(() => susurro(2), 2600);
+      }
       if (soyCoord()) {
         const g = res[0];
         const bg = bots.find((b) => b.id === g?.id);
@@ -792,6 +798,7 @@ function abrirSala(code) {
   // ---------------------------------------------------------------- bucle
   let previo = performance.now();
   let acum = 0;
+  let pantallaRara = 0;
   let envioT = 0, reporteT = 0, puestoT = 0, pantallaT = 0, charlaT = 8 + Math.random() * 6;
   const llegadasBots = {};
   function bucle(ahoraMs) {
@@ -952,7 +959,8 @@ function abrirSala(code) {
     pantallaT -= dt;
     if (pantallaT <= 0) {
       pantallaT = 1;
-      if (corriendo()) escena.pantallas(`VUELTA ${Math.min(est.vueltas, Math.max(1, kart.cruces))}/${est.vueltas}`, ordenCarrera().map((x) => ({ nombre: x.id === yo() ? 'Vos' : nombreDe(x.id), color: colorDe(x.id), yo: x.id === yo(), dato: x.k.llego ? 'LLEGÓ' : '' })));
+      if (performance.now() < pantallaRara) escena.pantallas('???', [{ nombre: '¿ÚLTIMO?', color: '#c23b3b' }, { nombre: 'QUÉ DESASTRE', color: '#c23b3b' }, { nombre: 'FUERA DE ACÁ', color: '#c23b3b' }, { nombre: '— A.', color: '#c23b3b', dato: '2/4' }]);
+      else if (corriendo()) escena.pantallas(`VUELTA ${Math.min(est.vueltas, Math.max(1, kart.cruces))}/${est.vueltas}`, ordenCarrera().map((x) => ({ nombre: x.id === yo() ? 'Vos' : nombreDe(x.id), color: colorDe(x.id), yo: x.id === yo(), dato: x.k.llego ? 'LLEGÓ' : '' })));
       else if (fase === 'podio') escena.pantallas('RESULTADO', (est.resultados || []).map((x) => ({ nombre: x.nombre, color: colorDe(x.id), yo: x.id === yo(), dato: x.tiempo != null ? tiempoTxt(x.tiempo) : '—' })));
       else escena.pantallas('EN LA GRILLA', est.jugadores.filter((j) => j.online).map((j) => ({ nombre: j.nombre, color: colorDe(j.id), yo: j.id === yo(), dato: j.id === est.host ? 'ARMA' : '' })).concat(Array.from({ length: est.bots }, (_, i) => ({ nombre: nombreBot(i), color: COLORES[(i + humanosLobby()) % COLORES.length], dato: 'BOT' }))));
     }

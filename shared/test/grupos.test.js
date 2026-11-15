@@ -237,3 +237,27 @@ test('cofre diario: una vez por día, sale del pool de 12 y la garantía da lege
   assert.equal((await a('POST', '/tienda/cofre', { pid })).status, 409, 'una vez por día');
   assert.equal((await a('GET', `/tienda?pid=${pid}`)).data.cofre.ultimo.skin, r.data.skin);
 });
+
+test('tienda: la skin secreta no aparece en ningún lado hasta que se escribe la frase', async () => {
+  const { SKINS, poolCofre, enVenta } = await import('../tienda.js');
+  const { NPCS, POR_ID } = await import('../public/npcs.js');
+  assert.ok(!SKINS.some((s) => s.id === 'asman') && !NPCS.some((n) => n.id === 'asman'), 'no está en los listados');
+  assert.ok(POR_ID.asman, 'pero se puede dibujar si alguien la tiene');
+  for (let d = 0; d < 60; d++) assert.ok(!poolCofre(20000 + d).includes('asman') && !enVenta(20000 + d).includes('asman'));
+  const a = cliente('11.0.9.1');
+  const ua = 'sec' + rnd(), pid = 'pidsecr' + rnd();
+  await a('POST', '/registro', { usuario: ua, nombre: 'Ana', clave: 'secreta1' });
+  let r = await a('GET', `/tienda?pid=${pid}`);
+  assert.ok(!r.data.skins.some((s) => s.id === 'asman') && !r.data.mias.includes('asman'));
+  assert.equal((await a('POST', '/tienda/codigo', { pid, codigo: 'fuera de mi' })).status, 404, 'a medias no sirve');
+  // con tildes, mayúsculas o signos da igual
+  r = await a('POST', '/tienda/codigo', { pid, codigo: '¡Fuera  de MI despachó!' });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.secreta, 'asman');
+  assert.ok(r.data.mias.includes('asman'));
+  r = await a('GET', `/tienda?pid=${pid}`);
+  assert.ok(r.data.skins.some((s) => s.id === 'asman' && s.rareza === 'secreta'), 'el dueño la ve en su casillero');
+  assert.equal((await a('POST', '/tienda/codigo', { pid, codigo: 'fuera de mi despacho' })).status, 400, 'una sola vez');
+  // sin cuenta no
+  assert.equal((await cliente('11.0.9.2')('POST', '/tienda/codigo', { pid: 'pidsec' + rnd(), codigo: 'fuera de mi despacho' })).status, 401);
+});

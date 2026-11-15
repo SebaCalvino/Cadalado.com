@@ -4,7 +4,7 @@
 import * as THREE from '/comun/vendor/three.module.min.js';
 import { crearPersona } from '/comun/persona3d.js';
 import { avatarSvg } from '/comun/avatar.js';
-import { NPCS, POR_ID } from '/comun/npcs.js';
+import { NPCS, POR_ID, SECRETOS } from '/comun/npcs.js';
 import { GESTOS, POR_GESTO } from '/comun/gestos.js';
 import { LOOK_BASE, limpiarLook, lookParaDibujo } from '/comun/look.js';
 import { iniciarPagina, api, yo, esc, toast } from './comun.js';
@@ -136,8 +136,9 @@ function pintarCartel() {
 function pintar() {
   const p = $('[data-panel]');
   if (vista.panel === 'skins') {
-    const orden = ['mitica', 'legendaria', 'epica', 'rara', 'comun'];
-    const delElenco = NPCS.map((n) => n.id).sort((a, b) => {
+    const orden = ['secreta', 'mitica', 'legendaria', 'epica', 'rara', 'comun'];
+    // las secretas solo aparecen si son tuyas (si no, nadie sabe que existen)
+    const delElenco = [...NPCS.map((n) => n.id), ...SECRETOS.map((n) => n.id).filter((id) => tienda.mias.includes(id))].sort((a, b) => {
       const sa = tienda.skins.find((s) => s.id === a), sb = tienda.skins.find((s) => s.id === b);
       return (tuya(b) - tuya(a)) || orden.indexOf(sa?.rareza) - orden.indexOf(sb?.rareza);
     });

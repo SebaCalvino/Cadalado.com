@@ -228,6 +228,15 @@ async function usar(id) {
 }
 
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar(); });
+// skin secreta desbloqueada: pantalla negra, la portada y una sola frase
+function revelarSecreta(id, skin) {
+  const el = document.createElement('div');
+  el.className = 'ti-secreta';
+  el.innerHTML = `<div class="ti-secreta-caja"><small>Skin secreta desbloqueada</small><img src="/img/tienda/${esc(id)}.webp" alt=""><h2>${esc(nombre(id))}</h2><p>“${esc(skin?.frase || '')}”</p>${skin?.ciudad ? `<i>Su ciudad: ${esc(skin.ciudad)}</i>` : ''}<div><button class="btn btn-lima" data-poner>Ponérmela</button><button class="btn btn-borde" data-cerrar-sec>Cerrar</button></div></div>`;
+  document.body.append(el);
+  el.querySelector('[data-poner]').onclick = () => { usar(id); el.remove(); };
+  el.querySelector('[data-cerrar-sec]').onclick = () => el.remove();
+}
 // códigos de creador (cada uno se canjea una vez por cuenta)
 $('[data-codigo]').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -241,6 +250,7 @@ $('[data-codigo]').addEventListener('submit', async (e) => {
     if (r.mias) datos.mias = r.mias;
     pintar();
     input.value = ''; f.classList.remove('ok'); void f.offsetWidth; f.classList.add('ok');
+    if (r.secreta) { if (r.skin && !datos.skins.some((x) => x.id === r.secreta)) datos.skins.push(r.skin); revelarSecreta(r.secreta, r.skin); b.disabled = false; return; }
     toast(r.mias ? `¡Código canjeado! Ya tenés todas las skins (${r.skins} nuevas).` : `¡Código canjeado! +${fmt(r.monto)} fichas`);
   } catch (err) { toast(err.message, true); }
   b.disabled = false;

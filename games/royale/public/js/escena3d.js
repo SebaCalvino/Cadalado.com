@@ -282,6 +282,42 @@ export class Isla3D {
       this.world.add(g);
     }
     for (const p of de('cartel')) { const g = cartel(p.texto); g.position.set(p.x, 0, p.y); this.world.add(g); }
+    // carteles con pistas del faro: colgados en una pared de adentro, solo se ven en tercera persona
+    this.pistasFaro = [];
+    for (const p of de('pistaFaro')) {
+      const [t1, t2, chico] = p.texto || ['', '', ''];
+      const c = document.createElement('canvas'); c.width = 512; c.height = 320;
+      const g2 = c.getContext('2d');
+      // tabla de madera con un papel clavado
+      g2.fillStyle = '#6b4a2b'; g2.fillRect(0, 0, 512, 320);
+      for (let i = 0; i < 14; i++) { g2.fillStyle = `rgba(${i % 2 ? '40,25,12' : '140,100,60'},.25)`; g2.fillRect(0, i * 23, 512, 3); }
+      g2.save(); g2.translate(256, 165); g2.rotate(-0.025);
+      g2.fillStyle = '#f2e9d4'; g2.fillRect(-226, -138, 452, 276);
+      g2.fillStyle = 'rgba(120,90,40,.12)'; for (let i = 0; i < 60; i++) g2.fillRect(-226 + Math.random() * 440, -138 + Math.random() * 270, 6, 6);
+      // dibujito del faro con su luz
+      g2.fillStyle = '#e2453a'; g2.fillRect(-205, -40, 22, 120); g2.fillStyle = '#f4f1ea'; for (let y = -20; y < 80; y += 32) g2.fillRect(-205, y, 22, 12);
+      g2.fillStyle = '#2c3236'; g2.beginPath(); g2.moveTo(-210, -40); g2.lineTo(-194, -60); g2.lineTo(-178, -40); g2.fill();
+      g2.fillStyle = 'rgba(255,214,90,.55)'; g2.beginPath(); g2.moveTo(-183, -48); g2.lineTo(-120, -80); g2.lineTo(-120, -20); g2.fill();
+      g2.fillStyle = '#1b1b1d'; g2.textAlign = 'left'; g2.textBaseline = 'middle';
+      g2.font = '800 40px "Barlow Condensed", Arial Narrow, sans-serif';
+      g2.fillText(t1, -100, -78); g2.fillText(t2, -100, -30);
+      g2.font = 'italic 600 26px Georgia, serif'; g2.fillStyle = '#3a2a1a';
+      const palabras = String(chico).split(' '); let linea = '', yy = 26;
+      for (const w of palabras) { if (g2.measureText(linea + w).width > 300) { g2.fillText(linea, -100, yy); linea = ''; yy += 32; } linea += w + ' '; }
+      g2.fillText(linea, -100, yy);
+      g2.restore();
+      g2.fillStyle = '#9aa0a8'; for (const [x, y] of [[40, 34], [472, 34], [40, 296], [472, 296]]) { g2.beginPath(); g2.arc(x, y, 7, 0, 7); g2.fill(); }
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(19, 12), new THREE.MeshBasicMaterial({ map: tex }));
+      const n = Math.hypot(p.nx, p.ny) || 1;
+      // apoyado contra la pared (así se ve bien también cuando las paredes se bajan al entrar)
+      m.position.set(p.x + (p.nx / n) * 0.5, 6.4, p.y + (p.ny / n) * 0.5);
+      m.rotation.order = 'YXZ';
+      m.rotation.set(-0.08, Math.atan2(p.nx / n, p.ny / n), 0);
+      m.visible = false;
+      this.world.add(m);
+      this.pistasFaro.push(m);
+    }
     for (const p of de('techito')) { const g = new THREE.Group(); g.position.set(p.x, 0, p.y); for (const [x, z] of [[-14, -7], [14, -7], [-14, 7], [14, 7]]) pieza(g, new THREE.CylinderGeometry(0.8, 0.8, 18, 6), '#d9d4c7', x, 9, z); pieza(g, new THREE.BoxGeometry(36, 2.5, 22), '#e2453a', 0, 19, 0); pieza(g, new THREE.BoxGeometry(36.4, 1, 22.4), '#f4f1ea', 0, 17.6, 0); this.world.add(g); }
     for (const p of de('bote')) { const g = new THREE.Group(); g.position.set(p.x, -0.8, p.y); g.rotation.y = p.rot || 0; pieza(g, new THREE.BoxGeometry(26, 4, 10), '#f4f1ea', 0, 1, 0); pieza(g, new THREE.BoxGeometry(26.4, 1.4, 10.4), '#2e86c1', 0, -0.4, 0); pieza(g, new THREE.BoxGeometry(8, 5, 7), '#d9d4c7', -4, 5, 0); pieza(g, new THREE.ConeGeometry(5, 8, 4), '#f4f1ea', 15, 1, 0).rotation.z = -Math.PI / 2; this.world.add(g); this.unicos.push({ g, bote: true, fase: p.x }); }
     for (const p of de('faro')) {
@@ -461,6 +497,7 @@ export class Isla3D {
     if (this.w !== width || this.h !== height) { this.w = width; this.h = height; this.renderer.setSize(width, height, false); }
     this.agua.uniforms.t.value = ms / 1000;
     this.camera = this.campeon || foco.orbita || this.modoCamara === 'tercera' ? this.tercera : this.ortho;
+    for (const m of this.pistasFaro || []) m.visible = this.camera === this.tercera; // desde arriba no se ven
     const alzada = foco.enColectivo ? 150 : foco.altura || 0;
     // más alto, más lejos: en el colectivo y en la caída se ve más isla
     const zoomObj = (foco.enColectivo ? 2.7 : 1 + Math.min(1.7, Math.max(0, alzada) / 70)) * (this.acercar || 1);

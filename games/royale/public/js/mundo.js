@@ -104,6 +104,17 @@ const CONTENEDORES = ['#d35400', '#2e86c1', '#27ae60', '#c0392b', '#8e44ad', '#f
 const cache = new Map();
 // Dónde está la entrada a la habitación secreta (El Catalizador de Wops): en el agua de una de las cuatro puntas
 // del mapa, a pocos metros de la costa. Sale de la semilla de la partida, así es igual para todos.
+// Lo que dice el cartel de cada ciudad (todas hablan del faro de Ciudad Fondeana)
+export const PISTAS_FARO = {
+  queque: ['EL FARO NO GIRA', 'POR GUSTO', 'Cuando se queda quieto, mira lo que nadie ve.'],
+  templo: ['LA LUZ QUE SE DETIENE', 'MARCA EL CAMINO', 'A lo que no tiene dueño… todavía.'],
+  asman: ['¿VINISTE POR LA LUZ', 'DEL FARO, NENE?', 'Seguí el haz y andate de mi despacho. ¿Querés ser yo? Empezá donde nadie baja. — A.'],
+  angeles: ['SEGUÍ EL HAZ', 'DE COLORES', 'Hasta donde se termina la tierra.'],
+  vasquito: ['EL FARO SEÑALA', 'UNA PUNTA', 'La entrada está en el agua, cerca de la orilla.'],
+  kiwi: ['BAJO EL AGUA', 'HAY UNA SALA', 'El faro sabe en qué esquina. Preguntale.'],
+  macabies: ['CUANDO EL FARO PARA,', 'MIRÁ HACIA DONDE APUNTA', 'No a la luz: a donde termina.'],
+  fondeana: ['DICE EL GUARDIÁN:', '"MI LUZ DUERME…"', '"…apuntando a un arma que nadie encontró."'],
+};
 export const RADIO_SECRETO = 16;
 export const DE_LA_COSTA = 3; // baldosas de agua entre la costa y la entrada
 export function lugarSecreto(semilla, t = null) {
@@ -477,6 +488,44 @@ export function generarMapa(semilla) {
     salidas.push({ x: sx, y: sy });
   }
   // la entrada secreta: en el agua de una punta del mapa (cambia de punta en cada partida); no se ve nada
+  // Carteles con pistas del faro: uno por ciudad, colgado en una pared de adentro de un edificio.
+  // Están parados en la pared, así que desde arriba no se leen: hay que entrar y mirar en tercera persona.
+  for (const l of LUGARES) {
+    const candidatas = casas.filter((c) => c.lugar === l.id && c.tipo !== 'contenedor' && c.w >= 6 && c.h >= 6);
+    let puesto = false;
+    for (const c of candidatas) {
+      // lados: baldosa de la pared y paso hacia adentro (se prueban varios lugares a lo largo de cada pared)
+      const lados = [];
+      for (const f of [0.5, 0.3, 0.7, 0.2, 0.8]) {
+        lados.push(['o', c.x, c.y + Math.floor(c.h * f), 1, 0], ['e', c.x + c.w - 1, c.y + Math.floor(c.h * f), -1, 0], ['n', c.x + Math.floor(c.w * f), c.y, 0, 1], ['s', c.x + Math.floor(c.w * f), c.y + c.h - 1, 0, -1]);
+      }
+      // el estadio es una elipse: el cartel va colgado en la tribuna, mirando a la cancha (en diagonal, lejos de las entradas)
+      if (c.elipse) {
+        const { cx: ex, cy: ey } = c.elipse;
+        for (const a of [Math.PI / 4, (3 * Math.PI) / 4, (5 * Math.PI) / 4, (7 * Math.PI) / 4]) {
+          let r = 0;
+          while (r < 40 && t[idx(Math.floor(ex + Math.cos(a) * r), Math.floor(ey + Math.sin(a) * r))] !== T.PARED) r += 0.25;
+          if (r >= 40) continue;
+          const nx = -Math.cos(a), ny = -Math.sin(a);
+          decoraciones.push({ tipo: 'pistaFaro', x: (ex + Math.cos(a) * (r - 1.1)) * BALDOSA, y: (ey + Math.sin(a) * (r - 1.1)) * BALDOSA, nx, ny, lugar: l.id, texto: PISTAS_FARO[l.id] });
+          puesto = true;
+          break;
+        }
+        if (puesto) break;
+      }
+      for (const [, wx, wy, ix, iy] of lados) {
+        const largo = ix ? [[0, -1], [0, 0], [0, 1]] : [[-1, 0], [0, 0], [1, 0]];
+        const pared = largo.every(([a, b]) => t[idx(wx + a, wy + b)] === T.PARED);
+        const adentro = largo.every(([a, b]) => t[idx(wx + a + ix, wy + b + iy)] === T.PISO);
+        if (!pared || !adentro) continue;
+        const cx = (wx + 0.5 + ix * 0.5) * BALDOSA + ix * 0.4, cy = (wy + 0.5 + iy * 0.5) * BALDOSA + iy * 0.4;
+        decoraciones.push({ tipo: 'pistaFaro', x: cx, y: cy, nx: ix, ny: iy, lugar: l.id, texto: PISTAS_FARO[l.id] });
+        puesto = true;
+        break;
+      }
+      if (puesto) break;
+    }
+  }
   const secreto = lugarSecreto(semilla, t);
   const m = { semilla, t, casas, alturas, obstaculos, decoraciones, botin, salidas, lugares: LUGARES, rio, secreto };
   cache.set(semilla, m);

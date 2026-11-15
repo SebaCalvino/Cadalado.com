@@ -278,13 +278,16 @@ export function estadio({ THREE, mundo, pista, u }) {
     g.fillStyle = '#e7e2d6'; g.fillRect(0, 0, W, H);
     g.fillStyle = LIMA; g.fillRect(0, 0, W, 16);
     g.fillStyle = '#141413'; g.fillRect(0, 16, W, 6);
-    for (let i = 0; i < 6; i++) {
-      g.fillStyle = '#3a3f4a'; g.fillRect(14 + i * 84, 44, 62, 84);
+    for (let i = 0; i < 7; i++) {
+      g.fillStyle = '#3a3f4a'; g.fillRect(10 + i * 72, 44, 56, 84);
       g.strokeStyle = '#555b68'; g.lineWidth = 2;
-      for (let l = 52; l < 128; l += 9) { g.beginPath(); g.moveTo(14 + i * 84, l); g.lineTo(76 + i * 84, l); g.stroke(); }
-      g.fillStyle = '#141413'; g.font = '800 15px Barlow, Arial'; g.textAlign = 'center';
-      g.fillText(['VOLCHO', 'MARTI', 'DOBRO', 'TEO', 'MAICA', 'FAUR'][i], 45 + i * 84, 39);
+      for (let l = 52; l < 128; l += 9) { g.beginPath(); g.moveTo(10 + i * 72, l); g.lineTo(66 + i * 72, l); g.stroke(); }
+      g.fillStyle = '#141413'; g.font = '800 14px Barlow, Arial'; g.textAlign = 'center';
+      g.fillText(['VOLCHO', 'MARTI', 'DOBRO', 'TEO', 'MAICA', 'FAUR', 'A.'][i], 38 + i * 72, 39);
     }
+    // el box de A.: cerrado, con un cartelito pegado
+    g.fillStyle = '#f2e9d4'; g.fillRect(452 + 4, 70, 48, 26);
+    g.fillStyle = '#c23b3b'; g.font = '800 10px Barlow, Arial'; g.fillText('NO MOLESTAR', 480, 80); g.fillText('NI SALUDAR', 480, 92);
   });
   persianas.wrapS = THREE.RepeatWrapping;
   persianas.repeat.set(2, 1);
