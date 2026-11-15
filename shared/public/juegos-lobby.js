@@ -8,6 +8,7 @@ export const SALAS = {
   haxball: (o) => ({ api: '/api/haxball/crear', url: '/haxball/sala/', opciones: { bots: 1, publica: false, ...o } }),
   futbol: (o) => ({ api: '/api/futbol/crear', url: '/futbol/sala/', opciones: { publica: false, ...o } }),
   picada: (o) => ({ api: '/api/picada/crear', url: '/picada/sala/', opciones: { publica: false, ...o } }),
+  ski: (o) => ({ api: '/api/picada/crear', url: '/picada/sala/', opciones: { bots: 7, publica: false, ...o, modo: 'ski' } }), // La Bajada: salas de la carrera en modo ski
   pelea: (o) => ({ api: '/api/pelea/crear', url: '/pelea/sala/', opciones: { publica: false, ...o } }),
   casino: (o) => ({ api: '/api/casino/crear', url: '/casino/mesa/', opciones: { tipo: 'blackjack', publica: false, ...o } }),
 };

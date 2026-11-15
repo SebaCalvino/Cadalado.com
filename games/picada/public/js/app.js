@@ -17,10 +17,13 @@ const miVehiculo = () => { try { const v = localStorage.getItem('picada.vehiculo
 
 const app = document.querySelector('#app');
 const COLOR = '#ff6b2c';
+const COLOR_SKI = '#5cc8ff';
 const COLORES = ['#e0413a', '#2f80ed', '#27ae60', '#f2c94c', '#9b51e0', '#f2994a', '#56ccf2', '#c5f04a', '#ff4fa3', '#219653', '#bb6bd9', '#eb5757'];
-const cuenta = await marco({ juego: 'La Carrera de Elidiprimio', color: COLOR, volver: '/picada/' });
+// La Bajada (el juego de ski) usa todo esto mismo: su página (/picada/ski/) avisa con CADALADO_MODO
+const SKI = window.CADALADO_MODO === 'ski';
+const cuenta = await marco({ juego: SKI ? 'La Bajada' : 'La Carrera de Elidiprimio', color: SKI ? COLOR_SKI : COLOR, volver: SKI ? '/picada/ski/' : '/picada/' });
 let limpiar = [];
-const pistaMenu = crearPista(PISTA_INICIAL);
+const pistaMenu = crearPista(SKI ? 'nieve' : PISTA_INICIAL);
 
 function ir(ruta) {
   history.pushState(null, '', ruta);
@@ -85,37 +88,43 @@ function pistaDeFondo(canvas) {
     esc3.redimensionar();
     const a = pistaMenu.punto(12, 12), b = pistaMenu.punto(-24, -3);
     const V = esc3.camara.position.constructor; // THREE.Vector3
-    esc3.mirar(new V(a.x, 5.5, a.z), new V(b.x, 1.2, b.z));
+    if (SKI) { const c = pistaMenu.punto(16, -6), d = pistaMenu.punto(-6, 2); esc3.mirar(new V(c.x, c.y + 6, c.z), new V(d.x, d.y + 1.2, d.z)); }
+    else esc3.mirar(new V(a.x, 5.5, a.z), new V(b.x, 1.2, b.z));
     esc3.render(0);
   };
   pintar();
   addEventListener('resize', pintar);
+  // el mapa de modelo 3D (la nieve) tarda en cargar: se vuelve a pintar un rato
+  const repinta = setInterval(pintar, 1500), corta = setTimeout(() => clearInterval(repinta), 40000);
   return () => {
+    clearInterval(repinta); clearTimeout(corta);
     removeEventListener('resize', pintar);
     esc3.destruir();
   };
 }
 
 function menu() {
-  document.title = 'La Carrera de Elidiprimio · cadalado';
+  document.title = SKI ? 'La Bajada · cadalado' : 'La Carrera de Elidiprimio · cadalado';
   app.innerHTML = `
   <div class="menu">
-    <div class="menu-hero"><div><span class="etq">Karts 3D · hasta 12 · con los personajes del club</span><h1>La Carrera de <em>Elidiprimio.</em></h1>
-      <p>Elidiprimio organizó una carrera y te invitó (no sabe a quién más invitó). Elegí con qué correr, derrapá para cargar el mini-turbo y agarrá las <b>cajas del club</b> para tirar tizas, medialunas, resúmenes y el WOOOP. Los NPC corren, pelean y hablan todo el tiempo. WOOOP.</p></div></div>
+    ${SKI ? `<div class="menu-hero"><div><span class="etq">Ski 3D · hasta 12 · con los personajes del club</span><h1>La <em>Bajada.</em></h1>
+      <p>Arriba de todo hay una cabaña, abajo hay una bandera a cuadros y en el medio hay una montaña entera de nieve. Te tirás con la tabla: la pendiente te da velocidad, con <b>↑</b> empujás con los bastones, con <b>↓</b> clavás la cuña y con <b>Espacio</b> carveás las curvas para salir con turbo. Hay cajas del club, fichas y los NPC te van a querer tirar. Una sola bajada: el primero abajo gana.</p></div></div>`
+    : `<div class="menu-hero"><div><span class="etq">Karts 3D · hasta 12 · con los personajes del club</span><h1>La Carrera de <em>Elidiprimio.</em></h1>
+      <p>Elidiprimio organizó una carrera y te invitó (no sabe a quién más invitó). Elegí con qué correr, derrapá para cargar el mini-turbo y agarrá las <b>cajas del club</b> para tirar tizas, medialunas, resúmenes y el WOOOP. Los NPC corren, pelean y hablan todo el tiempo. WOOOP.</p></div></div>`}
     <section class="panel">
-      <h2>Armar una carrera</h2>
+      <h2>${SKI ? 'Armar una bajada' : 'Armar una carrera'}</h2>
       <form data-crear style="display:grid;gap:12px">
         ${cuenta ? '' : `<label><span class="etq">Tu nombre</span><input class="entrada" name="nombre" maxlength="20" required value="${esc(nombreGuardado())}" placeholder="¿Cómo te llaman?"></label>`}
         <label><span class="etq">Bots (son los personajes de cadalado, hasta 11)</span><button class="btn btn-borde" data-agregar-bots style="width:100%"></button></label>
-        <label><span class="etq">Vueltas</span><select class="entrada" name="vueltas"><option value="1">1 vuelta</option><option value="2">2 vueltas</option><option value="3" selected>3 vueltas</option><option value="5">5 vueltas</option></select></label>
+        <label class="${SKI ? 'hidden' : ''}"><span class="etq">Vueltas</span><select class="entrada" name="vueltas"><option value="1">1 vuelta</option><option value="2">2 vueltas</option><option value="3" selected>3 vueltas</option><option value="5">5 vueltas</option></select></label>
         <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="publica" checked style="accent-color:${COLOR};width:18px;height:18px"> Pública (cualquiera puede entrar)</label>
-        <button class="btn btn-lima btn-grande">Crear carrera</button>
+        <button class="btn btn-lima btn-grande">${SKI ? 'Crear bajada' : 'Crear carrera'}</button>
       </form>
     </section>
     <section class="panel">
-      <h2>Entrar a una carrera</h2>
+      <h2>${SKI ? 'Entrar a una bajada' : 'Entrar a una carrera'}</h2>
       <form class="fila-form" data-unirse><input class="entrada" maxlength="16" placeholder="Código, ej: K7QX2" autocapitalize="characters" required><button class="btn">Entrar</button></form>
-      <h2 style="margin-top:22px">Carreras abiertas</h2>
+      <h2 style="margin-top:22px">${SKI ? 'Bajadas abiertas' : 'Carreras abiertas'}</h2>
       <div class="salas" data-salas><div class="vacio">Buscando…</div></div>
     </section>
   </div>`;
@@ -125,7 +134,7 @@ function menu() {
     const f = new FormData(e.target);
     if (!cuenta) guardarNombre(f.get('nombre'));
     try {
-      const { code } = await api('/api/picada/crear', { pid: pid(), nombre: f.get('nombre'), opciones: { bots: botsMenu.bots, npcs: botsMenu.npcs, vueltas: Number(f.get('vueltas')), publica: f.get('publica') === 'on' } });
+      const { code } = await api('/api/picada/crear', { pid: pid(), nombre: f.get('nombre'), opciones: { bots: botsMenu.bots, npcs: botsMenu.npcs, vueltas: Number(f.get('vueltas')), publica: f.get('publica') === 'on', ...(SKI ? { modo: 'ski' } : {}) } });
       ir(`/picada/sala/${code}`);
     } catch (err) {
       toast(err.message, true);
@@ -138,14 +147,15 @@ function menu() {
   };
   const cargar = async () => {
     try {
-      const { salas } = await api('/api/picada/lobby');
+      const { salas: todas } = await api('/api/picada/lobby');
+      const salas = todas.filter((s) => (s.modo === 'ski') === SKI);
       const el = app.querySelector('[data-salas]');
       if (!el) return;
       el.innerHTML = salas.length
         ? salas.map((s) => `<a class="sala-fila" href="/picada/sala/${s.code}" data-ir><span class="avatar" style="--av:${COLOR}">${s.jugadores}</span>
           <span class="q"><b>${esc(s.titulo)}</b><small>${s.fase === 'lobby' ? 'En la grilla, esperando' : s.fase === 'podio' ? 'En el podio' : 'Corriendo ahora'} · ${s.bots} bots</small></span>
           <span class="btn btn-chico btn-lima">Entrar</span></a>`).join('')
-        : '<div class="vacio">No hay carreras abiertas. ¡Armá una!</div>';
+        : `<div class="vacio">${SKI ? 'No hay bajadas abiertas. ¡Armá una!' : 'No hay carreras abiertas. ¡Armá una!'}</div>`;
     } catch {}
   };
   limpiar.push(fondoMenu(app.querySelector('.menu'), { dibujar: pistaDeFondo }));
@@ -169,7 +179,7 @@ function decodificar(t) {
 
 // ---------------------------------------------------------------- sala y carrera
 function abrirSala(code) {
-  document.title = `La Carrera de Elidiprimio ${code} · cadalado`;
+  document.title = `${SKI ? 'La Bajada' : 'La Carrera de Elidiprimio'} ${code} · cadalado`;
   document.body.classList.add('en-carrera');
   const tactil = matchMedia('(pointer: coarse)').matches;
   app.innerHTML = `
@@ -492,17 +502,18 @@ function abrirSala(code) {
       if (lobby.dataset.firma !== firma) {
         lobby.dataset.firma = firma;
         const pistaSala = PISTAS[est.pista] || PISTAS[PISTA_INICIAL];
-        lobby.innerHTML = `<span class="etq">${esc(pistaSala.nombre)}</span><h2>La Carrera de Elidiprimio</h2>
-          <p>Mientras esperan, manejá por la pista para calentar motores.</p>
-          <div class="lista-j">${est.jugadores.filter((j) => j.online).map((j) => `<div><i style="background:${colorDe(j.id)}"></i>${esc(j.nombre)}${j.id === est.host ? '<small>arma la carrera</small>' : j.id === est.yo ? '<small>vos</small>' : ''}</div>`).join('')}</div>
-          <span class="etq">Tu vehículo</span><div class="pk-vehiculos">${VEHICULOS.map((v) => `<button class="pk-veh ${miVehiculo() === v.id ? 'on' : ''}" data-veh="${v.id}" title="${esc(v.nombre)}"><img src="/picada/img/vehiculos/${v.id}.webp" alt="" loading="lazy"><small>${esc(v.nombre)}</small></button>`).join('')}</div>
+        const ski = est.modo === 'ski';
+        lobby.innerHTML = `<span class="etq">${esc(pistaSala.nombre)}</span><h2>${ski ? 'La Bajada' : 'La Carrera de Elidiprimio'}</h2>
+          <p>${ski ? 'Mientras esperan, tirate un poco por la nieve para ir calentando.' : 'Mientras esperan, manejá por la pista para calentar motores.'}</p>
+          <div class="lista-j">${est.jugadores.filter((j) => j.online).map((j) => `<div><i style="background:${colorDe(j.id)}"></i>${esc(j.nombre)}${j.id === est.host ? `<small>${ski ? 'arma la bajada' : 'arma la carrera'}</small>` : j.id === est.yo ? '<small>vos</small>' : ''}</div>`).join('')}</div>
+          ${ski ? '' : `<span class="etq">Tu vehículo</span><div class="pk-vehiculos">${VEHICULOS.map((v) => `<button class="pk-veh ${miVehiculo() === v.id ? 'on' : ''}" data-veh="${v.id}" title="${esc(v.nombre)}"><img src="/picada/img/vehiculos/${v.id}.webp" alt="" loading="lazy"><small>${esc(v.nombre)}</small></button>`).join('')}</div>`}
           ${soyHost ? `
           <span class="etq">Bots</span><button class="btn btn-borde" data-npcs style="width:100%;margin:6px 0 12px">${textoBots(est.bots)}</button>
-          <span class="etq">Pista</span><div class="pk-pistas">${Object.entries(PISTAS).map(([id, p]) => `<button class="pk-pista ${est.pista === id ? 'on' : ''}" data-pista="${id}"><b>${esc(p.nombre)}</b><small>${p.pesada ? 'Pesada · PC del labo' : 'Liviana · notebook'}</small></button>`).join('')}</div>
-          <span class="etq">Vueltas</span><div class="pk-vueltas">${[1, 2, 3, 5].map((n) => `<button class="btn btn-chico ${est.vueltas === n ? 'btn-lima' : 'btn-borde'}" data-vueltas="${n}">${n}</button>`).join('')}</div>
-          <button class="btn btn-lima btn-grande" data-largar style="width:100%;margin-top:14px">Largar la carrera</button>`
-            : `<p style="margin-top:10px">${esc(pistaSala.nombre)} · ${est.bots} bots · ${est.vueltas} ${est.vueltas === 1 ? 'vuelta' : 'vueltas'}. Esperando que <b>${esc(host?.nombre || 'el anfitrión')}</b> largue.</p>`}
-          <div class="teclas"><kbd>↑ W</kbd><span>Acelerar</span><kbd>↓ S</kbd><span>Frenar / atrás</span><kbd>← → A D</kbd><span>Doblar</span><kbd>Espacio</kbd><span>Derrapar: mantené y soltá para el mini-turbo</span><kbd>E</kbd><span>Usar el ítem</span><kbd>C</kbd><span>Mirar para atrás</span><kbd>T</kbd><span>Chat</span></div>
+          ${ski ? '' : `<span class="etq">Pista</span><div class="pk-pistas">${Object.entries(PISTAS).filter(([, p]) => !p.soloSki).map(([id, p]) => `<button class="pk-pista ${est.pista === id ? 'on' : ''}" data-pista="${id}"><b>${esc(p.nombre)}</b><small>${p.pesada ? 'Pesada · PC del labo' : 'Liviana · notebook'}</small></button>`).join('')}</div>
+          <span class="etq">Vueltas</span><div class="pk-vueltas">${[1, 2, 3, 5].map((n) => `<button class="btn btn-chico ${est.vueltas === n ? 'btn-lima' : 'btn-borde'}" data-vueltas="${n}">${n}</button>`).join('')}</div>`}
+          <button class="btn btn-lima btn-grande" data-largar style="width:100%;margin-top:14px">${ski ? 'Largar la bajada' : 'Largar la carrera'}</button>`
+            : `<p style="margin-top:10px">${esc(pistaSala.nombre)} · ${est.bots} bots${ski ? '' : ` · ${est.vueltas} ${est.vueltas === 1 ? 'vuelta' : 'vueltas'}`}. Esperando que <b>${esc(host?.nombre || 'el anfitrión')}</b> largue.</p>`}
+          <div class="teclas">${ski ? '<kbd>↑ W</kbd><span>Empujar con los bastones</span><kbd>↓ S</kbd><span>Frenar (cuña)</span><kbd>← → A D</kbd><span>Doblar</span><kbd>Espacio</kbd><span>Carvear: mantené en la curva y soltá para el turbo</span>' : '<kbd>↑ W</kbd><span>Acelerar</span><kbd>↓ S</kbd><span>Frenar / atrás</span><kbd>← → A D</kbd><span>Doblar</span><kbd>Espacio</kbd><span>Derrapar: mantené y soltá para el mini-turbo</span>'}<kbd>E</kbd><span>Usar el ítem</span><kbd>C</kbd><span>Mirar para atrás</span><kbd>T</kbd><span>Chat</span></div>
           <label class="pk-calidad"><span class="etq">Gráficos</span><select class="entrada" data-calidad><option value="auto">Automático (recomendado)</option><option value="baja">Notebook (más fluido)</option><option value="alta">PC potente (más lindo)</option></select></label>`;
         lobby.querySelector('[data-calidad]').value = calidadGuardada();
         lobby.querySelector('[data-calidad]').onchange = (e) => {
@@ -981,14 +992,14 @@ function abrirSala(code) {
       else if (fase === 'podio') escena.pantallas('RESULTADO', (est.resultados || []).map((x) => ({ nombre: x.nombre, color: colorDe(x.id), yo: x.id === yo(), dato: x.tiempo != null ? tiempoTxt(x.tiempo) : '—' })));
       else escena.pantallas('EN LA GRILLA', est.jugadores.filter((j) => j.online).map((j) => ({ nombre: j.nombre, color: colorDe(j.id), yo: j.id === yo(), dato: j.id === est.host ? 'ARMA' : '' })).concat(Array.from({ length: est.bots }, (_, i) => ({ nombre: nombreBot(i), color: COLORES[(i + humanosLobby()) % COLORES.length], dato: 'BOT' }))));
     }
-    motor.ajustar(kart.v, corre && document.visibilityState === 'visible');
+    motor.ajustar(kart.v, corre && !pista.bajada && document.visibilityState === 'visible'); // en la nieve no hay motor
 
     // HUD
     if (corriendo()) {
       const orden = ordenCarrera();
       const puesto = puestoDe(participo ? yo() : orden[0]?.id, orden);
       $('[data-puesto]').innerHTML = `${puesto || '—'}<small>º/${orden.length}</small>`;
-      $('[data-vuelta]').textContent = `VUELTA ${Math.min(est.vueltas, Math.max(1, kart.cruces))}/${est.vueltas}`;
+      $('[data-vuelta]').textContent = pista.bajada ? (kart.llego ? 'ABAJO' : `${Math.max(0, Math.round(pista.sMeta - (kart.cruces < 1 ? 0 : kart.s)))} M A LA META`) : `VUELTA ${Math.min(est.vueltas, Math.max(1, kart.cruces))}/${est.vueltas}`;
       $('[data-crono]').textContent = tiempoTxt(kart.llego ? kart.tiempo : Math.max(0, tCarrera * 1000));
     }
     $('[data-velo] b').textContent = Math.round(Math.abs(kart.v) * 3.6);
@@ -1103,6 +1114,7 @@ function abrirSala(code) {
       for (const x of ev) {
         if (x === 'vuelta' && k.cruces > est.vueltas && !b.llego) {
           b.llego = true;
+          k.llego = true;
           llegadasBots[b.i] = Math.round(tCarrera * 1000);
           sala.enviar({ t: 'bots', llegadas: { [b.i]: llegadasBots[b.i] } });
           const p = puestoDe(b.id, orden);

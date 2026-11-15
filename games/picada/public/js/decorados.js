@@ -575,3 +575,14 @@ export function neon({ THREE, mundo, pista, u }) {
     },
   };
 }
+
+// ------------------------------------------------------------------ La Bajada (ski)
+export function nieve({ THREE, mundo, pista, u }) {
+  cargarMapa(THREE, mundo, pista);
+  const borde = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshLambertMaterial({ color: '#e8f1f8' }));
+  borde.rotation.x = -Math.PI / 2; borde.position.y = -400;
+  mundo.add(borde);
+  // el podio va en la recta de la llegada, abajo de la bandera FINISH
+  const pp = pista.punto(pista.sMeta - 42);
+  return { podio: { x: pp.x, y: pp.y, z: pp.z, rumbo: pp.rumbo }, cielo: { fondo: '#bcdcf2', niebla: ['#dcecf7', 400, 1800], lejos: 2200, ambiente: ['#ffffff', '#9fb4c8', 1.7], sol: ['#fff6e6', 1.6, [-200, 400, 150]] } };
+}

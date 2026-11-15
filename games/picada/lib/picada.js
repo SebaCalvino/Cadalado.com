@@ -68,10 +68,12 @@ export const picada = crearJuego({
   nueva(opts) {
     const bots = Number(opts.bots);
     const vueltas = Number(opts.vueltas);
+    const ski = opts.modo === 'ski';
     const r = {
       fase: 'lobby',
-      pista: PISTAS[opts.pista] ? opts.pista : PISTA_INICIAL,
-      vueltas: [1, 2, 3, 5].includes(vueltas) ? vueltas : 3,
+      modo: ski ? 'ski' : 'kart', // ski: La Bajada (una sola bajada por la pista de nieve)
+      pista: ski ? 'nieve' : PISTAS[opts.pista] && !PISTAS[opts.pista].soloSki ? opts.pista : PISTA_INICIAL,
+      vueltas: ski ? 1 : [1, 2, 3, 5].includes(vueltas) ? vueltas : 3,
       bots: Number.isInteger(bots) && bots >= 0 && bots <= MAX_BOTS ? bots : 7,
       semillaSala: crypto.getRandomValues(new Uint32Array(1))[0],
       botNpc: [],
@@ -98,7 +100,7 @@ export const picada = crearJuego({
     switch (msg.t) {
       case 'vueltas': {
         const n = Number(msg.n);
-        if (ctx.esHost && r.fase === 'lobby' && [1, 2, 3, 5].includes(n)) r.vueltas = n;
+        if (ctx.esHost && r.fase === 'lobby' && r.modo !== 'ski' && [1, 2, 3, 5].includes(n)) r.vueltas = n;
         return {};
       }
       case 'vehiculo': {
@@ -108,7 +110,7 @@ export const picada = crearJuego({
         return {};
       }
       case 'pista': {
-        if (ctx.esHost && (r.fase === 'lobby' || r.fase === 'podio') && PISTAS[msg.id]) r.pista = msg.id;
+        if (ctx.esHost && (r.fase === 'lobby' || r.fase === 'podio') && r.modo !== 'ski' && PISTAS[msg.id] && !PISTAS[msg.id].soloSki) r.pista = msg.id;
         return {};
       }
       case 'npcs': {
@@ -153,7 +155,7 @@ export const picada = crearJuego({
         r.resultados = [];
         r.carreras += 1;
         r.fase = 'cuenta';
-        ctx.sistema(`¡A la grilla! ${personas.length} ${personas.length === 1 ? 'piloto' : 'pilotos'}${r.botsCorren ? ` y ${r.botsCorren} bots` : ''}, ${r.vueltas} ${r.vueltas === 1 ? 'vuelta' : 'vueltas'} al ${PISTAS[r.pista].nombre}.`);
+        ctx.sistema(r.modo === 'ski' ? `¡A la cabaña! ${personas.length} ${personas.length === 1 ? 'esquiador' : 'esquiadores'}${r.botsCorren ? ` y ${r.botsCorren} bots` : ''} se tiran por ${PISTAS[r.pista].nombre}.` : `¡A la grilla! ${personas.length} ${personas.length === 1 ? 'piloto' : 'pilotos'}${r.botsCorren ? ` y ${r.botsCorren} bots` : ''}, ${r.vueltas} ${r.vueltas === 1 ? 'vuelta' : 'vueltas'} al ${PISTAS[r.pista].nombre}.`);
         return {};
       }
       case 'meta': {
@@ -162,7 +164,7 @@ export const picada = crearJuego({
         const recibido = ctx.now - r.inicio;
         const dice = Number(msg.tiempo);
         let tiempo = Number.isFinite(dice) && dice <= recibido + 150 && dice >= recibido - 1500 ? Math.round(dice) : recibido;
-        if (tiempo < r.vueltas * MIN_VUELTA_MS) return { error: 'Llegada inválida' };
+        if (tiempo < r.vueltas * (PISTAS[r.pista]?.minVuelta ?? MIN_VUELTA_MS)) return { error: 'Llegada inválida' };
         r.llegadas[yo] = tiempo;
         r.ultimaLlegada = ctx.now;
         const puesto = tabla(r).findIndex((x) => x.id === yo) + 1;
@@ -178,7 +180,7 @@ export const picada = crearJuego({
           const n = Number(i);
           if (!Number.isInteger(n) || n < 0 || n >= r.botsCorren || r.llegadas[id] != null) continue;
           const tiempo = Math.round(Number(t));
-          if (!Number.isFinite(tiempo) || tiempo < r.vueltas * MIN_VUELTA_MS || tiempo > recibido + 500) continue;
+          if (!Number.isFinite(tiempo) || tiempo < r.vueltas * (PISTAS[r.pista]?.minVuelta ?? MIN_VUELTA_MS) || tiempo > recibido + 500) continue;
           r.llegadas[id] = tiempo;
           r.ultimaLlegada = ctx.now;
         }
@@ -225,6 +227,7 @@ export const picada = crearJuego({
   vista(r, ctx) {
     return {
       fase: r.fase,
+      modo: r.modo || 'kart',
       pista: r.pista,
       vehiculos: r.vehiculos || {},
       vueltas: r.vueltas,
@@ -246,7 +249,8 @@ export const picada = crearJuego({
   },
   lobby(r) {
     const host = r.jugadores[r.host];
-    return { titulo: host ? `Carrera de ${host.nombre}` : 'La Carrera de Elidiprimio', fase: r.fase, jugadores: Object.keys(r.jugadores).length, bots: r.bots };
+    const ski = r.modo === 'ski';
+    return { titulo: host ? `${ski ? 'Bajada' : 'Carrera'} de ${host.nombre}` : ski ? 'La Bajada' : 'La Carrera de Elidiprimio', modo: ski ? 'ski' : 'kart', fase: r.fase, jugadores: Object.keys(r.jugadores).length, bots: r.bots };
   },
   async despues(r, antes, ctx) {
     if (r.fase !== 'podio' || antes.fase === 'podio') return;
@@ -265,7 +269,7 @@ export const picada = crearJuego({
         sala: r.code,
         url: `/picada/sala/${r.code}`,
         resultado: gano ? 'victoria' : 'derrota',
-        detalle: yo?.tiempo != null ? `${(yo.tiempo / 1000).toFixed(2)} s` : 'no llegó',
+        detalle: (r.modo === 'ski' ? 'La Bajada · ' : '') + (yo?.tiempo != null ? `${(yo.tiempo / 1000).toFixed(2)} s` : 'no llegó'),
         marcador: `${pos}º de ${total}`,
         rivales: r.resultados.filter((x) => x.id !== idPublico(pid)).map((x) => x.nombre).slice(0, 6),
       });
