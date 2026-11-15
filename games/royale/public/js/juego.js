@@ -8,8 +8,10 @@ export const ALTURA_SALTO = 150;
 export const ALTURA_PLANEADOR = 34;
 const VEL = 62; // px/s
 const VEL_AGUA = 36;
-export const CODIGO_ARMA = { pistola: 'p', subfusil: 's', escopeta: 'e', rifle: 'r', francotirador: 'f', rpg: 'g' };
-export const ARMA_DE_CODIGO = { p: 'pistola', s: 'subfusil', e: 'escopeta', r: 'rifle', f: 'francotirador', g: 'rpg' };
+export const CODIGO_ARMA = { pistola: 'p', subfusil: 's', escopeta: 'e', rifle: 'r', francotirador: 'f', rpg: 'g', catalizador: 'w' };
+export const ARMA_DE_CODIGO = { p: 'pistola', s: 'subfusil', e: 'escopeta', r: 'rifle', f: 'francotirador', g: 'rpg', w: 'catalizador' };
+// Volar (con El Catalizador de Wops): altura a la que se queda, tope y piso; por arriba de ALTO_PAREDES se pasa por encima de todo.
+export const VUELO_CRUCERO = 42, VUELO_MAX = 95, VUELO_MIN = 10, ALTO_PAREDES = 26, PECHO = 9;
 
 export class Peleador {
   constructor(id, x, y) {
@@ -24,6 +26,30 @@ export class Peleador {
     this.altura = 0;
     this.paracaidas = false;
     this.nivel = 0;
+    this.vuelo = 0; // altura de vuelo (0 = en el piso)
+    this.volando = false;
+    this.vueloObj = VUELO_CRUCERO;
+    this.elev = 0; // hacia dónde apunta para arriba o abajo (radianes)
+    this.sala = false; // está en la habitación secreta
+  }
+  get tieneCatalizador() {
+    return this.slots.some((s) => s?.tipo === 'catalizador');
+  }
+  // Volar: se prende y se apaga (con doble salto). Solo con El Catalizador de Wops.
+  alternarVuelo() {
+    if (!this.vivo || this.enColectivo || this.altura > 0 || !this.tieneCatalizador) return false;
+    this.volando = !this.volando;
+    if (this.volando) { this.vueloObj = VUELO_CRUCERO; this.agachado = false; }
+    return true;
+  }
+  // Volando por arriba de las paredes se pasa por encima de todo (solo frena el borde del mapa).
+  moverVolando(dx, dy, dt) {
+    const n = Math.hypot(dx, dy);
+    this.mueve = n > 0.1;
+    if (!this.mueve) return;
+    const v = VEL * 1.25;
+    this.x = Math.max(RADIO, Math.min(LADO - RADIO, this.x + (dx / n) * v * dt));
+    this.y = Math.max(RADIO, Math.min(LADO - RADIO, this.y + (dy / n) * v * dt));
   }
   get arma() {
     return this.slots[this.actual] || {tipo:'vacio',bala:0};
@@ -42,7 +68,7 @@ export class Peleador {
   }
   recargar() {
     const a = this.arma;
-    if (!ARMAS[a.tipo] || this.usando || this.recargando > 0 || a.bala >= ARMAS[a.tipo].cargador || !this.municion[ARMAS[a.tipo].municion]) return;
+    if (!ARMAS[a.tipo] || this.usando || this.recargando > 0 || a.bala >= ARMAS[a.tipo].cargador || (ARMAS[a.tipo].municion !== 'wops' && !this.municion[ARMAS[a.tipo].municion])) return;
     this.recargando = ARMAS[a.tipo].recarga * (RAREZAS[a.rareza]?.recarga || 1);
   }
   // Agarra un arma: si tiene lugar va al slot libre, si no reemplaza la actual. Devuelve el arma que suelta (o null).
@@ -116,7 +142,7 @@ export class Peleador {
   disparar(rnd = Math.random) {
     const a = this.arma;
     const d = ARMAS[a.tipo];
-    if (!d || this.usando || !this.vivo || this.enColectivo || this.altura > 0 || this.enfriar > 0 || this.recargando > 0) return [];
+    if (!d || this.usando || !this.vivo || this.enColectivo || this.altura > 0 || this.sala || this.enfriar > 0 || this.recargando > 0) return [];
     if (a.bala <= 0) {
       this.recargar();
       return [];
@@ -128,6 +154,10 @@ export class Peleador {
       const ang = this.ang + (rnd() - 0.5) * d.dispersion * 2 * (this.agachado ? 0.6 : 1);
       const bala = nuevaBala(this.id, this.x + Math.cos(this.ang) * 8, this.y + Math.sin(this.ang) * 8, ang, a.tipo, a.rareza);
       bala.altura = this.nivel;
+      // sale del pecho y sube o baja según a dónde se apunte
+      const elev = Math.max(-1.2, Math.min(1.25, this.elev || 0));
+      bala.z = (this.vuelo || 0) + (this.brinco || 0) + PECHO;
+      bala.vz = Math.tan(elev) * d.vel;
       balas.push(bala);
     }
     if (a.bala === 0) this.recargar();
@@ -135,13 +165,19 @@ export class Peleador {
   }
   // Saltito: dura medio segundo y no cambia por dónde podés pasar; se puede disparar en el aire.
   brincar() {
-    if (!this.vivo || this.enColectivo || this.altura > 0 || this.brincoT > 0) return false;
+    if (!this.vivo || this.enColectivo || this.altura > 0 || this.brincoT > 0 || this.vuelo > 0 || this.sala) return false;
     this.brincoT = DUR_BRINCO; this.agachado = false;
     return true;
   }
   tiempo(dt) {
     if (this.brincoT > 0) { this.brincoT = Math.max(0, this.brincoT - dt); this.brinco = Math.sin((1 - this.brincoT / DUR_BRINCO) * Math.PI) * ALTO_BRINCO; } else this.brinco = 0;
     avanzarUso(this,dt);
+    // vuelo: sube hasta la altura elegida; al apagarlo (o si perdés el arma) baja solo
+    if (this.volando && (!this.tieneCatalizador || !this.vivo)) this.volando = false;
+    if (this.volando) {
+      this.vueloObj = Math.max(VUELO_MIN, Math.min(VUELO_MAX, this.vueloObj + ((this.subir ? 1 : 0) - (this.bajar ? 1 : 0)) * 46 * dt));
+      this.vuelo += (this.vueloObj - this.vuelo) * Math.min(1, dt * 3.2);
+    } else if (this.vuelo > 0) this.vuelo = Math.max(0, this.vuelo - 58 * dt);
     this.enfriar = Math.max(0, this.enfriar - dt);
     if (this.recargando > 0) {
       this.recargando -= dt;
@@ -149,18 +185,37 @@ export class Peleador {
         this.recargando = 0;
         const arma = ARMAS[this.arma.tipo];
         if (arma) {
-          const cantidad = Math.min(arma.cargador - this.arma.bala, this.municion[arma.municion] || 0);
+          const infinita = arma.municion === 'wops';
+          const cantidad = infinita ? arma.cargador - this.arma.bala : Math.min(arma.cargador - this.arma.bala, this.municion[arma.municion] || 0);
           this.arma.bala += cantidad;
-          this.municion[arma.municion] -= cantidad;
+          if (!infinita) this.municion[arma.municion] -= cantidad;
         }
       }
     }
   }
 }
 
+// A qué altura apuntar. Si hay un enemigo cerca de la línea de tiro, va a su cuerpo (aunque esté volando,
+// o aunque el que vuela seas vos). Si no: `libre` (lo que marca la cámara) o, volando, al piso donde apunta la mira.
+export function elevacion(p, blancos, { alcance = 600, libre = 0, distMira = null } = {}) {
+  const z0 = (p.vuelo || 0) + (p.brinco || 0);
+  let mejor = null, md = 1;
+  for (const o of blancos) {
+    if (!o.vivo || o.id === p.id || o.sala || o.enColectivo || o.altura > 0) continue;
+    const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy);
+    if (d < 8 || d > alcance) continue;
+    const a = Math.atan2(dy, dx) - p.ang;
+    const dif = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+    if (dif < Math.max(0.05, Math.min(0.2, 16 / d)) && dif < md) { md = dif; mejor = { d, z: (o.vuelo || 0) + (o.brinco || 0) }; }
+  }
+  if (mejor) return Math.atan2(mejor.z - z0, mejor.d);
+  if (z0 > 6 && distMira) return Math.atan2(-(z0 + PECHO), Math.max(20, distMira));
+  return libre;
+}
+
 export function nuevaBala(de, x, y, ang, tipo, rareza = 'comun') {
   const d = ARMAS[tipo];
-  return { de, x, y, vx: Math.cos(ang) * d.vel, vy: Math.sin(ang) * d.vel, recorrido: 0, alcance: d.alcance, dano: danoRareza(d.dano, rareza), tipo, rareza, viva: true };
+  return { de, x, y, z: PECHO, vz: 0, vx: Math.cos(ang) * d.vel, vy: Math.sin(ang) * d.vel, recorrido: 0, alcance: d.alcance, dano: danoRareza(d.dano, rareza), tipo, rareza, viva: true };
 }
 
 // Avanza una bala; si toca a alguien de `blancos` (lista de {id,x,y,vivo}) devuelve ese blanco.
@@ -170,33 +225,42 @@ export function avanzarBala(mundo, b, dt, blancos) {
   // ¿a quién toca primero en este tramo?
   let mejor = null;
   let fMejor = 2;
+  const z0 = b.z ?? PECHO, dz = (b.vz || 0) * dt;
   for (const o of blancos) {
-    if (!o.vivo || o.id === b.de) continue;
+    if (!o.vivo || o.id === b.de || o.sala) continue;
     const vx = x1 - b.x;
     const vy = y1 - b.y;
     const l2 = vx * vx + vy * vy || 1;
     const f = Math.max(0, Math.min(1, ((o.x - b.x) * vx + (o.y - b.y) * vy) / l2));
+    // también tiene que pasar a la altura del cuerpo (el que vuela queda arriba de las balas rasantes)
+    const cuerpo = (o.vuelo || 0) + (o.brinco || 0) + PECHO;
+    if (Math.abs(z0 + dz * f - cuerpo) > 13) continue;
     if (Math.hypot(b.x + vx * f - o.x, b.y + vy * f - (o.y - 4)) < RADIO + 3 && f < fMejor) {
       mejor = o;
       fMejor = f;
     }
   }
-  const pared = choqueBala(mundo, b.x, b.y, x1, y1, b.altura || 0);
+  // por arriba de las paredes no choca; si baja hasta el piso, termina ahí
+  let pared = z0 > ALTO_PAREDES && z0 + dz > ALTO_PAREDES ? null : choqueBala(mundo, b.x, b.y, x1, y1, b.altura || 0);
+  if (z0 + dz < 0) { const fp = z0 / -dz; if (pared === null || fp < pared) pared = Math.max(0, Math.min(1, fp)); }
   if (pared !== null && pared < fMejor) {
     b.x += (x1 - b.x) * pared;
     b.y += (y1 - b.y) * pared;
+    b.z = z0 + dz * pared;
     b.viva = false;
     return null;
   }
   if (mejor) {
     b.x += (x1 - b.x) * fMejor;
     b.y += (y1 - b.y) * fMejor;
+    b.z = z0 + dz * fMejor;
     b.viva = false;
     return b.tipo === 'rpg' ? null : mejor;
   }
   b.recorrido += Math.hypot(x1 - b.x, y1 - b.y);
   b.x = x1;
   b.y = y1;
+  b.z = z0 + dz;
   if (b.recorrido > b.alcance) b.viva = false;
   return null;
 }
@@ -319,6 +383,7 @@ export class CerebroBot {
       if (r() < dt * 0.4) this.lado *= -1;
       if (r() < dt * 0.22) p.brincar(); // cada tanto pega un salto en la pelea
       p.ang = Math.atan2(dy, dx) + (r() - 0.5) * this.errorPunteria * 2;
+      p.elev = elevacion(p, enemigos, { alcance: ARMAS[p.arma.tipo].alcance }); // si el otro vuela, le apunta para arriba
       this.reaccion -= dt;
       if (this.reaccion <= 0 && d < ARMAS[p.arma.tipo].alcance * 0.95) salida.balas = p.disparar(r);
     } else {

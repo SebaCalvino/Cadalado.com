@@ -40,6 +40,9 @@ export const ARMAS = {
   escopeta: { nombre: 'Escopeta', dano: 11, cadencia: 1.1, cargador: 5, recarga: 2.2, vel: 346, dispersion: .28, alcance: 170, perdigones: 8, municion: 'cartuchos', color: '#ff7a45' },
   rifle: { nombre: 'Rifle de asalto', dano: 30, cadencia: .25, cargador: 30, recarga: 2.1, vel: 590, dispersion: .025, alcance: 620, perdigones: 1, municion: 'medianas', color: '#c084fc' },
   francotirador: { nombre: 'Francotirador', dano: 100, cadencia: 2.8, cargador: 1, recarga: 2.8, vel: 1080, dispersion: .003, alcance: 1000, perdigones: 1, municion: 'pesadas', color: '#9d8af2' },
+  // El arma secreta: un rayo multicolor que explota. Saca muchísimo pero no mata de un tiro (hay 100 de vida
+  // y hasta 100 de escudo). No usa balas: se recarga sola. Da el poder de volar.
+  catalizador: { nombre: 'El Catalizador de Wops', dano: 78, cadencia: .85, cargador: 8, recarga: 2.4, vel: 1500, dispersion: .004, alcance: 900, perdigones: 1, municion: 'wops', color: '#c5f04a', rayo: true, radio: 46 },
   rpg: { nombre: 'Lanzacohetes', dano: 70, cadencia: 3, cargador: 1, recarga: 3, vel: 151, dispersion: .012, alcance: 520, perdigones: 1, municion: 'cohetes', color: '#e5ab55' },
 };
 export const RAREZAS = Object.freeze({
@@ -99,6 +102,16 @@ const ESTILOS = {
 const CONTENEDORES = ['#d35400', '#2e86c1', '#27ae60', '#c0392b', '#8e44ad', '#f1c40f'];
 
 const cache = new Map();
+// Dónde está la entrada a la habitación secreta (El Catalizador de Wops): en una de las cuatro puntas del
+// mapa, lejos de todo. Sale de la semilla de la partida, así es igual para todos.
+export const RADIO_SECRETO = 13;
+export function lugarSecreto(semilla) {
+  const r = rng((semilla ^ 0x3c0ffee) >>> 0);
+  const punta = Math.floor(r() * 4);
+  const tx = punta & 1 ? TAM - 5 : 4, ty = punta & 2 ? TAM - 5 : 4;
+  return { x: (tx + 0.5) * BALDOSA, y: (ty + 0.5) * BALDOSA, punta };
+}
+
 export function generarMapa(semilla) {
   if (cache.has(semilla)) return cache.get(semilla);
   const terreno = rng(0x5b17cafe);
@@ -449,7 +462,9 @@ export function generarMapa(semilla) {
     if (salidas.some((s) => Math.hypot(s.x - sx, s.y - sy) < 170)) continue;
     salidas.push({ x: sx, y: sy });
   }
-  const m = { semilla, t, casas, alturas, obstaculos, decoraciones, botin, salidas, lugares: LUGARES, rio };
+  // la entrada secreta: en el agua de una punta del mapa (cambia de punta en cada partida); no se ve nada
+  const secreto = lugarSecreto(semilla);
+  const m = { semilla, t, casas, alturas, obstaculos, decoraciones, botin, salidas, lugares: LUGARES, rio, secreto };
   cache.set(semilla, m);
   return m;
 }

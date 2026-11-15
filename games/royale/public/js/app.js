@@ -9,7 +9,9 @@ import { Red } from '/comun/red.js';
 import { GESTOS } from '/comun/gestos.js';
 import { ruedaGestos } from '/comun/rueda-gestos.js';
 import { generarMapa, zona, ARMAS, RAREZAS, CAJAS, MATERIALES, danoArea, VIDA, ESCUDO_MAX, LADO, TAM, LUGARES, lugarEn, rng } from './mundo.js';
-import { Peleador, CerebroBot, avanzarBala, nuevaBala, danoZona, CODIGO_ARMA, ARMA_DE_CODIGO, ALTURA_SALTO } from './juego.js';
+import { Peleador, CerebroBot, avanzarBala, nuevaBala, danoZona, CODIGO_ARMA, ARMA_DE_CODIGO, ALTURA_SALTO, elevacion, ALTO_PAREDES } from './juego.js';
+import { Catalizador, cartelSala, cartelCatalizador, cartelVuelo, sonido as sonidoCat, tembla, PROFUNDIDAD, RADIO_SALA, PEDESTAL, PORTAL, ENTRADA } from './catalizador.js';
+import { RADIO_SECRETO } from './mundo.js';
 import { DURACION_COLECTIVO, posicionColectivo, saltoAutomatico, tiempoParaLugar, recorridoColectivo, puntosAterrizaje } from './colectivo.js';
 import { alinearPieza, validarPieza, COSTO_PIEZA } from './construccion.js';
 import { ICONOS } from './iconos.js';
@@ -198,6 +200,62 @@ function abrirSala(code) {
   const $ = (s) => app.querySelector(s);
   const lienzo = $('[data-lienzo]');
   const vista = new Isla3D(lienzo);
+  // ---------------------------------------------------------------- El Catalizador de Wops (arma secreta)
+  const cat = new Catalizador(vista);
+  let ultimosBlancos = [];
+  let posSala = null; // dónde estoy adentro de la habitación secreta (respecto de su centro)
+  let salidaSala = 0, camaraAntes = null, tomandoCat = false, avisoSala = 0;
+  function entrarSala() {
+    yo.sala = true; yo.volando = false; yo.vuelo = 0; yo.agachado = false;
+    posSala = { x: ENTRADA.x, y: ENTRADA.y };
+    camaraAntes = vista.modoCamara;
+    vista.modoCamara = 'tercera'; vista.yaw = 0; vista.inclina = 0.8; // se pasa solo a tercera persona
+    cat.construirSala(mundo.secreto.x, mundo.secreto.y);
+    if (est?.catalizador && est.catalizador !== yoId()) cat.marcarTomada();
+    cartelSala();
+    sonidoCat('sala');
+  }
+  function moverEnSala(dx, dy, dt) {
+    const n = Math.hypot(dx, dy);
+    yo.mueve = n > 0.1;
+    if (!yo.mueve || !posSala) return;
+    posSala.x += (dx / n) * 62 * dt;
+    posSala.y += (dy / n) * 62 * dt;
+    const d = Math.hypot(posSala.x, posSala.y), tope = RADIO_SALA - 8;
+    if (d > tope) { posSala.x *= tope / d; posSala.y *= tope / d; }
+    // no se atraviesa el pedestal
+    const px = posSala.x - PEDESTAL.x, py = posSala.y - PEDESTAL.y, dp = Math.hypot(px, py) || 1;
+    if (dp < 15) { posSala.x = PEDESTAL.x + (px / dp) * 15; posSala.y = PEDESTAL.y + (py / dp) * 15; }
+  }
+  function pasoSala(quiereAgarrar) {
+    if (!posSala) return;
+    const dp = Math.hypot(posSala.x - PEDESTAL.x, posSala.y - PEDESTAL.y);
+    const libre = !cat.sala?.tomada;
+    if (libre && dp < 34 && performance.now() > avisoSala) { avisoSala = performance.now() + 2600; aviso('Tocá E para tomar EL CATALIZADOR DE WOPS'); }
+    if (libre && dp < 34 && quiereAgarrar && !tomandoCat) {
+      tomandoCat = true;
+      sala.enviar({ t: 'catalizador' }).then((r) => {
+        tomandoCat = false;
+        if (!r || r.error) { cat.marcarTomada(); return aviso(r?.error || 'No se pudo. Probá de nuevo.', true); }
+        // ¡es tuya!
+        cat.estallidoSala(); cat.marcarTomada(); cartelCatalizador(); sonidoCat('agarrar');
+        yo.recoger('catalizador', { id: 'catalizador-' + yoId(), rareza: 'legendaria' });
+        const i = yo.slots.findIndex((x) => x?.tipo === 'catalizador');
+        if (i >= 0) yo.actual = i;
+        red.actual?.todos({ k: 'catalizador', de: yoId(), n: Math.random() });
+      });
+    }
+    if (Math.hypot(posSala.x - PORTAL.x, posSala.y - PORTAL.y) < 12) salirSala();
+  }
+  function salirSala() {
+    const s0 = mundo.secreto;
+    yo.sala = false; posSala = null; salidaSala = performance.now();
+    if (camaraAntes) vista.modoCamara = camaraAntes;
+    // sale a la superficie al lado de la entrada (y volando, si se llevó el arma)
+    yo.x = s0.x + (s0.x < LADO / 2 ? 70 : -70); yo.y = s0.y + (s0.y < LADO / 2 ? 70 : -70);
+    for (let i = 0; i < 3; i++) setTimeout(() => cat.onda(yo.x, 2, yo.y, ['#3fd0ff', '#c5f04a', '#ff4fa3'][i], 60, 0.8), i * 140);
+    if (yo.tieneCatalizador) { yo.volando = true; sonidoCat('volar'); aviso('Saliste volando. Doble Espacio para aterrizar.'); }
+  }
   const cambiarCamara = (e) => { vista.modoCamara = e.detail === 'tercera' ? 'tercera' : 'superior'; };
   addEventListener('cadalado:camara', cambiarCamara);
   limpiar.push(() => removeEventListener('cadalado:camara', cambiarCamara));
@@ -347,10 +405,10 @@ function abrirSala(code) {
   });
 
   // Estado compacto: yo (y, si soy anfitrión, los bots después de '#')
-  const codificarP = (p) => `${p.x | 0},${p.y | 0},${p.ang.toFixed(2)},${p.vida | 0},${p.escudo | 0},${CODIGO_ARMA[p.arma.tipo] || 'x'},${p.mueve ? 1 : 0},${p.vivo ? 1 : 0},${p.gesto ? GESTOS.findIndex((g) => g.id === p.gesto) + 1 : 0},${p.altura | 0},${p.enColectivo ? 1 : 0},${p.paracaidas ? 1 : 0},${p.usando?.tipo || ''},${p.usando ? (1 - p.usando.restante / p.usando.total).toFixed(2) : 0},${Math.max(0, RAREZA_N.indexOf(p.arma.rareza))},${p.agachado ? 1 : 0},${Math.round(p.brinco || 0)}`;
+  const codificarP = (p) => `${p.x | 0},${p.y | 0},${p.ang.toFixed(2)},${p.vida | 0},${p.escudo | 0},${CODIGO_ARMA[p.arma.tipo] || 'x'},${p.mueve ? 1 : 0},${p.vivo ? 1 : 0},${p.gesto ? GESTOS.findIndex((g) => g.id === p.gesto) + 1 : 0},${p.altura | 0},${p.enColectivo ? 1 : 0},${p.paracaidas ? 1 : 0},${p.usando?.tipo || ''},${p.usando ? (1 - p.usando.restante / p.usando.total).toFixed(2) : 0},${Math.max(0, RAREZA_N.indexOf(p.arma.rareza))},${p.agachado ? 1 : 0},${Math.round(p.brinco || 0)},${Math.round(p.vuelo || 0)},${p.sala ? 1 : 0}`;
   const decodificarP = (s) => {
-    const [x, y, ang, vida, escudo, arma, mueve, vivo, gesto, altura, enColectivo, paracaidas, uso, progreso, rareza, agachado, brinco] = s.split(',');
-    return { x: +x, y: +y, ang: +ang, vida: +vida, escudo: +escudo, arma: ARMA_DE_CODIGO[arma] || 'vacio', rareza: RAREZA_N[+rareza || 0], mueve: mueve === '1', vivo: vivo === '1', gesto: GESTOS[(+gesto || 0) - 1]?.id || null, altura: +altura || 0, enColectivo: enColectivo === '1', paracaidas: paracaidas === '1', usando: OBJETOS[uso] ? { tipo: uso, progreso: +progreso || 0 } : null, agachado: agachado === '1', brinco: +brinco || 0 };
+    const [x, y, ang, vida, escudo, arma, mueve, vivo, gesto, altura, enColectivo, paracaidas, uso, progreso, rareza, agachado, brinco, vuelo, enSala] = s.split(',');
+    return { x: +x, y: +y, ang: +ang, vida: +vida, escudo: +escudo, arma: ARMA_DE_CODIGO[arma] || 'vacio', rareza: RAREZA_N[+rareza || 0], mueve: mueve === '1', vivo: vivo === '1', gesto: GESTOS[(+gesto || 0) - 1]?.id || null, altura: +altura || 0, enColectivo: enColectivo === '1', paracaidas: paracaidas === '1', usando: OBJETOS[uso] ? { tipo: uso, progreso: +progreso || 0 } : null, agachado: agachado === '1', vuelo: +vuelo || 0, sala: enSala === '1', brinco: +brinco || 0 };
   };
   function recibir(id, s) {
     const [mio, botsTxt] = String(s).split('#');
@@ -384,6 +442,7 @@ function abrirSala(code) {
       const r = rng(Math.floor(m.s * 1e6));
       for (let k = 0; k < d.perdigones; k++) {
         const b = nuevaBala(m.de || de, m.x, m.y, m.a + (r() - 0.5) * d.dispersion * 2, m.arma, m.rareza);
+        if (m.z != null) { b.z = m.z; b.vz = Math.tan(m.e || 0) * d.vel; }
         b.visual = true;
         balas.push(b);
       }
@@ -395,7 +454,8 @@ function abrirSala(code) {
     } else if (m.k === 'danoBot' && soyAnfitrion()) {
       const b = botsSim.get(m.bot);
       if (b) danarBot(b, m.d, m.por);
-    } else if (m.k === 'agarre') tomados.add(m.id);
+    } else if (m.k === 'catalizador') { cat.marcarTomada(); aviso(`${nombreDe(m.de || de) || 'Alguien'} encontró EL CATALIZADOR DE WOPS`, true); sonidoCat('sala'); }
+    else if (m.k === 'agarre') tomados.add(m.id);
     else if (m.k === 'granada') granadas.push({ ...m.g, visual: true });
     else if (m.k === 'pico') { const o = mundo?.obstaculos.find((x) => x.id === m.id); if (o) vista.golpe(o.x, o.y); }
     else if (m.k === 'drop' && m.b && mundo && !mundo.botin.some((b) => b.id === m.b.id)) { mundo.botin.push(m.b); vista.agregarBotin(m.b); }
@@ -406,6 +466,8 @@ function abrirSala(code) {
     if (claveMundo === semilla) return;
     claveMundo = semilla;
     mundo = structuredClone(generarMapa(semilla));
+    if (mundo.secreto) cat.ponerEntrada(mundo.secreto.x, mundo.secreto.y);
+    posSala = null; salidaSala = 0; tomandoCat = false;
     firmaConstrucciones = ''; firmaFuentes = '';
     vista.preparar(mundo);
     imagen = imagenMapa(mundo);
@@ -544,7 +606,7 @@ function abrirSala(code) {
 
   // ---------------------------------------------------------------- daño
   function recibirDano(d, por) {
-    if (!yo?.vivo) return;
+    if (!yo?.vivo || yo.sala) return; // en la habitación secreta no te llega nada
     numeros.push({ x: yo.x, y: yo.y - 16, texto: String(Math.round(d)), hasta: performance.now() + 800, malo: true, escudo: yo.escudo > 0 });
     $('[data-vineta]').classList.remove('golpe'); void $('[data-vineta]').offsetWidth; $('[data-vineta]').classList.add('golpe');
     if (yo.dano(d, por === 'zona')) morir(por);
@@ -602,6 +664,7 @@ function abrirSala(code) {
   const mouse = { x: 0.5, y: 0.5, abajo: false };
   let pedirAgarrar = false;
   let pedirSalto = false;
+  let pedirVuelo = false, ultimoEspacio = 0; // doble Espacio: volar (con El Catalizador de Wops)
   let modoConstruccion = false;
   let picoActivo = false;
   let tipoPieza = 'pared';
@@ -648,7 +711,7 @@ function abrirSala(code) {
     if (!teclas.has(e.code)) {
       if (e.code === 'KeyR') { if (modoConstruccion) rotacionPieza = (rotacionPieza + 1) % 4; else yo?.recargar(); }
       if (e.code === 'KeyM' && (fase === 'partida' || fase === 'cuenta')) { mapa.alternar(yo); if (mapa.abierto) liberar(); else capturar(); }
-      if (e.code === 'Space') pedirSalto = true;
+      if (e.code === 'Space') { pedirSalto = true; if (!e.repeat) { const ah = performance.now(); if (ah - ultimoEspacio < 340) pedirVuelo = true; ultimoEspacio = ah; } }
       if (e.code === 'KeyE' && !e.repeat) pedirAgarrar = true; // la autorepetición del teclado no cuenta como otro toque
       if (e.code === 'KeyQ') { modoConstruccion = !modoConstruccion; picoActivo = false; }
       if (e.code === 'KeyC') { picoActivo = !picoActivo; modoConstruccion = false; }
@@ -888,7 +951,7 @@ function abrirSala(code) {
     if (inventarioAbierto) poner('[data-inventario-panel]', `<div class="bs-inv-caja"><header><div><small>Battle Shmitz · mochila</small><h2>Tu inventario</h2></div><button data-cerrar-inv aria-label="Cerrar inventario">×</button></header><div class="bs-inv-grid">${yo.slots.map((s, i) => `<button data-inv-slot="${i}" class="bs-inv-item ${i === yo.actual ? 'activo' : ''} ${i === invElegido ? 'mover' : ''}" style="--r:${RAREZAS[s?.rareza || OBJETOS[s?.tipo]?.rareza || 'comun'].color}"><small>CASILLERO ${i + 1}</small><i>${s ? imagenItem(s.tipo) : ''}</i><b>${esc(s ? nombreItem(s.tipo) : 'Libre')}</b><span>${s ? OBJETOS[s.tipo] ? `×${s.cantidad}` : `${s.bala} balas · ${RAREZAS[s.rareza || 'comun'].nombre}` : '—'}</span></button>`).join('')}</div><footer><div><b>Materiales</b>${['madera','piedra','metal'].map(k => `<span>${ICONOS[k]} ${yo.materiales?.[k] || 0}</span>`).join('')}</div><div><b>Munición</b>${Object.entries(yo.municion).map(([k,n]) => `<span>${esc(k)} ${n}</span>`).join('')}</div></footer><p>${invElegido >= 0 ? '<b>Ahora tocá el casillero donde lo querés poner</b> (o el mismo para equiparlo)' : 'Tocá un casillero y después otro para cambiarlos de lugar, o arrastralo'} · <kbd>1–5</kbd> equipar · <kbd>F</kbd> usar · <kbd>Tab</kbd> cerrar</p></div>`);
     const nombreArma = picoActivo ? 'Pico' : modoConstruccion ? `Construir ${tipoPieza}` : d ? `${d.nombre}` : OBJETOS[yo.arma.tipo]?.nombre || 'Mano vacía';
     poner('[data-arma-n]', `${esc(nombreArma)}${d && !picoActivo && !modoConstruccion ? ` <em style="color:${RAREZAS[yo.arma.rareza || 'comun'].color}">${RAREZAS[yo.arma.rareza || 'comun'].nombre}</em>` : ''}`);
-    poner('[data-arma-balas]', d && !picoActivo && !modoConstruccion ? (yo.recargando > 0 ? '<b class="recarga">Recargando…</b>' : `<b>${yo.arma.bala}</b><small>${yo.municion[d.municion] || 0}</small>`) : OBJETOS[yo.arma.tipo] ? `<b>×${yo.arma.cantidad}</b><small>F usar</small>` : '');
+    poner('[data-arma-balas]', d && !picoActivo && !modoConstruccion ? (yo.recargando > 0 ? '<b class="recarga">Recargando…</b>' : `<b>${yo.arma.bala}</b><small>${d.municion === 'wops' ? '∞' : yo.municion[d.municion] || 0}</small>`) : OBJETOS[yo.arma.tipo] ? `<b>×${yo.arma.cantidad}</b><small>F usar</small>` : '');
     const m = yo.materiales || {};
     for (const k of ['madera', 'piedra', 'metal']) { poner(`[data-mat-n="${k}"]`, String(m[k] || 0)); $(`[data-mat="${k}"]`).classList.toggle('on', modoConstruccion && materialPieza === k); }
     poner('[data-municion]', Object.entries(yo.municion).filter(([, n]) => n > 0).map(([k, n]) => `<span><i class="m-${k}"></i>${n}</span>`).join(''));
@@ -976,7 +1039,7 @@ function abrirSala(code) {
 
 
   // ---------------------------------------------------------------- bucle
-  window.__royale = { get yo() { return yo; }, get estado() { return est; }, get remotos() { return remotos; }, get bots() { return botsSim; }, get balas() { return balas; }, get mundo() { return mundo; }, get vista() { return vista; } };
+  window.__royale = { get yo() { return yo; }, get estado() { return est; }, get remotos() { return remotos; }, get bots() { return botsSim; }, get balas() { return balas; }, get mundo() { return mundo; }, get vista() { return vista; }, get posSala() { return posSala; }, get cat() { return cat; } };
   let raf;
   let ultimo = performance.now();
   let envio = 0;
@@ -1012,6 +1075,15 @@ function abrirSala(code) {
       if (puedoJugar) {
         const ix = (teclas.has('KeyD') || teclas.has('ArrowRight') ? 1 : 0) - (teclas.has('KeyA') || teclas.has('ArrowLeft') ? 1 : 0) + joys.mov.x;
         const iy = (teclas.has('KeyS') || teclas.has('ArrowDown') ? 1 : 0) - (teclas.has('KeyW') || teclas.has('ArrowUp') ? 1 : 0) + joys.mov.y;
+        // El Catalizador de Wops: con doble salto se prende o se apaga el vuelo
+        if (pedirVuelo && !yo.sala && yo.alternarVuelo()) {
+          sonidoCat('volar');
+          aviso(yo.volando ? '¡A volar! Espacio sube · Ctrl baja · doble Espacio aterriza' : 'Aterrizando…');
+          cat.onda(yo.x, (yo.vuelo || 0) + 2, yo.y, '#c5f04a', 34, 0.6);
+        }
+        pedirVuelo = false;
+        yo.subir = yo.volando && teclas.has('Space');
+        yo.bajar = yo.volando && (teclas.has('ControlLeft') || teclas.has('KeyZ'));
         if (yo.enColectivo) {
           const pos = posicionColectivo(est.semilla, t);
           yo.x = pos.x; yo.y = pos.y;
@@ -1021,7 +1093,14 @@ function abrirSala(code) {
           }
         } else if (yo.altura > 0) {
           if (yo.caer(dtReal, ix, iy, pedirSalto)) { const l = lugarEn(yo.x, yo.y); if (l) anunciarLugar(l); ultimoLugar = l?.id || null; }
-        } else if (pedirSalto && yo.brincar()) {
+        } else if (yo.sala) {
+          const yaw = vista.yaw || 0;
+          moverEnSala(ix * Math.cos(yaw) + iy * Math.sin(yaw), -ix * Math.sin(yaw) + iy * Math.cos(yaw), dt);
+        } else if (yo.vuelo > ALTO_PAREDES) {
+          // volando alto se pasa por arriba de todo
+          const yaw = vista.modoCamara === 'tercera' ? vista.yaw || 0 : null;
+          if (yaw == null) yo.moverVolando(ix, iy, dt); else yo.moverVolando(ix * Math.cos(yaw) + iy * Math.sin(yaw), -ix * Math.sin(yaw) + iy * Math.cos(yaw), dt);
+        } else if (pedirSalto && !yo.volando && yo.brincar()) {
           // saltito en el lugar (el movimiento de este cuadro se retoma en el próximo)
         } else if (vista.modoCamara === 'tercera') {
           // en tercera persona, adelante es para donde mira la cámara
@@ -1029,9 +1108,14 @@ function abrirSala(code) {
           yo.mover(mundo, ix * Math.cos(yaw) + iy * Math.sin(yaw), -ix * Math.sin(yaw) + iy * Math.cos(yaw), dt);
         } else yo.mover(mundo, ix, iy, dt);
         // apuntar: con el mouse (o el joystick derecho)
+        let distMira = null;
         if (yo.altura <= 0 && !yo.enColectivo) {
           if (Math.hypot(joys.tiro.x, joys.tiro.y) > 0.2) yo.ang = Math.atan2(joys.tiro.y, joys.tiro.x);
-          else { const a = vista.apuntar(mouse.x, mouse.y); yo.ang = Math.atan2(a.y - yo.y, a.x - yo.x); }
+          else { const a = vista.apuntar(mouse.x, mouse.y); yo.ang = Math.atan2(a.y - yo.y, a.x - yo.x); distMira = Math.hypot(a.x - yo.x, a.y - yo.y); }
+          if (yo.sala) { const yaw = vista.yaw || 0; yo.ang = Math.atan2(-Math.cos(yaw), -Math.sin(yaw)); }
+          // también para arriba y para abajo: al que vuela, desde el aire, o donde mira la cámara en tercera persona
+          const libre = vista.modoCamara === 'tercera' ? Math.max(-0.35, Math.min(0.9, (1 - (vista.inclina ?? 1)) * 0.9)) : 0;
+          yo.elev = elevacion(yo, ultimosBlancos, { alcance: yo.datosArma.alcance, libre, distMira });
         }
         // un clic rápido (apretar y soltar entre dos cuadros, o mientras el arma se enfría) igual dispara
         const clicPendiente = mouse.clic && performance.now() - mouse.clic < 450;
@@ -1047,7 +1131,8 @@ function abrirSala(code) {
           if (nuevas.length) {
             mouse.clic = 0; // ese clic ya disparó
             balas.push(...nuevas);
-            red.actual?.todos({ k: 'tiro', de: yoId(), x: Math.round(nuevas[0].x), y: Math.round(nuevas[0].y), a: +yo.ang.toFixed(3), arma: yo.arma.tipo, rareza: yo.arma.rareza, s: Math.random() });
+            red.actual?.todos({ k: 'tiro', de: yoId(), x: Math.round(nuevas[0].x), y: Math.round(nuevas[0].y), a: +yo.ang.toFixed(3), arma: nuevas[0].tipo, rareza: yo.arma.rareza, s: Math.random(), z: Math.round(nuevas[0].z), e: +(yo.elev || 0).toFixed(2) });
+            if (nuevas[0].tipo === 'catalizador') { sonidoCat('rayo'); cat.onda(nuevas[0].x, nuevas[0].z, nuevas[0].y, '#ffffff', 10, 0.25); }
           }
         }
         // Balas y materiales no ocupan casilleros: se juntan al pasar (al instante; si el servidor dice que no, se devuelve).
@@ -1090,7 +1175,13 @@ function abrirSala(code) {
           if (vale) { agarrarYa(b); ultimoAgarre = ms; }
         }
       }
-      if (yo.vivo && fase === 'partida' && t >= 0) {
+      // la entrada secreta: una punta del mapa, en el agua. El que cae (o nada) justo ahí, baja a la habitación.
+      if (puedoJugar && mundo?.secreto && fase === 'partida') {
+        const s0 = mundo.secreto;
+        if (!yo.sala && yo.altura <= 0 && yo.vuelo < 3 && !yo.enColectivo && performance.now() > salidaSala + 4000 && Math.hypot(yo.x - s0.x, yo.y - s0.y) < RADIO_SECRETO) entrarSala();
+        if (yo.sala) pasoSala(pedirAgarrar || teclas.has('KeyE') || tactilE);
+      }
+      if (yo.vivo && fase === 'partida' && t >= 0 && !yo.sala) {
         // La zona sigue activa aunque el menú esté abierto.
         zonaAcum += dt;
         if (zonaAcum >= 1) { zonaAcum = 0; const d = danoZona(est.semilla, t, yo.x, yo.y); if (d) recibirDano(d, 'zona'); }
@@ -1113,12 +1204,13 @@ function abrirSala(code) {
       }
     }
     const blancos = [];
+    ultimosBlancos = blancos;
     if (yo?.vivo) blancos.push(yo);
     for (const [id, r] of remotos) {
       if (!vivosIds.has(id)) continue;
       const k = Math.min(1, dt * 12);
       for (const c of ['x', 'y']) r.obj[c] += (r.meta[c] - r.obj[c]) * (Math.abs(r.meta[c] - r.obj[c]) > 80 ? 1 : k);
-      Object.assign(r.obj, { ang: r.meta.ang, vida: r.meta.vida, escudo: r.meta.escudo, arma: r.meta.arma, rareza: r.meta.rareza, mueve: r.meta.mueve, gesto: r.meta.gesto, usando: r.meta.usando, altura: r.meta.altura, enColectivo: r.meta.enColectivo, paracaidas: r.meta.paracaidas, agachado: r.meta.agachado, brinco: r.meta.brinco || 0, vivo: r.meta.vivo && vivosIds.has(id), id });
+      Object.assign(r.obj, { ang: r.meta.ang, vida: r.meta.vida, escudo: r.meta.escudo, arma: r.meta.arma, rareza: r.meta.rareza, mueve: r.meta.mueve, gesto: r.meta.gesto, usando: r.meta.usando, altura: r.meta.altura, vuelo: r.meta.vuelo, sala: r.meta.sala, enColectivo: r.meta.enColectivo, paracaidas: r.meta.paracaidas, agachado: r.meta.agachado, brinco: r.meta.brinco || 0, vivo: r.meta.vivo && vivosIds.has(id), id });
       if (r.obj.vivo) blancos.push(r.obj);
     }
     if (anfitrion) {
@@ -1177,7 +1269,7 @@ function abrirSala(code) {
       for (const [id, r] of botsVistos) {
         const k = Math.min(1, dt * 12);
         for (const c of ['x', 'y']) r.obj[c] += (r.meta[c] - r.obj[c]) * (Math.abs(r.meta[c] - r.obj[c]) > 80 ? 1 : k);
-        Object.assign(r.obj, { ang: r.meta.ang, vida: r.meta.vida, escudo: r.meta.escudo, arma: r.meta.arma, rareza: r.meta.rareza, mueve: r.meta.mueve, gesto: r.meta.gesto, usando: r.meta.usando, altura: r.meta.altura, enColectivo: r.meta.enColectivo, paracaidas: r.meta.paracaidas, agachado: r.meta.agachado, brinco: r.meta.brinco || 0, vivo: r.meta.vivo && vivosIds.has(id), id });
+        Object.assign(r.obj, { ang: r.meta.ang, vida: r.meta.vida, escudo: r.meta.escudo, arma: r.meta.arma, rareza: r.meta.rareza, mueve: r.meta.mueve, gesto: r.meta.gesto, usando: r.meta.usando, altura: r.meta.altura, vuelo: r.meta.vuelo, sala: r.meta.sala, enColectivo: r.meta.enColectivo, paracaidas: r.meta.paracaidas, agachado: r.meta.agachado, brinco: r.meta.brinco || 0, vivo: r.meta.vivo && vivosIds.has(id), id });
         if (r.obj.vivo) { listaBots.push(r.obj); blancos.push(r.obj); }
       }
       if (!botsVistos.size) for (const b of botsSim.values()) if (vivosIds.has(b.p.id)) listaBots.push(b.p);
@@ -1185,9 +1277,24 @@ function abrirSala(code) {
 
     // balas: las mías (y las de mis bots si soy anfitrión) lastiman; las de los demás solo se ven
     for (const b of balas) {
+      if (b.tipo === 'catalizador' && !b.origen) b.origen = { x: b.x, y: b.y, z: b.z ?? 8 }; // de dónde sale el rayo
       const propia = !b.visual && (b.de === yoId() || (anfitrion && String(b.de).startsWith('bot')));
       const tocado = avanzarBala(mundo, b, dt, propia ? blancos.filter((x) => !(x.altura > 0) && !x.enColectivo) : []);
       if (tocado && propia) impacto(b, tocado);
+      if (!b.viva && b.tipo === 'catalizador' && !b.exploto) {
+        // el rayo del Catalizador explota donde pega: daña a los que están cerca y rompe lo construido
+        b.exploto = true; cat.explosion(b.x, b.y, b.z ?? 6); sonidoCat('explota');
+        if (b.origen) cat.rayo(b.origen.x, b.origen.y, b.origen.z, b.x, b.y, b.z ?? 6);
+        if (yo && Math.hypot(b.x - yo.x, b.y - yo.y) < 170) tembla();
+        if (propia) {
+          for (const p of blancos) {
+            if (p === tocado || p.id === b.de || p.sala || p.altura > 0 || p.enColectivo) continue;
+            const d = Math.abs((p.vuelo || 0) + 9 - (b.z ?? 9)) < 42 ? danoArea(b.dano * 0.7, ARMAS.catalizador.radio, Math.hypot(p.x - b.x, p.y - b.y)) : 0;
+            if (d > 0) impacto({ ...b, dano: d }, p);
+          }
+          for (const p of mundo.construcciones || []) if (p.vida > 0 && Math.hypot(p.x - b.x, p.y - b.y) < 62) sala.enviar({ t: 'danarPieza', id: p.id, dano: 400 });
+        }
+      }
       if (!b.viva && b.tipo === 'rpg' && !b.exploto) {
         b.exploto = true; vista.explosion(b.x, b.y);
         if (propia) {
@@ -1263,8 +1370,17 @@ function abrirSala(code) {
       if (fase === 'lobby') vista.dibujar({ mundo, gente: [], balas: [], tomados, abiertos, foco, W, H, dt, ms, zona: null, colectivo: c });
     }
     const gente = [];
-    if (yo?.vivo) gente.push({ ...yo, id: yoId(), look: lookDe(yoId()), yo: true, arma: yo.arma.tipo, rareza: yo.arma.rareza });
-    for (const [id, r] of remotos) if (r.obj.vivo) gente.push({ ...r.obj, look: lookDe(id) });
+    const enSala = !!(yo?.vivo && yo.sala && posSala && mundo?.secreto);
+    const miLugar = enSala ? { x: mundo.secreto.x + posSala.x, y: mundo.secreto.y + posSala.y, altura: PROFUNDIDAD } : null;
+    if (yo?.vivo) gente.push({ ...yo, ...(miLugar || {}), id: yoId(), look: lookDe(yoId()), yo: true, arma: yo.arma.tipo, rareza: yo.arma.rareza });
+    for (const [id, r] of remotos) if (r.obj.vivo && !r.obj.sala) gente.push({ ...r.obj, look: lookDe(id) });
+    if (foco === yo && enSala) foco = { ...miLugar };
+    else if (foco === yo && yo.vuelo > 0) foco = { x: yo.x, y: yo.y, altura: yo.vuelo };
+    // el Catalizador: brillo de la entrada (solo de muy cerca), la habitación, el rayo y las chispas del que vuela
+    cat.actualizar(dt, ms, { cerca: yo && mundo?.secreto ? Math.hypot(yo.x - mundo.secreto.x, yo.y - mundo.secreto.y) : Infinity, enSala });
+    for (const p of gente) if (p.vuelo > 3 && Math.random() < 0.35) cat.chispas(p.x, p.vuelo + 3, p.y, 1, 26);
+    cartelVuelo(!!yo?.vivo && yo.volando && fase === 'partida');
+    if (est?.catalizador && est.catalizador !== yoId()) cat.marcarTomada();
     for (const p of listaBots) gente.push({ ...p, look: lookDe(p.id), arma: typeof p.arma === 'string' ? p.arma : p.arma?.tipo, rareza: typeof p.arma === 'string' ? p.rareza : p.arma?.rareza });
     if (fase === 'fin' && est.ganador) {
       const ganador = gente.find((p) => p.id === est.ganador);
