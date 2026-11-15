@@ -54,7 +54,7 @@ export const JUEGOS = [
   {
     id: 'picada',
     rendimiento: 'pesado',
-    nombre: 'Chapamax Kart',
+    nombre: 'La Carrera de Elidiprimio',
     estado: 'disponible',
     nuevo: true,
     url: '/picada/',

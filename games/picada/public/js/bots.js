@@ -1,4 +1,4 @@
-// Chapamax Kart: cómo manejan los NPC. Puro (sin navegador). Miran la pista un poco adelante, frenan antes de
+// La Carrera de Elidiprimio: cómo manejan los NPC. Puro (sin navegador). Miran la pista un poco adelante, frenan antes de
 // las curvas, derrapan en las largas, esquivan medialunas y usan los ítems cuando les conviene.
 import { VMAX } from './kart.js';
 

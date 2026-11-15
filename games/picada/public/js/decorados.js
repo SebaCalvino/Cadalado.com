@@ -1,7 +1,8 @@
-// Chapamax Kart: lo que rodea a cada pista. El colegio es liviano (notebooks); el estadio es más pesado.
+// La Carrera de Elidiprimio: lo que rodea a cada pista. El colegio es liviano (notebooks); el estadio es más pesado.
 // Cada función recibe { THREE, mundo, pista, u } donde `u` son las herramientas de la escena:
 // lienzo (textura dibujada), izq (punto al costado de la pista), cinta, lejos, azar y calidad.
 import { BANQUINA } from './pista.js';
+import { GLTFLoader } from '/comun/vendor/GLTFLoader.js';
 import { PISTAS_ACTIVAS } from '/comun/susurro.js';
 
 const LIMA = '#c5f04a';
@@ -298,7 +299,7 @@ export function estadio({ THREE, mundo, pista, u }) {
   const boxes = new THREE.Mesh(new THREE.BoxGeometry(110, 7, 12), [marco, marco, new THREE.MeshLambertMaterial({ color: '#cfd3d8' }), marco, pared, pared]);
   boxes.position.set(92, 3.5, -24);
   mundo.add(boxes);
-  const cartelBoxes = new THREE.Mesh(new THREE.PlaneGeometry(26, 4), new THREE.MeshBasicMaterial({ map: letrero(THREE, u, 'BOXES · CHAPAMAX KART', { fondo: '#141413', color: LIMA }) }));
+  const cartelBoxes = new THREE.Mesh(new THREE.PlaneGeometry(26, 4), new THREE.MeshBasicMaterial({ map: letrero(THREE, u, 'BOXES · ELIDIPRIMIO', { fondo: '#141413', color: LIMA }) }));
   cartelBoxes.position.set(92, 9.4, -18.2);
   mundo.add(cartelBoxes);
 
@@ -380,6 +381,147 @@ export function estadio({ THREE, mundo, pista, u }) {
       dirigible.position.set(-20 + Math.cos(t * 0.05) * 150, 95 + Math.sin(t * 0.3) * 3, -75 + Math.sin(t * 0.05) * 70);
       dirigible.rotation.y = -t * 0.05 - Math.PI / 2;
       tribunas.material.emissiveIntensity = 0.2 + Math.sin(t * 3) * 0.03; // la tribuna "titila" un poco
+    },
+  };
+}
+
+// ------------------------------------------------------------------ mapas de modelo 3D
+// Carga el modelo del mapa (con el asfalto a la altura 0) y lo agrega al mundo.
+function cargarMapa(THREE, mundo, pista, alListo) {
+  const m = pista.modelo;
+  new GLTFLoader().load(new URL(`../modelos/${m.archivo}.glb`, import.meta.url).href, (g) => {
+    // se envuelve: el modelo puede traer su propia escala en la raíz y no hay que pisarla
+    const esc = new THREE.Group(); esc.add(g.scene);
+    esc.scale.setScalar(m.escala);
+    esc.position.y = m.alto;
+    esc.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; if (o.material) o.material.side = THREE.FrontSide; } });
+    mundo.add(esc);
+    alListo?.(esc);
+  });
+}
+// cartel colgante con texto (dos caras)
+function pasacalle(THREE, u, texto, { fondo = LIMA, color = '#141413', w = 30, h = 3.2 } = {}) {
+  const t = letrero(THREE, u, texto, { fondo, color, w: 1024, h: 110, tam: 78 });
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }));
+}
+// textura con la foto de Elidiprimio (la del casillero) y una frase
+function cartelElidi(THREE, u, frase, fondo = LIMA) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 640;
+  const g = c.getContext('2d');
+  g.fillStyle = fondo; g.fillRect(0, 0, 512, 640);
+  g.fillStyle = '#141413'; g.fillRect(0, 520, 512, 120);
+  g.fillStyle = fondo === LIMA ? LIMA : '#f4f1ea'; g.font = '800 54px "Barlow Condensed", Arial Narrow, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(frase, 256, 580);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const img = new Image();
+  img.onload = () => { g.drawImage(img, 6, 10, 500, 500); tex.needsUpdate = true; };
+  img.src = '/img/personajes/elidiprimio.webp';
+  return tex;
+}
+
+// ------------------------------------------------------------------ Autódromo de Elidiprimio
+export function autodromo({ THREE, mundo, pista, u }) {
+  const S = pista.modelo.escala;
+  cargarMapa(THREE, mundo, pista);
+  // piso de alrededor (el modelo termina en un borde)
+  const borde = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshLambertMaterial({ color: '#4e7a36' }));
+  borde.rotation.x = -Math.PI / 2; borde.position.y = -6;
+  mundo.add(borde);
+  const marco = new THREE.MeshLambertMaterial({ color: '#14161a' });
+
+  // pasacalles con frases de Elidiprimio arriba de las rectas
+  const frases = ['¿QUÉ HACEN, MANGA DE WOPS?', 'DALE MXD, DALE DALE MXD', '¡BAJEN A DESAYUNAR!', 'WOOOOOOOOOOOP', '¡QUE SE VAN LOS MICROS, WOP!'];
+  const colgados = [];
+  [[0.18, 0], [0.5, 1], [0.78, 2], [0.95, 3], [0.33, 4]].forEach(([f, i]) => {
+    const p = pista.punto(f * pista.L);
+    const pc = pasacalle(THREE, u, frases[i], i % 2 ? { fondo: '#141413', color: LIMA } : {});
+    pc.position.set(p.x, 8.5, p.z);
+    pc.rotation.y = p.rumbo;
+    mundo.add(pc);
+    for (const lado of [-1, 1]) {
+      const poste = new THREE.Mesh(new THREE.BoxGeometry(0.5, 10, 0.5), marco);
+      poste.position.set(p.x + p.tz * lado * (p.w + 2.5), 5, p.z - p.tx * lado * (p.w + 2.5));
+      mundo.add(poste);
+    }
+    pc.scale.x = (p.w * 2 + 5) / 30;
+    colgados.push(pc);
+  });
+
+  // banderas que flamean a lo largo de la recta de arriba (por afuera)
+  const banderas = [];
+  const geoBandera = () => new THREE.PlaneGeometry(3, 1.8, 10, 1);
+  for (let i = 0; i < 12; i++) {
+    const p = pista.punto((i / 12) * pista.L * 0.32 - pista.L * 0.06, -(pista.w[0] + 7));
+    const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 7, 6), marco);
+    asta.position.set(p.x, 3.5, p.z);
+    const geo = geoBandera();
+    const tela = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: i % 3 === 0 ? LIMA : i % 3 === 1 ? '#141413' : '#ff6b2c', side: THREE.DoubleSide }));
+    tela.position.set(p.x + 1.5, 6.1, p.z);
+    mundo.add(asta, tela);
+    banderas.push({ geo, base: Float32Array.from(geo.attributes.position.array), fase: i * 0.7 });
+  }
+
+  // Elidiprimio gigante (cartón) en el medio de la pista, saludando
+  const gigante = new THREE.Group();
+  const carton = new THREE.Mesh(new THREE.PlaneGeometry(14, 17.5), new THREE.MeshBasicMaterial({ map: cartelElidi(THREE, u, 'WOOOP'), side: THREE.DoubleSide }));
+  carton.position.y = 9.5;
+  const pata = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), marco); pata.position.y = 0.5;
+  gigante.add(carton, pata);
+  gigante.position.set(0.25 * S, 0, 0.0 * S);
+  mundo.add(gigante);
+  // globo con "WOOOP" que aparece arriba del gigante de vez en cuando
+  const globo = new THREE.Mesh(new THREE.PlaneGeometry(12, 4), new THREE.MeshBasicMaterial({ map: letrero(THREE, u, '¿QUÉ HACEN, WOPS?', { fondo: '#ffffff', color: '#141413', w: 768, h: 160, tam: 92 }), transparent: true, side: THREE.DoubleSide }));
+  globo.position.set(0, 21, 0);
+  gigante.add(globo);
+
+  // dirigible con la cara de Elidiprimio
+  const dirigible = new THREE.Group();
+  const tela = u.lienzo(512, 256, (g, W, H) => {
+    g.fillStyle = '#141413'; g.fillRect(0, 0, W, H);
+    g.fillStyle = LIMA; g.fillRect(0, H * 0.72, W, H * 0.06);
+    g.font = '800 96px "Barlow Condensed", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('MAXDREAM', W / 4, H * 0.42);
+    g.fillText('ELIDIPRIMIO', (3 * W) / 4, H * 0.42);
+  });
+  const globoD = new THREE.Mesh(new THREE.SphereGeometry(9, 24, 14), new THREE.MeshLambertMaterial({ map: tela, emissive: '#1a1a1a' }));
+  globoD.scale.set(2.6, 1, 1);
+  const cara = new THREE.Mesh(new THREE.PlaneGeometry(9, 11), new THREE.MeshBasicMaterial({ map: cartelElidi(THREE, u, 'MXD', '#141413'), side: THREE.DoubleSide }));
+  cara.position.set(0, -2, 9.2);
+  const cara2 = cara.clone(); cara2.position.z = -9.2; cara2.rotation.y = Math.PI;
+  const cabina = new THREE.Mesh(new THREE.BoxGeometry(8, 2.4, 3), marco); cabina.position.y = -9.6;
+  dirigible.add(globoD, cara, cara2, cabina);
+  mundo.add(dirigible);
+
+  // pantallas gigantes (las actualiza el juego con las posiciones)
+  const lienzoPantalla = document.createElement('canvas');
+  lienzoPantalla.width = 512; lienzoPantalla.height = 256;
+  const texPantalla = new THREE.CanvasTexture(lienzoPantalla);
+  texPantalla.colorSpace = THREE.SRGBColorSpace;
+  for (const [px, pz, rot] of [[-0.05 * S, -0.06 * S, Math.PI], [-0.05 * S, 0.09 * S, 0]]) {
+    const gp = new THREE.Group();
+    gp.add(new THREE.Mesh(new THREE.BoxGeometry(30, 15.5, 1.2), marco));
+    const caraP = new THREE.Mesh(new THREE.PlaneGeometry(28, 14), new THREE.MeshBasicMaterial({ map: texPantalla }));
+    caraP.position.z = 0.65; gp.add(caraP);
+    for (const sx of [-10, 10]) { const pt = new THREE.Mesh(new THREE.BoxGeometry(1, 10, 1), marco); pt.position.set(sx, -12, 0); gp.add(pt); }
+    gp.position.set(px, 18, pz); gp.rotation.y = rot;
+    mundo.add(gp);
+  }
+
+  return {
+    podio: { x: -0.5 * S, z: 0.02 * S, rumbo: Math.PI },
+    cielo: { fondo: '#9fd3ee', niebla: ['#cfe8f5', 260, 900], lejos: 1100, ambiente: ['#f2f7ff', '#5c6b4a', 1.5], sol: ['#fff4dd', 1.6, [-200, 300, 120]] },
+    pantalla: { lienzo: lienzoPantalla, textura: texPantalla },
+    animar(t) {
+      dirigible.position.set(Math.cos(t * 0.06) * 0.7 * S, 70 + Math.sin(t * 0.4) * 2, Math.sin(t * 0.06) * 0.35 * S);
+      dirigible.rotation.y = -t * 0.06 - Math.PI / 2;
+      gigante.rotation.y = Math.sin(t * 0.5) * 0.5;
+      carton.position.y = 9.5 + Math.abs(Math.sin(t * 2.2)) * 0.6;
+      globo.visible = Math.sin(t * 0.7) > 0.55;
+      for (const b of banderas) {
+        const a = b.geo.attributes.position;
+        for (let i = 0; i < a.count; i++) { const x0 = b.base[i * 3]; a.setZ(i, Math.sin(t * 5 + x0 * 2 + b.fase) * 0.25 * (x0 + 1.5) / 3); }
+        a.needsUpdate = true;
+      }
     },
   };
 }

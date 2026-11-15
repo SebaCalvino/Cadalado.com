@@ -1,4 +1,4 @@
-// Chapamax Kart: las pistas. Todo lo de acá es puro (sin navegador), así lo usan el juego, el servidor y los tests.
+// La Carrera de Elidiprimio: las pistas. Todo lo de acá es puro (sin navegador), así lo usan el juego, el servidor y los tests.
 // Cada circuito es una curva cerrada que pasa por unos puntos de control; se muestrea cada 1 m y de ahí sale
 // todo: por dónde va el asfalto, el peralte, los muros, las cajas, las fichas, los turbos y la rampa.
 
@@ -59,6 +59,24 @@ const ESTADIO = [
   [-60, 0, 0, 10],
 ];
 
+// Pistas armadas sobre un modelo 3D (mapas de Meshy): el eje sale de medir el modelo desde arriba.
+// Rectángulo con las puntas redondeadas (en coordenadas del modelo), muestreado cada `paso`, empezando en el
+// medio de la recta de arriba y yendo hacia +x.
+function rectRedondeado(x0, x1, z0, z1, r, paso = 0.06) {
+  const pts = [];
+  const tramo = (ax, az, bx, bz) => { const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / paso)); for (let i = 0; i < n; i++) pts.push([ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n]); };
+  const arco = (cx, cz, a0) => { const n = 6; for (let i = 0; i < n; i++) { const a = a0 + (i / n) * (Math.PI / 2); pts.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); } };
+  const xm = (x0 + x1) / 2;
+  tramo(xm, z0, x1 - r, z0); arco(x1 - r, z0 + r, -Math.PI / 2);
+  tramo(x1, z0 + r, x1, z1 - r); arco(x1 - r, z1 - r, 0);
+  tramo(x1 - r, z1, x0 + r, z1); arco(x0 + r, z1 - r, Math.PI / 2);
+  tramo(x0, z1 - r, x0, z0 + r); arco(x0 + r, z0 + r, Math.PI);
+  tramo(x0 + r, z0, xm, z0);
+  return pts;
+}
+const ESC_AUTODROMO = 160; // 1 unidad del modelo = 160 m
+const AUTODROMO = rectRedondeado(-0.78, 0.85, -0.245, 0.275, 0.19).map(([x, z]) => [x * ESC_AUTODROMO, z * ESC_AUTODROMO, 0, 0.08 * ESC_AUTODROMO]);
+
 export const PISTAS = {
   estadio: {
     nombre: 'Estadio del Club',
@@ -76,6 +94,20 @@ export const PISTAS = {
       { desde: [160, -3], hasta: [160, -147], maximo: 0.1 },
       { desde: [-205, -146], hasta: [-205, -4], maximo: 0.3 },
     ],
+  },
+  autodromo: {
+    nombre: 'Autódromo de Elidiprimio',
+    pesada: true,
+    decorado: 'autodromo',
+    // el modelo: tamaño y cuánto subirlo para que el asfalto quede a la altura 0
+    modelo: { archivo: 'mapa-estadio', escala: ESC_AUTODROMO, alto: 0.0985 * ESC_AUTODROMO },
+    puntos: AUTODROMO,
+    cajas: [0.2, 0.47, 0.72, 0.93],
+    turbos: [[0.1, 0], [0.38, -4], [0.6, 4], [0.86, 0]],
+    fichas: [[0.05, 4], [0.28, -4], [0.52, 0], [0.66, -5], [0.8, 5]],
+    rampa: null, // sin rampa: es plano
+    planeo: false,
+    peralte: [],
   },
   colegio: {
     nombre: 'Circuito del Colegio',
@@ -158,7 +190,7 @@ export function crearPista(id = PISTA_INICIAL) {
     return mejor;
   };
   const sDe = (v) => (Array.isArray(v) ? cercaDe(v[0], v[1]) * paso : v * L);
-  const iRampa = Math.round(sDe(def.rampa) / paso) % cant;
+  const iRampa = def.rampa == null ? -1 : Math.round(sDe(def.rampa) / paso) % cant;
   // meseta: la pista se queda alta hasta la rampa y ahí se corta (cae al piso)
   if (def.meseta) {
     const desde = cercaDe(...def.meseta.desde);
@@ -188,7 +220,8 @@ export function crearPista(id = PISTA_INICIAL) {
     paso,
     x, y, z, w, tx, tz, curva, pe,
     iRampa,
-    sRampa: iRampa * paso,
+    sRampa: iRampa < 0 ? -1e9 : iRampa * paso,
+    modelo: def.modelo || null,
     planeo: !!def.planeo,
     viaducto: !!def.meseta,
     cajas: def.cajas.map(sDe),

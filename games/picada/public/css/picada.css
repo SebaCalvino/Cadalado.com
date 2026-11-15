@@ -53,7 +53,7 @@ kbd { font: 700 11px var(--mono); padding: 2px 6px; border-radius: 5px; backgrou
 .chat-mini .chat-ayuda { display: inline-block; padding: 3px 8px; border-radius: 7px; background: rgba(20,20,19,.58); color: #dce8d2; font: 700 11px var(--mono); pointer-events: auto; border: 0; cursor: pointer; }
 .chat-mini:has(form.abierto) .chat-ayuda { display: none; }
 
-/* Chapamax Kart */
+/* La Carrera de Elidiprimio */
 .juego { background: #9fd3ee; }
 .pk-vuelta { display: inline-block; margin: 4px 0; padding: 3px 10px; border-radius: 9px; background: rgba(20,20,19,.75); color: #fff; font: 800 14px var(--titulo); letter-spacing: .05em; }
 .juego .pk-mapa { right: 12px; top: 64px; width: 170px; height: 170px; border-radius: 18px; background: rgba(20,20,19,.32); backdrop-filter: blur(3px); pointer-events: none; }
@@ -77,6 +77,12 @@ kbd { font: 700 11px var(--mono); padding: 2px 6px; border-radius: 5px; backgrou
 .pk-vueltas .btn { min-width: 46px; }
 .pk-calidad { display: grid; gap: 6px; margin-top: 14px; }
 .panel-flota[data-lobby] { top: 250px; max-height: calc(100% - 270px); }
+.pk-vehiculos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 6px 0 12px; }
+.pk-veh { padding: 4px 2px 5px; border-radius: 10px; border: 2px solid var(--carbon-3); background: var(--carbon-3); color: var(--blanco); cursor: pointer; display: grid; justify-items: center; gap: 2px; }
+.pk-veh img { width: 100%; aspect-ratio: 3 / 2; object-fit: contain; }
+.pk-veh small { font-size: 9.5px; line-height: 1.1; color: var(--gris); text-align: center; }
+.pk-veh.on { border-color: var(--lima, #c5f04a); background: rgba(197,240,74,.12); }
+.pk-veh.on small { color: var(--blanco); }
 .pk-pistas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 12px; }
 .pk-pista { text-align: left; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--carbon-3); background: var(--carbon-3); color: var(--blanco); cursor: pointer; }
 .pk-pista b { display: block; font-family: var(--titulo); font-size: 15px; }

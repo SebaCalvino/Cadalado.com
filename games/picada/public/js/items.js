@@ -1,4 +1,4 @@
-// Chapamax Kart: los ítems (cosas del club) y lo que vuela por la pista. Puro: lo usan el juego, los bots y los tests.
+// La Carrera de Elidiprimio: los ítems (cosas del club) y lo que vuela por la pista. Puro: lo usan el juego, los bots y los tests.
 import { golpear } from './kart.js';
 
 export const ITEMS = {
