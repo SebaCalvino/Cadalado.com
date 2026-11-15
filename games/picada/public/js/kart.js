@@ -1,4 +1,4 @@
-// Chapamax Kart: cómo se maneja un kart. Puro (sin navegador): lo usan el juego, los bots y los tests.
+// La Carrera de Elidiprimio: cómo se maneja un kart. Puro (sin navegador): lo usan el juego, los bots y los tests.
 // Paso fijo de 1/60 s. Estado en metros y segundos; el frente del kart es -Z (rumbo h, como los personajes).
 import { BANQUINA } from './pista.js';
 

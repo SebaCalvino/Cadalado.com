@@ -1,4 +1,4 @@
-// Chapamax Kart: carrera de karts con los personajes de cadalado. Menú, sala, carrera, ítems y charla de los NPC.
+// La Carrera de Elidiprimio: carrera de karts con los personajes de cadalado. Menú, sala, carrera, ítems y charla de los NPC.
 import { Sala, marco, api, pid, esc, toast, sonar, recordar, nombreGuardado, guardarNombre } from '/comun/sala.js';
 import { POR_ID } from '/comun/npcs.js';
 import { lookParaDibujo } from '/comun/look.js';
@@ -12,11 +12,13 @@ import { ITEMS, sortearItem, lanzar, avanzar, tocaA, efecto, usarEnKart, RADIO_S
 import { manejar, usarItem, estilo } from './bots.js';
 import { charla, nombreNpc } from './charla.js';
 import { susurro, PISTAS_ACTIVAS } from '/comun/susurro.js';
+import { VEHICULOS, POR_ID_VEHICULO, vehiculoBot } from './vehiculos.js';
+const miVehiculo = () => { try { const v = localStorage.getItem('picada.vehiculo'); return POR_ID_VEHICULO[v] ? v : 'clasico'; } catch { return 'clasico'; } };
 
 const app = document.querySelector('#app');
 const COLOR = '#ff6b2c';
 const COLORES = ['#e0413a', '#2f80ed', '#27ae60', '#f2c94c', '#9b51e0', '#f2994a', '#56ccf2', '#c5f04a', '#ff4fa3', '#219653', '#bb6bd9', '#eb5757'];
-const cuenta = await marco({ juego: 'Chapamax Kart', color: COLOR, volver: '/picada/' });
+const cuenta = await marco({ juego: 'La Carrera de Elidiprimio', color: COLOR, volver: '/picada/' });
 let limpiar = [];
 const pistaMenu = crearPista(PISTA_INICIAL);
 
@@ -75,7 +77,7 @@ function pistaDeFondo(canvas) {
   const pilotos = ['volcho', 'marti', 'dobro', 'teo', 'maica', 'glinsky', 'faur', 'julo'];
   pilotos.forEach((n, i) => {
     const p = pistaMenu.largada(i);
-    esc3.kart(n, { color: COLORES[i], look: { ...POR_ID[n]?.look }, nombre: POR_ID[n]?.nombre || n });
+    esc3.kart(n, { color: COLORES[i], look: { ...POR_ID[n]?.look }, nombre: POR_ID[n]?.nombre || n, vehiculo: VEHICULOS[1 + (i % (VEHICULOS.length - 1))].id });
     esc3.moverKart(n, { x: p.x, y: p.y, z: p.z, h: p.rumbo, v: 0 }, 0);
     esc3.karts.get(n).piloto.listo?.then?.(() => pintar());
   });
@@ -95,11 +97,11 @@ function pistaDeFondo(canvas) {
 }
 
 function menu() {
-  document.title = 'Chapamax Kart · cadalado';
+  document.title = 'La Carrera de Elidiprimio · cadalado';
   app.innerHTML = `
   <div class="menu">
-    <div class="menu-hero"><div><span class="etq">Karts 3D · hasta 12 · con los personajes del club</span><h1>Chapamax <em>Kart.</em></h1>
-      <p>Carreras de karts por el <b>Circuito del Colegio</b>: derrapá para cargar el mini-turbo, saltá la loma y agarrá las <b>cajas del club</b> para tirar tizas, medialunas, resúmenes y el WOOOP de Volcho. Los NPC corren, pelean y hablan todo el tiempo.</p></div></div>
+    <div class="menu-hero"><div><span class="etq">Karts 3D · hasta 12 · con los personajes del club</span><h1>La Carrera de <em>Elidiprimio.</em></h1>
+      <p>Elidiprimio organizó una carrera y te invitó (no sabe a quién más invitó). Elegí con qué correr, derrapá para cargar el mini-turbo y agarrá las <b>cajas del club</b> para tirar tizas, medialunas, resúmenes y el WOOOP. Los NPC corren, pelean y hablan todo el tiempo. WOOOP.</p></div></div>
     <section class="panel">
       <h2>Armar una carrera</h2>
       <form data-crear style="display:grid;gap:12px">
@@ -167,7 +169,7 @@ function decodificar(t) {
 
 // ---------------------------------------------------------------- sala y carrera
 function abrirSala(code) {
-  document.title = `Chapamax Kart ${code} · cadalado`;
+  document.title = `La Carrera de Elidiprimio ${code} · cadalado`;
   document.body.classList.add('en-carrera');
   const tactil = matchMedia('(pointer: coarse)').matches;
   app.innerHTML = `
@@ -240,6 +242,13 @@ function abrirSala(code) {
     const l = est?.jugadores.find((j) => j.id === id)?.look;
     return l ? lookParaDibujo(l) : lookJugador(id, colorDe(id));
   };
+  // con qué corre cada uno: yo lo elijo en la grilla; los bots, según quién es
+  const vehiculoDe = (id) => {
+    if (id === yo()) return miVehiculo();
+    if (id?.startsWith('bot')) { const npc = est?.botNpc?.[Number(id.slice(3))] || ''; return vehiculoBot(Number(id.slice(3)), [...npc].reduce((n, c) => n + c.charCodeAt(0), 0)); }
+    return est?.vehiculos?.[id] || 'clasico';
+  };
+  let vehiculoAvisado = null;
   const algunJugador = () => {
     const js = est?.jugadores.filter((j) => j.online) || [];
     return js.length ? js[Math.floor(Math.random() * js.length)].nombre : 'alguien';
@@ -277,7 +286,7 @@ function abrirSala(code) {
       ir('/picada/');
     },
   });
-  recordar('picada', `/picada/sala/${code}`, `Chapamax Kart ${code}`);
+  recordar('picada', `/picada/sala/${code}`, `Carrera de Elidiprimio ${code}`);
   let raf = 0;
   limpiar.push(() => {
     sala.cerrar();
@@ -479,13 +488,14 @@ function abrirSala(code) {
     const lobby = $('[data-lobby]');
     lobby.classList.toggle('hidden', fase !== 'lobby');
     if (fase === 'lobby') {
-      const firma = JSON.stringify([est.jugadores, est.bots, est.botNpc, est.vueltas, est.pista, soyHost]);
+      const firma = JSON.stringify([est.jugadores, est.bots, est.botNpc, est.vueltas, est.pista, soyHost, miVehiculo()]);
       if (lobby.dataset.firma !== firma) {
         lobby.dataset.firma = firma;
         const pistaSala = PISTAS[est.pista] || PISTAS[PISTA_INICIAL];
-        lobby.innerHTML = `<span class="etq">${esc(pistaSala.nombre)}</span><h2>Chapamax Kart</h2>
+        lobby.innerHTML = `<span class="etq">${esc(pistaSala.nombre)}</span><h2>La Carrera de Elidiprimio</h2>
           <p>Mientras esperan, manejá por la pista para calentar motores.</p>
           <div class="lista-j">${est.jugadores.filter((j) => j.online).map((j) => `<div><i style="background:${colorDe(j.id)}"></i>${esc(j.nombre)}${j.id === est.host ? '<small>arma la carrera</small>' : j.id === est.yo ? '<small>vos</small>' : ''}</div>`).join('')}</div>
+          <span class="etq">Tu vehículo</span><div class="pk-vehiculos">${VEHICULOS.map((v) => `<button class="pk-veh ${miVehiculo() === v.id ? 'on' : ''}" data-veh="${v.id}" title="${esc(v.nombre)}"><img src="/picada/img/vehiculos/${v.id}.webp" alt="" loading="lazy"><small>${esc(v.nombre)}</small></button>`).join('')}</div>
           ${soyHost ? `
           <span class="etq">Bots</span><button class="btn btn-borde" data-npcs style="width:100%;margin:6px 0 12px">${textoBots(est.bots)}</button>
           <span class="etq">Pista</span><div class="pk-pistas">${Object.entries(PISTAS).map(([id, p]) => `<button class="pk-pista ${est.pista === id ? 'on' : ''}" data-pista="${id}"><b>${esc(p.nombre)}</b><small>${p.pesada ? 'Pesada · PC del labo' : 'Liviana · notebook'}</small></button>`).join('')}</div>
@@ -500,6 +510,11 @@ function abrirSala(code) {
           toast('Listo. Se aplica al volver a entrar a la sala.');
         };
         lobby.querySelector('[data-largar]')?.addEventListener('click', () => sala.enviar({ t: 'empezar' }));
+        lobby.querySelectorAll('[data-veh]').forEach((b) => (b.onclick = () => {
+          try { localStorage.setItem('picada.vehiculo', b.dataset.veh); } catch {}
+          sala.enviar({ t: 'vehiculo', id: b.dataset.veh }); vehiculoAvisado = b.dataset.veh;
+          lobby.dataset.firma = ''; pintarPaneles();
+        }));
         lobby.querySelectorAll('[data-pista]').forEach((b) => (b.onclick = () => sala.enviar({ t: 'pista', id: b.dataset.pista })));
         lobby.querySelectorAll('[data-vueltas]').forEach((b) => (b.onclick = () => sala.enviar({ t: 'vueltas', n: Number(b.dataset.vueltas) })));
         lobby.querySelector('[data-npcs]')?.addEventListener('click', () => abrirAgregarBots({ ...botsDeSala(est, 11), color: COLOR, alGuardar: ({ ids, azar }) => sala.enviar({ t: 'npcs', ids, azar }) }));
@@ -513,7 +528,7 @@ function abrirSala(code) {
       if (podio.dataset.firma !== firma) {
         podio.dataset.firma = firma;
         const top = [res[1], res[0], res[2]];
-        podio.innerHTML = `<span class="etq">Chapamax Kart · ${esc(pista.nombre)}</span><h2>${res[0] ? `¡Ganó ${esc(res[0].nombre)}!` : 'Terminó la carrera'}</h2>
+        podio.innerHTML = `<span class="etq">La Carrera de Elidiprimio · ${esc(pista.nombre)}</span><h2>${res[0] ? `¡Ganó ${esc(res[0].nombre)}!` : 'Terminó la carrera'}</h2>
           <div class="podio-top">${top.map((x, j) => (x ? `<div class="p${[2, 1, 3][j]}"><span class="etq">${[2, 1, 3][j]}º</span><b>${esc(x.nombre)}</b><small class="mono">${x.tiempo != null ? tiempoTxt(x.tiempo) : '—'}</small></div>` : '<div></div>')).join('')}</div>
           <div class="tabla-res">${res.map((x) => `<div class="${x.id === est.yo ? 'yo' : ''}"><b>${x.puesto}º</b><span>${esc(x.nombre)}${x.bot ? ' <small>(bot)</small>' : ''}</span><span class="mono">${x.tiempo != null ? tiempoTxt(x.tiempo) : 'no llegó'}</span></div>`).join('')}</div>
           ${soyHost ? '<button class="btn btn-lima btn-grande" data-otra style="width:100%;margin-top:14px">Otra carrera</button>' : '<p style="margin-top:12px">En un ratito vuelven todos a la grilla.</p>'}`;
@@ -807,6 +822,7 @@ function abrirSala(code) {
     previo = ahoraMs;
     if (!est) return escena.render(dt);
     if (fase === 'lobby' && est.pista && usarPista(est.pista)) kart = crearKart(pista, lugarLobby());
+    if (yo() && est.vehiculos?.[yo()] !== miVehiculo() && vehiculoAvisado !== miVehiculo()) { vehiculoAvisado = miVehiculo(); sala.enviar({ t: 'vehiculo', id: miVehiculo() }); }
     const tCarrera = (sala.ahora() - est.inicio) / 1000;
     const quieto = fase === 'cuenta' || (fase === 'carrera' && tCarrera < 0);
     const corre = yo() && (fase === 'lobby' || fase === 'carrera' || fase === 'podio') && !quieto;
@@ -936,14 +952,15 @@ function abrirSala(code) {
     const vistosAhora = new Set();
     for (const x of lista) {
       vistosAhora.add(x.id);
-      if (!escena.hayKart(x.id)) escena.kart(x.id, { color: colorDe(x.id), look: lookDe(x.id), nombre: x.id === yo() ? (est.jugadores.find((j) => j.id === yo())?.nombre || 'Vos') : nombreDe(x.id), esYo: x.mio });
+      const veh = vehiculoDe(x.id);
+      if (!escena.hayKart(x.id) || escena.karts.get(x.id).vehiculo !== veh) escena.kart(x.id, { color: colorDe(x.id), look: lookDe(x.id), nombre: x.id === yo() ? (est.jugadores.find((j) => j.id === yo())?.nombre || 'Vos') : nombreDe(x.id), esYo: x.mio, vehiculo: veh });
       escena.moverKart(x.id, x.k, dt, escena.camPos);
     }
     // en el lobby los bots esperan en la grilla
     if (fase === 'lobby') for (let i = 0; i < Math.min(est.bots, 11); i++) {
       const id = 'bot' + i;
       const p = pista.largada(i + humanosLobby());
-      if (!escena.hayKart(id)) escena.kart(id, { color: COLORES[(i + humanosLobby()) % COLORES.length], look: { ...POR_ID[est.botNpc[i]]?.look }, nombre: nombreBot(i) });
+      if (!escena.hayKart(id)) escena.kart(id, { color: COLORES[(i + humanosLobby()) % COLORES.length], look: { ...POR_ID[est.botNpc[i]]?.look }, nombre: nombreBot(i), vehiculo: vehiculoDe(id) });
       escena.moverKart(id, { x: p.x, y: p.y, z: p.z, h: p.rumbo, v: 0 }, dt, escena.camPos);
       vistosAhora.add(id);
     }

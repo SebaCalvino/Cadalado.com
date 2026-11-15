@@ -1,4 +1,4 @@
-// Lo que dicen los NPC en Chapamax Kart. Se mezcla con lo de cada personaje (dichos.js y sus frases de siempre).
+// Lo que dicen los NPC en La Carrera de Elidiprimio. Se mezcla con lo de cada personaje (dichos.js y sus frases de siempre).
 // {jugador} se reemplaza por el nombre de alguien de la carrera.
 import { dicho } from '/comun/dichos.js';
 import { frase, POR_ID } from '/comun/npcs.js';

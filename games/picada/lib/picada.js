@@ -1,4 +1,4 @@
-// Chapamax Kart: carrera de karts con los personajes de cadalado.
+// La Carrera de Elidiprimio: carrera de karts con los personajes de cadalado.
 // El servidor arma la sala, larga la carrera, ordena las llegadas (con SU reloj) y reparte premios.
 // Cada navegador maneja su kart; los bots los maneja un solo navegador (el "coordinador": el anfitrión
 // si está conectado, si no el primero que esté) y ese navegador avisa cuándo llega cada bot.
@@ -8,6 +8,7 @@ import { premiar, avisoPremios } from '../../../shared/premios.js';
 import { getStore } from '../../../shared/store.js';
 import { elegirNpcs, limpiarElegidos, botsPedidos, POR_ID } from '../../../shared/public/npcs.js';
 import { PISTAS, PISTA_INICIAL } from '../public/js/pista.js';
+import { POR_ID_VEHICULO } from '../public/js/vehiculos.js';
 
 export const MAX_KARTS = 12;
 export const MAX_BOTS = 11;
@@ -49,7 +50,7 @@ function cerrar(r, ctx) {
   r.fase = 'podio';
   r.fin = ctx.now + PODIO_MS;
   const g = r.resultados[0];
-  ctx.sistema(g?.tiempo != null ? `¡${g.nombre} ganó Chapamax Kart! (${(g.tiempo / 1000).toFixed(2)} s)` : 'Terminó la carrera.');
+  ctx.sistema(g?.tiempo != null ? `¡${g.nombre} ganó La Carrera de Elidiprimio! (${(g.tiempo / 1000).toFixed(2)} s)` : 'Terminó la carrera.');
 }
 
 // Cuándo se termina la carrera con lo que ya se sabe.
@@ -98,6 +99,12 @@ export const picada = crearJuego({
       case 'vueltas': {
         const n = Number(msg.n);
         if (ctx.esHost && r.fase === 'lobby' && [1, 2, 3, 5].includes(n)) r.vueltas = n;
+        return {};
+      }
+      case 'vehiculo': {
+        // cada uno elige con qué corre (solo se ve distinto)
+        if (!POR_ID_VEHICULO[msg.id]) return {};
+        r.vehiculos = { ...(r.vehiculos || {}), [yo]: msg.id };
         return {};
       }
       case 'pista': {
@@ -219,6 +226,7 @@ export const picada = crearJuego({
     return {
       fase: r.fase,
       pista: r.pista,
+      vehiculos: r.vehiculos || {},
       vueltas: r.vueltas,
       bots: r.bots,
       botNpc: r.botNpc,
@@ -238,7 +246,7 @@ export const picada = crearJuego({
   },
   lobby(r) {
     const host = r.jugadores[r.host];
-    return { titulo: host ? `Chapamax Kart de ${host.nombre}` : 'Chapamax Kart', fase: r.fase, jugadores: Object.keys(r.jugadores).length, bots: r.bots };
+    return { titulo: host ? `Carrera de ${host.nombre}` : 'La Carrera de Elidiprimio', fase: r.fase, jugadores: Object.keys(r.jugadores).length, bots: r.bots };
   },
   async despues(r, antes, ctx) {
     if (r.fase !== 'podio' || antes.fase === 'podio') return;

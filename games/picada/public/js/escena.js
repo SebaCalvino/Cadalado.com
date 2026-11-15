@@ -1,8 +1,32 @@
-// Chapamax Kart: la escena 3D. Hecha para que ande en las notebooks del colegio: pocas piezas, nada de sombras
+// La Carrera de Elidiprimio: la escena 3D. Hecha para que ande en las notebooks del colegio: pocas piezas, nada de sombras
 // de verdad (una mancha oscura abajo de cada kart), árboles y público repetidos de una sola vez, y la
 // resolución se ajusta sola según cuántos cuadros por segundo da la compu.
 import * as THREE from '/comun/vendor/three.module.min.js';
 import { mergeGeometries } from '/comun/vendor/BufferGeometryUtils.js';
+import { GLTFLoader } from '/comun/vendor/GLTFLoader.js';
+import { POR_ID_VEHICULO } from './vehiculos.js';
+
+// modelos de vehículos (uno por tipo, cargado una vez y clonado para cada kart)
+const modelosVehiculo = new Map();
+function cargarVehiculo(v) {
+  if (!modelosVehiculo.has(v.id)) {
+    modelosVehiculo.set(v.id, new GLTFLoader().loadAsync(new URL(`../modelos/${v.modelo}.glb`, import.meta.url).href).then((g) => {
+      const m = new THREE.Group(); m.add(g.scene); // envuelto: se respeta la escala propia del modelo
+      m.rotation.y = v.frente === '+z' ? Math.PI : v.frente === '+x' ? Math.PI / 2 : v.frente === '-z' ? 0 : -Math.PI / 2;
+      const envuelto = new THREE.Group(); envuelto.add(m);
+      envuelto.updateMatrixWorld(true);
+      const caja = new THREE.Box3().setFromObject(envuelto), tam = caja.getSize(new THREE.Vector3());
+      const k = v.largo / Math.max(tam.x, tam.z);
+      m.scale.setScalar(k);
+      envuelto.updateMatrixWorld(true);
+      const c2 = new THREE.Box3().setFromObject(envuelto), cen = c2.getCenter(new THREE.Vector3());
+      m.position.set(-cen.x, -c2.min.y, -cen.z); // centrado y apoyado en el piso
+      m.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+      return envuelto;
+    }));
+  }
+  return modelosVehiculo.get(v.id);
+}
 import { crearPersona } from '/comun/persona3d.js';
 import { BANQUINA } from './pista.js';
 import { ITEMS } from './items.js';
@@ -78,6 +102,8 @@ export class Escena {
     this.scene.add(mundo);
     const azar = rng(7);
     const { cant, x, y, z, w, tx, tz, curva, pe } = pista;
+    // en los mapas de modelo 3D el asfalto, los cordones y los muros ya vienen en el modelo
+    const piso = pista.modelo ? new THREE.Group() : mundo;
     const izq = (i, d) => [x[i] + tz[i] * d, z[i] - tx[i] * d]; // punto a d metros a la izquierda
 
     // pasto (una textura con manchas, repetida)
@@ -93,7 +119,7 @@ export class Escena {
     pasto.repeat.set(90, 90);
     const suelo = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshLambertMaterial({ map: pasto }));
     suelo.rotation.x = -Math.PI / 2;
-    suelo.position.set(20, -0.02, -90);
+    suelo.position.set(20, pista.modelo ? -6 : -0.02, -90); // con mapa de modelo, el pasto propio va bien abajo (no tapa el asfalto)
     mundo.add(suelo);
 
     // cinta a lo largo de la pista entre d1 y d2 (altura de la pista + alto), con u a lo ancho y v a lo largo
@@ -139,12 +165,12 @@ export class Escena {
     });
     asfalto.wrapS = asfalto.wrapT = THREE.RepeatWrapping;
     const ruta = new THREE.Mesh(cinta((k) => w[k], (k) => -w[k], 0.02, 14), new THREE.MeshLambertMaterial({ map: asfalto }));
-    mundo.add(ruta);
+    piso.add(ruta);
 
     // banquina (pasto más oscuro) y lomas: donde la pista va alta, el pasto baja hasta el piso
     const verdeOscuro = new THREE.MeshLambertMaterial({ color: '#5d8f38' });
     const borde = (lado) => cinta((k) => lado * w[k], (k) => lado * (w[k] + BANQUINA + 0.4), 0.01, 10);
-    mundo.add(new THREE.Mesh(borde(1), verdeOscuro), new THREE.Mesh(borde(-1), verdeOscuro));
+    piso.add(new THREE.Mesh(borde(1), verdeOscuro), new THREE.Mesh(borde(-1), verdeOscuro));
     if (pista.viaducto) {
       // estadio: la subida y la curva alta van sobre un viaducto de cemento con franjas del club
       const hormigon = lienzo(128, 128, (g, W, H) => {
@@ -182,7 +208,7 @@ export class Escena {
     cordon.wrapS = cordon.wrapT = THREE.RepeatWrapping;
     const enCurva = (k) => Math.abs(curva[k]) > 0.011;
     const matCordon = new THREE.MeshLambertMaterial({ map: cordon });
-    mundo.add(
+    piso.add(
       new THREE.Mesh(cinta((k) => w[k] + 1.3, (k) => w[k] - 0.1, 0.05, 4, enCurva), matCordon),
       new THREE.Mesh(cinta((k) => -w[k] + 0.1, (k) => -w[k] - 1.3, 0.05, 4, enCurva), matCordon),
     );
@@ -199,7 +225,7 @@ export class Escena {
         g.fillText(texto, x0 + W / 8, H / 2 + 4);
       };
       panel(0, LIMA, 'CADALADO', '#141413');
-      panel(W / 4, '#141413', 'CHAPAMAX', LIMA);
+      panel(W / 4, '#141413', 'WOOOP', LIMA);
       panel(W / 2, '#f4f1ea', 'MXD', '#141413');
       panel((3 * W) / 4, '#1e3a5f', 'CASINO DOBRO', '#f2c94c');
     });
@@ -224,7 +250,7 @@ export class Escena {
       geo.computeVertexNormals();
       return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: cartel, side: THREE.DoubleSide }));
     };
-    mundo.add(muro(1), muro(-1));
+    piso.add(muro(1), muro(-1));
 
     // largada: franja a cuadros, arco con cartel y la grilla pintada
     const cuadros = lienzo(128, 32, (g, W, H) => {
@@ -250,10 +276,10 @@ export class Escena {
       g.fillRect(0, 0, W, H);
       g.fillStyle = LIMA;
       g.fillRect(0, H - 14, W, 14);
-      g.font = '800 96px "Barlow Condensed", Arial Narrow, sans-serif';
+      g.font = '800 72px "Barlow Condensed", Arial Narrow, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText('CHAPAMAX KART', W / 2, H / 2 - 6);
+      g.fillText('LA CARRERA DE ELIDIPRIMIO', W / 2, H / 2 - 6);
       g.font = '700 30px Barlow, Arial, sans-serif';
       g.fillStyle = '#f4f1ea';
       g.fillText('cadalado', W - 110, H - 36);
@@ -266,7 +292,7 @@ export class Escena {
     mundo.add(arco);
 
     // rampa: un labio a rayas en la punta de la loma
-    const pr = pista.punto(pista.sRampa - 2);
+    const pr = pista.punto(pista.iRampa >= 0 ? pista.sRampa - 2 : 0);
     const rayas = lienzo(128, 32, (g, W, H) => {
       for (let i = 0; i < 8; i++) {
         g.fillStyle = i % 2 ? '#141413' : '#ffd23a';
@@ -279,7 +305,7 @@ export class Escena {
     rampa.position.set(pr.x, pr.y + 0.12, pr.z);
     rampa.rotation.set(0, pr.rumbo, 0);
     rampa.rotateX(0.12);
-    mundo.add(rampa);
+    if (pista.iRampa >= 0) mundo.add(rampa);
 
     // placas de turbo: flechas que corren
     this.flechas = lienzo(64, 128, (g, W, H) => {
@@ -362,9 +388,9 @@ export class Escena {
   }
 
   // ------------------------------------------------------------------ karts
-  kart(id, { color = '#e0413a', look = {}, nombre = '', esYo = false } = {}) {
+  kart(id, { color = '#e0413a', look = {}, nombre = '', esYo = false, vehiculo = 'clasico' } = {}) {
     let k = this.karts.get(id);
-    const firma = JSON.stringify([color, look, nombre, esYo]);
+    const firma = JSON.stringify([color, look, nombre, esYo, vehiculo]);
     if (k && k.firma === firma) return k;
     if (k) this.quitarKart(id);
     const grupo = new THREE.Group();
@@ -388,7 +414,8 @@ export class Escena {
       g(new THREE.BoxGeometry(0.08, 0.5, 0.08), 0.55, 0.78, 1.05),
       g(new THREE.BoxGeometry(1.4, 0.16, 0.22), 0, 0.3, -1.33), // paragolpes
     ]);
-    cuerpo.add(new THREE.Mesh(pintado, pintura), new THREE.Mesh(oscuro, negro));
+    const chasis = [new THREE.Mesh(pintado, pintura), new THREE.Mesh(oscuro, negro)];
+    cuerpo.add(...chasis);
     const volante = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 6, 14), negro);
     volante.position.set(0, 0.86, -0.42);
     volante.rotation.x = -1.0;
@@ -396,6 +423,7 @@ export class Escena {
     escape.rotation.x = Math.PI / 2;
     escape.position.set(0.3, 0.5, 1.2);
     cuerpo.add(volante, escape);
+    chasis.push(volante, escape);
     // ruedas
     const ruedaGeo = (this._rueda ??= new THREE.CylinderGeometry(0.3, 0.3, 0.3, 12).rotateZ(Math.PI / 2));
     const ruedas = [];
@@ -415,6 +443,7 @@ export class Escena {
     placa.rotation.set(0, Math.PI, 0);
     placa.rotateX(-0.3);
     cuerpo.add(placa);
+    chasis.push(placa);
     // mancha de sombra
     const sombra = new THREE.Mesh(
       (this._sombraGeo ??= new THREE.PlaneGeometry(2.2, 3)),
@@ -452,11 +481,25 @@ export class Escena {
     const piloto = crearPersona(THREE, look, { nombre, colorNombre: esYo ? LIMA : '#ffffff', sombras: false, tamCartel: 0.55, tamGlobo: 0.5 });
     piloto.grupo.scale.setScalar(0.82);
     piloto.grupo.position.set(0, 0.02, 0.3);
+    // vehículo elegido: el modelo reemplaza al kart dibujado (el piloto va sentado arriba)
+    const v = POR_ID_VEHICULO[vehiculo];
+    if (v?.modelo) {
+      cargarVehiculo(v).then((base) => {
+        const kk = this.karts.get(id);
+        if (!kk || kk.firma !== firma) return;
+        for (const p of chasis) p.visible = false;
+        for (const r of ruedas) r.visible = false;
+        const m = base.clone(true);
+        cuerpo.add(m);
+        piloto.grupo.position.set(...v.asiento);
+        piloto.grupo.scale.setScalar(v.piloto || 0.82);
+      }).catch(() => {});
+    }
     cuerpo.add(piloto.grupo);
     piloto.listo?.then?.(() => piloto.animar('sentado', 0.016));
     this.scene.add(grupo);
     grupo.rotation.order = 'YXZ'; // rumbo, después la inclinación de costado (peralte)
-    k = { id, grupo, cuerpo, ruedas, volante, fuego, chispas, chispaMat, piloto, pintura, barrilete, abre: 0, firma, giroRueda: 0, cuadro: 0 };
+    k = { id, grupo, cuerpo, ruedas, volante, fuego, chispas, chispaMat, piloto, pintura, barrilete, abre: 0, firma, vehiculo, giroRueda: 0, cuadro: 0 };
     this.karts.set(id, k);
     return k;
   }
@@ -497,7 +540,7 @@ export class Escena {
     k.ruedas[0].rotation.y = k.ruedas[1].rotation.y = -(e.giro || 0) * 0.4;
     k.volante.rotation.z = (e.giro || 0) * 0.9;
     const turbo = e.turbo > 0 || e.wooop > 0;
-    k.fuego.visible = turbo;
+    k.fuego.visible = !!turbo;
     if (turbo) {
       k.fuego.scale.set(1, 1, 0.8 + Math.random() * 0.6);
       k.fuego.material.color.set(e.wooop > 0 ? LIMA : '#ff9a2a');
@@ -506,7 +549,7 @@ export class Escena {
     k.pintura.emissive?.setScalar(brillo);
     const chispa = e.derrape && e.nivel > 0;
     for (const c of k.chispas) {
-      c.visible = chispa || (e.derrape && Math.random() < 0.3);
+      c.visible = !!(chispa || (e.derrape && Math.random() < 0.3));
       if (c.visible) c.scale.setScalar((e.nivel || 0.5) * 0.28 + Math.random() * 0.35);
     }
     k.chispaMat.color.set(['#d7dbe0', LIMA, '#ffcf3a', '#ff4fa3'][e.nivel || 0]);
@@ -585,7 +628,7 @@ export class Escena {
     g.fillStyle = LIMA; g.fillRect(0, 0, W, 40);
     g.fillStyle = '#141413'; g.font = '800 30px "Barlow Condensed", Arial Narrow, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
     g.fillText(titulo, 14, 21);
-    g.textAlign = 'right'; g.fillText('CHAPAMAX KART', W - 14, 21);
+    g.textAlign = 'right'; g.fillText('CARRERA DE ELIDIPRIMIO', W - 14, 21);
     filas.slice(0, 6).forEach((f, i) => {
       const yy = 62 + i * 32;
       g.fillStyle = i % 2 ? '#171a1f' : '#1f232a'; g.fillRect(0, yy - 15, W, 31);

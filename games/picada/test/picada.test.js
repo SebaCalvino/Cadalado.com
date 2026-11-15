@@ -275,3 +275,29 @@ test('servidor: el anfitrión elige la pista en la grilla (y nadie más)', async
   await accion(code, 'pistahost1', { t: 'pista', id: 'colegio' });
   assert.equal((await ver(code, 'pistahost1')).pista, 'colegio');
 });
+
+test('autódromo (mapa de modelo): sin rampa, y los NPC dan dos vueltas parejas', () => {
+  const p = crearPista('autodromo');
+  assert.ok(p.modelo && p.modelo.archivo === 'mapa-estadio');
+  assert.ok(p.sRampa < 0, 'no tiene rampa');
+  const ks = ['volcho', 'marti', 'dobro', 'teo'].map((n, i) => ({ k: crearKart(p, i), e: estilo(n, i), fin: null, saltos: 0 }));
+  let t = 0;
+  while (t < 120 && ks.some((b) => b.fin == null)) {
+    for (const b of ks) { if (b.fin != null) continue; for (const x of paso(b.k, manejar(b.k, p, b.e, { peligros: [] }), p)) if (x === 'salto') b.saltos++; if (b.k.cruces > 2) b.fin = t; }
+    t += DT;
+  }
+  assert.ok(ks.every((b) => b.fin != null), `no llegaron: ${ks.map((b) => b.fin)}`);
+  assert.ok(ks.every((b) => b.saltos === 0), 'en un autódromo plano no se salta');
+});
+
+test('vehículos: el anfitrión y los demás eligen con qué corren (y solo valen los que existen)', async () => {
+  const { VEHICULOS, vehiculoBot } = await import('../public/js/vehiculos.js');
+  assert.ok(VEHICULOS.length >= 10);
+  for (let i = 0; i < 12; i++) assert.ok(VEHICULOS.some((v) => v.id === vehiculoBot(i, 123)));
+  const { data } = await req('POST', '/crear', { pid: 'vehhost01', nombre: 'Seba', opciones: { bots: 0 } });
+  await accion(data.code, 'vehhost01', { t: 'join', nombre: 'Seba' });
+  await accion(data.code, 'vehhost01', { t: 'vehiculo', id: 'banana' });
+  await accion(data.code, 'vehhost01', { t: 'vehiculo', id: 'nave-espacial' });
+  const e = await ver(data.code, 'vehhost01');
+  assert.equal(e.vehiculos[e.yo], 'banana');
+});
