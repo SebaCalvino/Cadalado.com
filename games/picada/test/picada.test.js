@@ -301,3 +301,56 @@ test('vehículos: el anfitrión y los demás eligen con qué corren (y solo vale
   const e = await ver(data.code, 'vehhost01');
   assert.equal(e.vehiculos[e.yo], 'banana');
 });
+
+test('La Bajada: se baja una sola vez (la meta está abajo), siempre baja y los NPC llegan', () => {
+  const p = crearPista('nieve');
+  assert.ok(p.bajada && p.sMeta > 1000 && p.sMeta < p.L, `meta ${p.sMeta}`);
+  assert.ok(p.punto(5).y - p.punto(p.sMeta).y > 100, 'arriba y abajo hay más de 100 m');
+  const ks = ['volcho', 'marti', 'dobro', 'teo', 'maica', 'faur'].map((n, i) => ({ k: crearKart(p, i), e: estilo(n, i), fin: null, vueltas: 0 }));
+  let t = 0;
+  while (t < 120 && ks.some((b) => b.fin == null)) {
+    for (const b of ks) {
+      if (b.fin != null) continue;
+      for (const x of paso(b.k, manejar(b.k, p, b.e, { peligros: [] }), p)) if (x === 'vuelta') b.vueltas++;
+      if (b.k.cruces > 1) b.fin = t;
+    }
+    t += DT;
+  }
+  assert.ok(ks.every((b) => b.fin != null), `no llegaron: ${ks.map((b) => b.fin)}`);
+  assert.ok(ks.every((b) => b.vueltas === 1 && b.fin > 30 && b.fin < 90), `tiempos: ${ks.map((b) => b.fin.toFixed(1))}`);
+  // pasada la meta se frena y no sigue de largo por afuera del mapa
+  const k = ks[0].k;
+  k.llego = true;
+  for (let i = 0; i < 600; i++) paso(k, { acel: true }, p);
+  assert.ok(k.v === 0 && k.s < p.sMeta + 20, `quedó en ${k.s.toFixed(1)} a ${k.v.toFixed(1)}`);
+});
+
+test('La Bajada: sin empujar, la pendiente lleva; con la cuña se frena', () => {
+  const p = crearPista('nieve');
+  const a = crearKart(p, 0), b = crearKart(p, 1), ea = estilo('volcho', 0), eb = estilo('volcho', 1);
+  // a no empuja nunca (solo dobla), b empuja con los bastones
+  for (let i = 0; i < 60 * 25; i++) { paso(a, { ...manejar(a, p, ea, {}), acel: false, freno: false }, p); paso(b, { ...manejar(b, p, eb, {}), acel: true, freno: false }, p); }
+  assert.ok(a.s > 250 && a.s < p.sMeta, `sin empujar llegó a ${a.s}`);
+  assert.ok(b.s > a.s, `empujando (${b.s.toFixed(0)}) va más lejos que sin empujar (${a.s.toFixed(0)})`);
+  const c = { ...b };
+  for (let i = 0; i < 60 * 2; i++) paso(c, { freno: true }, p);
+  assert.ok(c.v < b.v * 0.5, `frenando: ${c.v.toFixed(1)} vs ${b.v.toFixed(1)}`);
+});
+
+test('servidor: La Bajada arma su sala de ski (pista fija y una sola bajada)', async () => {
+  const { data } = await req('POST', '/crear', { pid: 'skihost001', nombre: 'Seba', opciones: { bots: 2, modo: 'ski', vueltas: 3 } });
+  await accion(data.code, 'skihost001', { t: 'join', nombre: 'Seba' });
+  await accion(data.code, 'skihost001', { t: 'pista', id: 'estadio' });
+  await accion(data.code, 'skihost001', { t: 'vueltas', n: 5 });
+  const e = await ver(data.code, 'skihost001');
+  assert.equal(e.modo, 'ski');
+  assert.equal(e.pista, 'nieve');
+  assert.equal(e.vueltas, 1);
+  // y en una carrera de karts no se puede elegir la pista de ski
+  const k = (await req('POST', '/crear', { pid: 'skihost002', nombre: 'Ana', opciones: { bots: 0, pista: 'nieve' } })).data;
+  await accion(k.code, 'skihost002', { t: 'join', nombre: 'Ana' });
+  await accion(k.code, 'skihost002', { t: 'pista', id: 'nieve' });
+  const e2 = await ver(k.code, 'skihost002');
+  assert.equal(e2.modo, 'kart');
+  assert.notEqual(e2.pista, 'nieve');
+});

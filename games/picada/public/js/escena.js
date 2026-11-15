@@ -98,6 +98,8 @@ export class Escena {
       this.scene.remove(this.mundo);
       this.mundo.traverse((o) => { o.geometry?.dispose?.(); });
     }
+    // de karts a esquiadores (o al revés): se rearman todos (la app los vuelve a crear)
+    if (this.pista && !!this.pista.bajada !== !!pista.bajada) for (const id of [...this.karts.keys()]) this.quitarKart(id);
     this.pista = pista;
     const mundo = (this.mundo = new THREE.Group());
     this.scene.add(mundo);
@@ -122,7 +124,7 @@ export class Escena {
     pasto.repeat.set(90, 90);
     const suelo = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshLambertMaterial({ map: pasto }));
     suelo.rotation.x = -Math.PI / 2;
-    suelo.position.set(20, pista.modelo ? (pista.decorado === 'neon' ? -40 : -6) : -0.02, -90); // con mapa de modelo, el pasto propio va bien abajo (no tapa el asfalto)
+    suelo.position.set(20, pista.modelo ? (pista.decorado === 'neon' ? -40 : pista.decorado === 'nieve' ? -420 : -6) : -0.02, -90); // con mapa de modelo, el pasto propio va bien abajo (no tapa el asfalto)
     if (pista.decorado === 'neon') suelo.material = new THREE.MeshLambertMaterial({ color: '#0b0d1c' });
     mundo.add(suelo);
 
@@ -208,7 +210,7 @@ export class Escena {
       const talud = (lado) =>
         cinta((k) => lado * (w[k] + BANQUINA + 0.4), (k) => lado * (w[k] + BANQUINA + 0.4 + y[k] * 3.2), 0, 10, (k) => y[k] > 0.05, (k, e) => (e ? 0 : y[k]));
       const loma = new THREE.MeshLambertMaterial({ color: '#679a3e', side: THREE.DoubleSide });
-      mundo.add(new THREE.Mesh(talud(1), loma), new THREE.Mesh(talud(-1), loma));
+      if (!pista.bajada) mundo.add(new THREE.Mesh(talud(1), loma), new THREE.Mesh(talud(-1), loma)); // en la nieve el terreno es el del modelo
     }
 
     // cordones rojos y blancos en las curvas
@@ -292,7 +294,7 @@ export class Escena {
       g.font = '800 72px "Barlow Condensed", Arial Narrow, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText('LA CARRERA DE ELIDIPRIMIO', W / 2, H / 2 - 6);
+      g.fillText(pista.bajada ? 'LA BAJADA · LARGADA' : 'LA CARRERA DE ELIDIPRIMIO', W / 2, H / 2 - 6);
       g.font = '700 30px Barlow, Arial, sans-serif';
       g.fillStyle = '#f4f1ea';
       g.fillText('cadalado', W - 110, H - 36);
@@ -494,9 +496,27 @@ export class Escena {
     const piloto = crearPersona(THREE, look, { nombre, colorNombre: esYo ? LIMA : '#ffffff', sombras: false, tamCartel: 0.55, tamGlobo: 0.5 });
     piloto.grupo.scale.setScalar(0.82);
     piloto.grupo.position.set(0, 0.02, 0.3);
+    // en la nieve no hay kart: va parado de costado arriba de una tabla de snowboard
+    const ski = !!this.pista?.bajada;
+    if (ski) {
+      for (const p of chasis) p.visible = false;
+      for (const r of ruedas) r.visible = false;
+      const tabla = new THREE.Mesh((this._tablaGeo ??= (() => {
+        const forma = new THREE.Shape();
+        const L = 1.45, A = 0.36; // medio largo, medio ancho
+        forma.moveTo(-A, -L + A); forma.absarc(0, -L + A, A, Math.PI, 0, false);
+        forma.lineTo(A, L - A); forma.absarc(0, L - A, A, 0, Math.PI, false); forma.lineTo(-A, -L + A);
+        return new THREE.ExtrudeGeometry(forma, { depth: 0.07, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, 0.12, 0);
+      })()), [new THREE.MeshLambertMaterial({ color }), new THREE.MeshLambertMaterial({ color: '#f4f1ea' })]);
+      const raya = new THREE.Mesh((this._rayaGeo ??= new THREE.PlaneGeometry(0.18, 2.2).rotateX(-Math.PI / 2).translate(0, 0.125, 0)), (this._rayaMat ??= new THREE.MeshBasicMaterial({ color: '#141413' })));
+      cuerpo.add(tabla, raya);
+      piloto.grupo.position.set(0, 0.12, 0);
+      piloto.grupo.rotation.y = Math.PI / 2; // de costado, como en el snowboard
+      piloto.grupo.scale.setScalar(0.95);
+    }
     // vehículo elegido: el modelo reemplaza al kart dibujado (el piloto va sentado arriba)
     const v = POR_ID_VEHICULO[vehiculo];
-    if (v?.modelo) {
+    if (v?.modelo && !ski) {
       cargarVehiculo(v).then((base) => {
         const kk = this.karts.get(id);
         if (!kk || kk.firma !== firma) return;
@@ -509,10 +529,10 @@ export class Escena {
       }).catch(() => {});
     }
     cuerpo.add(piloto.grupo);
-    piloto.listo?.then?.(() => piloto.animar('sentado', 0.016));
+    piloto.listo?.then?.(() => piloto.animar(ski ? 'quieto' : 'sentado', 0.016));
     this.scene.add(grupo);
     grupo.rotation.order = 'YXZ'; // rumbo, después la inclinación de costado (peralte)
-    k = { id, grupo, cuerpo, ruedas, volante, fuego, chispas, chispaMat, piloto, pintura, barrilete, abre: 0, firma, vehiculo, giroRueda: 0, cuadro: 0 };
+    k = { id, grupo, cuerpo, ruedas, volante, fuego, chispas, chispaMat, piloto, pintura, barrilete, abre: 0, firma, vehiculo, giroRueda: 0, cuadro: 0, ski };
     this.karts.set(id, k);
     return k;
   }
@@ -540,7 +560,7 @@ export class Escena {
     k.grupo.position.set(e.x, e.y, e.z);
     k.grupo.rotation.y = e.h + (e.derrape ? e.derrape * -0.32 : 0);
     k.cuerpo.position.y = e.salto > 0 ? Math.sin((e.salto / 0.18) * Math.PI) * 0.25 : 0;
-    k.cuerpo.rotation.z = -(e.giro || 0) * 0.06 * Math.min(1, Math.abs(e.v) / 20);
+    k.cuerpo.rotation.z = -(e.giro || 0) * (k.ski ? 0.28 : 0.06) * Math.min(1, Math.abs(e.v) / 20); // el esquiador se acuesta en la curva
     k.cuerpo.rotation.x = e.aire ? (e.planea ? 0.06 : -0.12) : 0;
     // peralte: el kart se acuesta con la pista (los remotos lo sacan de dónde están)
     const incl = e.aire ? 0 : e.incl ?? (this.pista && e.s != null ? this.pista.punto(e.s).pe : 0);
@@ -573,7 +593,7 @@ export class Escena {
     const cada = dist < 30 ? 1 : dist < 60 ? 3 : 6;
     k.acum = (k.acum || 0) + dt;
     if (k.piloto.grupo.visible && k.cuadro % cada === 0) {
-      k.piloto.animar(e.trompo > 0 ? 'sentado' : 'sentado', k.acum);
+      k.piloto.animar(k.ski ? (e.trompo > 0 ? 'muerto' : 'quieto') : 'sentado', k.acum);
       k.acum = 0;
     }
   }
@@ -660,7 +680,7 @@ export class Escena {
     this.quitarPodio();
     const lugar = this.deco?.podio || (() => { const p = this.pista.punto(-30, this.pista.punto(-30).w + BANQUINA + 9); return { x: p.x, z: p.z, rumbo: p.rumbo - Math.PI / 2 }; })();
     const g = new THREE.Group();
-    g.position.set(lugar.x, 0, lugar.z);
+    g.position.set(lugar.x, lugar.y || 0, lugar.z);
     g.rotation.y = lugar.rumbo;
     const alturas = [2.6, 1.8, 1.2], xs = [0, -3.1, 3.1];
     const blanco = new THREE.MeshLambertMaterial({ color: '#f4f1ea' });
@@ -704,7 +724,7 @@ export class Escena {
     }
     g.add(papelitos);
     this.scene.add(g);
-    this.podio = { g, pilotos, copa, papelitos, datos, fuegos: [], proximo: 0, t: 0, centro: new THREE.Vector3(lugar.x, alturas[0] + 1.5, lugar.z), rumbo: lugar.rumbo };
+    this.podio = { g, pilotos, copa, papelitos, datos, fuegos: [], proximo: 0, t: 0, centro: new THREE.Vector3(lugar.x, (lugar.y || 0) + alturas[0] + 1.5, lugar.z), rumbo: lugar.rumbo };
   }
 
   quitarPodio() {
@@ -747,7 +767,7 @@ export class Escena {
       P.proximo = 0.55 + Math.random() * 0.7;
       const col = new THREE.Color().setHSL(Math.random(), 1, 0.6);
       const n = 40, pos = new Float32Array(n * 3), vel = [];
-      const cx = P.centro.x + (Math.random() - 0.5) * 30, cy = 18 + Math.random() * 12, cz = P.centro.z + (Math.random() - 0.5) * 30;
+      const cx = P.centro.x + (Math.random() - 0.5) * 30, cy = P.centro.y + 16 + Math.random() * 12, cz = P.centro.z + (Math.random() - 0.5) * 30;
       for (let i = 0; i < n; i++) { pos.set([cx, cy, cz], i * 3); const v = new THREE.Vector3().randomDirection().multiplyScalar(7 + Math.random() * 4); vel.push(v); }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));

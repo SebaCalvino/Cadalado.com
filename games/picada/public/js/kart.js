@@ -13,6 +13,15 @@ const FRENO = 26;
 const VATRAS = 8;
 const GRAVEDAD = 20;
 const GRAVEDAD_PLANEO = 6.2; // con el barrilete se cae despacio
+// ski (pistas de bajada): la pendiente empuja, el aire y la nieve frenan
+const G_SKI = 24; // exagerada: así la bajada se siente rápida
+const ROCE_SKI = 0.4;
+const AIRE_SKI = 0.0016;
+// la montaña del modelo es bastante plana: se suma una pendiente "de juego" para que siempre se sienta bajada
+const PENDIENTE_EXTRA = 0.06;
+const EMPUJE_SKI = 10; // con los bastones (acelerar) se empuja, pero solo sirve despacio
+const V_EMPUJE = 17;
+const VMAX_SKI = 40;
 // cuánto hay que derrapar para cada nivel de mini-turbo, y cuánto dura
 export const NIVELES = [0.8, 1.8, 2.9];
 const TURBO_NIVEL = [0.55, 1.0, 1.5];
@@ -69,7 +78,24 @@ export function paso(k, e, pista, dt = DT) {
   if (k.turbo > 0 || k.wooop > 0) vmax = k.wooop > 0 ? VTURBO + 3 : VTURBO;
   else if (enPasto) vmax = VPASTO;
   if (k.aturdido > 0) vmax *= 0.55;
-  if (!controla) {
+  if (pista.bajada) {
+    // la pendiente a lo largo de la pista, según para dónde mira la tabla
+    const pend = (pista.punto(k.s + 3).y - pista.punto(k.s - 3).y) / 6;
+    const p0 = pista.punto(k.s);
+    const alinea = Math.cos(angulo(k.h - p0.rumbo));
+    let a = k.aire ? 0 : G_SKI * (PENDIENTE_EXTRA - pend) * alinea - ROCE_SKI * Math.sign(k.v) - AIRE_SKI * k.v * Math.abs(k.v);
+    if (k.llego) a = -Math.sign(k.v) * 14; // pasó la meta: frena de costado
+    else if (!controla) a -= k.v * 2;
+    else if (e.freno) a -= k.v > 0.5 ? 16 : 3; // cuña
+    else if (e.acel) a += EMPUJE_SKI * (1 - clamp(k.v / V_EMPUJE, 0, 1));
+    if (k.turbo > 0 || k.wooop > 0) a += ACEL * 1.6;
+    k.v += a * dt;
+    if (k.llego && Math.abs(k.v) < 0.5) k.v = 0;
+    // la meta está al borde del mapa: pasándola un poco, se clava
+    if (k.llego && k.s > pista.sMeta + 14 && k.s < pista.sMeta + 300) k.v = Math.min(k.v, 0);
+    vmax = k.turbo > 0 || k.wooop > 0 ? VMAX_SKI + 6 : enPasto ? VPASTO + 6 : VMAX_SKI * (1 + 0.015 * Math.min(MAX_FICHAS, k.fichas || 0));
+    if (k.aturdido > 0) vmax *= 0.55;
+  } else if (!controla) {
     k.v *= Math.pow(0.18, dt);
   } else if (e.acel && !e.freno) {
     const empuje = k.turbo > 0 || k.wooop > 0 ? ACEL * 2.2 : ACEL * (1 - 0.55 * clamp(k.v / vmax, 0, 1));
@@ -79,8 +105,8 @@ export function paso(k, e, pista, dt = DT) {
   } else {
     k.v -= Math.sign(k.v) * Math.min(Math.abs(k.v), 5 * dt); // se va frenando solo
   }
-  if (k.v > vmax) k.v = Math.max(vmax, k.v - (enPasto ? 30 : 12) * dt);
-  k.v = clamp(k.v, -VATRAS, VTURBO + 3);
+  if (k.v > vmax) k.v = Math.max(vmax, k.v - (enPasto ? 30 : pista.bajada ? 30 : 12) * dt);
+  k.v = clamp(k.v, -VATRAS, pista.bajada ? VMAX_SKI + 8 : VTURBO + 3);
 
   // --------------------------------------------------- derrape
   if (controla && !k.aire && e.derrape && !k.derrape && Math.abs(g) > 0.25 && k.v > 11) {
@@ -170,7 +196,7 @@ export function paso(k, e, pista, dt = DT) {
       ev.push('planea');
     } else k.vy = 5.5 + k.v * 0.16;
     ev.push('salto');
-  } else if (!k.aire && q.y < k.y - 0.8) {
+  } else if (!k.aire && q.y < k.y - (pista.bajada ? 2.5 : 0.8)) {
     // se terminó el piso (cornisa): cae
     k.aire = true;
     k.vy = 0;
@@ -193,14 +219,24 @@ export function paso(k, e, pista, dt = DT) {
       }
     }
   } else {
-    // el piso: sube y baja con la loma
-    k.y += (q.y - k.y) * Math.min(1, dt * 14);
+    // el piso: sube y baja con la loma (en la nieve va pegado: la bajada es larga y empinada)
+    k.y += (q.y - k.y) * (pista.bajada ? 1 : Math.min(1, dt * 14));
   }
 
   // controles a lo largo de la vuelta: hay que pasar por los tres para que cuente la vuelta
   const L = pista.L;
-  for (let c = 1; c <= 3; c++) if (k.marca === c - 1 && k.s > (L * c) / 4 && k.s < (L * c) / 4 + 60) k.marca = c;
-  if (antes > L - 80 && k.s < 80) {
+  if (pista.bajada) {
+    // una sola bajada: la largada (cruces 0 -> 1) y después la bandera a cuadros de abajo
+    const sM = pista.sMeta;
+    if (k.cruces === 0 && (k.s < sM * 0.5) && (antes > L - 80 || antes < 0)) { k.cruces = 1; k.marca = 0; }
+    if (k.marca === 0 && k.s > sM * 0.5 && k.s < sM) k.marca = 1;
+    if (k.cruces >= 1 && k.marca === 1 && antes < sM && k.s >= sM && k.s - antes < 20) {
+      k.cruces += 1;
+      k.marca = 2;
+      ev.push('vuelta');
+    }
+  } else for (let c = 1; c <= 3; c++) if (k.marca === c - 1 && k.s > (L * c) / 4 && k.s < (L * c) / 4 + 60) k.marca = c;
+  if (pista.bajada) { /* ya está */ } else if (antes > L - 80 && k.s < 80) {
     // cruzó la línea hacia adelante
     if (k.marca >= 3) {
       k.cruces += 1;
