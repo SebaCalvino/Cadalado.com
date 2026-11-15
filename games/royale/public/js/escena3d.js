@@ -459,7 +459,7 @@ export class Isla3D {
     this.camera = this.campeon || foco.orbita || this.modoCamara === 'tercera' ? this.tercera : this.ortho;
     const alzada = foco.enColectivo ? 150 : foco.altura || 0;
     // más alto, más lejos: en el colectivo y en la caída se ve más isla
-    const zoomObj = (foco.enColectivo ? 2.7 : 1 + Math.min(1.7, alzada / 70)) * (this.acercar || 1);
+    const zoomObj = (foco.enColectivo ? 2.7 : 1 + Math.min(1.7, Math.max(0, alzada) / 70)) * (this.acercar || 1);
     this.zoom += (zoomObj - this.zoom) * Math.min(1, dt * 2.5);
     if (this.campeon) {
       this.tercera.aspect = width / Math.max(1, height); this.tercera.updateProjectionMatrix();
@@ -580,10 +580,11 @@ export class Isla3D {
       if (a.armaTipo !== tipoArma) {
         for (const h of [...a.mano.children]) if (h !== a.flash) a.mano.remove(h);
         a.armaTipo = tipoArma;
-        if (tipoArma) { const m = modeloArma(tipoArma, RAREZAS[p.rareza]?.color || '#b9b9b9'); m.scale.setScalar(0.055); m.position.set(0, 0, -0.05); a.mano.add(m); a.flash.position.z = -0.75; }
+        if (tipoArma) { const m = modeloArma(tipoArma, RAREZAS[p.rareza]?.color || '#b9b9b9'); m.scale.setScalar(0.055); m.position.set(0, 0, -0.05); a.mano.add(m); a.flash.position.z = -0.75; a.armaModelo = m; } else a.armaModelo = null;
       }
+      a.armaModelo?.userData.animar?.(ms / 1000); // el Catalizador brilla en la mano
       const enEscalera = (mundo.construcciones || []).some((c) => c.vida > 0 && c.tipo === 'escalera' && Math.abs(c.x - p.x) < 16 && Math.abs(c.y - p.y) < 16);
-      const alto = (p.altura || (p.nivel || enEscalera ? 7 : 0)) + (p.brinco || 0);
+      const alto = (p.altura || p.vuelo || (p.nivel || enEscalera ? 7 : 0)) + (p.brinco || 0);
       a.raiz.position.set(p.x, alto, p.y);
       a.raiz.rotation.y = -p.ang - Math.PI / 2;
       // caída libre (de panza) y planeador
@@ -594,8 +595,8 @@ export class Isla3D {
       a.paracaidas.visible = a.para > 0.02;
       a.paracaidas.scale.set(Math.max(0.01, a.para), Math.max(0.01, a.para * a.para), Math.max(0.01, a.para));
       a.paracaidas.rotation.z = p.mueve ? Math.sin(ms / 400) * 0.08 : 0;
-      a.sombraAire.visible = p.altura > 2;
-      if (a.sombraAire.visible) { a.sombraAire.position.set(p.x, 0.6, p.y); a.sombraAire.scale.setScalar(Math.max(0.3, 1 - p.altura / 140)); }
+      a.sombraAire.visible = p.altura > 2 || p.vuelo > 2;
+      if (a.sombraAire.visible) { a.sombraAire.position.set(p.x, 0.6, p.y); a.sombraAire.scale.setScalar(Math.max(0.3, 1 - (p.altura || p.vuelo || 0) / 140)); }
       // curarse y escudarse: anillo de progreso, objeto en la mano y partículas
       const uso = p.usando, esEscudo = uso && (uso.tipo === 'mini' || uso.tipo === 'escudo');
       a.anillo.visible = !!uso;
@@ -691,14 +692,16 @@ export class Isla3D {
       if (b.tipo === 'rpg') {
         let m = this.cohetes[c];
         if (!m) { m = new THREE.Group(); pieza(m, new THREE.CylinderGeometry(1, 1, 7, 8), '#5b6b3c', 0, 0, 0).rotation.z = Math.PI / 2; pieza(m, new THREE.ConeGeometry(1.1, 3, 8), '#3d6b2b', 5, 0, 0).rotation.z = -Math.PI / 2; const f = new THREE.Mesh(new THREE.SphereGeometry(1.8, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffb347' })); f.position.x = -5; m.add(f); this.bullets.add(m); this.cohetes[c] = m; }
-        m.visible = true; m.position.set(b.x, 8, b.y); m.rotation.y = -Math.atan2(b.vy, b.vx); c++;
+        m.visible = true; m.position.set(b.x, b.z ?? 8, b.y); m.rotation.y = -Math.atan2(b.vy, b.vx); c++;
         continue;
       }
       let m = this.trazas[n];
       if (!m) { m = new THREE.Mesh(traza, new THREE.MeshBasicMaterial({ color: '#ffe59b' })); this.bullets.add(m); this.trazas[n] = m; }
-      m.visible = true; m.position.set(b.x, 8, b.y); m.rotation.y = -Math.atan2(b.vy, b.vx);
-      m.material.color.set(b.tipo === 'francotirador' ? '#bfe3ff' : '#ffe59b');
-      m.scale.x = b.tipo === 'francotirador' ? 3 : 1;
+      // cada bala va a su altura (las que se tiran para arriba suben)
+      m.visible = true; m.position.set(b.x, b.z ?? 8, b.y); m.rotation.set(0, -Math.atan2(b.vy, b.vx), Math.atan2(b.vz || 0, Math.hypot(b.vx, b.vy)), 'YZX');
+      const wops = b.tipo === 'catalizador';
+      if (wops) m.material.color.setHSL((performance.now() / 260 + n * 0.13) % 1, 1, 0.62); else m.material.color.set(b.tipo === 'francotirador' ? '#bfe3ff' : '#ffe59b');
+      m.scale.set(wops ? 6 : b.tipo === 'francotirador' ? 3 : 1, wops ? 4 : 1, wops ? 4 : 1);
       n++;
     }
     for (let i = n; i < this.trazas.length; i++) this.trazas[i].visible = false;

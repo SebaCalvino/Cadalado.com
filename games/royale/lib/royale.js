@@ -130,6 +130,7 @@ export const royale = crearJuego({
         r.materiales = Object.fromEntries(r.vivos.map(id => [id, {madera: 0, piedra: 0, metal: 0}]));
         r.municion = Object.fromEntries(r.vivos.map(id => [id, {livianas: 48, medianas: 0, pesadas: 0, cartuchos: 0, cohetes: 0}]));
         r.bajas = [];
+        r.catalizador = null; // quién se llevó el arma secreta (una sola por partida)
         r.kills = {};
         r.ganador = null;
         r.habla = {};
@@ -250,6 +251,16 @@ export const royale = crearJuego({
         r.sueltos??=[];if(!r.sueltos.some(s=>s.id===b.id)){r.sueltos.push({id:b.id,tipo:b.tipo,x:b.x,y:b.y,rareza:b.item.rareza||'comun',item:{tipo:b.tipo,id:b.item.id,rareza:b.item.rareza||'comun',cantidad:Math.max(1,Math.min(10,Number(b.item?.cantidad)||1)),bala:Math.max(0,Math.min(30,Number(b.item?.bala)||0))}});r.propietarios[b.item.id]='suelo';}
         return {};
       }
+      case 'catalizador': {
+        // El Catalizador de Wops: se lo lleva el primero que llega a la habitación secreta
+        if (r.fase !== 'partida' || !r.vivos.includes(yo)) return { error: 'Ahora no' };
+        if (r.catalizador && r.catalizador !== yo) return { error: 'Alguien llegó antes: el pedestal está vacío.' };
+        if (!r.catalizador) {
+          r.catalizador = yo;
+          ctx.sistema(`${ctx.jugador.nombre} encontró EL CATALIZADOR DE WOPS. Corran.`);
+        }
+        return {};
+      }
       case 'muerte': {
         if (r.fase !== 'partida') return {};
         const victima = String(msg.victima || '');
@@ -316,6 +327,7 @@ export const royale = crearJuego({
     const id = idPublico;
     return {
       fase: r.fase,
+      catalizador: r.catalizador || null,
       semilla: r.semilla,
       inicio: r.inicio,
       fin: r.fin,
