@@ -7,7 +7,7 @@ import { registrarPartida } from '../../../shared/cuenta.js';
 import { premiar, avisoPremios } from '../../../shared/premios.js';
 import { getStore } from '../../../shared/store.js';
 import { elegirNpcs, limpiarElegidos, botsPedidos, POR_ID } from '../../../shared/public/npcs.js';
-import { PISTAS } from '../public/js/pista.js';
+import { PISTAS, PISTA_INICIAL } from '../public/js/pista.js';
 
 export const MAX_KARTS = 12;
 export const MAX_BOTS = 11;
@@ -69,7 +69,7 @@ export const picada = crearJuego({
     const vueltas = Number(opts.vueltas);
     const r = {
       fase: 'lobby',
-      pista: PISTAS[opts.pista] ? opts.pista : 'colegio',
+      pista: PISTAS[opts.pista] ? opts.pista : PISTA_INICIAL,
       vueltas: [1, 2, 3, 5].includes(vueltas) ? vueltas : 3,
       bots: Number.isInteger(bots) && bots >= 0 && bots <= MAX_BOTS ? bots : 7,
       semillaSala: crypto.getRandomValues(new Uint32Array(1))[0],
@@ -98,6 +98,10 @@ export const picada = crearJuego({
       case 'vueltas': {
         const n = Number(msg.n);
         if (ctx.esHost && r.fase === 'lobby' && [1, 2, 3, 5].includes(n)) r.vueltas = n;
+        return {};
+      }
+      case 'pista': {
+        if (ctx.esHost && (r.fase === 'lobby' || r.fase === 'podio') && PISTAS[msg.id]) r.pista = msg.id;
         return {};
       }
       case 'npcs': {

@@ -1,16 +1,18 @@
-// La Picada: cómo se maneja un kart. Puro (sin navegador): lo usan el juego, los bots y los tests.
+// Chapamax Kart: cómo se maneja un kart. Puro (sin navegador): lo usan el juego, los bots y los tests.
 // Paso fijo de 1/60 s. Estado en metros y segundos; el frente del kart es -Z (rumbo h, como los personajes).
 import { BANQUINA } from './pista.js';
 
 export const DT = 1 / 60;
-export const VMAX = 27; // ~97 km/h
-export const VTURBO = 36;
-export const VPASTO = 11;
+export const VMAX = 31; // ~112 km/h
+export const VTURBO = 40;
+export const VPASTO = 12;
+export const MAX_FICHAS = 10; // cada ficha sube un poquito la velocidad máxima
 export const RADIO = 1.15; // para los choques entre karts
-const ACEL = 15;
+const ACEL = 17;
 const FRENO = 26;
 const VATRAS = 8;
 const GRAVEDAD = 20;
+const GRAVEDAD_PLANEO = 6.2; // con el barrilete se cae despacio
 // cuánto hay que derrapar para cada nivel de mini-turbo, y cuánto dura
 export const NIVELES = [0.8, 1.8, 2.9];
 const TURBO_NIVEL = [0.55, 1.0, 1.5];
@@ -46,6 +48,9 @@ export function crearKart(pista, lugar = 0) {
     truco: false,
     llego: false,
     salto: 0, // saltito al empezar a derrapar (visual)
+    fichas: 0,
+    planea: false, // va con el barrilete abierto
+    incl: 0, // inclinación de costado por el peralte
   };
 }
 
@@ -60,7 +65,7 @@ export function paso(k, e, pista, dt = DT) {
   // --------------------------------------------------- velocidad
   const enPasto = !k.aire && Math.abs(k.d) > k.w0 + 0.3;
   k.pasto = enPasto ? k.pasto + dt : 0;
-  let vmax = VMAX * (k.potencia || 1);
+  let vmax = VMAX * (k.potencia || 1) * (1 + 0.015 * Math.min(MAX_FICHAS, k.fichas || 0));
   if (k.turbo > 0 || k.wooop > 0) vmax = k.wooop > 0 ? VTURBO + 3 : VTURBO;
   else if (enPasto) vmax = VPASTO;
   if (k.aturdido > 0) vmax *= 0.55;
@@ -109,7 +114,7 @@ export function paso(k, e, pista, dt = DT) {
   // derrapando: contravolante abre la curva, volante adentro la cierra
   if (k.derrape) giroRad = k.derrape * (0.35 + 0.85 * (g * k.derrape + 1) / 2) * clamp(k.v / 12, 0, 1);
   else giroRad = k.giro * 2.05 * rapidez * Math.sign(k.v || 1);
-  if (k.aire) giroRad *= 0.35;
+  if (k.aire) giroRad *= k.planea ? 0.7 : 0.35;
   if (k.trompo > 0) {
     k.h += dt * 13; // da vueltas
     k.trompo -= dt;
@@ -157,17 +162,29 @@ export function paso(k, e, pista, dt = DT) {
   const sR = pista.sRampa;
   if (!k.aire && antes < sR && k.s >= sR && k.s - antes < 20 && k.v > 12) {
     k.aire = true;
-    k.vy = 5.5 + k.v * 0.16;
     k.truco = false;
+    if (pista.planeo) {
+      // sale planeando con el barrilete
+      k.planea = true;
+      k.vy = 3.2 + k.v * 0.07;
+      ev.push('planea');
+    } else k.vy = 5.5 + k.v * 0.16;
     ev.push('salto');
+  } else if (!k.aire && q.y < k.y - 0.8) {
+    // se terminó el piso (cornisa): cae
+    k.aire = true;
+    k.vy = 0;
+    k.truco = false;
   }
+  k.incl += ((q.pe || 0) - k.incl) * Math.min(1, dt * 6);
   if (k.aire) {
-    k.vy -= GRAVEDAD * dt;
+    k.vy -= (k.planea ? GRAVEDAD_PLANEO : GRAVEDAD) * dt;
     k.y += k.vy * dt;
     if (e.derrape && !k.truco && k.vy < 3) k.truco = true; // pirueta en el aire: turbo al caer
     if (k.y <= q.y) {
       k.y = q.y;
       k.aire = false;
+      k.planea = false;
       k.vy = 0;
       ev.push('aterriza');
       if (k.truco) {
@@ -214,6 +231,8 @@ export function golpear(k, fuerte = 1) {
   if (k.invencible > 0 || k.wooop > 0) return false;
   k.trompo = 0.85 + 0.35 * fuerte;
   k.v *= 0.35;
+  k.fichas = Math.max(0, (k.fichas || 0) - 3); // se le caen fichas
+  k.planea = false;
   k.derrape = 0;
   k.carga = 0;
   k.nivel = 0;

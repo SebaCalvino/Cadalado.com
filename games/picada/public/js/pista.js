@@ -1,11 +1,11 @@
-// La Picada: la pista. Todo lo de acá es puro (sin navegador), así lo usan el juego, el servidor y los tests.
-// El circuito es una curva cerrada que pasa por unos puntos de control; se muestrea cada 1 m y de ahí sale
-// todo: por dónde va el asfalto, el pasto, los muros, las cajas de ítems, los turbos y la rampa.
+// Chapamax Kart: las pistas. Todo lo de acá es puro (sin navegador), así lo usan el juego, el servidor y los tests.
+// Cada circuito es una curva cerrada que pasa por unos puntos de control; se muestrea cada 1 m y de ahí sale
+// todo: por dónde va el asfalto, el peralte, los muros, las cajas, las fichas, los turbos y la rampa.
 
 export const DS = 1; // metros entre muestras
-export const BANQUINA = 3.6; // pasto entre el asfalto y el muro
+export const BANQUINA = 3.6; // franja entre el asfalto y el muro
 
-// [x, z, altura, medio ancho del asfalto]
+// [x, z, altura, medio ancho del asfalto]. El sentido de marcha arranca hacia +x; la izquierda es -z.
 const COLEGIO = [
   [0, 0, 0, 8],
   [70, 0, 0, 8],
@@ -31,27 +31,78 @@ const COLEGIO = [
   [-40, 10, 0, 8],
 ];
 
+// Estadio del Club: recta principal frente a la tribuna, curvón peraltado, recta opuesta, las eses del
+// campo de juego, la subida a la curva alta (bien peraltada) y el salto con barrilete hasta la recta.
+const ESTADIO = [
+  [0, 0, 0, 10],
+  [80, 0, 0, 10],
+  [150, 0, 0, 10],
+  [205, -22, 0, 10],
+  [225, -75, 0, 10],
+  [205, -128, 0, 10],
+  [150, -150, 0, 10],
+  [92, -150, 0, 10],
+  [48, -134, 0, 9],
+  [24, -100, 0, 9],
+  [8, -62, 0, 9],
+  [-26, -46, 0, 9],
+  [-60, -60, 0, 9],
+  [-74, -100, 0, 9],
+  [-96, -138, 1, 9.5],
+  [-134, -150, 4, 10],
+  [-182, -150, 8, 10],
+  [-240, -128, 11, 10],
+  [-265, -75, 12, 10],
+  [-240, -22, 12, 10],
+  [-190, 0, 12, 10],
+  [-120, 0, 0, 10],
+  [-60, 0, 0, 10],
+];
+
 export const PISTAS = {
+  estadio: {
+    nombre: 'Estadio del Club',
+    pesada: true, // tribunas, luces y pantallas: mejor en las PC del labo
+    decorado: 'estadio',
+    puntos: ESTADIO,
+    // dónde están las cosas: una fracción de la vuelta, o un punto [x, z] por el que pasa la pista
+    cajas: [[120, -150], [-72, -100], [-265, -75]],
+    turbos: [[[70, -150], -4], [[-134, -150], 4], [[-222, -8], 0]],
+    fichas: [[[40, 0], 0], [[222, -60], 5], [[18, -84], -3], [[-45, -50], 3], [[-160, -150], -4], [[-262, -60], 5], [[-150, 0], 0]],
+    rampa: [-176, 0],
+    planeo: true, // desde la rampa se sale planeando con el barrilete
+    meseta: { desde: [-262, -60], alto: 12 }, // la curva alta queda plana hasta la rampa; después, el vacío
+    peralte: [
+      { desde: [160, -3], hasta: [160, -147], maximo: 0.1 },
+      { desde: [-205, -146], hasta: [-205, -4], maximo: 0.3 },
+    ],
+  },
   colegio: {
     nombre: 'Circuito del Colegio',
+    decorado: 'colegio',
     puntos: COLEGIO,
-    // en qué fracción de la vuelta están las cosas
     cajas: [0.16, 0.47, 0.78],
     turbos: [[0.29, -3.2], [0.64, 2.8], [0.9, -2.6]],
+    fichas: [[0.06, 0], [0.24, -3], [0.55, 3], [0.7, 0], [0.86, -3]],
     rampa: 0.395, // la punta de la loma
+    planeo: false,
+    peralte: [],
   },
 };
+export const PISTA_INICIAL = 'estadio';
 
 const mod = (a, n) => ((a % n) + n) % n;
 
-// Curva cerrada de Catmull-Rom (centrípeta no hace falta: los puntos están bien espaciados).
 function catmull(p0, p1, p2, p3, t) {
   const t2 = t * t, t3 = t2 * t;
   return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
 }
 
-export function crearPista(id = 'colegio') {
-  const def = PISTAS[id] || PISTAS.colegio;
+const cache = new Map();
+export function crearPista(id = PISTA_INICIAL) {
+  if (!PISTAS[id]) id = PISTA_INICIAL;
+  if (cache.has(id)) return cache.get(id);
+  const def = PISTAS[id];
   const P = def.puntos;
   const n = P.length;
   // 1) muestreo fino de la curva
@@ -73,7 +124,7 @@ export function crearPista(id = 'colegio') {
   // 3) se vuelve a muestrear cada DS metros
   const cant = Math.floor(L / DS);
   const x = new Float32Array(cant), z = new Float32Array(cant), y = new Float32Array(cant), w = new Float32Array(cant);
-  const tx = new Float32Array(cant), tz = new Float32Array(cant), curva = new Float32Array(cant);
+  const tx = new Float32Array(cant), tz = new Float32Array(cant), curva = new Float32Array(cant), pe = new Float32Array(cant);
   let j = 0;
   for (let i = 0; i < cant; i++) {
     const s = (i * L) / cant;
@@ -92,26 +143,57 @@ export function crearPista(id = 'colegio') {
     tx[i] = dx / m;
     tz[i] = dz / m;
   }
-  // cuánto dobla en cada punto (para los bots y los cordones)
   for (let i = 0; i < cant; i++) {
     const a = (i - 6 + cant) % cant, b = (i + 6) % cant;
     const cruz = tx[a] * tz[b] - tz[a] * tx[b];
     curva[i] = Math.asin(Math.max(-1, Math.min(1, cruz))) / (12 * paso);
   }
-  // la rampa: desde la punta de la loma el piso cae de golpe (y el kart sale volando)
-  const iRampa = Math.round(def.rampa * cant);
+  // muestra más cercana a un punto del mundo (para ubicar cosas por coordenadas)
+  const cercaDe = (px, pz) => {
+    let mejor = 0, md = Infinity;
+    for (let i = 0; i < cant; i++) {
+      const dd = (x[i] - px) ** 2 + (z[i] - pz) ** 2;
+      if (dd < md) { md = dd; mejor = i; }
+    }
+    return mejor;
+  };
+  const sDe = (v) => (Array.isArray(v) ? cercaDe(v[0], v[1]) * paso : v * L);
+  const iRampa = Math.round(sDe(def.rampa) / paso) % cant;
+  // meseta: la pista se queda alta hasta la rampa y ahí se corta (cae al piso)
+  if (def.meseta) {
+    const desde = cercaDe(...def.meseta.desde);
+    for (let i = desde; i <= iRampa; i++) y[i] = def.meseta.alto;
+    for (let i = iRampa + 1; i < cant; i++) y[i] = 0;
+  }
+  // peralte: en las curvas marcadas el lado de afuera sube (entra y sale suave)
+  for (const p of def.peralte || []) {
+    const a = cercaDe(...p.desde), b = cercaDe(...p.hasta);
+    for (let i = a; i <= b; i++) pe[i] = Math.sin((Math.PI * (i - a)) / (b - a)) ** 0.7 * p.maximo * Math.sign(curva[Math.round((a + b) / 2)] || 1);
+  }
+  // el borde de adentro queda a la altura de la pista: el eje sube lo que haga falta
+  for (let i = 0; i < cant; i++) y[i] += Math.abs(pe[i]) * (w[i] + BANQUINA);
+
+  const fichas = [];
+  for (const [donde, d] of def.fichas || []) {
+    const s0 = sDe(donde);
+    for (let k = 0; k < 5; k++) fichas.push({ s: (s0 + k * 5.5) % L, d });
+  }
 
   const pista = {
-    id: PISTAS[id] ? id : 'colegio',
+    id,
     nombre: def.nombre,
+    decorado: def.decorado,
     L,
     cant,
     paso,
-    x, y, z, w, tx, tz, curva,
+    x, y, z, w, tx, tz, curva, pe,
     iRampa,
     sRampa: iRampa * paso,
-    cajas: def.cajas.map((f) => f * L),
-    turbos: def.turbos.map(([f, d]) => ({ s: f * L, d, largo: 9, ancho: 3.4 })),
+    planeo: !!def.planeo,
+    viaducto: !!def.meseta,
+    cajas: def.cajas.map(sDe),
+    turbos: def.turbos.map(([donde, d]) => ({ s: sDe(donde), d, largo: 10, ancho: 4.2 })),
+    fichas,
     // punto de la pista en la distancia s (cualquier número: da la vuelta solo), con corrimiento lateral d
     // (d > 0 es a la izquierda del sentido de marcha)
     punto(s, d = 0) {
@@ -121,11 +203,14 @@ export function crearPista(id = 'colegio') {
       const qx = tx[i] + (tx[k] - tx[i]) * f, qz = tz[i] + (tz[k] - tz[i]) * f;
       const m = Math.hypot(qx, qz) || 1;
       const ux = qx / m, uz = qz / m;
-      // izquierda del sentido de marcha = (tz, -tx) girado: en un mundo con +x adelante, la izquierda es -z
-      return { x: px + uz * d, z: pz - ux * d, y: y[i] + (y[k] - y[i]) * f, tx: ux, tz: uz, w: w[i] + (w[k] - w[i]) * f, rumbo: Math.atan2(-ux, -uz) };
+      // la rampa es un corte: no se mezcla la altura de arriba con la de abajo
+      const corte = Math.abs(y[k] - y[i]) > 3;
+      const peI = pe[i] + (pe[k] - pe[i]) * f;
+      const yc = corte ? y[i] : y[i] + (y[k] - y[i]) * f;
+      return { x: px + uz * d, z: pz - ux * d, y: yc + peI * d, tx: ux, tz: uz, w: w[i] + (w[k] - w[i]) * f, pe: peI, rumbo: Math.atan2(-ux, -uz) };
     },
     // Dónde está (x, z) respecto de la pista: s (distancia sobre la vuelta) y d (corrimiento lateral).
-    // `pista` es la muestra de la vuelta anterior (para buscar cerca y no confundir tramos que pasan cerca).
+    // `cerca` es la muestra anterior (para buscar cerca y no confundir tramos que pasan cerca).
     proyectar(px, pz, cerca = null) {
       let mejor = -1, md = Infinity;
       const buscar = (desde, hasta) => {
@@ -136,8 +221,7 @@ export function crearPista(id = 'colegio') {
         }
       };
       if (cerca == null) buscar(0, cant - 1);
-      else buscar(cerca - 40, cerca + 40);
-      // ajuste fino sobre el tramo
+      else buscar(cerca - 45, cerca + 45);
       const i = mejor, k = (i + 1) % cant, h = (i - 1 + cant) % cant;
       const sobre = (a, b) => {
         const ex = x[b] - x[a], ez = z[b] - z[a];
@@ -150,19 +234,19 @@ export function crearPista(id = 'colegio') {
       const r = r1.dist <= r2.dist ? r1 : r2;
       const s = (r.a + r.t) * paso;
       const p = this.punto(s);
-      // lado: proyección sobre la izquierda del sentido de marcha
       const d = (px - p.x) * p.tz - (pz - p.z) * p.tx;
-      return { s, d, i: mod(Math.round(s / paso), cant), y: p.y, w: p.w };
+      return { s, d, i: mod(Math.round(s / paso), cant), y: p.y + p.pe * d, w: p.w, pe: p.pe };
     },
     // casilleros de largada (atrás de la línea, de a dos)
     largada(lugar) {
       const fila = Math.floor(lugar / 2);
       const lado = lugar % 2 ? -1 : 1;
       const s = -7 - fila * 6.5 - (lugar % 2) * 2.2;
-      const p = this.punto(s, lado * 3.4);
+      const p = this.punto(s, lado * 3.6);
       return { ...p, s };
     },
   };
+  cache.set(id, pista);
   return pista;
 }
 

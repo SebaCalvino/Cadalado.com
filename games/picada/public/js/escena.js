@@ -6,6 +6,7 @@ import { mergeGeometries } from '/comun/vendor/BufferGeometryUtils.js';
 import { crearPersona } from '/comun/persona3d.js';
 import { BANQUINA } from './pista.js';
 import { ITEMS } from './items.js';
+import * as DECORADOS from './decorados.js';
 
 const LIMA = '#c5f04a';
 const rng = (semilla) => () => ((semilla = (semilla * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -44,7 +45,8 @@ export class Escena {
     this.scene.background = new THREE.Color('#9fd3ee');
     this.scene.fog = new THREE.Fog('#bfe2f2', 140, 420);
     this.camara = new THREE.PerspectiveCamera(68, 1, 0.3, 480);
-    this.scene.add(new THREE.HemisphereLight('#e8f6ff', '#58703a', 1.25));
+    this.hemi = new THREE.HemisphereLight('#e8f6ff', '#58703a', 1.25);
+    this.scene.add(this.hemi);
     this.sol = new THREE.DirectionalLight('#fff4dd', 1.7);
     this.sol.position.set(-120, 200, 80);
     this.scene.add(this.sol);
@@ -75,7 +77,7 @@ export class Escena {
     const mundo = (this.mundo = new THREE.Group());
     this.scene.add(mundo);
     const azar = rng(7);
-    const { cant, x, y, z, w, tx, tz, curva } = pista;
+    const { cant, x, y, z, w, tx, tz, curva, pe } = pista;
     const izq = (i, d) => [x[i] + tz[i] * d, z[i] - tx[i] * d]; // punto a d metros a la izquierda
 
     // pasto (una textura con manchas, repetida)
@@ -101,11 +103,15 @@ export class Escena {
       for (let i = 0; i <= cant; i++) {
         const k = i % cant;
         const a = izq(k, typeof d1 === 'function' ? d1(k) : d1), b = izq(k, typeof d2 === 'function' ? d2(k) : d2);
-        const ya = yAbajo ? yAbajo(k, 0) : y[k] + alto, yb = yAbajo ? yAbajo(k, 1) : y[k] + alto;
+        const da = typeof d1 === 'function' ? d1(k) : d1, db = typeof d2 === 'function' ? d2(k) : d2;
+        // con peralte, cada costado va a su altura
+        const ya = yAbajo ? yAbajo(k, 0) : y[k] + pe[k] * da + alto, yb = yAbajo ? yAbajo(k, 1) : y[k] + pe[k] * db + alto;
         pos.push(a[0], ya, a[1], b[0], yb, b[1]);
         const v = (i * pista.paso) / vMetros;
         uv.push(0, v, 1, v);
-        if (i > 0 && (!filtro || filtro(k))) idx.push(n - 2, n - 1, n, n - 1, n + 1, n);
+        // la rampa del estadio es un corte: ahí no se une lo de arriba con lo de abajo
+        const corte = i > 0 && Math.abs(y[k] - y[(k - 1 + cant) % cant]) > 3;
+        if (i > 0 && !corte && (!filtro || filtro(k))) idx.push(n - 2, n - 1, n, n - 1, n + 1, n);
         n += 2;
       }
       const geo = new THREE.BufferGeometry();
@@ -139,10 +145,32 @@ export class Escena {
     const verdeOscuro = new THREE.MeshLambertMaterial({ color: '#5d8f38' });
     const borde = (lado) => cinta((k) => lado * w[k], (k) => lado * (w[k] + BANQUINA + 0.4), 0.01, 10);
     mundo.add(new THREE.Mesh(borde(1), verdeOscuro), new THREE.Mesh(borde(-1), verdeOscuro));
-    const talud = (lado) =>
-      cinta((k) => lado * (w[k] + BANQUINA + 0.4), (k) => lado * (w[k] + BANQUINA + 0.4 + y[k] * 3.2), 0, 10, (k) => y[k] > 0.05, (k, e) => (e ? 0 : y[k]));
-    const loma = new THREE.MeshLambertMaterial({ color: '#679a3e', side: THREE.DoubleSide });
-    mundo.add(new THREE.Mesh(talud(1), loma), new THREE.Mesh(talud(-1), loma));
+    if (pista.viaducto) {
+      // estadio: la subida y la curva alta van sobre un viaducto de cemento con franjas del club
+      const hormigon = lienzo(128, 128, (g, W, H) => {
+        g.fillStyle = '#b9bdc4'; g.fillRect(0, 0, W, H);
+        for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(${azar() < 0.5 ? '90,95,104' : '230,232,236'},.2)`; g.fillRect(azar() * W, azar() * H, 3, 3); }
+        g.fillStyle = LIMA; g.fillRect(0, 0, W, 12);
+        g.fillStyle = '#141413'; g.fillRect(0, 12, W, 5);
+        g.fillStyle = 'rgba(40,44,50,.35)'; for (let x0 = 0; x0 < W; x0 += 64) g.fillRect(x0, 17, 3, H);
+      });
+      hormigon.wrapS = hormigon.wrapT = THREE.RepeatWrapping;
+      const matV = new THREE.MeshLambertMaterial({ map: hormigon, side: THREE.DoubleSide });
+      const alto = (k) => y[k] > 0.6;
+      const lado = (sg) => cinta((k) => sg * (w[k] + BANQUINA + 0.4), (k) => sg * (w[k] + BANQUINA + 0.4), 0, 12, alto, (k, e) => (e ? 0 : y[k] + pe[k] * sg * (w[k] + BANQUINA + 0.4)));
+      mundo.add(new THREE.Mesh(lado(1), matV), new THREE.Mesh(lado(-1), matV));
+      // la punta de la rampa: la pared del corte (de donde se sale volando)
+      const ir = pista.iRampa, pr = pista.punto(pista.sRampa);
+      const tapa = new THREE.Mesh(new THREE.PlaneGeometry((w[ir] + BANQUINA + 0.4) * 2, y[ir]), matV);
+      tapa.position.set(pr.x, y[ir] / 2, pr.z);
+      tapa.rotation.y = pr.rumbo;
+      mundo.add(tapa);
+    } else {
+      const talud = (lado) =>
+        cinta((k) => lado * (w[k] + BANQUINA + 0.4), (k) => lado * (w[k] + BANQUINA + 0.4 + y[k] * 3.2), 0, 10, (k) => y[k] > 0.05, (k, e) => (e ? 0 : y[k]));
+      const loma = new THREE.MeshLambertMaterial({ color: '#679a3e', side: THREE.DoubleSide });
+      mundo.add(new THREE.Mesh(talud(1), loma), new THREE.Mesh(talud(-1), loma));
+    }
 
     // cordones rojos y blancos en las curvas
     const cordon = lienzo(64, 128, (g, W, H) => {
@@ -183,11 +211,12 @@ export class Escena {
       for (let i = 0; i <= cant; i++) {
         const k = i % cant;
         const [px, pz] = izq(k, d(k));
-        pos.push(px, y[k], pz, px, y[k] + 1.15, pz);
+        const yy = y[k] + pe[k] * d(k);
+        pos.push(px, yy, pz, px, yy + 1.15, pz);
         // del lado izquierdo la textura va al revés, así los carteles se leen bien desde la pista
         const u = ((i * pista.paso) / 24) * lado;
         uv.push(u, 0, u, 1);
-        if (i > 0) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
+        if (i > 0 && Math.abs(y[k] - y[(k - 1 + cant) % cant]) < 3) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
       }
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -300,112 +329,36 @@ export class Escena {
     this.cajas = new THREE.InstancedMesh(new THREE.BoxGeometry(1.25, 1.25, 1.25), new THREE.MeshLambertMaterial({ map: caja, emissive: '#2a3a10' }), this.lugaresCaja.length);
     mundo.add(this.cajas);
 
-    // árboles (dos piezas repetidas), lejos de la pista
-    const lejos = (px, pz, m) => Math.abs(pista.proyectar(px, pz).d) > pista.punto(pista.proyectar(px, pz).s).w + BANQUINA + m;
-    const cuantos = this.calidad === 'baja' ? 140 : 260;
-    const arboles = [];
-    for (let t = 0; arboles.length < cuantos && t < cuantos * 6; t++) {
-      const px = -260 + azar() * 560, pz = -330 + azar() * 460;
-      if (lejos(px, pz, 6)) arboles.push([px, pz, 0.8 + azar() * 0.7]);
-    }
-    const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.35, 2.4, 6), new THREE.MeshLambertMaterial({ color: '#6b4a2b' }), arboles.length);
-    const copa = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.2, 0), new THREE.MeshLambertMaterial({ color: '#3f7f34', flatShading: true }), arboles.length);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Vector3();
-    arboles.forEach(([px, pz, k], i) => {
-      m4.compose(new THREE.Vector3(px, 1.2 * k, pz), q, e.set(k, k, k));
-      tronco.setMatrixAt(i, m4);
-      m4.compose(new THREE.Vector3(px, 3.6 * k, pz), q.setFromEuler(new THREE.Euler(0, azar() * 6, 0)), e.set(k, k * 1.15, k));
-      copa.setMatrixAt(i, m4);
-      copa.setColorAt(i, new THREE.Color().setHSL(0.27 + azar() * 0.06, 0.45, 0.3 + azar() * 0.1));
+    // fichas del casino sobre la pista: cada una sube un poquito la velocidad máxima (hasta 10)
+    this.lugaresFicha = pista.fichas.map((f) => ({ ...f, hasta: 0 }));
+    const cara = lienzo(64, 64, (g, W) => {
+      g.fillStyle = '#f2c94c'; g.beginPath(); g.arc(32, 32, 31, 0, 7); g.fill();
+      g.strokeStyle = '#141413'; g.setLineDash([7, 5]); g.lineWidth = 6; g.beginPath(); g.arc(32, 32, 25, 0, 7); g.stroke();
+      g.fillStyle = '#141413'; g.font = '800 36px "Barlow Condensed", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('c', 32, 30);
     });
-    q.identity();
-    mundo.add(tronco, copa);
+    const canto = new THREE.MeshLambertMaterial({ color: '#d9a92c', emissive: '#5a4200' });
+    const caraMat = new THREE.MeshLambertMaterial({ map: cara, emissive: '#3a2a00' });
+    this.fichas = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 0.12, 18).rotateX(Math.PI / 2), [canto, caraMat, caraMat], Math.max(1, this.lugaresFicha.length));
+    this.fichas.count = this.lugaresFicha.length;
+    mundo.add(this.fichas);
 
-    // el colegio: edificios con ventanas adentro del circuito
-    const ventanas = lienzo(256, 256, (g, W, H) => {
-      g.fillStyle = '#e9ddc6';
-      g.fillRect(0, 0, W, H);
-      for (let fy = 0; fy < 4; fy++) for (let fx = 0; fx < 4; fx++) {
-        g.fillStyle = '#5c87a8';
-        g.fillRect(14 + fx * 60, 16 + fy * 60, 36, 34);
-        g.fillStyle = '#ffffff55';
-        g.fillRect(14 + fx * 60, 16 + fy * 60, 36, 6);
-      }
-    });
-    ventanas.wrapS = ventanas.wrapT = THREE.RepeatWrapping;
-    const techo = new THREE.MeshLambertMaterial({ color: '#b2553f' });
-    const edificio = (px, pz, ancho, alto, largo, rot, nombre) => {
-      const tx2 = ventanas.clone();
-      tx2.needsUpdate = true;
-      tx2.repeat.set(Math.max(1, Math.round(ancho / 9)), Math.max(1, Math.round(alto / 7)));
-      const pared = new THREE.MeshLambertMaterial({ map: tx2 });
-      const b = new THREE.Mesh(new THREE.BoxGeometry(ancho, alto, largo), [pared, pared, techo, techo, pared, pared]);
-      b.position.set(px, alto / 2, pz);
-      b.rotation.y = rot;
-      mundo.add(b);
-      if (nombre) {
-        const letrero = lienzo(512, 96, (g, W, H) => {
-          g.fillStyle = '#1e3a5f';
-          g.fillRect(0, 0, W, H);
-          g.fillStyle = '#f4f1ea';
-          g.font = '800 60px "Barlow Condensed", Arial, sans-serif';
-          g.textAlign = 'center';
-          g.textBaseline = 'middle';
-          g.fillText(nombre, W / 2, H / 2 + 3);
-        });
-        const l = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(ancho * 0.8, 16), 3), new THREE.MeshBasicMaterial({ map: letrero }));
-        l.position.set(0, alto / 2 - 1.8, largo / 2 + 0.05);
-        b.add(l);
-        const l2 = l.clone();
-        l2.position.z = -largo / 2 - 0.05;
-        l2.rotation.y = Math.PI;
-        b.add(l2);
-      }
+    // lo que rodea a la pista (colegio o estadio)
+    const lejos = (px, pz, m) => {
+      const pr = pista.proyectar(px, pz);
+      return Math.abs(pr.d) > pista.punto(pr.s).w + BANQUINA + m;
     };
-    const candidatos = [
-      [40, -70, 46, 12, 22, 0.1, 'COLEGIO'],
-      [-30, -130, 30, 9, 18, -0.4, 'GIMNASIO'],
-      [110, -85, 22, 8, 16, 0.6, 'BIBLIOTECA'],
-      [-75, -60, 16, 7, 14, 0.2, 'BUFFET'],
-      [230, -60, 36, 14, 20, 1.4, null],
-      [-190, -90, 30, 12, 20, 1.2, null],
-      [60, -230, 40, 10, 18, 0.05, null],
-      [-60, 60, 34, 10, 16, 0, null],
-    ];
-    for (const c of candidatos) if (lejos(c[0], c[1], 14)) edificio(...c);
-
-    // tribuna con público al lado de la recta principal
-    const tribuna = new THREE.Group();
-    const escalones = new THREE.MeshLambertMaterial({ color: '#7d8590' });
-    for (let f = 0; f < 5; f++) {
-      const esc = new THREE.Mesh(new THREE.BoxGeometry(48, 0.6, 2), escalones);
-      esc.position.set(0, 0.3 + f * 0.6, f * 2);
-      tribuna.add(esc);
-    }
-    const publico = new THREE.InstancedMesh(new THREE.BoxGeometry(0.55, 1.1, 0.45), new THREE.MeshLambertMaterial(), 160);
-    for (let i = 0; i < 160; i++) {
-      const f = i % 5, c = Math.floor(i / 5);
-      m4.compose(new THREE.Vector3(-23 + c * 1.45 + azar() * 0.3, 1.15 + f * 0.6, f * 2 - 0.2), q, e.set(1, 0.85 + azar() * 0.3, 1));
-      publico.setMatrixAt(i, m4);
-      publico.setColorAt(i, new THREE.Color().setHSL(azar(), 0.6, 0.55));
-    }
-    tribuna.add(publico);
-    const pt = pista.punto(40, -(pista.punto(40).w + BANQUINA + 4));
-    tribuna.position.set(pt.x, 0, pt.z);
-    tribuna.rotation.y = pt.rumbo + Math.PI / 2;
-    mundo.add(tribuna);
-    this.publico = publico;
-
-    // conos en las curvas cerradas (afuera del muro)
-    const conos = [];
-    for (let i = 0; i < cant; i += 9) if (Math.abs(curva[i]) > 0.02) conos.push(izq(i, Math.sign(curva[i]) * (w[i] + BANQUINA + 1.2)));
-    const cono = new THREE.InstancedMesh(new THREE.ConeGeometry(0.35, 0.9, 8), new THREE.MeshLambertMaterial({ color: '#ff7a1a' }), conos.length);
-    conos.forEach(([px, pz], i) => {
-      const k = Math.min(cant - 1, Math.max(0, pista.proyectar(px, pz).i));
-      m4.compose(new THREE.Vector3(px, y[k] + 0.45, pz), q, e.set(1, 1, 1));
-      cono.setMatrixAt(i, m4);
-    });
-    mundo.add(cono);
+    const armar = DECORADOS[pista.decorado] || DECORADOS.colegio;
+    this.deco = armar({ THREE, mundo, pista, u: { lienzo, izq, cinta, lejos, azar, calidad: this.calidad } }) || {};
+    const c = this.deco.cielo;
+    this.scene.background = new THREE.Color(c?.fondo || '#9fd3ee');
+    this.scene.fog = new THREE.Fog(...(c?.niebla || ['#bfe2f2', 140, 420]));
+    this.camara.far = c?.lejos || 480;
+    this.camara.updateProjectionMatrix();
+    const [cielo, suelo2, fuerza] = c?.ambiente || ['#e8f6ff', '#58703a', 1.25];
+    this.hemi.color.set(cielo); this.hemi.groundColor.set(suelo2); this.hemi.intensity = fuerza;
+    const [colSol, fSol, posSol] = c?.sol || ['#fff4dd', 1.7, [-120, 200, 80]];
+    this.sol.color.set(colSol); this.sol.intensity = fSol; this.sol.position.set(...posSol);
+    this.podio = null;
   }
 
   // ------------------------------------------------------------------ karts
@@ -483,6 +436,18 @@ export class Escena {
       cuerpo.add(sp);
       return sp;
     });
+    // barrilete del club: se abre al salir volando de la rampa del estadio
+    const barrilete = new THREE.Group();
+    const tela = new THREE.Mesh(
+      (this._bGeo ??= (() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -1.5, -1.7, 0, 0.2, 0, 0.35, 0.9, 0, 0, -1.5, 0, 0.35, 0.9, 1.7, 0, 0.2], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0.5, 0, 0, 0.6, 0.5, 1, 0.5, 0, 0.5, 1, 1, 0.6], 2)); g.computeVertexNormals(); return g; })()),
+      (this._bMat ??= new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: lienzo(128, 128, (c, W, H) => { c.fillStyle = LIMA; c.fillRect(0, 0, W, H); c.fillStyle = '#141413'; c.fillRect(0, H * 0.45, W, 10); c.font = '800 60px "Barlow Condensed", Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('c', W / 2, H * 0.3); }) })),
+    );
+    tela.position.y = 2.5;
+    barrilete.scale.setScalar(1.3);
+    const hilos = new THREE.LineSegments((this._hGeo ??= new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.4, 0.9, 0), new THREE.Vector3(-1.6, 2.5, 0.2), new THREE.Vector3(0.4, 0.9, 0), new THREE.Vector3(1.6, 2.5, 0.2), new THREE.Vector3(0, 0.9, -0.3), new THREE.Vector3(0, 2.5, -1.4)])), (this._hMat ??= new THREE.LineBasicMaterial({ color: '#202320' })));
+    barrilete.add(tela, hilos);
+    barrilete.visible = false;
+    cuerpo.add(barrilete);
     // piloto
     const piloto = crearPersona(THREE, look, { nombre, colorNombre: esYo ? LIMA : '#ffffff', sombras: false, tamCartel: 0.55, tamGlobo: 0.5 });
     piloto.grupo.scale.setScalar(0.82);
@@ -490,7 +455,8 @@ export class Escena {
     cuerpo.add(piloto.grupo);
     piloto.listo?.then?.(() => piloto.animar('sentado', 0.016));
     this.scene.add(grupo);
-    k = { id, grupo, cuerpo, ruedas, volante, fuego, chispas, chispaMat, piloto, pintura, firma, giroRueda: 0, cuadro: 0 };
+    grupo.rotation.order = 'YXZ'; // rumbo, después la inclinación de costado (peralte)
+    k = { id, grupo, cuerpo, ruedas, volante, fuego, chispas, chispaMat, piloto, pintura, barrilete, abre: 0, firma, giroRueda: 0, cuadro: 0 };
     this.karts.set(id, k);
     return k;
   }
@@ -519,7 +485,13 @@ export class Escena {
     k.grupo.rotation.y = e.h + (e.derrape ? e.derrape * -0.32 : 0);
     k.cuerpo.position.y = e.salto > 0 ? Math.sin((e.salto / 0.18) * Math.PI) * 0.25 : 0;
     k.cuerpo.rotation.z = -(e.giro || 0) * 0.06 * Math.min(1, Math.abs(e.v) / 20);
-    k.cuerpo.rotation.x = e.aire ? -0.12 : 0;
+    k.cuerpo.rotation.x = e.aire ? (e.planea ? 0.06 : -0.12) : 0;
+    // peralte: el kart se acuesta con la pista (los remotos lo sacan de dónde están)
+    const incl = e.aire ? 0 : e.incl ?? (this.pista && e.s != null ? this.pista.punto(e.s).pe : 0);
+    k.grupo.rotation.z += (-Math.atan(incl || 0) - k.grupo.rotation.z) * Math.min(1, dt * 8);
+    k.abre += ((e.planea ? 1 : 0) - k.abre) * Math.min(1, dt * 6);
+    k.barrilete.visible = k.abre > 0.03;
+    if (k.barrilete.visible) { k.barrilete.scale.setScalar(1.3 * k.abre); k.barrilete.rotation.z = Math.sin(this.reloj * 3) * 0.08 - (e.giro || 0) * 0.25; }
     k.giroRueda += (e.v || 0) * dt / 0.3;
     for (const r of k.ruedas) r.rotation.x = k.giroRueda;
     k.ruedas[0].rotation.y = k.ruedas[1].rotation.y = -(e.giro || 0) * 0.4;
@@ -600,6 +572,157 @@ export class Escena {
     }
   }
 
+  fichaTomada(n, hasta) {
+    if (this.lugaresFicha?.[n]) this.lugaresFicha[n].hasta = hasta;
+  }
+
+  // pantallas gigantes del estadio: posiciones en vivo (o el resultado)
+  pantallas(titulo, filas) {
+    const p = this.deco?.pantalla;
+    if (!p) return;
+    const g = p.lienzo.getContext('2d'), W = p.lienzo.width, H = p.lienzo.height;
+    g.fillStyle = '#0d0f12'; g.fillRect(0, 0, W, H);
+    g.fillStyle = LIMA; g.fillRect(0, 0, W, 40);
+    g.fillStyle = '#141413'; g.font = '800 30px "Barlow Condensed", Arial Narrow, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.fillText(titulo, 14, 21);
+    g.textAlign = 'right'; g.fillText('CHAPAMAX KART', W - 14, 21);
+    filas.slice(0, 6).forEach((f, i) => {
+      const yy = 62 + i * 32;
+      g.fillStyle = i % 2 ? '#171a1f' : '#1f232a'; g.fillRect(0, yy - 15, W, 31);
+      g.fillStyle = i === 0 ? '#f2c94c' : '#f4f1ea'; g.textAlign = 'left'; g.font = '800 26px "Barlow Condensed", Arial Narrow, sans-serif';
+      g.fillText(`${i + 1}º`, 14, yy);
+      g.fillStyle = f.color || '#f4f1ea'; g.fillRect(58, yy - 9, 6, 18);
+      g.fillStyle = f.yo ? LIMA : '#f4f1ea'; g.fillText(String(f.nombre).toUpperCase().slice(0, 18), 74, yy);
+      g.fillStyle = '#9aa0a8'; g.textAlign = 'right'; g.fillText(f.dato || '', W - 14, yy);
+    });
+    p.textura.needsUpdate = true;
+  }
+
+  // ------------------------------------------------------------------ podio 3D
+  // top: [{ nombre, look, color }] del 1º al 3º. Arma el podio con los pilotos, la copa, papelitos y fuegos.
+  armarPodio(top) {
+    this.quitarPodio();
+    const lugar = this.deco?.podio || (() => { const p = this.pista.punto(-30, this.pista.punto(-30).w + BANQUINA + 9); return { x: p.x, z: p.z, rumbo: p.rumbo - Math.PI / 2 }; })();
+    const g = new THREE.Group();
+    g.position.set(lugar.x, 0, lugar.z);
+    g.rotation.y = lugar.rumbo;
+    const alturas = [2.6, 1.8, 1.2], xs = [0, -3.1, 3.1];
+    const blanco = new THREE.MeshLambertMaterial({ color: '#f4f1ea' });
+    // base y alfombra
+    const alfombra = new THREE.Mesh(new THREE.BoxGeometry(14, 0.12, 9), new THREE.MeshLambertMaterial({ color: '#141413' }));
+    alfombra.position.y = 0.06;
+    g.add(alfombra);
+    const filo = new THREE.Mesh(new THREE.BoxGeometry(14.2, 0.1, 0.3), new THREE.MeshBasicMaterial({ color: LIMA }));
+    filo.position.set(0, 0.1, 4.5);
+    g.add(filo);
+    const pilotos = [];
+    top.slice(0, 3).forEach((t, i) => {
+      if (!t) return;
+      const numero = lienzo(128, 128, (c, W, H) => { c.fillStyle = ['#f2c94c', '#cfd5dc', '#d08a4e'][i]; c.fillRect(0, 0, W, H); c.fillStyle = '#141413'; c.font = '800 96px "Barlow Condensed", Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(i + 1), W / 2, H / 2 + 6); });
+      const cajon = new THREE.Mesh(new THREE.BoxGeometry(3, alturas[i], 3), [blanco, blanco, new THREE.MeshLambertMaterial({ color: LIMA }), blanco, new THREE.MeshBasicMaterial({ map: numero }), blanco]);
+      cajon.position.set(xs[i], alturas[i] / 2 + 0.12, 0);
+      g.add(cajon);
+      const p = crearPersona(THREE, t.look || {}, { nombre: t.nombre, colorNombre: i === 0 ? '#f2c94c' : '#ffffff', sombras: false, tamCartel: 0.7 });
+      p.grupo.position.set(xs[i], alturas[i] + 0.12, 0);
+      p.grupo.scale.setScalar(1.25);
+      g.add(p.grupo);
+      pilotos.push({ p, anim: i === 0 ? 'festeja' : 'saluda', t: Math.random() * 2 });
+    });
+    // la copa del club, arriba del ganador
+    const oro = new THREE.MeshStandardMaterial({ color: '#f2c94c', metalness: 0.85, roughness: 0.25, emissive: '#4a3500' });
+    const perfil = [[0, 0], [0.55, 0], [0.55, 0.12], [0.18, 0.2], [0.14, 0.55], [0.22, 0.7], [0.62, 0.95], [0.72, 1.55], [0.66, 1.6], [0.5, 1.12], [0, 1.0]].map(([px, py]) => new THREE.Vector2(px, py));
+    const copa = new THREE.Group();
+    copa.add(new THREE.Mesh(new THREE.LatheGeometry(perfil, 24), oro));
+    for (const sg of [-1, 1]) { const asa = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 8, 16, Math.PI), oro); asa.position.set(sg * 0.7, 1.2, 0); asa.rotation.z = sg * -Math.PI / 2; copa.add(asa); }
+    copa.position.set(0, alturas[0] + 3.4, 0);
+    copa.scale.setScalar(1.1);
+    g.add(copa);
+    // papelitos de colores (una sola pieza repetida)
+    const N = this.calidad === 'baja' ? 160 : 360;
+    const papelitos = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.16, 0.24), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), N);
+    const datos = [];
+    const colores = [LIMA, '#f2c94c', '#ff4fa3', '#3fd0ff', '#f4f1ea', '#e0413a'];
+    for (let i = 0; i < N; i++) {
+      datos.push({ x: (Math.random() - 0.5) * 16, y: 4 + Math.random() * 14, z: (Math.random() - 0.5) * 10, vy: 1.2 + Math.random() * 1.6, giro: Math.random() * 6, f: Math.random() * 6 });
+      papelitos.setColorAt(i, new THREE.Color(colores[i % colores.length]));
+    }
+    g.add(papelitos);
+    this.scene.add(g);
+    this.podio = { g, pilotos, copa, papelitos, datos, fuegos: [], proximo: 0, t: 0, centro: new THREE.Vector3(lugar.x, alturas[0] + 1.5, lugar.z), rumbo: lugar.rumbo };
+  }
+
+  quitarPodio() {
+    if (!this.podio) return;
+    this.scene.remove(this.podio.g);
+    for (const f of this.podio.fuegos) this.scene.remove(f.m);
+    this.podio.pilotos.forEach((x) => x.p.dispose?.());
+    this.podio = null;
+  }
+
+  // la cámara gira despacio alrededor del podio
+  camaraPodio(dt) {
+    const P = this.podio;
+    if (!P) return;
+    const a = P.rumbo + Math.sin(P.t * 0.25) * 0.55;
+    const desde = new THREE.Vector3(P.centro.x + Math.sin(a) * 14, P.centro.y + 3.2, P.centro.z + Math.cos(a) * 14);
+    this.mirar(desde, P.centro);
+  }
+
+  animarPodio(dt) {
+    const P = this.podio;
+    if (!P) return;
+    P.t += dt;
+    for (const x of P.pilotos) { x.t += dt; x.p.animar(x.anim, dt); }
+    P.copa.rotation.y += dt * 1.2;
+    P.copa.position.y += Math.sin(P.t * 2) * 0.004;
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Vector3(1, 1, 1), eu = new THREE.Euler();
+    P.datos.forEach((d, i) => {
+      d.y -= d.vy * dt;
+      if (d.y < 0.2) d.y = 12 + Math.random() * 6;
+      d.giro += dt * 4;
+      q.setFromEuler(eu.set(d.giro, d.giro * 0.7, 0));
+      m4.compose(new THREE.Vector3(d.x + Math.sin(P.t + d.f) * 0.4, d.y, d.z), q, e);
+      P.papelitos.setMatrixAt(i, m4);
+    });
+    P.papelitos.instanceMatrix.needsUpdate = true;
+    // fuegos artificiales: cada tanto revienta uno arriba del podio
+    P.proximo -= dt;
+    if (P.proximo <= 0) {
+      P.proximo = 0.55 + Math.random() * 0.7;
+      const col = new THREE.Color().setHSL(Math.random(), 1, 0.6);
+      const n = 40, pos = new Float32Array(n * 3), vel = [];
+      const cx = P.centro.x + (Math.random() - 0.5) * 30, cy = 18 + Math.random() * 12, cz = P.centro.z + (Math.random() - 0.5) * 30;
+      for (let i = 0; i < n; i++) { pos.set([cx, cy, cz], i * 3); const v = new THREE.Vector3().randomDirection().multiplyScalar(7 + Math.random() * 4); vel.push(v); }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const m = new THREE.Points(geo, new THREE.PointsMaterial({ color: col, size: 0.9, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: this._chispa || null }));
+      this.scene.add(m);
+      P.fuegos.push({ m, vel, t: 0 });
+    }
+    for (let i = P.fuegos.length - 1; i >= 0; i--) {
+      const f = P.fuegos[i];
+      f.t += dt;
+      const pos = f.m.geometry.attributes.position;
+      f.vel.forEach((v, j) => { v.y -= 6 * dt; v.multiplyScalar(1 - dt * 0.9); pos.setXYZ(j, pos.getX(j) + v.x * dt, pos.getY(j) + v.y * dt, pos.getZ(j) + v.z * dt); });
+      pos.needsUpdate = true;
+      f.m.material.opacity = Math.max(0, 1 - f.t / 1.6);
+      if (f.t > 1.6) { this.scene.remove(f.m); f.m.geometry.dispose(); P.fuegos.splice(i, 1); }
+    }
+  }
+
+  // al cruzar la meta: la cámara se pone adelante del kart y lo mira de frente
+  camaraMeta(e, dt, t) {
+    const fx = -Math.sin(e.h), fz = -Math.cos(e.h);
+    const a = Math.min(1, t / 1.6), giro = Math.PI * (1 - (1 - a) * (1 - a)); // de atrás a adelante
+    const dist = 7.5 - a * 1.5;
+    const ox = -fx * Math.cos(giro) - fz * Math.sin(giro) * 0.6, oz = -fz * Math.cos(giro) + fx * Math.sin(giro) * 0.6;
+    const objetivo = new THREE.Vector3(e.x + ox * dist, e.y + 2.4 - a * 0.8, e.z + oz * dist);
+    this.camPos.lerp(objetivo, Math.min(1, dt * 5));
+    this.camMira.lerp(new THREE.Vector3(e.x, e.y + 1.1, e.z), Math.min(1, dt * 6));
+    this.camara.position.copy(this.camPos);
+    this.camara.lookAt(this.camMira);
+  }
+
   // anillo que se agranda (shofar) o destello (golpe)
   onda(x, y, z, color = '#d9b26a', radio = 15) {
     const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.4, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
@@ -651,6 +774,20 @@ export class Escena {
       });
       this.cajas.instanceMatrix.needsUpdate = true;
     }
+    if (this.fichas && this.lugaresFicha?.length) {
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Vector3(), eu = new THREE.Euler();
+      const ahora = performance.now();
+      this.lugaresFicha.forEach((c, i) => {
+        const p = this.pista.punto(c.s, c.d);
+        const k = c.hasta > ahora ? 0.001 : 1;
+        q.setFromEuler(eu.set(0, this.reloj * 3 + i * 0.5, 0));
+        m4.compose(new THREE.Vector3(p.x, p.y + 0.75 + Math.sin(this.reloj * 3 + i) * 0.1, p.z), q, e.set(k, k, k));
+        this.fichas.setMatrixAt(i, m4);
+      });
+      this.fichas.instanceMatrix.needsUpdate = true;
+    }
+    this.deco?.animar?.(this.reloj);
+    this.animarPodio(dt);
     for (let i = this.efectos.length - 1; i >= 0; i--) {
       const f = this.efectos[i];
       f.t += dt;

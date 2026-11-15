@@ -6,8 +6,8 @@ import { abrirAgregarBots, textoBots, botonAgregarBots, botsDeSala } from '/comu
 import { fondoMenu } from '/comun/fondo-menu.js';
 import { Red } from '/comun/red.js';
 import { Escena, calidadGuardada } from './escena.js';
-import { crearPista } from './pista.js';
-import { crearKart, paso, avance, choque, golpear, DT } from './kart.js';
+import { crearPista, PISTAS, PISTA_INICIAL } from './pista.js';
+import { crearKart, paso, avance, choque, golpear, DT, MAX_FICHAS } from './kart.js';
 import { ITEMS, sortearItem, lanzar, avanzar, tocaA, efecto, usarEnKart, RADIO_SHOFAR } from './items.js';
 import { manejar, usarItem, estilo } from './bots.js';
 import { charla, nombreNpc } from './charla.js';
@@ -17,7 +17,7 @@ const COLOR = '#ff6b2c';
 const COLORES = ['#e0413a', '#2f80ed', '#27ae60', '#f2c94c', '#9b51e0', '#f2994a', '#56ccf2', '#c5f04a', '#ff4fa3', '#219653', '#bb6bd9', '#eb5757'];
 const cuenta = await marco({ juego: 'Chapamax Kart', color: COLOR, volver: '/picada/' });
 let limpiar = [];
-const pistaColegio = crearPista('colegio');
+const pistaMenu = crearPista(PISTA_INICIAL);
 
 function ir(ruta) {
   history.pushState(null, '', ruta);
@@ -70,19 +70,19 @@ function lookJugador(id, color) {
 // ---------------------------------------------------------------- menú
 function pistaDeFondo(canvas) {
   const esc3 = new Escena(canvas, { calidad: 'baja' });
-  esc3.construirPista(pistaColegio);
+  esc3.construirPista(pistaMenu);
   const pilotos = ['volcho', 'marti', 'dobro', 'teo', 'maica', 'glinsky', 'faur', 'julo'];
   pilotos.forEach((n, i) => {
-    const p = pistaColegio.largada(i);
+    const p = pistaMenu.largada(i);
     esc3.kart(n, { color: COLORES[i], look: { ...POR_ID[n]?.look }, nombre: POR_ID[n]?.nombre || n });
     esc3.moverKart(n, { x: p.x, y: p.y, z: p.z, h: p.rumbo, v: 0 }, 0);
     esc3.karts.get(n).piloto.listo?.then?.(() => pintar());
   });
   const pintar = () => {
     esc3.redimensionar();
-    const a = pistaColegio.punto(10, 13), b = pistaColegio.punto(-22, -2);
+    const a = pistaMenu.punto(12, 12), b = pistaMenu.punto(-24, -3);
     const V = esc3.camara.position.constructor; // THREE.Vector3
-    esc3.mirar(new V(a.x, 6.5, a.z), new V(b.x, 0.8, b.z));
+    esc3.mirar(new V(a.x, 5.5, a.z), new V(b.x, 1.2, b.z));
     esc3.render(0);
   };
   pintar();
@@ -154,14 +154,14 @@ function menu() {
 // ---------------------------------------------------------------- red: estado de un kart en texto corto
 // x,y,z,rumbo,velocidad,marcas,cruces,s,giro
 function codificar(k) {
-  const m = (k.derrape === 1 ? 1 : k.derrape === -1 ? 2 : 0) | (k.nivel << 2) | ((k.turbo > 0) << 4) | ((k.trompo > 0) << 5) | (k.aire << 6) | ((k.wooop > 0) << 7) | ((k.llego ? 1 : 0) << 8) | ((k.salto > 0) << 9);
+  const m = (k.derrape === 1 ? 1 : k.derrape === -1 ? 2 : 0) | (k.nivel << 2) | ((k.turbo > 0) << 4) | ((k.trompo > 0) << 5) | (k.aire << 6) | ((k.wooop > 0) << 7) | ((k.llego ? 1 : 0) << 8) | ((k.salto > 0) << 9) | ((k.planea ? 1 : 0) << 10);
   return `${k.x.toFixed(2)},${k.y.toFixed(2)},${k.z.toFixed(2)},${k.h.toFixed(3)},${k.v.toFixed(1)},${m},${k.cruces},${k.s.toFixed(1)},${(k.giro || 0).toFixed(2)}`;
 }
 function decodificar(t) {
   const p = t.split(',').map(Number);
   if (p.length < 9 || p.some((n) => !Number.isFinite(n))) return null;
   const m = p[5];
-  return { x: p[0], y: p[1], z: p[2], h: p[3], v: p[4], derrape: m & 1 ? 1 : m & 2 ? -1 : 0, nivel: (m >> 2) & 3, turbo: m & 16 ? 1 : 0, trompo: m & 32 ? 1 : 0, aire: !!(m & 64), wooop: m & 128 ? 1 : 0, llego: !!(m & 256), salto: m & 512 ? 0.1 : 0, cruces: p[6], s: p[7], giro: p[8] };
+  return { x: p[0], y: p[1], z: p[2], h: p[3], v: p[4], derrape: m & 1 ? 1 : m & 2 ? -1 : 0, nivel: (m >> 2) & 3, turbo: m & 16 ? 1 : 0, trompo: m & 32 ? 1 : 0, aire: !!(m & 64), wooop: m & 128 ? 1 : 0, llego: !!(m & 256), salto: m & 512 ? 0.1 : 0, planea: !!(m & 1024), cruces: p[6], s: p[7], giro: p[8] };
 }
 
 // ---------------------------------------------------------------- sala y carrera
@@ -193,8 +193,17 @@ function abrirSala(code) {
   </div>`;
   const $ = (s) => app.querySelector(s);
   const escena = new Escena($('[data-lienzo]'));
-  let pista = pistaColegio;
+  let pista = crearPista(PISTA_INICIAL);
   escena.construirPista(pista);
+  // cambia de pista (el anfitrión la elige en la grilla): se rearma la escena y el minimapa
+  function usarPista(id) {
+    if (!PISTAS[id] || pista.id === id) return false;
+    pista = crearPista(id);
+    escena.construirPista(pista);
+    armarMapa();
+    return true;
+  }
+  let llegadaT = 0; // cuándo crucé la meta (para la cámara que gira)
   window.__reiniciar = { puede: () => !!est && est.host === est.yo && est.fase !== 'lobby', hacer: () => sala.enviar({ t: 'reiniciar' }) };
   limpiar.push(() => { delete window.__reiniciar; });
 
@@ -349,6 +358,8 @@ function abrirSala(code) {
       aturdirCerca(m.x, m.z, de);
     } else if (m.k === 'caja') {
       escena.cajaTomada(m.c, performance.now() + 2600);
+    } else if (m.k === 'ficha') {
+      escena.fichaTomada(m.c, performance.now() + 9000);
     } else if (m.k === 'dice' && m.a && m.texto) {
       escena.decir(m.a, String(m.texto).slice(0, 140), 4.5);
       logChat(nombreDe(m.a), String(m.texto).slice(0, 140), true);
@@ -384,7 +395,9 @@ function abrirSala(code) {
   }
   function prepararCarrera() {
     clave = `${est.carreras}`;
-    pista = crearPista(est.pista);
+    usarPista(est.pista);
+    escena.quitarPodio();
+    llegadaT = 0;
     remotos.clear();
     for (const id of cosas.keys()) escena.quitarCosa(id);
     cosas.clear();
@@ -432,8 +445,10 @@ function abrirSala(code) {
       kart = crearKart(pista, lugarLobby());
       miItem = null;
     }
+    if (nueva !== 'podio') escena.quitarPodio();
     if (nueva === 'podio') {
       const res = est.resultados || [];
+      escena.armarPodio(res.slice(0, 3).map((x) => ({ nombre: x.nombre, look: lookDe(x.id) })));
       const mio = res.find((x) => x.id === yo());
       if (mio) sonar(mio.puesto === 1 ? 'gana' : mio.puesto <= 3 ? 'jackpot' : 'pierde');
       if (soyCoord()) {
@@ -446,7 +461,8 @@ function abrirSala(code) {
     }
     $('[data-hud]').classList.toggle('hidden', !corriendo());
     $('[data-mapa]').classList.toggle('hidden', !(corriendo() || nueva === 'lobby'));
-    $('[data-velo]').classList.toggle('hidden', false);
+    $('[data-velo]').classList.toggle('hidden', nueva === 'podio');
+    if (nueva === 'podio') { miItem = null; ruleta = 0; pintarItem(); }
   }
 
   // ---------------------------------------------------------------- paneles
@@ -457,17 +473,19 @@ function abrirSala(code) {
     const lobby = $('[data-lobby]');
     lobby.classList.toggle('hidden', fase !== 'lobby');
     if (fase === 'lobby') {
-      const firma = JSON.stringify([est.jugadores, est.bots, est.botNpc, est.vueltas, soyHost]);
+      const firma = JSON.stringify([est.jugadores, est.bots, est.botNpc, est.vueltas, est.pista, soyHost]);
       if (lobby.dataset.firma !== firma) {
         lobby.dataset.firma = firma;
-        lobby.innerHTML = `<span class="etq">Circuito del Colegio</span><h2>Chapamax Kart</h2>
+        const pistaSala = PISTAS[est.pista] || PISTAS[PISTA_INICIAL];
+        lobby.innerHTML = `<span class="etq">${esc(pistaSala.nombre)}</span><h2>Chapamax Kart</h2>
           <p>Mientras esperan, manejá por la pista para calentar motores.</p>
           <div class="lista-j">${est.jugadores.filter((j) => j.online).map((j) => `<div><i style="background:${colorDe(j.id)}"></i>${esc(j.nombre)}${j.id === est.host ? '<small>arma la carrera</small>' : j.id === est.yo ? '<small>vos</small>' : ''}</div>`).join('')}</div>
           ${soyHost ? `
           <span class="etq">Bots</span><button class="btn btn-borde" data-npcs style="width:100%;margin:6px 0 12px">${textoBots(est.bots)}</button>
+          <span class="etq">Pista</span><div class="pk-pistas">${Object.entries(PISTAS).map(([id, p]) => `<button class="pk-pista ${est.pista === id ? 'on' : ''}" data-pista="${id}"><b>${esc(p.nombre)}</b><small>${p.pesada ? 'Pesada · PC del labo' : 'Liviana · notebook'}</small></button>`).join('')}</div>
           <span class="etq">Vueltas</span><div class="pk-vueltas">${[1, 2, 3, 5].map((n) => `<button class="btn btn-chico ${est.vueltas === n ? 'btn-lima' : 'btn-borde'}" data-vueltas="${n}">${n}</button>`).join('')}</div>
           <button class="btn btn-lima btn-grande" data-largar style="width:100%;margin-top:14px">Largar la carrera</button>`
-            : `<p style="margin-top:10px">${est.bots} bots · ${est.vueltas} ${est.vueltas === 1 ? 'vuelta' : 'vueltas'}. Esperando que <b>${esc(host?.nombre || 'el anfitrión')}</b> largue.</p>`}
+            : `<p style="margin-top:10px">${esc(pistaSala.nombre)} · ${est.bots} bots · ${est.vueltas} ${est.vueltas === 1 ? 'vuelta' : 'vueltas'}. Esperando que <b>${esc(host?.nombre || 'el anfitrión')}</b> largue.</p>`}
           <div class="teclas"><kbd>↑ W</kbd><span>Acelerar</span><kbd>↓ S</kbd><span>Frenar / atrás</span><kbd>← → A D</kbd><span>Doblar</span><kbd>Espacio</kbd><span>Derrapar: mantené y soltá para el mini-turbo</span><kbd>E</kbd><span>Usar el ítem</span><kbd>C</kbd><span>Mirar para atrás</span><kbd>T</kbd><span>Chat</span></div>
           <label class="pk-calidad"><span class="etq">Gráficos</span><select class="entrada" data-calidad><option value="auto">Automático (recomendado)</option><option value="baja">Notebook (más fluido)</option><option value="alta">PC potente (más lindo)</option></select></label>`;
         lobby.querySelector('[data-calidad]').value = calidadGuardada();
@@ -476,6 +494,7 @@ function abrirSala(code) {
           toast('Listo. Se aplica al volver a entrar a la sala.');
         };
         lobby.querySelector('[data-largar]')?.addEventListener('click', () => sala.enviar({ t: 'empezar' }));
+        lobby.querySelectorAll('[data-pista]').forEach((b) => (b.onclick = () => sala.enviar({ t: 'pista', id: b.dataset.pista })));
         lobby.querySelectorAll('[data-vueltas]').forEach((b) => (b.onclick = () => sala.enviar({ t: 'vueltas', n: Number(b.dataset.vueltas) })));
         lobby.querySelector('[data-npcs]')?.addEventListener('click', () => abrirAgregarBots({ ...botsDeSala(est, 11), color: COLOR, alGuardar: ({ ids, azar }) => sala.enviar({ t: 'npcs', ids, azar }) }));
       }
@@ -488,7 +507,7 @@ function abrirSala(code) {
       if (podio.dataset.firma !== firma) {
         podio.dataset.firma = firma;
         const top = [res[1], res[0], res[2]];
-        podio.innerHTML = `<span class="etq">Chapamax Kart · Circuito del Colegio</span><h2>${res[0] ? `¡Ganó ${esc(res[0].nombre)}!` : 'Terminó la carrera'}</h2>
+        podio.innerHTML = `<span class="etq">Chapamax Kart · ${esc(pista.nombre)}</span><h2>${res[0] ? `¡Ganó ${esc(res[0].nombre)}!` : 'Terminó la carrera'}</h2>
           <div class="podio-top">${top.map((x, j) => (x ? `<div class="p${[2, 1, 3][j]}"><span class="etq">${[2, 1, 3][j]}º</span><b>${esc(x.nombre)}</b><small class="mono">${x.tiempo != null ? tiempoTxt(x.tiempo) : '—'}</small></div>` : '<div></div>')).join('')}</div>
           <div class="tabla-res">${res.map((x) => `<div class="${x.id === est.yo ? 'yo' : ''}"><b>${x.puesto}º</b><span>${esc(x.nombre)}${x.bot ? ' <small>(bot)</small>' : ''}</span><span class="mono">${x.tiempo != null ? tiempoTxt(x.tiempo) : 'no llegó'}</span></div>`).join('')}</div>
           ${soyHost ? '<button class="btn btn-lima btn-grande" data-otra style="width:100%;margin-top:14px">Otra carrera</button>' : '<p style="margin-top:12px">En un ratito vuelven todos a la grilla.</p>'}`;
@@ -669,6 +688,21 @@ function abrirSala(code) {
       }
     });
   }
+  // fichas del casino en la pista: cada una suma un poquito de velocidad máxima (se pierden 3 al chocar)
+  function revisarFichas(k, mia) {
+    const ahora = performance.now();
+    escena.lugaresFicha?.forEach((c, n) => {
+      if (c.hasta > ahora || k.aire) return;
+      let ds = Math.abs(k.s - c.s);
+      ds = Math.min(ds, pista.L - ds);
+      if (ds < 1.3 && Math.abs(k.d - c.d) < 1.4) {
+        escena.fichaTomada(n, ahora + 9000);
+        aTodos({ k: 'ficha', c: n });
+        k.fichas = Math.min(MAX_FICHAS, (k.fichas || 0) + 1);
+        if (mia) sonar('ficha');
+      }
+    });
+  }
   // placas de turbo
   function revisarTurbos(k, ev) {
     for (const t of pista.turbos) {
@@ -758,13 +792,14 @@ function abrirSala(code) {
   // ---------------------------------------------------------------- bucle
   let previo = performance.now();
   let acum = 0;
-  let envioT = 0, reporteT = 0, puestoT = 0, charlaT = 8 + Math.random() * 6;
+  let envioT = 0, reporteT = 0, puestoT = 0, pantallaT = 0, charlaT = 8 + Math.random() * 6;
   const llegadasBots = {};
   function bucle(ahoraMs) {
     raf = requestAnimationFrame(bucle);
     const dt = Math.min(0.1, (ahoraMs - previo) / 1000);
     previo = ahoraMs;
     if (!est) return escena.render(dt);
+    if (fase === 'lobby' && est.pista && usarPista(est.pista)) kart = crearKart(pista, lugarLobby());
     const tCarrera = (sala.ahora() - est.inicio) / 1000;
     const quieto = fase === 'cuenta' || (fase === 'carrera' && tCarrera < 0);
     const corre = yo() && (fase === 'lobby' || fase === 'carrera' || fase === 'podio') && !quieto;
@@ -804,6 +839,7 @@ function abrirSala(code) {
         if (kart.llego || (fase === 'podio')) e = manejar(kart, pista, estilo('yo', 0), { peligros: [] }); // llegué: maneja solo
         const ev = paso(kart, e, pista);
         revisarTurbos(kart, ev);
+        revisarFichas(kart, true);
         for (const x of ev) eventoMio(x);
         if (!miItem && ruleta <= 0 && (fase === 'carrera' || fase === 'lobby')) revisarCajas(yo(), kart, () => { ruleta = 1.1; sonar('ficha'); });
       }
@@ -872,7 +908,7 @@ function abrirSala(code) {
       o.y += (m.y - o.y) * f;
       o.z += (m.z - o.z) * f;
       o.h += Math.atan2(Math.sin(m.h - o.h), Math.cos(m.h - o.h)) * f;
-      Object.assign(o, { v: m.v, derrape: m.derrape, nivel: m.nivel, turbo: m.turbo, trompo: m.trompo, aire: m.aire, wooop: m.wooop, llego: m.llego, cruces: m.cruces, s: m.s, giro: m.giro, salto: m.salto });
+      Object.assign(o, { v: m.v, derrape: m.derrape, nivel: m.nivel, turbo: m.turbo, trompo: m.trompo, aire: m.aire, wooop: m.wooop, llego: m.llego, cruces: m.cruces, s: m.s, giro: m.giro, salto: m.salto, planea: m.planea });
       if (m.s != null) o.d = pista.proyectar(o.x, o.z, o.i ?? null).d;
       if (!id.startsWith('bot') && !est.jugadores.some((j) => j.id === id && j.online)) {
         remotos.delete(id);
@@ -908,7 +944,18 @@ function abrirSala(code) {
 
     // cámara
     const sigo = participo || fase === 'lobby' ? kart : (ordenCarrera()[0]?.k || kart);
-    escena.seguir(sigo, dt, { mirarAtras, turbo: sigo.turbo > 0 || sigo.wooop > 0 });
+    const desdeMeta = llegadaT ? (performance.now() - llegadaT) / 1000 : Infinity;
+    if (fase === 'podio' && escena.podio) escena.camaraPodio(dt);
+    else if (desdeMeta < 5) escena.camaraMeta(kart, dt, desdeMeta); // crucé la meta: la cámara gira y me mira de frente
+    else escena.seguir(sigo, dt, { mirarAtras, turbo: sigo.turbo > 0 || sigo.wooop > 0 });
+    // pantallas gigantes del estadio
+    pantallaT -= dt;
+    if (pantallaT <= 0) {
+      pantallaT = 1;
+      if (corriendo()) escena.pantallas(`VUELTA ${Math.min(est.vueltas, Math.max(1, kart.cruces))}/${est.vueltas}`, ordenCarrera().map((x) => ({ nombre: x.id === yo() ? 'Vos' : nombreDe(x.id), color: colorDe(x.id), yo: x.id === yo(), dato: x.k.llego ? 'LLEGÓ' : '' })));
+      else if (fase === 'podio') escena.pantallas('RESULTADO', (est.resultados || []).map((x) => ({ nombre: x.nombre, color: colorDe(x.id), yo: x.id === yo(), dato: x.tiempo != null ? tiempoTxt(x.tiempo) : '—' })));
+      else escena.pantallas('EN LA GRILLA', est.jugadores.filter((j) => j.online).map((j) => ({ nombre: j.nombre, color: colorDe(j.id), yo: j.id === yo(), dato: j.id === est.host ? 'ARMA' : '' })).concat(Array.from({ length: est.bots }, (_, i) => ({ nombre: nombreBot(i), color: COLORES[(i + humanosLobby()) % COLORES.length], dato: 'BOT' }))));
+    }
     motor.ajustar(kart.v, corre && document.visibilityState === 'visible');
 
     // HUD
@@ -983,6 +1030,7 @@ function abrirSala(code) {
           sala.enviar({ t: 'meta', tiempo: kart.tiempo });
         }
         const p = puestoDe(yo());
+        llegadaT = performance.now();
         banda(`¡LLEGASTE ${p}º!`);
         sonar(p === 1 ? 'gana' : 'aviso');
       } else if (kart.cruces === est.vueltas && est.vueltas > 1) {
@@ -998,6 +1046,7 @@ function abrirSala(code) {
       }
     }
     if (x === 'salto') sonar('salto');
+    if (x === 'planea' && !kart.vioBarrilete) { kart.vioBarrilete = true; aviso('¡Barrilete! Doblá en el aire para elegir dónde caer'); }
     if (x === 'muro') sonar('rebote');
     if (x.startsWith('miniturbo') || x === 'truco' || x === 'placa') sonar('turbo');
   }
@@ -1025,6 +1074,7 @@ function abrirSala(code) {
       else e = manejar(k, pista, b.est, { lider, miAvance: avance(k, L), adelante, atras, peligros });
       const ev = paso(k, e, pista);
       revisarTurbos(k);
+      if (!b.llego) revisarFichas(k, false);
       for (const x of ev) {
         if (x === 'vuelta' && k.cruces > est.vueltas && !b.llego) {
           b.llego = true;

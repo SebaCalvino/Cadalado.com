@@ -185,3 +185,93 @@ test('tabla: los que no llegaron van atrás, ordenados por cuánto avanzaron', (
   const r = { participantes: [], jugadores: {}, botsCorren: 3, botNpc: ['volcho', 'marti', 'dobro'], llegadas: { bot1: 90_000 }, avances: { bot0: 1500, bot2: 1800 } };
   assert.deepEqual(tabla(r).map((x) => x.id), ['bot1', 'bot2', 'bot0']);
 });
+
+// ---------------------------------------------------------------- Estadio del Club (v2)
+const estadio = crearPista('estadio');
+
+test('estadio: es la pista de entrada, tiene peralte, viaducto alto y la rampa corta el piso', async () => {
+  const { PISTA_INICIAL } = await import('../public/js/pista.js');
+  assert.equal(PISTA_INICIAL, 'estadio');
+  assert.ok(estadio.L > 1100 && estadio.L < 1400, `largo ${estadio.L}`);
+  assert.ok(estadio.viaducto && estadio.planeo);
+  // la curva alta está peraltada: el borde de afuera queda más alto que el de adentro
+  assert.ok(Math.max(...Array.from(estadio.pe, Math.abs)) > 0.2);
+  // antes de la rampa se va alto; después, de vuelta al piso
+  const arriba = estadio.punto(estadio.sRampa - 5), abajo = estadio.punto(estadio.sRampa + 5);
+  assert.ok(arriba.y > 10 && abajo.y < 0.5, `${arriba.y} → ${abajo.y}`);
+  assert.equal(estadio.fichas.length, 35);
+  for (const s of [5, 300, 700, 1000]) {
+    const q = estadio.punto(s, 3);
+    const r = estadio.proyectar(q.x, q.z);
+    assert.ok(Math.abs(r.d - 3) < 0.4 && Math.abs(r.s - s) < 0.8, `s ${s}`);
+  }
+});
+
+test('estadio: se sale de la rampa planeando con el barrilete y se aterriza lejos', () => {
+  const k = crearKart(estadio, 0);
+  const q = estadio.punto(estadio.sRampa - 20);
+  Object.assign(k, { x: q.x, z: q.z, y: q.y, s: estadio.sRampa - 20, d: 0, h: q.rumbo, v: 30, i: null });
+  const ev = [];
+  let aire = 0;
+  for (let i = 0; i < 600 && !ev.includes('aterriza'); i++) {
+    ev.push(...paso(k, { acel: true }, estadio));
+    if (k.aire) aire += DT;
+  }
+  assert.ok(ev.includes('planea') && ev.includes('aterriza'));
+  assert.ok(aire > 1.5, `planeó ${aire.toFixed(2)} s`);
+  assert.equal(k.planea, false);
+});
+
+test('fichas: suben un poco la velocidad máxima (hasta 10) y se pierden al chocar', async () => {
+  const { VMAX, MAX_FICHAS } = await import('../public/js/kart.js');
+  const sin = crearKart(estadio, 0), con = crearKart(estadio, 1);
+  con.fichas = 99;
+  const q = estadio.punto(5);
+  const max = new Map();
+  for (const k of [sin, con]) {
+    Object.assign(k, { x: q.x, z: q.z, y: q.y, s: 5, d: 0, h: q.rumbo, v: 26, i: null });
+    let m = 0;
+    for (let i = 0; i < 240; i++) { paso(k, { acel: true }, estadio); m = Math.max(m, k.v); }
+    max.set(k, m);
+  }
+  sin.v = max.get(sin); con.v = max.get(con);
+  assert.ok(con.v > sin.v + 2, `${sin.v.toFixed(1)} vs ${con.v.toFixed(1)}`);
+  assert.ok(con.v <= VMAX * (1 + 0.015 * MAX_FICHAS) + 0.01);
+  const g = crearKart(estadio, 0);
+  g.fichas = 5;
+  golpear(g);
+  assert.equal(g.fichas, 2);
+});
+
+test('estadio: ocho NPC dan dos vueltas sin trabarse (rampa y barrilete incluidos)', () => {
+  const npcs = ['volcho', 'marti', 'dobro', 'glinsky', 'teo', 'maica', 'faur', 'julo'];
+  const ks = npcs.map((n, i) => ({ k: crearKart(estadio, i), e: estilo(n, i), fin: null, planeos: 0 }));
+  let t = 0;
+  while (t < 200 && ks.some((b) => b.fin == null)) {
+    for (const b of ks) {
+      if (b.fin != null) continue;
+      for (const x of paso(b.k, manejar(b.k, estadio, b.e, { peligros: [] }), estadio)) if (x === 'planea') b.planeos++;
+      if (b.k.cruces > 2) b.fin = t;
+    }
+    for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) choque(ks[i].k, ks[j].k);
+    t += DT;
+  }
+  assert.ok(ks.every((b) => b.fin != null), `no llegaron: ${ks.map((b) => b.fin)}`);
+  assert.ok(ks.every((b) => b.planeos >= 2), 'todos pasan por el barrilete');
+  const tiempos = ks.map((b) => b.fin);
+  assert.ok(Math.max(...tiempos) - Math.min(...tiempos) < 20);
+});
+
+test('servidor: el anfitrión elige la pista en la grilla (y nadie más)', async () => {
+  const { data } = await req('POST', '/crear', { pid: 'pistahost1', nombre: 'Seba', opciones: { bots: 0 } });
+  const code = data.code;
+  await accion(code, 'pistahost1', { t: 'join', nombre: 'Seba' });
+  await accion(code, 'pistaotra1', { t: 'join', nombre: 'Ana' });
+  assert.equal((await ver(code, 'pistahost1')).pista, 'estadio');
+  await accion(code, 'pistaotra1', { t: 'pista', id: 'colegio' });
+  assert.equal((await ver(code, 'pistahost1')).pista, 'estadio');
+  await accion(code, 'pistahost1', { t: 'pista', id: 'inventada' });
+  assert.equal((await ver(code, 'pistahost1')).pista, 'estadio');
+  await accion(code, 'pistahost1', { t: 'pista', id: 'colegio' });
+  assert.equal((await ver(code, 'pistahost1')).pista, 'colegio');
+});
