@@ -12,7 +12,7 @@
 
 /* avatares */
 .mu-av{display:inline-block;flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden}
-.mu-av svg{width:100%;height:100%;display:block}
+.mu-av svg{width:100%;height:100%;display:block}.mu-av .foto{width:100%;height:100%;display:block}.mu-av[data-persona]:hover{box-shadow:0 0 0 2px var(--lima)}.mu-nombre[data-persona]:hover{color:var(--lima);text-decoration:underline}
 .mu-av-grande{width:52px;height:52px}
 .mu-av-chico{width:30px;height:30px}
 
@@ -111,3 +111,9 @@
   .mu-lista{columns:1}
   .sg-form{padding:18px}
 }
+
+/* moderación: fijadas y botones de admin */
+.mu-post.fijado{border-color:#c5f04a88;box-shadow:0 0 0 1px #c5f04a33}
+.mu-fijado{display:inline-block;margin-bottom:8px;padding:4px 8px;border-radius:5px;background:#c5f04a;color:#1b2213;font:800 10px/1 'JetBrains Mono',monospace;letter-spacing:.8px;text-transform:uppercase}
+.mu-mod{margin-left:auto;display:inline-flex;gap:10px}
+.mu-post footer{flex-wrap:wrap;row-gap:8px}.mu-mod{flex-basis:100%;justify-content:flex-end}

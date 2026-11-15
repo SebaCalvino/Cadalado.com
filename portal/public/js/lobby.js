@@ -7,7 +7,7 @@ import { lookParaDibujo, LOOK_BASE } from '/comun/look.js';
 import { ruedaGestos } from '/comun/rueda-gestos.js';
 import { GESTOS } from '/comun/gestos.js';
 import { frase } from '/comun/npcs.js';
-import { JUEGOS, salasAbiertas } from './datos.js';
+import { JUEGOS, salasAbiertas, RENDIMIENTO } from './datos.js';
 import { yo, esc, api, toast } from './comun.js';
 import { montarGrupo } from './grupo.js';
 import { lookDeNombre } from '/comun/avatar.js';
@@ -21,42 +21,61 @@ export async function montarLobby(raiz) {
   const guardado = u?.look || leer('cadalado.look', null) || LOOK_BASE;
   const miLook = lookParaDibujo(guardado);
 
-  // ---------------- entradas de los juegos
+  // ---------------- modo de juego: a la derecha se ve el juego elegido y el botón JUGAR;
+  // la lista completa aparece recién al tocar JUGAR (pantalla de elegir juego)
   let modo = Math.max(0, JUEGOS.findIndex((j) => j.id === (localStorage.getItem('cadalado.modo') || 'casino')));
-  const entradas = $('[data-entradas]', raiz);
-  // el casino va primero y grande (con la mesa de Dobro); cada juego con su imagen y su botón Jugar
-  const orden = JUEGOS.map((j, i) => i).filter((i) => JUEGOS[i].id !== 'casino');
-  const iCasino = JUEGOS.findIndex((j) => j.id === 'casino');
-  if (iCasino >= 0) orden.unshift(iCasino);
-  entradas.innerHTML = orden.map((i) => { const j = JUEGOS[i]; return `<div class="lb-entrada ${j.id === 'casino' ? 'grande' : ''}" data-i="${i}" style="--c:${j.color}" tabindex="0" role="button" aria-label="Ver ${esc(j.nombre)}">
-      <span class="lb-img"><img src="${j.captura}" alt="" loading="lazy"><span class="lb-sala" data-sala="${j.id}"></span></span>
-      <span class="lb-txt"><b>${esc(j.nombre)}</b><small>${esc(j.linea)}</small></span>
-      <button class="lb-jugar-chico" data-jugar-juego="${i}">Jugar</button></div>`; }).join('');
   let grupoApi = null;
+  const conteo = {}; // salas abiertas por juego
+  const sigoAlLider = () => grupoApi?.grupo?.miembros.length > 1 && !grupoApi.grupo.soyLider;
   const elegir = (i, desdeGrupo = false) => {
-    if (!desdeGrupo && grupoApi?.grupo?.miembros.length > 1 && !grupoApi.grupo.soyLider) { toast('El líder elige el juego para toda la lobby.'); return false; }
+    if (!desdeGrupo && sigoAlLider()) { toast('El líder elige el juego para toda la lobby.'); return false; }
     modo = i; localStorage.setItem('cadalado.modo', JUEGOS[i].id);
     if (!desdeGrupo) grupoApi?.elegirJuego(JUEGOS[i].id);
-    entradas.querySelectorAll('.lb-entrada').forEach((b) => b.classList.toggle('on', +b.dataset.i === i));
-    $('[data-jugar]', raiz).href = JUEGOS[i].url;
-    $('[data-jugar-nombre]', raiz).textContent = JUEGOS[i].nombre;
+    const j = JUEGOS[i];
+    $('[data-jugar-nombre]', raiz).textContent = j.nombre;
+    $('[data-modo-linea]', raiz).textContent = j.datos?.[0]?.[1] || '';
+    $('[data-modo-img]', raiz).src = j.captura;
+    $('[data-modo-caja]', raiz).style.setProperty('--c', j.color);
     // vista previa: el póster del juego de fondo, detrás de los personajes
     const fondo = $('[data-fondo]', raiz);
-    if (fondo && JUEGOS[i].poster) {
+    if (fondo && j.poster) {
       const capa = document.createElement('div');
-      capa.className = 'lb-fondo-capa'; capa.style.backgroundImage = `url(${JUEGOS[i].poster})`;
+      capa.className = 'lb-fondo-capa'; capa.style.backgroundImage = `url(${j.poster})`;
       fondo.append(capa); requestAnimationFrame(() => capa.classList.add('ver'));
       while (fondo.children.length > 2) fondo.firstChild.remove();
     }
     return true;
   };
-  entradas.onclick = (e) => {
-    const jb = e.target.closest('[data-jugar-juego]');
-    if (jb) { e.stopPropagation(); const i = +jb.dataset.jugarJuego; if(elegir(i)) return grupoApi?.jugar(JUEGOS[i].id, JUEGOS[i].url); return; }
-    const b = e.target.closest('[data-i]'); if (b) elegir(+b.dataset.i);
-  };
-  entradas.onkeydown = (e) => { const b = e.target.closest('[data-i]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); elegir(+b.dataset.i); } };
-  elegir(modo);
+  elegir(modo, true);
+  // pantalla de elegir juego (se abre con JUGAR o con "Cambiar")
+  let pantalla = null;
+  const cerrarElegir = () => { pantalla?.remove(); pantalla = null; };
+  function abrirElegir() {
+    if (pantalla) return;
+    if (sigoAlLider()) { toast('El líder elige el juego para toda la lobby.'); return; }
+    const n = grupoApi?.grupo?.miembros.length || 1;
+    const orden = JUEGOS.map((j, i) => i).filter((i) => JUEGOS[i].estado === 'disponible');
+    pantalla = document.createElement('div');
+    pantalla.className = 'lb-elegir';
+    pantalla.innerHTML = `<div class="lb-elegir-c" role="dialog" aria-modal="true" aria-label="Elegí el juego">
+      <header><div><small>${n > 1 ? `Tu lobby · ${n} personas` : 'Jugás solo o armás sala'}</small><h2>¿A qué jugamos?</h2></div><button class="lb-elegir-x" data-x aria-label="Cerrar">×</button></header>
+      <div class="lb-elegir-g">${orden.map((i, k) => { const j = JUEGOS[i]; const r = RENDIMIENTO[j.rendimiento]; return `<button class="lb-carta ${i === modo ? 'on' : ''} ${j.id === 'casino' ? 'oro' : ''}" data-carta="${i}" style="--c:${j.color};--k:${k}">
+        <span class="lb-carta-img"><img src="${j.poster || j.captura}" alt="" loading="lazy">${conteo[j.id] ? `<i>${conteo[j.id]} ${conteo[j.id] === 1 ? 'sala abierta' : 'salas abiertas'}</i>` : ''}${j.nuevo ? '<em>Nuevo</em>' : ''}</span>
+        <span class="lb-carta-txt"><b>${esc(j.nombre)}</b><small>${esc(j.linea)}</small>
+          <span class="lb-carta-pie"><span>${esc(j.datos?.[0]?.[1] || '')}</span>${r ? `<span class="lb-rend ${j.rendimiento}" title="${esc(r.titulo)}">${esc(r.texto)}</span>` : ''}</span></span>
+        <span class="lb-carta-jugar">Jugar</span></button>`; }).join('')}</div></div>`;
+    document.body.append(pantalla);
+    pantalla.addEventListener('click', (e) => {
+      if (e.target === pantalla || e.target.closest('[data-x]')) return cerrarElegir();
+      const c = e.target.closest('[data-carta]');
+      if (!c) return;
+      const i = +c.dataset.carta;
+      if (!elegir(i)) return;
+      cerrarElegir();
+      grupoApi?.jugar(JUEGOS[i].id, JUEGOS[i].url);
+    });
+  }
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && pantalla) { e.stopPropagation(); cerrarElegir(); } }, true);
 
   // ---------------- salas abiertas y cinta con el chat del club
   async function salas() {
@@ -67,8 +86,7 @@ export async function montarLobby(raiz) {
         const d = todas[j.id];
         if (!d) return;
         const n = (d.salas || d.open || []).length; total += n;
-        const el = entradas.querySelector(`[data-sala="${j.id}"]`);
-        if (el) el.textContent = n ? `${n} ${n === 1 ? 'sala' : 'salas'}` : '';
+        conteo[j.id] = n;
       } catch {}
     }));
     const salasEl = $('[data-salas]', raiz);
@@ -146,6 +164,12 @@ export async function montarLobby(raiz) {
     const r = canvas.getBoundingClientRect();
     ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ptr, camara);
+    // alguien de tu lobby: su menú (ver perfil, chatear, agregar, expulsar)
+    const tocCompa = ray.intersectObjects([...compas.values()].map((p) => p.grupo), true)[0];
+    if (tocCompa) {
+      const c = [...compas.values()].find((x) => { let o = tocCompa.object; while (o) { if (o === x.grupo) return true; o = o.parent; } return false; });
+      if (c?.miembro) return grupoApi?.menuPersona(c.miembro, e);
+    }
     const toc = ray.intersectObjects(personas.map((p) => p.grupo), true)[0];
     if (!toc) return;
     const p = personas.find((x) => { let o = toc.object; while (o) { if (o === x.grupo) return true; o = o.parent; } return false; });
@@ -184,6 +208,7 @@ export async function montarLobby(raiz) {
       }
       // si hizo un gesto, se ve acá también (y qué está haciendo)
       if (m.gesto) p.gestoPendiente = m.gesto;
+      p.miembro = m;
       p.lugar = i % LUGARES.length;
       const [x, z] = LUGARES[p.lugar];
       p.grupo.position.set(x * aprieta, 0, z); p.grupo.rotation.y = -x * .12;
@@ -215,10 +240,12 @@ export async function montarLobby(raiz) {
       const sigo = n > 1 && !g.soyLider;
       if (n > 1 && g.juego) { const i = JUEGOS.findIndex((j) => j.id === g.juego); if (i >= 0 && i !== modo) elegir(i, true); }
       jugarBtn.classList.toggle('esperando', sigo);
-      jugarBtn.querySelector('small').textContent = sigo ? `Elige ${lider?.nombre || 'el líder'}` : n > 1 ? `Jugar con tu lobby (${n})` : 'Jugar a';
+      jugarBtn.querySelector('span').textContent = sigo ? 'Esperando' : 'Jugar';
+      jugarBtn.querySelector('small').textContent = sigo ? `Elige ${lider?.nombre || 'el líder'}` : n > 1 ? `Con tu lobby (${n})` : 'Elegí a qué jugamos';
     },
   });
-  jugarBtn.addEventListener('click', (e) => { e.preventDefault(); grupoApi.jugar(JUEGOS[modo].id, JUEGOS[modo].url); });
+  jugarBtn.addEventListener('click', (e) => { e.preventDefault(); abrirElegir(); });
+  $('[data-modo-caja]', raiz).addEventListener('click', abrirElegir);
 
   let ultimo = performance.now();
   function cuadro(ms) {

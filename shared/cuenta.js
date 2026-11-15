@@ -456,6 +456,27 @@ export async function leerChat(u, con, cuantos = 60) {
   });
 }
 
+// Borrar o editar un mensaje: quien lo escribió, o un admin del club (en cualquier chat que pueda leer).
+export async function moderarChat(u, con, id, { borrar = false, texto = null } = {}) {
+  const { key, max } = await claveChat(u, con);
+  const store = getStore();
+  const lista = (await store.lrange(key, 0, max - 1)).map(parse).filter(Boolean); // del más nuevo al más viejo
+  const m = lista.find((x) => x.id === id);
+  if (!m) throw new ErrorCuenta('Ese mensaje ya no está.', 404);
+  if (m.de !== u.id && !esAdmin(u)) throw new ErrorCuenta('Solo quien lo escribió o un admin puede cambiarlo.', 403);
+  let nueva = lista;
+  if (borrar) nueva = lista.filter((x) => x !== m);
+  else {
+    const t = limpiarTexto(texto);
+    if (!t) throw new ErrorCuenta('Escribí algo.');
+    m.texto = t;
+    m.editado = Date.now();
+  }
+  await store.del(key);
+  for (const x of nueva.reverse()) await store.lpush(key, JSON.stringify(x), max);
+  return { ok: true };
+}
+
 export async function escribirChat(request, u, con, texto) {
   await limitar(request, 'chat', 40);
   const t = limpiarTexto(texto);

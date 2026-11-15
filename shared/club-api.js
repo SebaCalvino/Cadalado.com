@@ -130,6 +130,7 @@ export async function handle(request) {
     }
     if (ruta === '/chat' && metodo === 'POST') {
       const u = await necesitaCuenta(request);
+      if (body.accion === 'borrar' || body.accion === 'editar') return json(await c.moderarChat(u, body.con || 'general', String(body.id || ''), { borrar: body.accion === 'borrar', texto: body.texto }));
       return json({ mensaje: await c.escribirChat(request, u, body.con || 'general', body.texto) });
     }
     // Lobbys / grupos: con o sin cuenta
@@ -157,6 +158,9 @@ export async function handle(request) {
         'GET /muro/respuestas': () => muro.respuestas(u, url.searchParams.get('id')),
         'POST /muro/responder': () => muro.responder(request, u, body),
         'POST /muro/borrar': () => muro.borrar(u, body),
+        'POST /muro/editar': () => muro.editar(u, body),
+        'POST /muro/fijar': () => muro.fijar(u, body),
+        'POST /muro/respuestas/borrar': () => muro.borrarRespuesta(u, body),
         'GET /sugerencias': () => muro.leerSugerencias(u),
         'POST /sugerencias': () => muro.sugerir(request, u, body),
         'POST /sugerencias/votar': () => muro.votar(request, body),

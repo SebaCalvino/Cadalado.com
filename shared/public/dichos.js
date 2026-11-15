@@ -123,6 +123,12 @@ const DICHOS = {
     pierde: ['Perdí como Racing en la Libertadores.', 'La culpa es de Conechny.', 'No estoy pelado y no perdí. Es la luz.'],
     turno: ['Me toca. Concentrado, como en las Macabeadas.', 'Tiro yo. Conechny, mirá y aprendé.'],
   },
+  suti: {
+    saludo: ['Shalom, shalom. Jajaja, hola.', 'Llegué. ¿Está Teo? Decime que está Teo.', 'Jijiji. Buenas.'],
+    gana: ['¡Baruj Hashem! Jajajaja, gané.', 'Esto se lo dedico a Teo Perles.', 'Estaba escrito en la Torá. Capítulo… no me acuerdo. Jajaja.'],
+    pierde: ['Perdí. Jajaja. No sé de qué me río.', 'Teo no hubiese perdido. Teo nunca pierde.', 'Es una prueba, como las del desierto. Jajaja.'],
+    turno: ['Me toca. Jijiji. Pará que me concentro.', '¿Qué haría Teo acá?', 'Un segundo, estoy consultando la parashá.'],
+  },
   mati: {
     saludo: ['Queque.'],
     gana: ['¡Queque!', 'Queque, queque.'],

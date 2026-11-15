@@ -312,7 +312,7 @@ export async function marco({ juego, color = '#c5f04a', volver = null }) {
   document.body.prepend(barra);
   const u = await cuenta();
   barra.querySelector('.cl-cuenta').innerHTML = u
-    ? `<a href="/club" class="cl-chip"><b style="background:${color}">${esc(u.nombre[0]?.toUpperCase() || '?')}</b>${esc(u.nombre)}</a>`
+    ? `<a href="/perfil" class="cl-chip"><b style="background:${color}">${esc(u.nombre[0]?.toUpperCase() || '?')}</b>${esc(u.nombre)}</a>`
     : `<a href="/entrar?volver=${encodeURIComponent(location.pathname)}" class="cl-chip">Entrar</a>`;
   return u;
 }
