@@ -298,6 +298,8 @@ export async function leerImagen(usuario, tipo) {
 // El personaje que cada uno arma en /personaje (se guarda limpio: solo opciones permitidas).
 export async function guardarLook(u, look) {
   u.look = limpiarLook(look);
+  // las skins de una sola cuenta (la paloma) no se las puede poner nadie más
+  if (u.look.npc && !(await import('./tienda.js')).esDeLaCuenta(u.look.npc, u)) u.look.npc = '';
   await getStore().set(`u:${u.id}`, JSON.stringify(u));
   return publico(u);
 }

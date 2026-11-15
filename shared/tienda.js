@@ -44,7 +44,11 @@ export const SKINS = [
 
 // Skins secretas: no se venden, no salen en el cofre ni en ningún listado. Se desbloquean siguiendo pistas
 // escondidas en los juegos, y al final escribiendo una frase en el canje de códigos.
-export const SECRETAS = [{ id: 'asman', rareza: 'secreta', precio: 0, frase: 'Fuera de mi despacho.', ciudad: 'El despacho de Asman' }];
+export const SECRETAS = [{ id: 'asman', rareza: 'secreta', precio: 0, frase: 'Fuera de mi despacho.', ciudad: 'El despacho de Asman' }, { id: 'paloma', rareza: 'secreta', precio: 0, frase: 'Currucucú.', ciudad: 'La plaza' }];
+// Skins de una sola cuenta: nadie más las puede tener, ni comprar, ni recibir de regalo.
+export const EXCLUSIVAS = { paloma: ['elcreador'] };
+export const esDeLaCuenta = (id, u) => !EXCLUSIVAS[id] || EXCLUSIVAS[id].includes(String(u?.usuario || '').toLowerCase());
+const exclusivasDe = (u) => Object.keys(EXCLUSIVAS).filter((id) => esDeLaCuenta(id, u));
 // La frase se guarda como huella (SHA-256 de la frase en minúsculas, sin tildes ni signos, con un espacio entre palabras)
 const HUELLAS = { asman: 'd20f159a9427b8843a1c54e999995094909c70a282c7eb16af406223630417e5' };
 const normalizar = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -87,7 +91,7 @@ export async function tienda(pid, u) {
   const q = quien(pid, u?.id);
   const dia = diaDeHoy(), rot = rotacion(dia);
   await cargaEspecial(u).catch(() => 0);
-  const tengo = await mias(q);
+  const tengo = [...new Set([...(await mias(q)).filter((id) => esDeLaCuenta(id, u)), ...exclusivasDe(u)])];
   return {
     cofre: await estadoCofre(q),
     saldo: await saldo(q), mias: tengo, rarezas: RAREZAS, cuenta: !!u, regalos: u ? await regalosNuevos(u) : [],
@@ -233,5 +237,6 @@ export async function abrirCofreDiario(pid, u) {
 // ¿Puede usar esta skin? (las del elenco hay que comprarlas)
 export async function puedeUsar(pid, u, id) {
   if (!id) return true;
+  if (EXCLUSIVAS[id]) return esDeLaCuenta(id, u);
   return (await mias(quien(pid, u?.id))).includes(id);
 }

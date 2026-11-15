@@ -13,6 +13,9 @@ import { Peleador, CerebroBot, avanzarBala, nuevaBala, danoZona, CODIGO_ARMA, AR
 import { Catalizador, cartelSala, cartelCatalizador, cartelVuelo, sonido as sonidoCat, tembla, PROFUNDIDAD, RADIO_SALA, PEDESTAL, PORTAL, ENTRADA } from './catalizador.js';
 import { RADIO_SECRETO } from './mundo.js';
 import { susurro } from '/comun/susurro.js';
+import * as THREE from '/comun/vendor/three.module.min.js';
+import { Bandada, PREMIO_PALOMA } from '/comun/palomas.js';
+import { T as TIPOS } from './mundo.js';
 import { DURACION_COLECTIVO, posicionColectivo, saltoAutomatico, tiempoParaLugar, recorridoColectivo, puntosAterrizaje } from './colectivo.js';
 import { alinearPieza, validarPieza, COSTO_PIEZA } from './construccion.js';
 import { ICONOS } from './iconos.js';
@@ -341,6 +344,7 @@ function abrirSala(code) {
     intervalo: (e) => (e?.fase === 'partida' ? 1000 : 900),
     onEstado: (e) => {
       est = e;
+      if (e.palomas) bandada?.sincronizar(e.palomas, sala.ahora(), sala.ahora() / 1000);
       if (bajasPartida !== e.partidas) { bajasPartida = e.partidas; bajasVistas.clear(); bajasAnunciadas.clear(); for (const b of e.bajas || []) bajasVistas.add(`${b.id}:${b.t}`); }
       else for (const b of e.bajas || []) {
         const clave = `${b.id}:${b.t}`;
@@ -464,6 +468,7 @@ function abrirSala(code) {
   }
 
   // ---------------------------------------------------------------- fases
+  let bandada = null;
   function prepararMundo(semilla) {
     if (claveMundo === semilla) return;
     claveMundo = semilla;
@@ -475,6 +480,21 @@ function abrirSala(code) {
     firmaConstrucciones = ''; firmaFuentes = '';
     vista.preparar(mundo);
     imagen = imagenMapa(mundo);
+    // palomas: se posan en las plazas y los caminos (y vuelan de una a otra); a los tiros dan fichas
+    const posibles = [];
+    for (let i = 0; i < mundo.t.length; i++) if (mundo.t[i] === TIPOS.PLAZA || (mundo.t[i] === TIPOS.CAMINO && i % 3 === 0)) posibles.push(i);
+    bandada?.destruir();
+    bandada = posibles.length ? new Bandada(THREE, vista.scene, {
+      escala: 14,
+      altoVuelo: 4,
+      lugar: (i, k) => {
+        let h = (k * 2654435761 + i * 40503 + semilla) >>> 0;
+        h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+        const c = posibles[h % posibles.length];
+        return { x: (c % TAM + 0.5) * 16, y: 0, z: (Math.floor(c / TAM) + 0.5) * 16 };
+      },
+    }) : null;
+    if (est?.palomas) bandada?.sincronizar(est.palomas, sala.ahora(), sala.ahora() / 1000);
   }
   function cambioDeFase(nueva) {
     if (nueva === 'fin' && fase === 'partida') { lentoHasta = performance.now() + 1700; finDesde = performance.now(); if (vista) vista.campeonT = 0; } // la última baja, en cámara lenta
@@ -1045,7 +1065,7 @@ function abrirSala(code) {
 
 
   // ---------------------------------------------------------------- bucle
-  window.__royale = { get yo() { return yo; }, get estado() { return est; }, get remotos() { return remotos; }, get bots() { return botsSim; }, get balas() { return balas; }, get mundo() { return mundo; }, get vista() { return vista; }, get posSala() { return posSala; }, get cat() { return cat; } };
+  window.__royale = { get yo() { return yo; }, get estado() { return est; }, get remotos() { return remotos; }, get bots() { return botsSim; }, get balas() { return balas; }, get mundo() { return mundo; }, get vista() { return vista; }, get posSala() { return posSala; }, get cat() { return cat; }, get bandada() { return bandada; } };
   let raf;
   let ultimo = performance.now();
   let envio = 0;
@@ -1287,6 +1307,11 @@ function abrirSala(code) {
       const propia = !b.visual && (b.de === yoId() || (anfitrion && String(b.de).startsWith('bot')));
       const tocado = avanzarBala(mundo, b, dt, propia ? blancos.filter((x) => !(x.altura > 0) && !x.enColectivo) : []);
       if (tocado && propia) impacto(b, tocado);
+      // ¿le dio a una paloma? (solo cuentan mis tiros)
+      if (b.viva && bandada && b.de === yoId() && !b.visual) {
+        const pal = bandada.tocar(b.x, b.z ?? 9, b.y, 10);
+        if (pal && bandada.cazar(pal.i)) { sala.enviar({ t: 'paloma', i: pal.i, g: pal.g }); b.viva = false; sonar('ficha'); aviso(`¡Paloma! +${PREMIO_PALOMA} fichas`); }
+      }
       if (!b.viva && b.tipo === 'catalizador' && !b.exploto) {
         // el rayo del Catalizador explota donde pega: daña a los que están cerca y rompe lo construido
         b.exploto = true; cat.explosion(b.x, b.y, b.z ?? 6); sonidoCat('explota');
@@ -1393,6 +1418,7 @@ function abrirSala(code) {
       const ganador = gente.find((p) => p.id === est.ganador);
       if (ganador) Object.assign(ganador, { enColectivo: false, altura: 0, paracaidas: false, gesto: 'festeja', ang: Math.PI / 2 });
     }
+    bandada?.actualizar(sala.ahora() / 1000, dt, (p) => !foco || Math.hypot(p.x - foco.x, p.z - foco.y) < 1100);
     const z = fase === 'partida' || fase === 'fin' ? zona(est.semilla, Math.max(0, t)) : null;
     const apuntando = mira && yo?.arma.tipo === 'francotirador' && !modoConstruccion && !picoActivo;
     if (fase !== 'lobby') vista.dibujar({ mundo, gente, balas, tomados, abiertos, foco, W: apuntando ? W * 1.45 : W, H: apuntando ? H * 1.45 : H, dt, ms, zona: z, granadas, colectivo, marca });

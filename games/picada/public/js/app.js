@@ -13,6 +13,8 @@ import { manejar, usarItem, estilo } from './bots.js';
 import { charla, nombreNpc } from './charla.js';
 import { susurro, PISTAS_ACTIVAS } from '/comun/susurro.js';
 import { VEHICULOS, POR_ID_VEHICULO, vehiculoBot } from './vehiculos.js';
+import * as THREE from '/comun/vendor/three.module.min.js';
+import { Bandada, PREMIO_PALOMA } from '/comun/palomas.js';
 const miVehiculo = () => { try { const v = localStorage.getItem('picada.vehiculo'); return POR_ID_VEHICULO[v] ? v : 'clasico'; } catch { return 'clasico'; } };
 
 const app = document.querySelector('#app');
@@ -208,13 +210,34 @@ function abrirSala(code) {
   const escena = new Escena($('[data-lienzo]'));
   let pista = crearPista(PISTA_INICIAL);
   escena.construirPista(pista);
+  queueMicrotask(() => armarPalomas());
   // cambia de pista (el anfitrión la elige en la grilla): se rearma la escena y el minimapa
   function usarPista(id) {
     if (!PISTAS[id] || pista.id === id) return false;
     pista = crearPista(id);
     escena.construirPista(pista);
     armarMapa();
+    armarPalomas();
     return true;
+  }
+  // palomas: pocas, picoteando sobre la pista; si las atropellás te dan fichas
+  let bandada = null;
+  function armarPalomas() {
+    bandada?.destruir();
+    const hasta = pista.bajada ? pista.sMeta - 30 : pista.L;
+    bandada = new Bandada(THREE, escena.scene, {
+      escala: 2.6,
+      altoVuelo: 3,
+      lugar: (i, k) => {
+        let h = (k * 2654435761 + i * 40503) >>> 0;
+        h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+        const s = 40 + ((h % 10000) / 10000) * (hasta - 60);
+        const q = pista.punto(s);
+        const p = pista.punto(s, ((((h >>> 8) % 1000) / 1000) * 2 - 1) * q.w * 0.75);
+        return { x: p.x, y: p.y, z: p.z };
+      },
+    });
+    if (est?.palomas) bandada.sincronizar(est.palomas, sala.ahora(), sala.ahora() / 1000);
   }
   let llegadaT = 0; // cuándo crucé la meta (para la cámara que gira)
   window.__reiniciar = { puede: () => !!est && est.host === est.yo && est.fase !== 'lobby', hacer: () => sala.enviar({ t: 'reiniciar' }) };
@@ -278,6 +301,7 @@ function abrirSala(code) {
         kart = crearKart(pista, lugarLobby());
       }
       if (e.fase !== fase || (corriendo() && `${e.carreras}` !== clave)) cambioDeFase(e.fase);
+      if (e.palomas) bandada?.sincronizar(e.palomas, sala.ahora(), sala.ahora() / 1000);
       pintarPaneles();
     },
     onEvento: (ev) => {
@@ -861,6 +885,18 @@ function abrirSala(code) {
       aviso('¡Largada perfecta!');
     }
 
+    // palomas: viven en el tiempo del servidor (todos las ven en el mismo lugar)
+    if (bandada) {
+      bandada.actualizar(sala.ahora() / 1000, dt);
+      if (corre && Math.abs(kart.v) > 4) {
+        const p = bandada.tocar(kart.x, kart.y + 0.45, kart.z, 2.1);
+        if (p && bandada.cazar(p.i)) {
+          sala.enviar({ t: 'paloma', i: p.i, g: p.g });
+          sonar('ficha');
+          aviso(`¡Paloma! +${PREMIO_PALOMA} fichas`);
+        }
+      }
+    }
     // física a paso fijo
     acum += dt;
     let pasos = 0;
@@ -1054,7 +1090,7 @@ function abrirSala(code) {
     escena.render(dt);
   }
   raf = requestAnimationFrame(bucle);
-  window.__picada = { escena, get kart() { return kart; }, get bots() { return bots; }, get estado() { return est; }, get remotos() { return remotos; }, get cosas() { return cosas; } };
+  window.__picada = { escena, get bandada() { return bandada; }, get kart() { return kart; }, get bots() { return bots; }, get estado() { return est; }, get remotos() { return remotos; }, get cosas() { return cosas; } };
 
   function eventoMio(x) {
     if (x === 'vuelta' && fase === 'carrera') {

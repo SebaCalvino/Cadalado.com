@@ -9,6 +9,7 @@ import { getStore } from '../../../shared/store.js';
 import { elegirNpcs, limpiarElegidos, botsPedidos, POR_ID } from '../../../shared/public/npcs.js';
 import { PISTAS, PISTA_INICIAL } from '../public/js/pista.js';
 import { POR_ID_VEHICULO } from '../public/js/vehiculos.js';
+import { cazarPaloma, vistaPalomas } from '../../../shared/palomas.js';
 
 export const MAX_KARTS = 12;
 export const MAX_BOTS = 11;
@@ -109,6 +110,7 @@ export const picada = crearJuego({
         r.vehiculos = { ...(r.vehiculos || {}), [yo]: msg.id };
         return {};
       }
+      case 'paloma': return cazarPaloma(r, msg, ctx, `${r.carreras}`); // atropelló una paloma
       case 'pista': {
         if (ctx.esHost && (r.fase === 'lobby' || r.fase === 'podio') && r.modo !== 'ski' && PISTAS[msg.id] && !PISTAS[msg.id].soloSki) r.pista = msg.id;
         return {};
@@ -229,6 +231,7 @@ export const picada = crearJuego({
       fase: r.fase,
       modo: r.modo || 'kart',
       pista: r.pista,
+      palomas: vistaPalomas(r, `${r.carreras}`),
       vehiculos: r.vehiculos || {},
       vueltas: r.vueltas,
       bots: r.bots,

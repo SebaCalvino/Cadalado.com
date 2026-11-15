@@ -30,6 +30,7 @@ const P = [
   ['chapa', 'Chapa', 'MAX', 'g-saluda', 0.7, -0.2, 'codigo', ['#16191e', '#56616d', '#e2e8ee']],
   ['claude', 'Hecho por', 'CLAUDE', 'g-habla', 1.0, -0.2, 'rayos', ['#16191e', '#56616d', '#e2e8ee']],
   ['asman', 'Fuera de mi', 'ASMAN', 'g-habla', 1.1, -0.15, 'rayos', ['#0e0303', '#6e1010', '#ff5a4a']],
+  ['paloma', 'Currucucú', 'PALOMA', 'g-festeja', 0.55, 0.35, 'estrellas', ['#0b2e3a', '#2f8f9a', '#c8f4ff'], 2.2],
 ];
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -152,6 +153,7 @@ const P = [
       esc.add(pr.grupo); pr.grupo.rotation.y = rot;
       const pasos = Math.round(t * 30); for (let i = 0; i < pasos; i++) pr.animar(pose, 1 / 30);
       const fuera = []; pr.grupo.traverse((o) => { if ((o.isMesh && o.geometry?.type === 'CircleGeometry') || o.isSprite) fuera.push(o); }); fuera.forEach((o) => o.removeFromParent());
+      pr.grupo.updateMatrixWorld(true);
       const caja = new THREE.Box3().setFromObject(pr.grupo); const cc = caja.getCenter(new THREE.Vector3()); const sz = caja.getSize(new THREE.Vector3());
       const cam = new THREE.PerspectiveCamera(24, 720 / 960, .1, 50); const d = Math.max(sz.y, sz.x * 960 / 720) * lejos / 2 / Math.tan(12 * Math.PI / 180);
       cam.position.set(cc.x, cc.y + .15, cc.z - d); cam.lookAt(cc.x, cc.y + .05, cc.z);

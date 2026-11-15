@@ -17,8 +17,8 @@ fs.mkdirSync(out, { recursive: true });
   page.on('pageerror', (e) => console.error('browser:', e.message));
   await page.goto('http://localhost:8787/404.html');
   const ids = await page.evaluate(async (solo) => {
-    const { NPCS } = await import('/comun/npcs.js');
-    return (solo || NPCS.map((n) => n.id)).filter((id) => NPCS.some((n) => n.id === id));
+    const { NPCS, POR_ID } = await import('/comun/npcs.js');
+    return (solo || NPCS.map((n) => n.id)).filter((id) => POR_ID[id]); // con el id se pueden pedir también las secretas
   }, filtro);
 
   for (const id of ids) {
@@ -41,8 +41,10 @@ fs.mkdirSync(out, { recursive: true });
       p.animar('quieto', 0); p.animar('quieto', 1 / 60);
       scene.add(p.grupo); p.grupo.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(p.grupo), size = box.getSize(new THREE.Vector3());
-      const y = box.min.y + size.y * .67;
-      const visible = size.y * .71;
+      // la paloma entra entera (no tiene "de la cintura para arriba")
+      const entera = !!POR_ID[npcId].look.paloma;
+      const y = box.min.y + size.y * (entera ? .55 : .67);
+      const visible = size.y * (entera ? 1.15 : .71);
       const camera = new THREE.PerspectiveCamera(27, 1, .1, 50);
       camera.position.set(0, y, visible / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))));
       camera.lookAt(0, y, 0);
