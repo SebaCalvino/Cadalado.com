@@ -458,6 +458,14 @@ export const SECRETOS = [
     ],
   },
 ];
+// La Paloma: skin de una sola cuenta (elcreador). Una paloma gigante, con su cabeceo y todo.
+SECRETOS.push({
+  id: 'paloma',
+  nombre: 'La Paloma',
+  secreto: true,
+  look: { paloma: true, piel: '#8d96a6', pelo: { estilo: 'calvo', color: '#8d96a6' }, ojos: '#ff8a1f', cuerpo: 'normal', ropa: { remera: '#4f8a6e', pantalon: '#8d96a6', bolso: false, zapatillas: '#e07a8a' } },
+  frases: ['Currucucú.', 'Currucucú, {jugador}.', '¿Tenés miguitas?', 'Me cagué en tu auto. Perdón. Mentira, no perdón.', 'Yo vivo en la plaza. La plaza es mía.', 'Rrrrrucucú.', 'No soy una rata con alas. Soy una paloma.'],
+});
 export const POR_ID = Object.fromEntries([...NPCS, ...SECRETOS].map((n) => [n.id, n]));
 
 // Personajes que aparecen como bots en Make it Meme (además de los NPC de arriba).

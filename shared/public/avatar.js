@@ -39,7 +39,8 @@ const oscurecer = (hex, k = 0.75) => {
 // Personajes del elenco con modelo 3D: su foto ya sacada (más rápida y segura que dibujarla en vivo)
 const FOTOS = new Set(['angeles', 'angie', 'batata', 'dobro', 'dorin', 'elidiprimio', 'faur', 'ferchus', 'franba', 'glinsky', 'julo', 'maica', 'marti', 'mati', 'olcho', 'sandra', 'suti', 'teo', 'trosman', 'vicky', 'volcho']);
 export function avatarSvg(look = {}, { fondo = null, titulo = '' } = {}) {
-  if (look?.modelo && FOTOS.has(look.modelo)) {
+  if (look?.paloma) look = { ...look, modelo: 'paloma' }; // la paloma tiene su foto
+  if (look?.modelo && (FOTOS.has(look.modelo) || look.modelo === 'paloma')) {
     const clip = `retrato-${++numeroAvatar}`, bg = fondo || '#414c47';
     const brillo = look.dorado ? `<circle cx="50" cy="50" r="47" fill="none" stroke="#f2c94c" stroke-width="5"/>` : '';
     return `<svg viewBox="0 0 100 100" class="avatar-svg" data-fondo="${bg}" role="img" aria-label="${String(titulo).replace(/[&<>"']/g, '')}"><defs><clipPath id="${clip}"><circle cx="50" cy="50" r="48"/></clipPath><radialGradient id="${clip}-luz" cx="35%" cy="20%" r="80%"><stop stop-color="#aaa998"/><stop offset="1" stop-color="${bg}"/></radialGradient></defs><circle cx="50" cy="50" r="48" fill="url(#${clip}-luz)"/><image href="/img/personajes/${look.modelo}.webp" x="-40" y="-6" width="180" height="180" clip-path="url(#${clip})"/>${brillo}</svg>`;

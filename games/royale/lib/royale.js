@@ -9,6 +9,7 @@ import { elegirNpcs, limpiarElegidos, botsPedidos, POR_ID } from '../../../share
 import { dicho } from '../../../shared/public/dichos.js';
 import { DURACION_MAX, LADO, TAM, T, BALDOSA, CAJAS, MATERIALES, generarMapa } from '../public/js/mundo.js';
 import { COSTO_PIEZA, VIDA_PIEZA, validarPieza } from '../public/js/construccion.js';
+import { cazarPaloma, vistaPalomas } from '../../../shared/palomas.js';
 
 const CUENTA_MS = 4000;
 const FIN_MS = 20_000;
@@ -280,6 +281,7 @@ export const royale = crearJuego({
         ctx.evento({ k: 'chat', de: b, nombre: nombreBot(r, i), npc, bot: true, texto: dicho(npc, sit, ctx.jugador?.nombre || 'alguien') });
         return {};
       }
+      case 'paloma': return cazarPaloma(r, msg, ctx, `${r.partidas}`); // le dio a una paloma
       case 'mensaje': {
         // plan B de los mensajes directos (si no hay conexión entre navegadores)
         const destino = Object.keys(r.jugadores).find((p) => idPublico(p) === msg.para);
@@ -327,6 +329,7 @@ export const royale = crearJuego({
     const id = idPublico;
     return {
       fase: r.fase,
+      palomas: vistaPalomas(r, `${r.partidas}`),
       catalizador: r.catalizador || null,
       semilla: r.semilla,
       inicio: r.inicio,

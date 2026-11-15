@@ -354,3 +354,20 @@ test('servidor: La Bajada arma su sala de ski (pista fija y una sola bajada)', a
   assert.equal(e2.modo, 'kart');
   assert.notEqual(e2.pista, 'nieve');
 });
+
+test('palomas: la caza uno solo, paga fichas y vuelve con otra generación', async () => {
+  const { data } = await req('POST', '/crear', { pid: 'palomahost1', nombre: 'Seba', opciones: { bots: 0 } });
+  await accion(data.code, 'palomahost1', { t: 'join', nombre: 'Seba' });
+  await accion(data.code, 'palomaotra1', { t: 'join', nombre: 'Ana' });
+  await accion(data.code, 'palomahost1', { t: 'paloma', i: 2, g: 0 });
+  await accion(data.code, 'palomaotra1', { t: 'paloma', i: 2, g: 0 }); // llegó tarde: ya no está
+  await accion(data.code, 'palomahost1', { t: 'paloma', i: 9, g: 0 }); // no existe
+  const e = await ver(data.code, 'palomahost1');
+  assert.deepEqual(e.palomas.muertas, { 2: 1 });
+  const todo = JSON.stringify((await req('GET', `/salas/${data.code}?pid=palomahost1&ping=1&desde=0`)).data);
+  assert.ok(todo.includes('Seba cazó una paloma'), 'avisa en el chat');
+  assert.ok(!todo.includes('Ana cazó una paloma'));
+  // recién muerta no se puede volver a cazar hasta que vuelva
+  await accion(data.code, 'palomaotra1', { t: 'paloma', i: 2, g: 1 });
+  assert.deepEqual((await ver(data.code, 'palomahost1')).palomas.muertas, { 2: 1 });
+});
