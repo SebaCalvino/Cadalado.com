@@ -293,7 +293,11 @@ export class Isla3D {
       const luz = new THREE.Mesh(new THREE.ConeGeometry(14, 120, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#fff3b0', transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
       luz.rotation.z = Math.PI / 2; luz.position.set(60, 57, 0);
       const giro = new THREE.Group(); giro.position.y = 0; giro.add(luz); g.add(giro);
-      this.world.add(g); this.unicos.push({ g, faro: giro, luz });
+      // el haz largo de colores: aparece solo cuando el faro se frena señalando al Catalizador
+      const haz = new THREE.Group();
+      const hazCapas = [[3.2, 0.35], [1.4, 0.75]].map(([r, op]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 2.2, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: '#c5f04a', transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.rotation.z = Math.PI / 2; haz.add(m); return m; });
+      haz.position.y = 57; haz.visible = false; giro.add(haz);
+      this.world.add(g); this.unicos.push({ g, faro: giro, luz, haz, hazCapas });
     }
   }
   // ---------------------------------------------------------------- botín y cofres
@@ -719,17 +723,24 @@ export class Isla3D {
   apuntarFaro(destino) { this.faroDestino = destino || null; }
   girarFaro(u, ms) {
     const d = this.faroDestino;
-    if (!d) { u.faro.rotation.y = ms / 1400; u.luz.material.opacity = 0.12; return; }
+    if (!d) { u.faro.rotation.y = ms / 1400; u.luz.material.opacity = 0.12; u.haz.visible = false; return; }
     // la luz sale para +x local: rotar θ en Y la lleva a (cos θ, -sen θ) en el plano (x, z)
-    const meta = Math.atan2(-(d.y - u.g.position.z), d.x - u.g.position.x);
-    const VUELTA = 8800, QUIETO = 4200, t = ms % (VUELTA + QUIETO);
+    const dx = d.x - u.g.position.x, dz = d.y - u.g.position.z;
+    const meta = Math.atan2(-dz, dx);
+    const VUELTA = 6500, QUIETO = 6500, t = ms % (VUELTA + QUIETO);
     if (t < VUELTA) {
       const k = t / VUELTA, suave = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; // arranca y frena despacio
       u.faro.rotation.y = meta + Math.PI * 2 * suave;
       u.luz.material.opacity = 0.12;
+      u.haz.visible = false;
     } else {
+      // quieto: la luz se pone fuerte y sale un haz largo de colores que cruza medio mapa hacia esa punta
+      const q = (t - VUELTA) / QUIETO, entra = Math.min(1, q * 5), sale = Math.min(1, (1 - q) * 6);
       u.faro.rotation.y = meta;
-      u.luz.material.opacity = 0.2 + Math.sin((t - VUELTA) / 140) * 0.05; // parpadea cuando señala
+      u.luz.material.opacity = 0.3 + Math.sin(ms / 120) * 0.08;
+      const largo = Math.hypot(dx, dz) * 0.7 * entra;
+      u.haz.visible = largo > 5;
+      u.hazCapas.forEach((m, i) => { m.scale.set(1, largo, 1); m.position.x = largo / 2; m.material.color.setHSL((ms / 1600 + i * 0.15) % 1, 1, 0.6); m.material.opacity = [0.35, 0.8][i] * sale * (0.8 + Math.sin(ms / 90) * 0.2); });
     }
   }
 

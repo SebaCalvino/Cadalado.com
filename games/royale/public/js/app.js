@@ -466,6 +466,7 @@ function abrirSala(code) {
     if (claveMundo === semilla) return;
     claveMundo = semilla;
     mundo = structuredClone(generarMapa(semilla));
+    cat.quitarSala(); // la habitación de la partida anterior estaba en otra punta
     if (mundo.secreto) cat.ponerEntrada(mundo.secreto.x, mundo.secreto.y);
     vista.apuntarFaro(mundo.secreto);
     posSala = null; salidaSala = 0; tomandoCat = false;
@@ -607,7 +608,8 @@ function abrirSala(code) {
 
   // ---------------------------------------------------------------- daño
   function recibirDano(d, por) {
-    if (!yo?.vivo || yo.sala) return; // en la habitación secreta no te llega nada
+    if (!yo?.vivo) return;
+    if (yo.sala) { if (por !== 'zona') return; d = Math.max(1, Math.round(d * 0.3)); } // en la habitación secreta solo llega un poco de tormenta
     numeros.push({ x: yo.x, y: yo.y - 16, texto: String(Math.round(d)), hasta: performance.now() + 800, malo: true, escudo: yo.escudo > 0 });
     $('[data-vineta]').classList.remove('golpe'); void $('[data-vineta]').offsetWidth; $('[data-vineta]').classList.add('golpe');
     if (yo.dano(d, por === 'zona')) morir(por);
@@ -623,7 +625,8 @@ function abrirSala(code) {
   }
   function danarBot(b, d, por) {
     if (!b.p.vivo) return;
-    numeros.push({ x: b.p.x, y: b.p.y - 16, texto: String(Math.round(d)), hasta: performance.now() + 800, escudo: b.p.escudo > 0 });
+    // el número de daño lo ve solo el que pegó (no la tormenta ni los tiros de otros)
+    if (por === yoId()) numeros.push({ x: b.p.x, y: b.p.y - 16, texto: String(Math.round(d)), hasta: performance.now() + 800, escudo: b.p.escudo > 0 });
     const murio = b.p.dano(d, por === 'zona');
     if (!murio && (b.p.materiales?.madera || 0) >= 10 && Math.random() < 0.27) {
       const atacante = por === yoId() ? yo : remotos.get(por)?.obj;
@@ -1182,7 +1185,7 @@ function abrirSala(code) {
         if (!yo.sala && yo.altura <= 0 && yo.vuelo < 3 && !yo.enColectivo && performance.now() > salidaSala + 4000 && Math.hypot(yo.x - s0.x, yo.y - s0.y) < RADIO_SECRETO) entrarSala();
         if (yo.sala) pasoSala(pedirAgarrar || teclas.has('KeyE') || tactilE);
       }
-      if (yo.vivo && fase === 'partida' && t >= 0 && !yo.sala) {
+      if (yo.vivo && fase === 'partida' && t >= 0) {
         // La zona sigue activa aunque el menú esté abierto.
         zonaAcum += dt;
         if (zonaAcum >= 1) { zonaAcum = 0; const d = danoZona(est.semilla, t, yo.x, yo.y); if (d) recibirDano(d, 'zona'); }
