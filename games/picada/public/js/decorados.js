@@ -525,3 +525,49 @@ export function autodromo({ THREE, mundo, pista, u }) {
     },
   };
 }
+
+// ------------------------------------------------------------------ Ciudad Neón
+export function neon({ THREE, mundo, pista, u }) {
+  cargarMapa(THREE, mundo, pista);
+  const aditivo = (color, op = 0.5) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  // autos voladores con estela de luz
+  const voladores = [];
+  for (let i = 0; i < 9; i++) {
+    const g = new THREE.Group();
+    const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(5, 1.4, 2.4), new THREE.MeshLambertMaterial({ color: '#1a1830', emissive: i % 2 ? '#ff4fd8' : '#3fd0ff', emissiveIntensity: 0.5 }));
+    const estela = new THREE.Mesh(new THREE.PlaneGeometry(16, 0.8), aditivo(i % 2 ? '#ff4fd8' : '#3fd0ff', 0.55));
+    estela.position.x = 10; estela.rotation.x = Math.PI / 2;
+    g.add(cuerpo, estela);
+    mundo.add(g);
+    voladores.push({ g, r: 120 + (i % 3) * 55, h: 55 + (i % 4) * 14, v: (0.12 + (i % 5) * 0.03) * (i % 2 ? 1 : -1), f: i * 0.7, cx: -40 + (i % 3) * 40, cz: -60 + (i % 2) * 50 });
+  }
+  // holograma de Elidiprimio arriba del lago
+  const holo = new THREE.Group();
+  const caraHolo = new THREE.Mesh(new THREE.PlaneGeometry(36, 45), new THREE.MeshBasicMaterial({ map: cartelElidi(THREE, u, 'WOOOOOP', '#141413'), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(28, 0.6, 8, 48), aditivo('#3fd0ff', 0.8)); aro.rotation.x = Math.PI / 2; aro.position.y = -26;
+  const haz = new THREE.Mesh(new THREE.CylinderGeometry(26, 6, 50, 24, 1, true), aditivo('#3fd0ff', 0.12)); haz.position.y = -50;
+  holo.add(caraHolo, aro, haz);
+  holo.position.set(40, 85, -20);
+  mundo.add(holo);
+  // reflectores que barren el cielo
+  const reflectores = [];
+  for (const [x, z] of [[-150, 120], [-60, 170], [160, 60], [-170, -150]]) {
+    const r = new THREE.Mesh(new THREE.ConeGeometry(14, 220, 16, 1, true), aditivo('#b9a4ff', 0.08));
+    r.geometry.translate(0, -110, 0); r.rotation.z = Math.PI; // la punta abajo, se abre para arriba
+    const base = new THREE.Group(); base.position.set(x, 20, z); base.add(r);
+    mundo.add(base); reflectores.push({ base, r, f: x * 0.01 });
+  }
+  const borde = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshLambertMaterial({ color: '#0b0d1c' }));
+  borde.rotation.x = -Math.PI / 2; borde.position.y = -60;
+  mundo.add(borde);
+  return {
+    podio: { x: -150, z: 25, rumbo: Math.PI / 2 },
+    cielo: { fondo: '#0b0d1f', niebla: ['#121530', 300, 1400], lejos: 1600, ambiente: ['#c9c4ff', '#1d1430', 1.7], sol: ['#e7d3ff', 1.3, [-200, 300, 120]] },
+    animar(t) {
+      for (const v of voladores) { const a = t * v.v + v.f; v.g.position.set(v.cx + Math.cos(a) * v.r, v.h + Math.sin(t * 0.8 + v.f) * 3, v.cz + Math.sin(a) * v.r); v.g.rotation.y = -a + (v.v > 0 ? -Math.PI / 2 : Math.PI / 2); }
+      holo.rotation.y = t * 0.5; holo.position.y = 85 + Math.sin(t * 1.2) * 3;
+      caraHolo.material.opacity = 0.7 + Math.sin(t * 9) * 0.08 + (Math.sin(t * 1.7) > 0.97 ? -0.5 : 0); // titila como holograma
+      for (const r of reflectores) { r.base.rotation.set(Math.sin(t * 0.4 + r.f) * 0.5, 0, Math.cos(t * 0.3 + r.f) * 0.5); }
+    },
+  };
+}

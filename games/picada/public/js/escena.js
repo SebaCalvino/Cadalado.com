@@ -93,6 +93,7 @@ export class Escena {
 
   // ------------------------------------------------------------------ pista
   construirPista(pista) {
+    this.neonBordes = null;
     if (this.mundo) {
       this.scene.remove(this.mundo);
       this.mundo.traverse((o) => { o.geometry?.dispose?.(); });
@@ -103,7 +104,9 @@ export class Escena {
     const azar = rng(7);
     const { cant, x, y, z, w, tx, tz, curva, pe } = pista;
     // en los mapas de modelo 3D el asfalto, los cordones y los muros ya vienen en el modelo
-    const piso = pista.modelo ? new THREE.Group() : mundo;
+    const piso = pista.modelo && !pista.modelo.ruta ? new THREE.Group() : mundo;
+    const neon = pista.decorado === 'neon'; // ciudad neón: asfalto oscuro, bordes que brillan y sin pasto
+    const nada = new THREE.Group(); // lo que no va en esta pista
     const izq = (i, d) => [x[i] + tz[i] * d, z[i] - tx[i] * d]; // punto a d metros a la izquierda
 
     // pasto (una textura con manchas, repetida)
@@ -119,7 +122,8 @@ export class Escena {
     pasto.repeat.set(90, 90);
     const suelo = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshLambertMaterial({ map: pasto }));
     suelo.rotation.x = -Math.PI / 2;
-    suelo.position.set(20, pista.modelo ? -6 : -0.02, -90); // con mapa de modelo, el pasto propio va bien abajo (no tapa el asfalto)
+    suelo.position.set(20, pista.modelo ? (pista.decorado === 'neon' ? -40 : -6) : -0.02, -90); // con mapa de modelo, el pasto propio va bien abajo (no tapa el asfalto)
+    if (pista.decorado === 'neon') suelo.material = new THREE.MeshLambertMaterial({ color: '#0b0d1c' });
     mundo.add(suelo);
 
     // cinta a lo largo de la pista entre d1 y d2 (altura de la pista + alto), con u a lo ancho y v a lo largo
@@ -150,7 +154,7 @@ export class Escena {
 
     // asfalto con líneas blancas a los costados
     const asfalto = lienzo(256, 256, (g, W, H) => {
-      g.fillStyle = '#4a4c52';
+      g.fillStyle = neon ? '#26232f' : '#4a4c52';
       g.fillRect(0, 0, W, H);
       for (let i = 0; i < 2600; i++) {
         const c = 60 + azar() * 40;
@@ -168,10 +172,19 @@ export class Escena {
     piso.add(ruta);
 
     // banquina (pasto más oscuro) y lomas: donde la pista va alta, el pasto baja hasta el piso
-    const verdeOscuro = new THREE.MeshLambertMaterial({ color: '#5d8f38' });
+    const verdeOscuro = new THREE.MeshLambertMaterial({ color: neon ? '#16131f' : '#5d8f38' });
     const borde = (lado) => cinta((k) => lado * w[k], (k) => lado * (w[k] + BANQUINA + 0.4), 0.01, 10);
     piso.add(new THREE.Mesh(borde(1), verdeOscuro), new THREE.Mesh(borde(-1), verdeOscuro));
-    if (pista.viaducto) {
+    if (neon) {
+      // costados del camino (es un viaducto sobre la ciudad): oscuros con una franja de neón
+      const lateral = lienzo(64, 64, (g, W, H) => { g.fillStyle = '#121019'; g.fillRect(0, 0, W, H); g.fillStyle = '#ff4fd8'; g.fillRect(0, 0, W, 6); g.fillStyle = '#3fd0ff'; g.fillRect(0, 10, W, 3); });
+      lateral.wrapS = lateral.wrapT = THREE.RepeatWrapping;
+      const matL = new THREE.MeshLambertMaterial({ map: lateral, emissive: '#ffffff', emissiveMap: lateral, emissiveIntensity: 0.6, side: THREE.DoubleSide });
+      const fascia = (sg) => cinta((k) => sg * (w[k] + BANQUINA + 0.4), (k) => sg * (w[k] + BANQUINA + 0.4), 0, 8, null, (k, e) => (e ? y[k] - 4 : y[k] + 0.6));
+      mundo.add(new THREE.Mesh(fascia(1), matL), new THREE.Mesh(fascia(-1), matL));
+      // bordes del asfalto que brillan (rosa a la izquierda, celeste a la derecha)
+      this.neonBordes = [['#ff4fd8', 1], ['#3fd0ff', -1]].map(([col, sg]) => { const m = new THREE.Mesh(cinta((k) => sg * (w[k] + 0.25), (k) => sg * (w[k] - 0.25), 0.06, 4), new THREE.MeshBasicMaterial({ color: col })); mundo.add(m); return m; });
+    } else if (pista.viaducto) {
       // estadio: la subida y la curva alta van sobre un viaducto de cemento con franjas del club
       const hormigon = lienzo(128, 128, (g, W, H) => {
         g.fillStyle = '#b9bdc4'; g.fillRect(0, 0, W, H);
@@ -208,7 +221,7 @@ export class Escena {
     cordon.wrapS = cordon.wrapT = THREE.RepeatWrapping;
     const enCurva = (k) => Math.abs(curva[k]) > 0.011;
     const matCordon = new THREE.MeshLambertMaterial({ map: cordon });
-    piso.add(
+    (neon ? nada : piso).add(
       new THREE.Mesh(cinta((k) => w[k] + 1.3, (k) => w[k] - 0.1, 0.05, 4, enCurva), matCordon),
       new THREE.Mesh(cinta((k) => -w[k] + 0.1, (k) => -w[k] - 1.3, 0.05, 4, enCurva), matCordon),
     );
@@ -250,7 +263,7 @@ export class Escena {
       geo.computeVertexNormals();
       return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: cartel, side: THREE.DoubleSide }));
     };
-    piso.add(muro(1), muro(-1));
+    (neon ? nada : piso).add(muro(1), muro(-1));
 
     // largada: franja a cuadros, arco con cartel y la grilla pintada
     const cuadros = lienzo(128, 32, (g, W, H) => {
@@ -830,6 +843,7 @@ export class Escena {
       this.fichas.instanceMatrix.needsUpdate = true;
     }
     this.deco?.animar?.(this.reloj);
+    if (this.neonBordes && this.pista?.decorado === 'neon') this.neonBordes.forEach((m, i) => m.material.color.setHSL((this.reloj * 0.08 + (i ? 0.53 : 0.88)) % 1, 1, 0.6 + Math.sin(this.reloj * 4 + i) * 0.08));
     this.animarPodio(dt);
     for (let i = this.efectos.length - 1; i >= 0; i--) {
       const f = this.efectos[i];

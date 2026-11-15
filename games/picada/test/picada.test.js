@@ -276,9 +276,9 @@ test('servidor: el anfitrión elige la pista en la grilla (y nadie más)', async
   assert.equal((await ver(code, 'pistahost1')).pista, 'colegio');
 });
 
-test('autódromo (mapa de modelo): sin rampa, y los NPC dan dos vueltas parejas', () => {
-  const p = crearPista('autodromo');
-  assert.ok(p.modelo && p.modelo.archivo === 'mapa-estadio');
+for (const [id, archivo] of [['autodromo', 'mapa-estadio'], ['neon', 'mapa-neon']]) test(`${id} (mapa de modelo): sin rampa, y los NPC dan dos vueltas`, () => {
+  const p = crearPista(id);
+  assert.ok(p.modelo && p.modelo.archivo === archivo);
   assert.ok(p.sRampa < 0, 'no tiene rampa');
   const ks = ['volcho', 'marti', 'dobro', 'teo'].map((n, i) => ({ k: crearKart(p, i), e: estilo(n, i), fin: null, saltos: 0 }));
   let t = 0;
