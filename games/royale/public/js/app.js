@@ -467,6 +467,7 @@ function abrirSala(code) {
     claveMundo = semilla;
     mundo = structuredClone(generarMapa(semilla));
     if (mundo.secreto) cat.ponerEntrada(mundo.secreto.x, mundo.secreto.y);
+    vista.apuntarFaro(mundo.secreto);
     posSala = null; salidaSala = 0; tomandoCat = false;
     firmaConstrucciones = ''; firmaFuentes = '';
     vista.preparar(mundo);
@@ -1380,6 +1381,7 @@ function abrirSala(code) {
     cat.actualizar(dt, ms, { cerca: yo && mundo?.secreto ? Math.hypot(yo.x - mundo.secreto.x, yo.y - mundo.secreto.y) : Infinity, enSala });
     for (const p of gente) if (p.vuelo > 3 && Math.random() < 0.35) cat.chispas(p.x, p.vuelo + 3, p.y, 1, 26);
     cartelVuelo(!!yo?.vivo && yo.volando && fase === 'partida');
+    vista.apuntarFaro(est?.catalizador ? null : mundo?.secreto); // si ya alguien se lo llevó, el faro vuelve a girar normal
     if (est?.catalizador && est.catalizador !== yoId()) cat.marcarTomada();
     for (const p of listaBots) gente.push({ ...p, look: lookDe(p.id), arma: typeof p.arma === 'string' ? p.arma : p.arma?.tipo, rareza: typeof p.arma === 'string' ? p.rareza : p.arma?.rareza });
     if (fase === 'fin' && est.ganador) {

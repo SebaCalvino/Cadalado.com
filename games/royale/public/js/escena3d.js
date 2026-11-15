@@ -293,7 +293,7 @@ export class Isla3D {
       const luz = new THREE.Mesh(new THREE.ConeGeometry(14, 120, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#fff3b0', transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
       luz.rotation.z = Math.PI / 2; luz.position.set(60, 57, 0);
       const giro = new THREE.Group(); giro.position.y = 0; giro.add(luz); g.add(giro);
-      this.world.add(g); this.unicos.push({ g, faro: giro });
+      this.world.add(g); this.unicos.push({ g, faro: giro, luz });
     }
   }
   // ---------------------------------------------------------------- botín y cofres
@@ -503,7 +503,7 @@ export class Isla3D {
     }
     // copas de árboles: se achican las que te tapan
     this.ralear(foco, alzada);
-    for (const u of this.unicos || []) { if (u.faro) u.faro.rotation.y = ms / 1400; if (u.bote) u.g.position.y = -0.8 + Math.sin(ms / 800 + u.fase) * 0.5; }
+    for (const u of this.unicos || []) { if (u.faro) this.girarFaro(u, ms); if (u.bote) u.g.position.y = -0.8 + Math.sin(ms / 800 + u.fase) * 0.5; }
     // construcciones que se están armando
     for (const { inst, lista, tipo } of this.piezasInst || []) if (lista.some((p) => Date.now() - p.inicio < 1000)) {
       const dummy = new THREE.Object3D();
@@ -714,5 +714,24 @@ export class Isla3D {
     }
     for (let i = k; i < this.bombas.length; i++) this.bombas[i].visible = false;
   }
+  // El faro da una vuelta entera y se queda unos segundos quieto apuntando hacia la punta del mapa donde está
+  // la entrada del Catalizador de Wops (más fuerte mientras apunta). Así se sabe más o menos para dónde ir.
+  apuntarFaro(destino) { this.faroDestino = destino || null; }
+  girarFaro(u, ms) {
+    const d = this.faroDestino;
+    if (!d) { u.faro.rotation.y = ms / 1400; u.luz.material.opacity = 0.12; return; }
+    // la luz sale para +x local: rotar θ en Y la lleva a (cos θ, -sen θ) en el plano (x, z)
+    const meta = Math.atan2(-(d.y - u.g.position.z), d.x - u.g.position.x);
+    const VUELTA = 8800, QUIETO = 4200, t = ms % (VUELTA + QUIETO);
+    if (t < VUELTA) {
+      const k = t / VUELTA, suave = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; // arranca y frena despacio
+      u.faro.rotation.y = meta + Math.PI * 2 * suave;
+      u.luz.material.opacity = 0.12;
+    } else {
+      u.faro.rotation.y = meta;
+      u.luz.material.opacity = 0.2 + Math.sin((t - VUELTA) / 140) * 0.05; // parpadea cuando señala
+    }
+  }
+
   dispose() { this.renderer.dispose(); }
 }
