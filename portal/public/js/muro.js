@@ -33,7 +33,7 @@ const ICONO = {
 // la foto de perfil del autor (si no subió, su personaje); al tocarla se abre el menú de esa persona
 const persona = (a) => (a.usuario ? ` data-persona='${esc(JSON.stringify({ usuario: a.usuario, nombre: a.nombre, foto: a.fotoPerfil || 0, admin: !!a.admin, look: a.look || null }))}'` : '');
 const cara = (a, clase = '') => `<span class="mu-av ${clase}"${persona(a)}>${fotoDe({ usuario: a.usuario, foto: a.fotoPerfil ?? a.perfil?.foto ?? 0, nombre: a.nombre, look: a.look })}</span>`;
-const firma = (a) => `<b class="mu-nombre"${persona(a)}>${esc(a.nombre)}</b>${a.admin ? INSIGNIA : ''}`;
+const firma = (a) => `<span class="mu-quien"><b class="mu-nombre"${persona(a)}>${esc(a.nombre)}</b>${a.admin ? INSIGNIA : ''}</span>`;
 const fecha = (t) => `<time datetime="${new Date(t).toISOString()}" title="${new Date(t).toLocaleString('es-AR')}">${hace(t)}</time>`;
 
 function aviso(el, texto, mal = true) {

@@ -11,7 +11,7 @@ import { crearKart, paso, avance, choque, golpear, DT, MAX_FICHAS } from './kart
 import { ITEMS, sortearItem, lanzar, avanzar, tocaA, efecto, usarEnKart, RADIO_SHOFAR } from './items.js';
 import { manejar, usarItem, estilo } from './bots.js';
 import { charla, nombreNpc } from './charla.js';
-import { susurro } from '/comun/susurro.js';
+import { susurro, PISTAS_ACTIVAS } from '/comun/susurro.js';
 
 const app = document.querySelector('#app');
 const COLOR = '#ff6b2c';
@@ -453,7 +453,7 @@ function abrirSala(code) {
       const mio = res.find((x) => x.id === yo());
       if (mio) sonar(mio.puesto === 1 ? 'gana' : mio.puesto <= 3 ? 'jackpot' : 'pierde');
       // el que sale último en el estadio recibe un mensaje raro en las pantallas
-      if (mio && est.pista === 'estadio' && res.length >= 3 && mio.puesto === res.length) {
+      if (PISTAS_ACTIVAS && mio && est.pista === 'estadio' && res.length >= 3 && mio.puesto === res.length) {
         pantallaRara = performance.now() + 14000;
         setTimeout(() => susurro(2), 2600);
       }

@@ -108,7 +108,8 @@ const cache = new Map();
 export const PISTAS_FARO = {
   queque: ['EL FARO NO GIRA', 'POR GUSTO', 'Cuando se queda quieto, mira lo que nadie ve.'],
   templo: ['LA LUZ QUE SE DETIENE', 'MARCA EL CAMINO', 'A lo que no tiene dueño… todavía.'],
-  asman: ['¿VINISTE POR LA LUZ', 'DEL FARO, NENE?', 'Seguí el haz y andate de mi despacho. ¿Querés ser yo? Empezá donde nadie baja. — A.'],
+  // con la skin lista, agregar al final: '¿Querés ser yo? Empezá donde nadie baja.'
+  asman: ['¿VINISTE POR LA LUZ', 'DEL FARO, NENE?', 'Seguí el haz y andate de mi despacho. — A.'],
   angeles: ['SEGUÍ EL HAZ', 'DE COLORES', 'Hasta donde se termina la tierra.'],
   vasquito: ['EL FARO SEÑALA', 'UNA PUNTA', 'La entrada está en el agua, cerca de la orilla.'],
   kiwi: ['BAJO EL AGUA', 'HAY UNA SALA', 'El faro sabe en qué esquina. Preguntale.'],

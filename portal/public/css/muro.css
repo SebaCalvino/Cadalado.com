@@ -117,3 +117,5 @@
 .mu-fijado{display:inline-block;margin-bottom:8px;padding:4px 8px;border-radius:5px;background:#c5f04a;color:#1b2213;font:800 10px/1 'JetBrains Mono',monospace;letter-spacing:.8px;text-transform:uppercase}
 .mu-mod{margin-left:auto;display:inline-flex;gap:10px}
 .mu-post footer{flex-wrap:wrap;row-gap:8px}.mu-mod{flex-basis:100%;justify-content:flex-end}
+
+.mu-quien{display:inline-flex;align-items:center;gap:5px;max-width:100%}.mu-quien .insignia{margin-left:0;width:16px;height:16px;flex:none}

@@ -2,6 +2,7 @@
 // Acá está todo lo que se ve: la habitación, el arma, el rayo multicolor, las explosiones y los carteles.
 // (Las reglas están en mundo.js y juego.js; el servidor decide quién se la lleva: es una sola por partida.)
 import * as THREE from '/comun/vendor/three.module.min.js';
+import { PISTAS_ACTIVAS } from '/comun/susurro.js';
 
 export const PROFUNDIDAD = -420; // la habitación está bajo tierra, abajo de la entrada
 export const RADIO_SALA = 88;
@@ -249,7 +250,7 @@ export class Catalizador {
     const ag = -0.75; // a la izquierda del pedestal, mirando al centro
     garabato.position.set(Math.sin(ag) * (R - 0.8), 26, -Math.cos(ag) * (R - 0.8));
     garabato.lookAt(0, 26, 0);
-    s.add(garabato);
+    if (PISTAS_ACTIVAS) s.add(garabato);
     // banda de luz que recorre la pared
     const banda = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.6, R - 0.6, 3, 48, 1, true), new THREE.MeshBasicMaterial({ color: '#c5f04a', side: THREE.BackSide }));
     banda.position.y = 20;
