@@ -98,7 +98,8 @@ const CSS = `
 @keyframes sc-llega{from{opacity:0;transform:translateX(120%) scale(.9)}}
 @keyframes sc-sale{to{opacity:0;transform:translateX(120%)}}
 @keyframes sc-brilla{50%{box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 70px rgba(197,240,74,.6)}}
-.sc-aviso .foto{width:54px;box-shadow:0 0 0 2px #c5f04a}
+.sc-aviso .foto{width:54px;height:54px;align-self:flex-start;box-shadow:0 0 0 2px #c5f04a}
+.sc-noti .foto,.sc-fila .foto,.sc-menu header .foto{align-self:center}
 .sc-aviso .t{font:800 12px/1 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#c5f04a;margin-bottom:5px;display:flex;align-items:center;gap:6px}
 .sc-aviso .t svg{width:15px;height:15px}
 .sc-aviso p{margin:0 0 10px;font-size:16px;line-height:1.35}
@@ -171,6 +172,7 @@ export function montarGrupo(opciones = {}) {
   let desde = Math.max(Date.now() - 10 * 60_000, Number(sessionStorage.getItem('cadalado.inv.desde')) || 0), irVisto = Number(sessionStorage.getItem('cadalado.grupo.ir')) || 0, abierto = false, pestana = 'amigos';
   const invitaciones = []; // { ts, de, grupo, ... } que todavía no contestaste
   const vistas = new Set();
+  const aceptadasPorMi = new Set(); // las que acepté yo (ahí no hace falta avisarme)
   let conocidas = null; // solicitudes y mensajes que ya se avisaron (para no repetir el aviso)
   let revision = 0, consultando = false, accionesPendientes = 0;
 
@@ -252,7 +254,6 @@ export function montarGrupo(opciones = {}) {
     if (!usuario) return;
     try {
       const r = await pedirClub('/api/club/amigos', { q: {} });
-      const antes = social;
       social = { amigos: r.amigos || [], recibidas: r.recibidas || [], enviadas: r.enviadas || [] };
       const claves = new Set([
         ...social.recibidas.map((p) => 'sol:' + p.usuario),
@@ -272,7 +273,7 @@ export function montarGrupo(opciones = {}) {
             botones: [['Responder', 'lima', () => (location.href = '/perfil#chats:' + encodeURIComponent(a.usuario))]],
           });
           // alguien aceptó tu solicitud
-          if (!conocidas.has('ami:' + a.usuario) && antes.enviadas.some((e) => e.usuario === a.usuario)) avisoGrande({
+          if (!conocidas.has('ami:' + a.usuario) && !aceptadasPorMi.has(a.usuario)) avisoGrande({
             clave: 'ami:' + a.usuario, persona: a, titulo: '¡Nuevo amigo!',
             texto: `<b>${nombreCon(a)}</b> aceptó tu solicitud. Ya son amigos.`,
             botones: [['Invitar a mi lobby', 'lima', () => invitar(a.usuario)], ['Chatear', '', () => (location.href = '/perfil#chats:' + encodeURIComponent(a.usuario))]],
@@ -320,6 +321,7 @@ export function montarGrupo(opciones = {}) {
   }
 
   async function amistad(accionA, usuarioOtro) {
+    if (accionA === 'aceptar') aceptadasPorMi.add(usuarioOtro);
     try {
       const r = await api('/api/club/amigos', { accion: accionA, usuario: usuarioOtro });
       toast(accionA === 'rechazar' ? 'Solicitud rechazada' : accionA === 'eliminar' ? 'Listo' : r.estado === 'amigo' ? '¡Ahora son amigos!' : 'Solicitud enviada');

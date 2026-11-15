@@ -97,3 +97,8 @@
   .pf-dos { grid-template-columns: 1fr; }
   .pf-fondos { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* tu historial, amigos, chats y cuenta, abajo del perfil */
+.pf-club{margin-top:26px;scroll-margin-top:80px}
+.pf-cuenta-quien{color:var(--blanco-2);font:600 13px var(--mono);margin:4px 0 14px}
+.pf-cuenta-acciones{display:flex;flex-wrap:wrap;gap:8px}

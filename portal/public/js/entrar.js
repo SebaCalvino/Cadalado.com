@@ -3,7 +3,7 @@ import { iniciarPagina, api, yo } from './comun.js';
 iniciarPagina();
 const $ = (s) => document.querySelector(s);
 const volver = (() => {
-  const v = new URLSearchParams(location.search).get('volver') || '/club';
+  const v = new URLSearchParams(location.search).get('volver') || '/perfil';
   return v.startsWith('/') && !v.startsWith('//') ? v : '/club';
 })();
 let modo = location.hash === '#crear' ? 'registro' : 'entrar';

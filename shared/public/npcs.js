@@ -399,6 +399,32 @@ export const NPCS = [
     ],
   },
   {
+    id: 'suti',
+    nombre: 'Suti',
+    // Habla de la Torá todo el tiempo, es el fan número uno de Teo Perles, es bastante raro y se ríe solo
+    // (y te hace reír). Modelo de Meshy: modelos/suti.glb.
+    look: { modelo: 'suti', clips: { habla: 'Talk_with_Hands_Open', festeja: 'Cheer_with_Both_Hands', baila: 'FunnyDancing_02' }, travesuras: { quieto: ['habla', 'festeja', 'baila', 'saluda', 'festeja'], corre: ['festeja', 'voltereta'] }, estilo: 'meshy', piel: '#ecc8ab', pelo: { estilo: 'rulosCorto', color: '#2a1d14' }, ojos: '#3a2a1e', cuerpo: 'flaco', ropa: { remera: '#f4f1ea', pantalon: '#1e1e22', zapatillas: '#f4f1ea' }, genero: 'h' },
+    frases: [
+      'Jajaja… perdón, me acordé de algo de la parashá.',
+      'La Torá dice que hay que estar alegre. Yo me lo tomé en serio. Jajajaja.',
+      'Teo Perles es mi ídolo. Tengo un póster. Bueno, dos.',
+      '¿Viste cómo toca el shofar Teo? Un genio. Jajaja, un genio.',
+      'Estudié la parashá de esta semana. No entendí nada, pero me reí.',
+      'Jijiji. No, nada, nada. Jijiji.',
+      'En la Torá no dice nada de perder. Así que esta no vale.',
+      'Teo, firmame la kipá. Dale, Teo. Una firmita.',
+      'Son 613 mitzvot y yo me acuerdo de cuatro. Jajaja.',
+      'Me río solo. Es normal. ¿No es normal? Jajaja.',
+      'Si Teo dice que es kosher, es kosher.',
+      'Bereshit: en el principio… me reí. Jajaja.',
+      'Moisés abrió el mar. Yo no puedo abrir ni un paquete de galletitas. Jajaja.',
+      '¿Te cuento un chiste de la Torá? No, mejor no. Jajajaja. Bueno, sí.',
+      '{jugador}, ¿vos también sos fan de Teo? Decime que sí.',
+      'Shabat shalom, {jugador}. Jajaja, no sé por qué me río.',
+      'Teo me saludó una vez. Fue el mejor día de mi vida. Jajaja.',
+    ],
+  },
+  {
     id: 'mati',
     nombre: 'Mati Nadeo',
     raro: true, // easter egg: aparece poco y con brillo dorado

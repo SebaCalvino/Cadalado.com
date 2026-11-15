@@ -62,7 +62,8 @@ function autor(u, nombre) {
 }
 const vista = (p, u, extra = {}) => {
   const { uid, ...resto } = p;
-  return { ...resto, ...extra, tuyo: !!(u && uid && uid === u.id), puedeBorrar: !!(u && ((uid && uid === u.id) || esAdmin(u))) };
+  const mio = !!(u && uid && uid === u.id), admin = esAdmin(u);
+  return { ...resto, ...extra, tuyo: mio, puedeBorrar: mio || admin, puedeEditar: mio || admin, puedeFijar: admin };
 };
 
 // ---------------------------------------------------------------- muro
@@ -70,7 +71,8 @@ export async function leerMuro(u, { antes } = {}) {
   const s = getStore();
   const [todos, cuentas] = await Promise.all([s.hgetall('muro:posts'), s.hgetall('muro:cuentas')]);
   const tope = Number(antes) || Infinity;
-  const lista = Object.values(todos).map(parse).filter((p) => p && p.t < tope).sort((a, b) => b.t - a.t);
+  // las fijadas por un admin van primero
+  const lista = Object.values(todos).map(parse).filter((p) => p && p.t < tope).sort((a, b) => !!b.fijado - !!a.fijado || b.t - a.t);
   return {
     posts: (await alDia(lista.slice(0, POR_PAGINA))).map((p) => vista(p, u, { likes: Number(cuentas[`l:${p.id}`] || 0), respuestas: Number(cuentas[`r:${p.id}`] || 0) })),
     mas: lista.length > POR_PAGINA,
@@ -179,6 +181,42 @@ export async function borrar(u, { id, clave }) {
   if (!ok) throw err('Solo quien la publicó puede borrarla.', 403);
   await borrarPost(s, p);
   return { ok: true };
+}
+
+// Editar el texto: quien la publicó (con cuenta) o un admin.
+export async function editar(u, { id, texto }) {
+  const s = getStore();
+  const p = await postDe(s, id);
+  if (!u || !((p.uid && p.uid === u.id) || esAdmin(u))) throw err('Solo quien la publicó o un admin puede editarla.', 403);
+  const t = limpiarTexto(texto, 600);
+  if (!t && !p.foto) throw err('Escribí algo.');
+  p.texto = t;
+  p.editado = Date.now();
+  await s.hset('muro:posts', p.id, JSON.stringify(p));
+  return { ok: true, texto: t };
+}
+// Fijar arriba del muro (solo admins).
+export async function fijar(u, { id, valor }) {
+  if (!esAdmin(u)) throw err('Solo los admins pueden fijar publicaciones.', 403);
+  const s = getStore();
+  const p = await postDe(s, id);
+  p.fijado = valor ? Date.now() : 0;
+  await s.hset('muro:posts', p.id, JSON.stringify(p));
+  return { ok: true, fijado: !!p.fijado };
+}
+// Borrar un comentario: quien lo escribió (con cuenta) o un admin.
+export async function borrarRespuesta(u, { id, rid }) {
+  if (!idOk(id)) throw err('No existe esa publicación.', 404);
+  const s = getStore();
+  const lista = (await s.lrange(`muro:resp:${id}`, 0, 99)).map(parse).filter(Boolean);
+  const r = lista.find((x) => x.id === rid);
+  if (!r) throw err('Ese comentario ya no está.', 404);
+  if (!u || !((r.uid && r.uid === u.id) || esAdmin(u))) throw err('Solo quien lo escribió o un admin puede borrarlo.', 403);
+  await s.del(`muro:resp:${id}`);
+  for (const x of lista.filter((x) => x !== r).reverse()) await s.lpush(`muro:resp:${id}`, JSON.stringify(x), 100);
+  const n = Math.max(0, lista.length - 1);
+  await s.hset('muro:cuentas', `r:${id}`, String(n));
+  return { ok: true, respuestas: n };
 }
 
 // ---------------------------------------------------------------- sugerencias

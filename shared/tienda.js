@@ -19,6 +19,7 @@ export const SKINS = [
   { id: 'ferchus', rareza: 'legendaria', precio: 500, frase: '¿Querés panini, medialunas, café?', nuevo: true },
   { id: 'vicky', rareza: 'legendaria', precio: 500, frase: 'Solo tarjeta o efectivo.', nuevo: true },
   { id: 'dorin', rareza: 'epica', precio: 500, frase: 'No me estoy quedando pelado. Es la luz.', nuevo: true },
+  { id: 'suti', rareza: 'epica', precio: 500, frase: 'La Torá dice que hay que estar alegre. Jajajaja.', nuevo: true },
   { id: 'marti', rareza: 'legendaria', precio: 500, frase: 'Una vez Asman entró a mi clase. Le enseñé quién manda.' },
   { id: 'maica', rareza: 'epica', precio: 500, frase: '¿Alguien tiene el resumen de química?' },
   { id: 'trosman', rareza: 'epica', precio: 500, frase: 'YA ESTÁ, Shmitz y Jávila.' },

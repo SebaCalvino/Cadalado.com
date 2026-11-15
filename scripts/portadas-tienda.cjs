@@ -15,6 +15,7 @@ const P = [
   ['ferchus', 'El del kiosco', 'FERCHUS', 'g-tiktok', 1.4, 0.35, 'kiosco', ['#3a1a02', '#e08a10', '#ffe08a']],
   ['vicky', 'La jefa del comedor', 'VICKY', 'g-tiktok', 1.2, -0.3, 'kiosco', ['#3a1a02', '#e08a10', '#ffe08a'], 1.1],
   ['dorin', 'La Academia', 'DORIN', 'g-festeja', 0.9, -0.2, 'racing', ['#1d0636', '#8a3cf0', '#e3c2ff']],
+  ['suti', 'Fan n.º 1 de Teo', 'SUTI', 'g-festeja', 1.0, 0.2, 'estrellas', ['#1d0636', '#8a3cf0', '#e3c2ff']],
   ['teo', 'Am Israel Jai', 'TEO', 'g-festeja', 1.1, 0.2, 'israel', ['#0b2e7a', '#3c7be0', '#ffffff']],
   ['marti', 'La profe', 'MARTI', 'g-habla', 1.2, -0.25, 'estrellas', ['#3a1a02', '#e08a10', '#ffe08a']],
   ['maica', 'Mejor amiga de Mica', 'MAICA', 'g-baila', 1.4, 0.25, 'corazones', ['#1d0636', '#8a3cf0', '#e3c2ff']],

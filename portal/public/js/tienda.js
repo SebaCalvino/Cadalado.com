@@ -173,7 +173,7 @@ function acciones(id) {
 function listaAmigos(id) {
   if (!u) return `<p class="ti-falta" style="margin-top:16px">Para regalar tenés que <a href="/entrar?volver=/tienda">entrar con tu cuenta</a>.</p><p style="margin-top:10px"><button class="ti-boton quitar chico" data-no-regalar>Volver</button></p>`;
   if (!vista.amigos) return `<p class="ti-sub">Cargando amigos…</p>`;
-  if (!vista.amigos.length) return `<p class="ti-falta" style="margin-top:16px">Todavía no tenés amigos en el club. <a href="/club#amigos">Sumalos acá</a>.</p><p style="margin-top:10px"><button class="ti-boton quitar chico" data-no-regalar>Volver</button></p>`;
+  if (!vista.amigos.length) return `<p class="ti-falta" style="margin-top:16px">Todavía no tenés amigos en el club. <a href="/perfil#amigos">Sumalos acá</a>.</p><p style="margin-top:10px"><button class="ti-boton quitar chico" data-no-regalar>Volver</button></p>`;
   return `<p class="ti-sub">¿A quién se la regalás? (${fmt(skin(id).precio)} fichas)</p>
     <div class="ti-amigos">${vista.amigos.map((a) => `<button data-regalar-a="${esc(a.usuario)}" data-nombre="${esc(a.nombre)}"><span>${esc(a.nombre)}</span><small>@${esc(a.usuario)}</small></button>`).join('')}</div>
     <p style="margin-top:10px"><button class="ti-boton quitar chico" data-no-regalar>Volver</button></p>`;
