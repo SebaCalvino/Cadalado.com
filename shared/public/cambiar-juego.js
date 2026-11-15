@@ -29,6 +29,18 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.cj-capa,.cj-caja{animation:none}}
 `;
 
+// Lleva a toda tu lobby a una partida nueva de `juego`: 1) la lobby cambia de juego, 2) se arma la sala,
+// 3) se avisa a todos y vamos. (Lo usan esta pantalla y el menú de pausa.)
+export async function llevarLobbyA(juego) {
+  const pid = leer('cadalado.pid') || '';
+  const nombre = leer('cadalado.nombre') || 'Invitado';
+  const r = await pedirClub('/api/club/grupo', { b: { pid, nombre, accion: 'juego', juego } });
+  const url = await crearSalaDeLobby(juego, r?.grupo?.config || {}, { pid, nombre });
+  const listo = await pedirClub('/api/club/grupo', { b: { pid, nombre, accion: 'jugar', url } });
+  try { sessionStorage.setItem('cadalado.grupo.ir', String(listo?.grupo?.ir?.ts || Date.now())); } catch {}
+  location.href = aIndice(url);
+}
+
 export async function abrirCambiarJuego() {
   if (document.querySelector('.cj-capa')) return;
   if (!document.getElementById('cj-css')) { const st = document.createElement('style'); st.id = 'cj-css'; st.textContent = CSS; document.head.append(st); }
@@ -53,15 +65,8 @@ export async function abrirCambiarJuego() {
     const juego = b.dataset.juego;
     capa.querySelectorAll('[data-juego]').forEach((x) => (x.disabled = true));
     b.querySelector('span').textContent = 'Armando la partida…';
-    const pid = leer('cadalado.pid') || '';
-    const nombre = leer('cadalado.nombre') || 'Invitado';
     try {
-      // 1) la lobby cambia de juego, 2) se arma la sala, 3) se avisa a todos y vamos
-      const r = await pedirClub('/api/club/grupo', { b: { pid, nombre, accion: 'juego', juego } });
-      const url = await crearSalaDeLobby(juego, r?.grupo?.config || {}, { pid, nombre });
-      const listo = await pedirClub('/api/club/grupo', { b: { pid, nombre, accion: 'jugar', url } });
-      try { sessionStorage.setItem('cadalado.grupo.ir', String(listo?.grupo?.ir?.ts || Date.now())); } catch {}
-      location.href = aIndice(url);
+      await llevarLobbyA(juego);
     } catch (err) {
       capa.querySelector('[data-error]').textContent = err.message || 'No se pudo cambiar de juego.';
       capa.querySelectorAll('[data-juego]').forEach((x) => (x.disabled = false));
