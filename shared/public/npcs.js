@@ -434,7 +434,31 @@ export const NPCS = [
   },
 ];
 
-export const POR_ID = Object.fromEntries(NPCS.map((n) => [n.id, n]));
+// Personajes secretos: no aparecen en ningún listado (elenco, bots, tienda, cofres). Solo los tiene quien los desbloquea.
+export const SECRETOS = [
+  {
+    id: 'asman',
+    nombre: 'Asman',
+    secreto: true,
+    // Su ciudad es El despacho de Asman (en Battle Shmitz). Putea a todos. Traje oscuro, corbata floja, cara de pocos amigos.
+    look: { piel: '#e2b896', pelo: { estilo: 'entradas', color: '#2b2622' }, ojos: '#2a1f18', cuerpo: 'normal', polo: true, ropa: { remera: '#1f2328', franja: '#8e1f1f', pantalon: '#1f2328', bolso: false, zapatillas: '#141414' }, genero: 'h' },
+    frases: [
+      '¿Qué mirás, {jugador}? Andá a laburar.',
+      'Fuera de mi despacho. Sí, vos.',
+      'Sos un inútil, {jugador}. Un inútil con suerte, pero inútil.',
+      'No saludo. No me interesa. Andate.',
+      '¿Esto es un juego o una guardería? Manga de desastres.',
+      'Marti cree que me enseñó algo. Marti no me enseñó NADA.',
+      'Te ganó un bot, {jugador}. Un BOT.',
+      '¿Otra vez vos? La puta madre, ¿no tenés casa?',
+      'Si perdés, no me hables. Si ganás, tampoco.',
+      'Yo no grito. Explico fuerte.',
+      'Callate, {jugador}, que me desconcentrás.',
+      'En mi despacho se toca la puerta. Y después no se entra.',
+    ],
+  },
+];
+export const POR_ID = Object.fromEntries([...NPCS, ...SECRETOS].map((n) => [n.id, n]));
 
 // Personajes que aparecen como bots en Make it Meme (además de los NPC de arriba).
 export const LOOKS_EXTRA = {

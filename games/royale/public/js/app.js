@@ -12,6 +12,7 @@ import { generarMapa, zona, ARMAS, RAREZAS, CAJAS, MATERIALES, danoArea, VIDA, E
 import { Peleador, CerebroBot, avanzarBala, nuevaBala, danoZona, CODIGO_ARMA, ARMA_DE_CODIGO, ALTURA_SALTO, elevacion, ALTO_PAREDES } from './juego.js';
 import { Catalizador, cartelSala, cartelCatalizador, cartelVuelo, sonido as sonidoCat, tembla, PROFUNDIDAD, RADIO_SALA, PEDESTAL, PORTAL, ENTRADA } from './catalizador.js';
 import { RADIO_SECRETO } from './mundo.js';
+import { susurro } from '/comun/susurro.js';
 import { DURACION_COLECTIVO, posicionColectivo, saltoAutomatico, tiempoParaLugar, recorridoColectivo, puntosAterrizaje } from './colectivo.js';
 import { alinearPieza, validarPieza, COSTO_PIEZA } from './construccion.js';
 import { ICONOS } from './iconos.js';
@@ -204,7 +205,7 @@ function abrirSala(code) {
   const cat = new Catalizador(vista);
   let ultimosBlancos = [];
   let posSala = null; // dónde estoy adentro de la habitación secreta (respecto de su centro)
-  let salidaSala = 0, camaraAntes = null, tomandoCat = false, avisoSala = 0;
+  let salidaSala = 0, camaraAntes = null, tomandoCat = false, avisoSala = 0, yaSusurro = false;
   function entrarSala() {
     yo.sala = true; yo.volando = false; yo.vuelo = 0; yo.agachado = false;
     posSala = { x: ENTRADA.x, y: ENTRADA.y };
@@ -214,6 +215,7 @@ function abrirSala(code) {
     if (est?.catalizador && est.catalizador !== yoId()) cat.marcarTomada();
     cartelSala();
     sonidoCat('sala');
+    if (!yaSusurro) { yaSusurro = true; setTimeout(() => { if (yo?.sala) susurro(1); }, 5200); }
   }
   function moverEnSala(dx, dy, dt) {
     const n = Math.hypot(dx, dy);
@@ -945,16 +947,16 @@ function abrirSala(code) {
       const r = s ? RAREZAS[s.rareza || OBJETOS[s.tipo]?.rareza || 'comun'] : null;
       const datos = s && (OBJETOS[s.tipo] || ARMAS[s.tipo]);
       const pie = !s ? '' : OBJETOS[s.tipo] ? `×${s.cantidad}` : `${s.bala}`;
-      return `<button data-slot="${i}" class="ranura ${s ? 'r-' + (s.rareza || OBJETOS[s.tipo]?.rareza || 'comun') : 'vacia'} ${i === yo.actual && !picoActivo && !modoConstruccion ? 'on' : ''} ${i === slotNuevo.i && performance.now() < slotNuevo.hasta ? 'nuevo' : ''}" style="--r:${r?.color || '#55605a'}" title="${esc(datos?.nombre || 'Libre')}"><small>${i + 1}</small>${s ? `<i>${imagenItem(s.tipo)}</i><span>${pie}</span>` : ''}</button>`;
+      return `<button data-slot="${i}" class="ranura ${s?.tipo === 'catalizador' ? 'wops' : ''} ${s ? 'r-' + (s.rareza || OBJETOS[s.tipo]?.rareza || 'comun') : 'vacia'} ${i === yo.actual && !picoActivo && !modoConstruccion ? 'on' : ''} ${i === slotNuevo.i && performance.now() < slotNuevo.hasta ? 'nuevo' : ''}" style="--r:${r?.color || '#55605a'}" title="${esc(datos?.nombre || 'Libre')}"><small>${i + 1}</small>${s ? `<i>${imagenItem(s.tipo)}</i><span>${pie}</span>` : ''}</button>`;
     }).join('');
     // en modo construcción, el inventario se cambia por las piezas y los materiales (con cuánto tenés de cada uno)
     const mats = yo.materiales || {};
     const obra = `<button class="ranura obra ${tipoPieza === 'pared' ? 'on' : ''}" data-pieza="pared"><i>${ICONOS.pared}</i><small>F</small><span>Pared</span></button><button class="ranura obra ${tipoPieza === 'escalera' ? 'on' : ''}" data-pieza="escalera"><i>${ICONOS.escalera}</i><small>F</small><span>Escalera</span></button><span class="ranura-sep"></span>` +
       ['madera', 'piedra', 'metal'].map((k, i) => `<button class="ranura mat m-${k} ${materialPieza === k ? 'on' : ''} ${(mats[k] || 0) < COSTO_PIEZA ? 'falta' : ''}" data-material="${k}"><i>${ICONOS[k]}</i><small>${i + 1}</small><span>${mats[k] || 0}</span></button>`).join('');
     poner('[data-slots]', modoConstruccion ? obra : slots);
-    if (inventarioAbierto) poner('[data-inventario-panel]', `<div class="bs-inv-caja"><header><div><small>Battle Shmitz · mochila</small><h2>Tu inventario</h2></div><button data-cerrar-inv aria-label="Cerrar inventario">×</button></header><div class="bs-inv-grid">${yo.slots.map((s, i) => `<button data-inv-slot="${i}" class="bs-inv-item ${i === yo.actual ? 'activo' : ''} ${i === invElegido ? 'mover' : ''}" style="--r:${RAREZAS[s?.rareza || OBJETOS[s?.tipo]?.rareza || 'comun'].color}"><small>CASILLERO ${i + 1}</small><i>${s ? imagenItem(s.tipo) : ''}</i><b>${esc(s ? nombreItem(s.tipo) : 'Libre')}</b><span>${s ? OBJETOS[s.tipo] ? `×${s.cantidad}` : `${s.bala} balas · ${RAREZAS[s.rareza || 'comun'].nombre}` : '—'}</span></button>`).join('')}</div><footer><div><b>Materiales</b>${['madera','piedra','metal'].map(k => `<span>${ICONOS[k]} ${yo.materiales?.[k] || 0}</span>`).join('')}</div><div><b>Munición</b>${Object.entries(yo.municion).map(([k,n]) => `<span>${esc(k)} ${n}</span>`).join('')}</div></footer><p>${invElegido >= 0 ? '<b>Ahora tocá el casillero donde lo querés poner</b> (o el mismo para equiparlo)' : 'Tocá un casillero y después otro para cambiarlos de lugar, o arrastralo'} · <kbd>1–5</kbd> equipar · <kbd>F</kbd> usar · <kbd>Tab</kbd> cerrar</p></div>`);
+    if (inventarioAbierto) poner('[data-inventario-panel]', `<div class="bs-inv-caja"><header><div><small>Battle Shmitz · mochila</small><h2>Tu inventario</h2></div><button data-cerrar-inv aria-label="Cerrar inventario">×</button></header><div class="bs-inv-grid">${yo.slots.map((s, i) => `<button data-inv-slot="${i}" class="bs-inv-item ${s?.tipo === 'catalizador' ? 'wops' : ''} ${i === yo.actual ? 'activo' : ''} ${i === invElegido ? 'mover' : ''}" style="--r:${RAREZAS[s?.rareza || OBJETOS[s?.tipo]?.rareza || 'comun'].color}"><small>CASILLERO ${i + 1}</small><i>${s ? imagenItem(s.tipo) : ''}</i><b>${esc(s ? nombreItem(s.tipo) : 'Libre')}</b><span>${s ? OBJETOS[s.tipo] ? `×${s.cantidad}` : s.tipo === 'catalizador' ? 'Balas infinitas · Única' : `${s.bala} balas · ${RAREZAS[s.rareza || 'comun'].nombre}` : '—'}</span></button>`).join('')}</div><footer><div><b>Materiales</b>${['madera','piedra','metal'].map(k => `<span>${ICONOS[k]} ${yo.materiales?.[k] || 0}</span>`).join('')}</div><div><b>Munición</b>${Object.entries(yo.municion).map(([k,n]) => `<span>${esc(k)} ${n}</span>`).join('')}</div></footer><p>${invElegido >= 0 ? '<b>Ahora tocá el casillero donde lo querés poner</b> (o el mismo para equiparlo)' : 'Tocá un casillero y después otro para cambiarlos de lugar, o arrastralo'} · <kbd>1–5</kbd> equipar · <kbd>F</kbd> usar · <kbd>Tab</kbd> cerrar</p></div>`);
     const nombreArma = picoActivo ? 'Pico' : modoConstruccion ? `Construir ${tipoPieza}` : d ? `${d.nombre}` : OBJETOS[yo.arma.tipo]?.nombre || 'Mano vacía';
-    poner('[data-arma-n]', `${esc(nombreArma)}${d && !picoActivo && !modoConstruccion ? ` <em style="color:${RAREZAS[yo.arma.rareza || 'comun'].color}">${RAREZAS[yo.arma.rareza || 'comun'].nombre}</em>` : ''}`);
+    poner('[data-arma-n]', `${esc(nombreArma)}${d && !picoActivo && !modoConstruccion ? yo.arma.tipo === 'catalizador' ? ' <em class="wops-txt">Única</em>' : ` <em style="color:${RAREZAS[yo.arma.rareza || 'comun'].color}">${RAREZAS[yo.arma.rareza || 'comun'].nombre}</em>` : ''}`);
     poner('[data-arma-balas]', d && !picoActivo && !modoConstruccion ? (yo.recargando > 0 ? '<b class="recarga">Recargando…</b>' : `<b>${yo.arma.bala}</b><small>${d.municion === 'wops' ? '∞' : yo.municion[d.municion] || 0}</small>`) : OBJETOS[yo.arma.tipo] ? `<b>×${yo.arma.cantidad}</b><small>F usar</small>` : '');
     const m = yo.materiales || {};
     for (const k of ['madera', 'piedra', 'metal']) { poner(`[data-mat-n="${k}"]`, String(m[k] || 0)); $(`[data-mat="${k}"]`).classList.toggle('on', modoConstruccion && materialPieza === k); }

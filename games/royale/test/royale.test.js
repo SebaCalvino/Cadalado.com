@@ -282,3 +282,23 @@ test('Catalizador en el servidor: es uno solo por partida', async () => {
   const e = (await ver(code, 'catahost01')).estado;
   assert.ok(e.catalizador && e.catalizador !== e.yo);
 });
+
+test('bots: van a la zona esquivando paredes y árboles, y no se quedan en la tormenta', async () => {
+  const { rng, DURACION_MAX } = await import('../public/js/mundo.js');
+  const { puntosAterrizaje } = await import('../public/js/colectivo.js');
+  let peor = 0;
+  for (const semilla of [16434, 70453, 93604]) {
+    const mundo = structuredClone(generarMapa(semilla));
+    const bots = puntosAterrizaje(mundo, semilla, 9).map((d, i) => { const p = new Peleador('bot' + i, d.x, d.y); return { p, c: new CerebroBot(p, rng(semilla + i * 7919)), racha: 0 }; });
+    for (let t = 40; t < DURACION_MAX; t += 0.05) {
+      const z = zona(semilla, t);
+      if (z.r < 40) break; // el final se cierra del todo: ahí no se puede estar adentro
+      for (const b of bots) {
+        b.c.paso(0.05, mundo, semilla, t, [], []);
+        b.racha = Math.hypot(b.p.x - z.x, b.p.y - z.y) > z.r ? b.racha + 0.05 : 0;
+        peor = Math.max(peor, b.racha);
+      }
+    }
+  }
+  assert.ok(peor < 9, `un bot estuvo ${peor.toFixed(1)} s seguidos en la tormenta`);
+});

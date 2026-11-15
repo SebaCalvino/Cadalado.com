@@ -4,6 +4,7 @@
 import { Sala, marco, api, pid, esc, toast, sonar, recordar, nombreGuardado, guardarNombre, lookGuardado } from '/comun/sala.js';
 import { abrirAgregarBots, textoBots, botonAgregarBots, botsDeSala } from '/comun/elegir-npcs.js';
 import { POR_ID } from '/comun/npcs.js';
+import { susurro } from '/comun/susurro.js';
 import { lookDeJugador } from '/comun/avatar.js';
 import { lookParaDibujo } from '/comun/look.js';
 import { caraRedonda } from '/comun/caras3d.js';
@@ -466,6 +467,8 @@ function abrirSala(code) {
       red.actual ??= new Red({ sala, code, miId: e.yo, alRecibir: recibir, alMensaje: () => {}, ruta: '/api/haxball', accionPlanB: 'mensaje' });
       red.actual.sincronizar(e.jugadores.filter((j) => j.online && j.id !== e.yo).map((j) => j.id));
       if (antes && e.goles.length > (antes.goles?.length || 0)) golesLocales = Math.max(0, golesLocales - (e.goles.length - antes.goles.length));
+      // gol en contra propio: alguien te susurra algo
+      if (antes && e.goles.length > (antes.goles?.length || 0) && e.goles.slice(antes.goles?.length || 0).some((g) => g.contra && g.autor === e.yo)) setTimeout(() => susurro(3), 2800);
       for (const j of e.jugadores) pedirCara(j.id);
       e.botNpc.forEach((_, i) => pedirCara('bot' + i));
       if (e.fase !== fase) cambioDeFase(e.fase);

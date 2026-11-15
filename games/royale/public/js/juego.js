@@ -1,5 +1,5 @@
 // Lógica de la partida en el navegador: mi personaje, las balas y la IA de los bots (los simula el anfitrión).
-import { ARMAS, VIDA, ESCUDO_MAX, LADO, danoRareza, RAREZAS, moverCirculo, choqueBala, seVen, zona, tipoEn, T } from './mundo.js';
+import { ARMAS, VIDA, ESCUDO_MAX, LADO, danoRareza, RAREZAS, moverCirculo, choqueBala, seVen, zona, tipoEn, T, TAM, BALDOSA } from './mundo.js';
 import { CASILLEROS, OBJETOS, recoger, comenzarUso, avanzarUso } from './inventario.js';
 export const DUR_BRINCO = 0.55, ALTO_BRINCO = 13;
 
@@ -273,6 +273,58 @@ export function danoZona(semilla, t, x, y) {
 
 // ---------------------------------------------------------------- IA de los bots
 // No son perfectos: tardan en reaccionar, apuntan con error y a veces se distraen con el botín.
+// Camino por la grilla (las paredes no se atraviesan): de (x, y) hasta la baldosa más cercana que esté
+// adentro del círculo. Devuelve puntos para seguir (centros de baldosa, salteando los que se ven en línea recta).
+// Baldosas que no se pueden pisar: paredes y las ocupadas por árboles, rocas, autos, etc. (se arma una vez por mapa)
+export function bloqueadas(mundo) {
+  if (mundo._bloq) return mundo._bloq;
+  const b = new Uint8Array(TAM * TAM);
+  for (let i = 0; i < b.length; i++) b[i] = mundo.t[i] === T.PARED ? 1 : 0;
+  for (const o of mundo.obstaculos || []) {
+    const r = (o.r || 8) + 5;
+    for (let ty = Math.floor((o.y - r) / BALDOSA); ty <= Math.floor((o.y + r) / BALDOSA); ty++) for (let tx = Math.floor((o.x - r) / BALDOSA); tx <= Math.floor((o.x + r) / BALDOSA); tx++) {
+      if (tx < 0 || ty < 0 || tx >= TAM || ty >= TAM) continue;
+      if (Math.hypot((tx + 0.5) * BALDOSA - o.x, (ty + 0.5) * BALDOSA - o.y) < r) b[ty * TAM + tx] = 1;
+    }
+  }
+  Object.defineProperty(mundo, '_bloq', { value: b, enumerable: false });
+  return b;
+}
+export function libre(mundo, x, y) {
+  const tx = Math.floor(x / BALDOSA), ty = Math.floor(y / BALDOSA);
+  return tx >= 0 && ty >= 0 && tx < TAM && ty < TAM && !bloqueadas(mundo)[ty * TAM + tx];
+}
+export function rutaHacia(mundo, x, y, circulo) {
+  const t = bloqueadas(mundo), N = TAM * TAM, PARED = 1;
+  const inicio = Math.floor(y / BALDOSA) * TAM + Math.floor(x / BALDOSA);
+  if (inicio < 0 || inicio >= N) return null;
+  const adentro = (i) => Math.hypot((i % TAM + 0.5) * BALDOSA - circulo.x, (Math.floor(i / TAM) + 0.5) * BALDOSA - circulo.y) < circulo.r;
+  const previo = new Int32Array(N).fill(-1);
+  const cola = new Int32Array(N);
+  let a = 0, b = 0, fin = -1;
+  cola[b++] = inicio; previo[inicio] = inicio;
+  while (a < b) {
+    const i = cola[a++];
+    if (adentro(i)) { fin = i; break; }
+    const cx = i % TAM, cy = (i - cx) / TAM;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const nx = cx + dx, ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= TAM || ny >= TAM) continue;
+      const k = ny * TAM + nx;
+      if (previo[k] !== -1 || t[k] === PARED) continue;
+      // en diagonal no se corta una esquina de pared
+      if (dx && dy && (t[cy * TAM + nx] === PARED || t[ny * TAM + cx] === PARED)) continue;
+      previo[k] = i; cola[b++] = k;
+    }
+  }
+  if (fin < 0) return null;
+  const celdas = [];
+  for (let i = fin; i !== inicio; i = previo[i]) celdas.push(i);
+  celdas.reverse();
+  // cada 3 baldosas alcanza (y siempre la última)
+  return celdas.filter((_, k) => k % 3 === 2 || k === celdas.length - 1).map((i) => ({ x: (i % TAM + 0.5) * BALDOSA, y: (Math.floor(i / TAM) + 0.5) * BALDOSA }));
+}
+
 export class CerebroBot {
   constructor(p, rnd) {
     this.p = p;
@@ -285,6 +337,21 @@ export class CerebroBot {
     this.lado = rnd() < 0.5 ? 1 : -1;
     this.atascado = 0;
     this.ultimo = { x: p.x, y: p.y };
+  }
+  // Hacia dónde caminar para llegar a `destino` sin chocar paredes: si se ve derecho, derecho; si no, por el
+  // camino de la grilla (se recalcula cuando cambia el destino o cada tanto).
+  paso1(mundo, t, destino) {
+    const p = this.p;
+    if (destino.desvio) return destino;
+    const clave = Math.round(destino.x / 8) + ',' + Math.round(destino.y / 8);
+    if (this.caminoClave !== clave || t > (this.caminoHasta || 0)) {
+      this.caminoClave = clave;
+      this.caminoHasta = t + 3;
+      const directo = Math.hypot(destino.x - p.x, destino.y - p.y) < 24 || seVen(mundo, p, destino);
+      this.camino = directo ? [] : rutaHacia(mundo, p.x, p.y, { x: destino.x, y: destino.y, r: 14 }) || [];
+    }
+    while (this.camino.length && Math.hypot(this.camino[0].x - p.x, this.camino[0].y - p.y) < 12) this.camino.shift();
+    return this.camino[0] || destino;
   }
   // enemigos: [{id,x,y,vivo}], botin: [{id,x,y,tipo}] (libres). Devuelve { balas, agarra }
   paso(dt, mundo, semilla, t, enemigos, botin) {
@@ -330,6 +397,7 @@ export class CerebroBot {
         if (cura >= 0) { p.cambiar(cura); p.usar(); p.mueve = false; return salida; }
         // sin pelea: a la zona si estoy afuera, si no al botín más cercano o a pasear
         if (this.destino?.desvio && t < (this.desvioHasta || 0) && Math.hypot(this.destino.x - p.x, this.destino.y - p.y) > 10) { /* sigue bordeando */ }
+        else if (this.destino?.desvio && this.antesDelDesvio) { this.destino = this.antesDelDesvio; this.antesDelDesvio = null; }
         else if (!enZona) { if (!this.destino?.zona || Math.hypot(this.destino.x - sig.x, this.destino.y - sig.y) > sig.r - 20) this.destino = { x: sig.x + (r() - 0.5) * sig.r * 0.6, y: sig.y + (r() - 0.5) * sig.r * 0.6, zona: true }; }
         else if (!this.destino || Math.hypot(this.destino.x - p.x, this.destino.y - p.y) < 10) {
           const valor = { comun: 0, poco_comun: 35, rara: 70, epica: 110, legendaria: 160 };
@@ -350,9 +418,16 @@ export class CerebroBot {
         // trabado contra algo: bordea para un costado (cada vez un poco más lejos) y mantiene ese rumbo un rato
         const ax = (this.destino?.x ?? sig.x) - p.x, ay = (this.destino?.y ?? sig.y) - p.y, an = Math.max(1, Math.hypot(ax, ay));
         this.trabas = (this.trabas || 0) + 1;
-        const largo = 70 + Math.min(4, this.trabas) * 45;
-        this.destino = { x: p.x + (-ay / an) * this.lado * largo + (ax / an) * 30, y: p.y + (ax / an) * this.lado * largo + (ay / an) * 30, desvio: true };
-        this.desvioHasta = t + 1.4 + Math.min(4, this.trabas) * 0.5;
+        // a un costado, pero solo a un lugar libre (si no, para atrás): primero cerca, y si sigue trabado, más lejos
+        const largo = 36 + Math.min(4, this.trabas) * 24;
+        const opciones = [this.lado, -this.lado].map((l) => ({ x: p.x + (-ay / an) * l * largo + (ax / an) * 16, y: p.y + (ax / an) * l * largo + (ay / an) * 16 }));
+        opciones.push({ x: p.x - (ax / an) * 40, y: p.y - (ay / an) * 40 });
+        const ir = opciones.find((o) => libre(mundo, o.x, o.y) && seVen(mundo, p, o)) || opciones.find((o) => libre(mundo, o.x, o.y)) || opciones[2];
+        if (!this.destino?.desvio) this.antesDelDesvio = this.destino;
+        this.destino = { ...ir, desvio: true };
+        this.desvioHasta = t + 0.8 + Math.min(4, this.trabas) * 0.35;
+        this.caminoClave = null;
+        this.caminoHasta = 0; // después del desvío, camino nuevo desde donde quedó
         if (this.trabas % 2 === 0) this.lado *= -1;
         this.atascado = 0;
       } else if (!p.mueve || Math.hypot(p.x - this.ultimo.x, p.y - this.ultimo.y) > 12) this.trabas = Math.max(0, (this.trabas || 0) - 0.25);
@@ -378,7 +453,7 @@ export class CerebroBot {
       let mx = ux * adelante - uy * this.lado * 0.8;
       let my = uy * adelante + ux * this.lado * 0.8;
       // la tormenta manda: si estoy afuera, corro hacia la zona (y disparo mientras tanto)
-      if (apuro) { const zx = sig.x - p.x, zy = sig.y - p.y, zd = Math.max(1, Math.hypot(zx, zy)); mx = zx / zd + mx * 0.2; my = zy / zd + my * 0.2; }
+      if (apuro) { const ir = this.paso1(mundo, t, this.destino?.zona ? this.destino : { x: sig.x, y: sig.y, zona: true }); const zx = ir.x - p.x, zy = ir.y - p.y, zd = Math.max(1, Math.hypot(zx, zy)); mx = zx / zd + mx * 0.2; my = zy / zd + my * 0.2; }
       p.mover(mundo, mx, my, dt, apuro ? 1 : 0.85);
       if (r() < dt * 0.4) this.lado *= -1;
       if (r() < dt * 0.22) p.brincar(); // cada tanto pega un salto en la pelea
@@ -389,9 +464,10 @@ export class CerebroBot {
     } else {
       this.objetivo = null;
       if (this.destino) {
-        const dx = this.destino.x - p.x;
-        const dy = this.destino.y - p.y;
-        if (Math.hypot(dx, dy) > 6) {
+        const ir = this.paso1(mundo, t, this.destino); // el próximo punto del camino (esquivando paredes)
+        const dx = ir.x - p.x;
+        const dy = ir.y - p.y;
+        if (Math.hypot(this.destino.x - p.x, this.destino.y - p.y) > 6) {
           p.mover(mundo, dx, dy, dt, apuro ? 1 : 0.9);
           p.ang = Math.atan2(dy, dx);
         } else p.mueve = false;

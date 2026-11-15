@@ -232,6 +232,24 @@ export class Catalizador {
     }) }));
     cupula.position.y = 78;
     s.add(pared, cupula);
+    // garabato con aerosol en la pared, de costado (alguien estuvo acá antes)
+    const garabato = new THREE.Mesh(new THREE.PlaneGeometry(34, 17), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: lienzo(512, 256, (g, W, H) => {
+      g.clearRect(0, 0, W, H);
+      g.translate(W / 2, H / 2); g.rotate(-0.08);
+      g.fillStyle = 'rgba(200,30,30,.9)'; g.shadowColor = 'rgba(200,30,30,.6)'; g.shadowBlur = 8;
+      g.font = '900 120px "Barlow Condensed", Arial Narrow, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('A.', -120, -10);
+      g.font = '700 46px "Barlow Condensed", Arial Narrow, sans-serif';
+      g.fillText('ESTUVO ACÁ', 70, -30);
+      g.font = 'italic 600 30px Georgia, serif'; g.fillStyle = 'rgba(230,220,200,.75)'; g.shadowBlur = 0;
+      g.fillText('y no te esperó', 70, 22);
+      g.strokeStyle = 'rgba(200,30,30,.8)'; g.lineWidth = 5; g.beginPath(); g.moveTo(-200, 70); g.lineTo(210, 58); g.stroke();
+      for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(200,30,30,.7)'; g.fillRect(-190 + Math.random() * 400, 76 + Math.random() * 30, 3, 6 + Math.random() * 18); }
+    }) }));
+    const ag = -0.75; // a la izquierda del pedestal, mirando al centro
+    garabato.position.set(Math.sin(ag) * (R - 0.8), 26, -Math.cos(ag) * (R - 0.8));
+    garabato.lookAt(0, 26, 0);
+    s.add(garabato);
     // banda de luz que recorre la pared
     const banda = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.6, R - 0.6, 3, 48, 1, true), new THREE.MeshBasicMaterial({ color: '#c5f04a', side: THREE.BackSide }));
     banda.position.y = 20;

@@ -272,3 +272,14 @@
 @keyframes cd-onda { to { transform: scale(34); opacity: 0; border-width: 1px; } }
 .cd-premio h2 { animation: cd-sube .5s .25s both; } .cd-premio .cd-chip, .cd-premio .cd-frase, .cd-premio .cd-acciones, .cd-premio .cd-repetida { animation: cd-sube .5s .45s both; }
 @keyframes cd-sube { from { transform: translateY(24px); opacity: 0; } }
+/* skin secreta desbloqueada */
+.ti-secreta { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, rgba(110, 16, 16, .55), rgba(0, 0, 0, .96) 70%); animation: ti-sec-entra .7s ease both; padding: 16px; }
+.ti-secreta-caja { text-align: center; color: #f4f1ea; max-width: 420px; }
+.ti-secreta-caja small { display: block; font: 800 12px 'Barlow Condensed', sans-serif; letter-spacing: .35em; text-transform: uppercase; color: #ff5a4a; }
+.ti-secreta-caja img { width: min(300px, 70vw); aspect-ratio: 3 / 4; object-fit: cover; border-radius: 16px; margin: 16px auto 10px; display: block; box-shadow: 0 0 0 2px #6e1010, 0 0 60px rgba(255, 60, 40, .45); animation: ti-sec-img 1.2s cubic-bezier(.2, .9, .3, 1.2) both .2s; }
+.ti-secreta-caja h2 { font: 900 64px/1 'Barlow Condensed', sans-serif; letter-spacing: .04em; margin: 0; text-transform: uppercase; text-shadow: 3px 0 #c23b3b, -3px 0 #2ad1ff; }
+.ti-secreta-caja p { font: italic 500 18px Georgia, serif; color: #cfcac0; margin: 8px 0 4px; }
+.ti-secreta-caja i { display: block; font: 700 12px 'Barlow Condensed', sans-serif; letter-spacing: .2em; color: #8f8f95; font-style: normal; margin-bottom: 14px; text-transform: uppercase; }
+.ti-secreta-caja div { display: flex; gap: 10px; justify-content: center; }
+@keyframes ti-sec-entra { from { opacity: 0; } }
+@keyframes ti-sec-img { from { opacity: 0; transform: scale(.6) rotate(-6deg); filter: brightness(0); } }

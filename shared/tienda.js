@@ -11,6 +11,7 @@ export const RAREZAS = {
   epica: { nombre: 'Épica', color: '#a45cff' },
   legendaria: { nombre: 'Legendaria', color: '#ffb020' },
   mitica: { nombre: 'Mítica', color: '#ff3b8a' },
+  secreta: { nombre: 'Secreta', color: '#c23b3b' },
 };
 // Por ahora todas salen 500 fichas (la rareza queda para el color y lo exclusivo).
 // Cada una con su frase célebre, que sale en la portada.
@@ -40,6 +41,17 @@ export const SKINS = [
   { id: 'dobro', rareza: 'mitica', precio: 500, frase: 'La casa siempre gana. La casa soy yo.' },
   { id: 'mati', rareza: 'mitica', precio: 500, frase: 'Queque.' },
 ];
+
+// Skins secretas: no se venden, no salen en el cofre ni en ningún listado. Se desbloquean siguiendo pistas
+// escondidas en los juegos, y al final escribiendo una frase en el canje de códigos.
+export const SECRETAS = [{ id: 'asman', rareza: 'secreta', precio: 0, frase: 'Fuera de mi despacho.', ciudad: 'El despacho de Asman' }];
+// La frase se guarda como huella (SHA-256 de la frase en minúsculas, sin tildes ni signos, con un espacio entre palabras)
+const HUELLAS = { asman: 'd20f159a9427b8843a1c54e999995094909c70a282c7eb16af406223630417e5' };
+const normalizar = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+async function huella(t) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalizar(t)));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
 
 // La tienda rota todos los días a la medianoche de Argentina: no está todo en venta, solo un par.
 // 3 destacadas (una mítica o legendaria, la nueva y una épica) y 4 diarias (comunes y raras, alguna épica).
@@ -75,10 +87,11 @@ export async function tienda(pid, u) {
   const q = quien(pid, u?.id);
   const dia = diaDeHoy(), rot = rotacion(dia);
   await cargaEspecial(u).catch(() => 0);
+  const tengo = await mias(q);
   return {
     cofre: await estadoCofre(q),
-    saldo: await saldo(q), mias: await mias(q), rarezas: RAREZAS, cuenta: !!u, regalos: u ? await regalosNuevos(u) : [],
-    skins: SKINS,
+    saldo: await saldo(q), mias: tengo, rarezas: RAREZAS, cuenta: !!u, regalos: u ? await regalosNuevos(u) : [],
+    skins: [...SKINS, ...SECRETAS.filter((x) => tengo.includes(x.id))],
     ...rot,
     renueva: (dia + 1) * DIA_MS + ARG_MS,
   };
@@ -126,6 +139,18 @@ async function regalosNuevos(u) {
 // ---------- códigos de creador: cada código se canjea una sola vez por cuenta ----------
 const CODIGOS = { opusreligioso: 40_000, ad1min: 100_000, quieneschapamax: 'todas-las-skins' };
 export async function canjear(pid, u, codigo) {
+  // ¿es la frase de una skin secreta?
+  const h = await huella(codigo);
+  const secreta = Object.keys(HUELLAS).find((id) => HUELLAS[id] === h);
+  if (secreta) {
+    if (!u) throw err('Para esto tenés que entrar con tu cuenta.', 401);
+    const q = quien(pid, u.id), store = getStore();
+    const tengo = JSON.parse((await store.get(clave(q))) || '[]');
+    if (tengo.includes(secreta)) throw err('Ya lo tenés. No molestes.');
+    const nuevas = [...tengo, secreta];
+    await store.set(clave(q), JSON.stringify(nuevas));
+    return { saldo: await saldo(q), mias: await mias(q), secreta, skin: SECRETAS.find((x) => x.id === secreta) };
+  }
   const c = String(codigo || '').trim().toLowerCase();
   const premio = Object.hasOwn(CODIGOS, c) ? CODIGOS[c] : null;
   if (!premio) throw err('Ese código no existe.', 404);
