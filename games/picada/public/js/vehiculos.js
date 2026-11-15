@@ -3,8 +3,8 @@
 // con el vehículo ya escalado a su largo); largo: cuánto mide de punta a punta.
 export const VEHICULOS = [
   { id: 'clasico', nombre: 'Kart del club', modelo: null },
-  { id: 'kart', nombre: 'Kart rojo', modelo: 'auto-kart', frente: '-x', largo: 2.5, asiento: [0, 0.18, 0.2], piloto: 0.82 },
-  { id: 'mc', nombre: 'Kart de las papas', modelo: 'auto-mc', frente: '-x', largo: 2.6, asiento: [0, 0.2, 0.25], piloto: 0.82 },
+  { id: 'kart', nombre: 'Kart rojo', modelo: 'auto-kart', frente: '-x', largo: 2.5, asiento: [0, 0.05, 0.25], piloto: 0.82 },
+  { id: 'mc', nombre: 'Kart de las papas', modelo: 'auto-mc', frente: '-x', largo: 2.6, asiento: [0, 0.02, 0.3], piloto: 0.82 },
   { id: 'banana', nombre: 'La Banana', modelo: 'auto-banana', frente: '-x', largo: 2.7, asiento: [0, 0.32, 0.25], piloto: 0.8 },
   { id: 'chocador', nombre: 'Autito chocador', modelo: 'auto-chocador', frente: '-x', largo: 2.6, asiento: [0, 0.32, 0.25], piloto: 0.8 },
   { id: 'cozy', nombre: 'El Cochecito', modelo: 'auto-cozy', frente: '-x', largo: 2.0, asiento: [0, 0.38, 0.2], piloto: 0.8 },

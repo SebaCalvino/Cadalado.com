@@ -402,7 +402,11 @@ function cargarMapa(THREE, mundo, pista, alListo) {
 // cartel colgante con texto (dos caras)
 function pasacalle(THREE, u, texto, { fondo = LIMA, color = '#141413', w = 30, h = 3.2 } = {}) {
   const t = letrero(THREE, u, texto, { fondo, color, w: 1024, h: 110, tam: 78 });
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }));
+  // dos caras, así se lee bien de los dos lados (no espejado)
+  const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ map: t });
+  const a = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat), b = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  b.rotation.y = Math.PI; g.add(a, b);
+  return g;
 }
 // textura con la foto de Elidiprimio (la del casillero) y una frase
 function cartelElidi(THREE, u, frase, fondo = LIMA) {
