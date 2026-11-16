@@ -10,6 +10,36 @@ const POS = /^\/api\/(royale|haxball|carrera|pelea|futbol|picada)\/pos$/;
 // páginas de sala: se sirve el juego y él acomoda la dirección
 const PAGINA_SALA = /^\/(royale|carrera|casino|memes|haxball|pelea|futbol|picada|truco)\/(?:sala|mesa)\/[A-Za-z0-9-]+\/?$|^\/(ajedrez)\/(?:game\/[a-z0-9]+|local)\/?$|^\/(pelea|futbol)\/(?:bots|local)\/?$/;
 const REDIRIGIR = { '/equipo': '/', '/creadores': '/' };
+const DOMINIO = 'https://cadalado.com';
+
+// La dirección vieja (*.workers.dev): las páginas muestran que el sitio se mudó y te llevan a cadalado.com
+// (a la misma página). La API sigue andando para que no se corten las partidas que ya estaban abiertas.
+function paginaMudanza(destino) {
+  const d = destino.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  return new Response(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><meta http-equiv="refresh" content="4;url=${d}"><link rel="canonical" href="${d}">
+<title>cadalado se mudó a cadalado.com</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=Barlow:wght@500;700&display=swap">
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 0%,#2a3320,#141413 70%);color:#f4f1ea;font-family:Barlow,system-ui,sans-serif;padding:16px;box-sizing:border-box}
+  main{max-width:520px;width:100%;text-align:center;padding:34px 26px;border-radius:18px;background:#1b1d19;box-shadow:inset 0 0 0 2px #c5f04a55,0 30px 80px #0009}
+  .etq{display:inline-block;padding:5px 12px;border-radius:99px;background:#c5f04a;color:#141413;font:800 13px 'Barlow Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase}
+  h1{margin:16px 0 8px;font:900 48px/.95 'Barlow Condensed',sans-serif;text-transform:uppercase}
+  h1 em{color:#c5f04a;font-style:normal}
+  p{margin:0 0 22px;color:#c9c6bd;font-size:17px;line-height:1.45}
+  a.btn{display:inline-block;padding:14px 26px;border-radius:12px;background:#c5f04a;color:#141413;text-decoration:none;font:900 20px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em}
+  .barra{height:4px;margin-top:22px;border-radius:9px;background:#2c3127;overflow:hidden}
+  .barra i{display:block;height:100%;width:0;background:#c5f04a;animation:carga 4s linear forwards}
+  @keyframes carga{to{width:100%}}
+</style></head><body><main>
+<span class="etq">Nos mudamos</span>
+<h1>Ahora estamos en <em>cadalado.com</em></h1>
+<p>Esta dirección ya no se usa. Te llevamos solo en unos segundos. Allá entrá con tu usuario y contraseña: tus fichas y tus skins te están esperando.</p>
+<a class="btn" href="${d}">Ir a cadalado.com</a>
+<div class="barra"><i></i></div>
+</main><script>setTimeout(()=>location.replace(${JSON.stringify(destino)}),4000)</script></body></html>`, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+}
 
 async function objetoPara(request, path) {
   let m;
@@ -29,6 +59,9 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+    if (url.hostname.endsWith('.workers.dev') && request.method === 'GET' && !path.startsWith('/api/') && !path.startsWith('/ajedrez/api/') && (request.headers.get('accept') || '').includes('text/html')) {
+      return paginaMudanza(DOMINIO + path + url.search);
+    }
     if (path.startsWith('/api/') || path.startsWith('/ajedrez/api/')) {
       const nombre = await objetoPara(request, path);
       const stub = env.OBJETOS.get(env.OBJETOS.idFromName(nombre));

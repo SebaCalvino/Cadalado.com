@@ -64,6 +64,7 @@ const CSS = `
 .sc-btn:hover{border-color:#c5f04a}
 .sc-btn:disabled{opacity:.55;cursor:default}
 .sc-btn.lima{background:#c5f04a;border-color:#c5f04a;color:#141413}
+.sc-btn.enviado,.sc-btn.enviado:disabled{opacity:1;background:rgba(90,224,122,.12);border-color:#5ae07a;color:#5ae07a}
 .sc-btn.rojo{border-color:#7a2a35;color:#ff8b9c}
 .sc-ir{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#c5f04a;color:#141413;display:grid;place-items:center;cursor:pointer;transition:transform .15s}
 .sc-ir svg{width:20px;height:20px}
@@ -329,8 +330,10 @@ export function montarGrupo(opciones = {}) {
       return true;
     } catch (e) { toast(e.message, true); return false; }
   }
+  // a quién ya invité (para que el botón quede en "Enviado" aunque el panel se vuelva a dibujar)
+  const invitados = new Map();
   async function invitar(usuarioOtro) {
-    if (await accion({ accion: 'invitar', usuario: usuarioOtro })) { toast('Invitación enviada'); return true; }
+    if (await accion({ accion: 'invitar', usuario: usuarioOtro })) { invitados.set(usuarioOtro, Date.now()); toast('Invitación enviada'); return true; }
     return false;
   }
 
@@ -403,9 +406,9 @@ export function montarGrupo(opciones = {}) {
     return `<div class="sc-fila ${a.enLinea ? '' : 'off'}" ${dato(a)}>${fotoDe(a, { estado: !!a.enLinea })}
       <div class="sc-txt"><b>${nombreCon(a)}</b><small class="${a.enLinea ? 'verde' : ''}">${donde}</small></div>
       ${a.grupo && !enMi ? `<button class="sc-ir" data-unirse="${a.grupo.id}" ${a.grupo.lleno ? 'disabled' : ''} title="Meterme a su lobby" aria-label="Meterme a la lobby de ${esc(a.nombre)}">${flecha}</button>` : ''}
-      ${!enMi && a.enLinea ? `<button class="sc-btn" data-invitar="${esc(a.usuario)}">Invitar</button>` : ''}</div>`;
+      ${!enMi && a.enLinea ? (Date.now() - (invitados.get(a.usuario) || 0) < 120000 ? '<button class="sc-btn enviado" disabled>Enviado</button>' : `<button class="sc-btn" data-invitar="${esc(a.usuario)}">Invitar</button>`) : ''}</div>`;
   }
-  const botonAmigo = (p) => p.estado === 'enviada' ? '<button class="sc-btn" disabled>Enviada</button>'
+  const botonAmigo = (p) => p.estado === 'enviada' ? '<button class="sc-btn enviado" disabled>Enviada</button>'
     : p.estado === 'recibida' ? `<button class="sc-btn lima" data-amigo="aceptar" data-u="${esc(p.usuario)}">Aceptar</button>`
     : `<button class="sc-btn" data-amigo="pedir" data-u="${esc(p.usuario)}">Agregar</button>`;
   const filaSugerido = (p, detalle) => `<div class="sc-fila" ${dato(p)}>${fotoDe(p, { estado: !!p.enLinea })}<div class="sc-txt"><b>${nombreCon(p)}</b><small>@${esc(p.usuario)} · ${detalle}</small></div>${botonAmigo(p)}</div>`;
@@ -494,7 +497,7 @@ export function montarGrupo(opciones = {}) {
     if (lk) lk.onclick = () => { navigator.clipboard?.writeText(lk.dataset.url); toast('Invitación copiada: el que abra ese link entra a tu lobby.'); };
     panel.querySelector('[data-salir]')?.addEventListener('click', () => accion({ accion: 'salir' }));
     panel.querySelectorAll('[data-unirse]').forEach((b) => (b.onclick = async (e) => { e.stopPropagation(); if (await accion({ accion: 'unirse', id: b.dataset.unirse })) { toast('¡Entraste a la lobby!'); cargarListas(); } }));
-    panel.querySelectorAll('[data-invitar]').forEach((b) => (b.onclick = async (e) => { e.stopPropagation(); if (await invitar(b.dataset.invitar)) { b.textContent = 'Invitado'; b.disabled = true; } }));
+    panel.querySelectorAll('[data-invitar]').forEach((b) => (b.onclick = async (e) => { e.stopPropagation(); if (await invitar(b.dataset.invitar)) { b.textContent = 'Enviado'; b.classList.add('enviado'); b.disabled = true; } }));
     panel.querySelectorAll('[data-inv-si]').forEach((b) => (b.onclick = () => { const inv = invitaciones.find((i) => String(i.ts) === b.dataset.invSi); if (inv) unirse(inv); }));
     panel.querySelectorAll('[data-inv-no]').forEach((b) => (b.onclick = () => { const inv = invitaciones.find((i) => String(i.ts) === b.dataset.invNo); if (inv) descartarInvitacion(inv); }));
   }
