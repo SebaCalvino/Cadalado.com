@@ -16,6 +16,7 @@ export const RAREZAS = {
 // Por ahora todas salen 500 fichas (la rareza queda para el color y lo exclusivo).
 // Cada una con su frase célebre, que sale en la portada.
 export const SKINS = [
+  { id: 'paloma', rareza: 'mitica', precio: 500, frase: 'Currucucú.' },
   { id: 'netanyahu', rareza: 'legendaria', precio: 500, frase: 'Israel es el mejor país del mundo. Esto no es una opinión.', nuevo: true },
   { id: 'trump', rareza: 'legendaria', precio: 500, frase: 'Sos un perdedor. Tremendo perdedor. Todos lo dicen.', nuevo: true },
   { id: 'milei', rareza: 'legendaria', precio: 500, frase: '¡Viva la libertad, carajo!', nuevo: true },
@@ -48,11 +49,13 @@ export const SKINS = [
 
 // Skins secretas: no se venden, no salen en el cofre ni en ningún listado. Se desbloquean siguiendo pistas
 // escondidas en los juegos, y al final escribiendo una frase en el canje de códigos.
-export const SECRETAS = [{ id: 'asman', rareza: 'secreta', precio: 0, frase: 'Fuera de mi despacho.', ciudad: 'El despacho de Asman' }, { id: 'paloma', rareza: 'secreta', precio: 0, frase: 'Currucucú.', ciudad: 'La plaza' }, { id: 'cyborg', rareza: 'secreta', precio: 0, frase: 'Sistema en línea.' }];
+export const SECRETAS = [{ id: 'asman', rareza: 'secreta', precio: 0, frase: 'Fuera de mi despacho.', ciudad: 'El despacho de Asman' }, { id: 'cyborg', rareza: 'secreta', precio: 0, frase: 'Sistema en línea.' }];
 // Skins de una sola cuenta: nadie más las puede tener, ni comprar, ni recibir de regalo.
-export const EXCLUSIVAS = { paloma: ['elcreador'], cyborg: ['elcreador'] };
+export const EXCLUSIVAS = { cyborg: ['elcreador'] };
+// Skins que alguna cuenta tiene de regalo (las demás las compran)
+const REGALADAS = { paloma: ['elcreador'] };
 export const esDeLaCuenta = (id, u) => !EXCLUSIVAS[id] || EXCLUSIVAS[id].includes(String(u?.usuario || '').toLowerCase());
-const exclusivasDe = (u) => Object.keys(EXCLUSIVAS).filter((id) => esDeLaCuenta(id, u));
+const exclusivasDe = (u) => [...Object.keys(EXCLUSIVAS).filter((id) => esDeLaCuenta(id, u)), ...Object.keys(REGALADAS).filter((id) => REGALADAS[id].includes(String(u?.usuario || '').toLowerCase()))];
 // La frase se guarda como huella (SHA-256 de la frase en minúsculas, sin tildes ni signos, con un espacio entre palabras)
 const HUELLAS = { asman: 'd20f159a9427b8843a1c54e999995094909c70a282c7eb16af406223630417e5' };
 const normalizar = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
