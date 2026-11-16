@@ -93,22 +93,15 @@ export class Escena {
 
   // ------------------------------------------------------------------ pista
   construirPista(pista) {
-    this.neonBordes = null;
     if (this.mundo) {
       this.scene.remove(this.mundo);
       this.mundo.traverse((o) => { o.geometry?.dispose?.(); });
     }
-    // de karts a esquiadores (o al revés): se rearman todos (la app los vuelve a crear)
-    if (this.pista && !!this.pista.bajada !== !!pista.bajada) for (const id of [...this.karts.keys()]) this.quitarKart(id);
     this.pista = pista;
     const mundo = (this.mundo = new THREE.Group());
     this.scene.add(mundo);
     const azar = rng(7);
     const { cant, x, y, z, w, tx, tz, curva, pe } = pista;
-    // en los mapas de modelo 3D el asfalto, los cordones y los muros ya vienen en el modelo
-    const piso = pista.modelo && !pista.modelo.ruta ? new THREE.Group() : mundo;
-    const neon = pista.decorado === 'neon'; // ciudad neón: asfalto oscuro, bordes que brillan y sin pasto
-    const nada = new THREE.Group(); // lo que no va en esta pista
     const izq = (i, d) => [x[i] + tz[i] * d, z[i] - tx[i] * d]; // punto a d metros a la izquierda
 
     // pasto (una textura con manchas, repetida)
@@ -124,8 +117,7 @@ export class Escena {
     pasto.repeat.set(90, 90);
     const suelo = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshLambertMaterial({ map: pasto }));
     suelo.rotation.x = -Math.PI / 2;
-    suelo.position.set(20, pista.modelo ? (pista.decorado === 'neon' ? -40 : pista.decorado === 'nieve' ? -420 : -6) : -0.02, -90); // con mapa de modelo, el pasto propio va bien abajo (no tapa el asfalto)
-    if (pista.decorado === 'neon') suelo.material = new THREE.MeshLambertMaterial({ color: '#0b0d1c' });
+    suelo.position.set(20, -0.02, -90);
     mundo.add(suelo);
 
     // cinta a lo largo de la pista entre d1 y d2 (altura de la pista + alto), con u a lo ancho y v a lo largo
@@ -156,7 +148,7 @@ export class Escena {
 
     // asfalto con líneas blancas a los costados
     const asfalto = lienzo(256, 256, (g, W, H) => {
-      g.fillStyle = neon ? '#26232f' : '#4a4c52';
+      g.fillStyle = '#4a4c52';
       g.fillRect(0, 0, W, H);
       for (let i = 0; i < 2600; i++) {
         const c = 60 + azar() * 40;
@@ -171,22 +163,13 @@ export class Escena {
     });
     asfalto.wrapS = asfalto.wrapT = THREE.RepeatWrapping;
     const ruta = new THREE.Mesh(cinta((k) => w[k], (k) => -w[k], 0.02, 14), new THREE.MeshLambertMaterial({ map: asfalto }));
-    piso.add(ruta);
+    mundo.add(ruta);
 
     // banquina (pasto más oscuro) y lomas: donde la pista va alta, el pasto baja hasta el piso
-    const verdeOscuro = new THREE.MeshLambertMaterial({ color: neon ? '#16131f' : '#5d8f38' });
+    const verdeOscuro = new THREE.MeshLambertMaterial({ color: '#5d8f38' });
     const borde = (lado) => cinta((k) => lado * w[k], (k) => lado * (w[k] + BANQUINA + 0.4), 0.01, 10);
-    piso.add(new THREE.Mesh(borde(1), verdeOscuro), new THREE.Mesh(borde(-1), verdeOscuro));
-    if (neon) {
-      // costados del camino (es un viaducto sobre la ciudad): oscuros con una franja de neón
-      const lateral = lienzo(64, 64, (g, W, H) => { g.fillStyle = '#121019'; g.fillRect(0, 0, W, H); g.fillStyle = '#ff4fd8'; g.fillRect(0, 0, W, 6); g.fillStyle = '#3fd0ff'; g.fillRect(0, 10, W, 3); });
-      lateral.wrapS = lateral.wrapT = THREE.RepeatWrapping;
-      const matL = new THREE.MeshLambertMaterial({ map: lateral, emissive: '#ffffff', emissiveMap: lateral, emissiveIntensity: 0.6, side: THREE.DoubleSide });
-      const fascia = (sg) => cinta((k) => sg * (w[k] + BANQUINA + 0.4), (k) => sg * (w[k] + BANQUINA + 0.4), 0, 8, null, (k, e) => (e ? y[k] - 4 : y[k] + 0.6));
-      mundo.add(new THREE.Mesh(fascia(1), matL), new THREE.Mesh(fascia(-1), matL));
-      // bordes del asfalto que brillan (rosa a la izquierda, celeste a la derecha)
-      this.neonBordes = [['#ff4fd8', 1], ['#3fd0ff', -1]].map(([col, sg]) => { const m = new THREE.Mesh(cinta((k) => sg * (w[k] + 0.25), (k) => sg * (w[k] - 0.25), 0.06, 4), new THREE.MeshBasicMaterial({ color: col })); mundo.add(m); return m; });
-    } else if (pista.viaducto) {
+    mundo.add(new THREE.Mesh(borde(1), verdeOscuro), new THREE.Mesh(borde(-1), verdeOscuro));
+    if (pista.viaducto) {
       // estadio: la subida y la curva alta van sobre un viaducto de cemento con franjas del club
       const hormigon = lienzo(128, 128, (g, W, H) => {
         g.fillStyle = '#b9bdc4'; g.fillRect(0, 0, W, H);
@@ -210,7 +193,7 @@ export class Escena {
       const talud = (lado) =>
         cinta((k) => lado * (w[k] + BANQUINA + 0.4), (k) => lado * (w[k] + BANQUINA + 0.4 + y[k] * 3.2), 0, 10, (k) => y[k] > 0.05, (k, e) => (e ? 0 : y[k]));
       const loma = new THREE.MeshLambertMaterial({ color: '#679a3e', side: THREE.DoubleSide });
-      if (!pista.bajada) mundo.add(new THREE.Mesh(talud(1), loma), new THREE.Mesh(talud(-1), loma)); // en la nieve el terreno es el del modelo
+      mundo.add(new THREE.Mesh(talud(1), loma), new THREE.Mesh(talud(-1), loma));
     }
 
     // cordones rojos y blancos en las curvas
@@ -223,7 +206,7 @@ export class Escena {
     cordon.wrapS = cordon.wrapT = THREE.RepeatWrapping;
     const enCurva = (k) => Math.abs(curva[k]) > 0.011;
     const matCordon = new THREE.MeshLambertMaterial({ map: cordon });
-    (neon ? nada : piso).add(
+    mundo.add(
       new THREE.Mesh(cinta((k) => w[k] + 1.3, (k) => w[k] - 0.1, 0.05, 4, enCurva), matCordon),
       new THREE.Mesh(cinta((k) => -w[k] + 0.1, (k) => -w[k] - 1.3, 0.05, 4, enCurva), matCordon),
     );
@@ -265,7 +248,7 @@ export class Escena {
       geo.computeVertexNormals();
       return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: cartel, side: THREE.DoubleSide }));
     };
-    (neon ? nada : piso).add(muro(1), muro(-1));
+    mundo.add(muro(1), muro(-1));
 
     // largada: franja a cuadros, arco con cartel y la grilla pintada
     const cuadros = lienzo(128, 32, (g, W, H) => {
@@ -294,7 +277,7 @@ export class Escena {
       g.font = '800 72px "Barlow Condensed", Arial Narrow, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(pista.bajada ? 'LA BAJADA · LARGADA' : 'LA CARRERA DE ELIDIPRIMIO', W / 2, H / 2 - 6);
+      g.fillText('LA CARRERA DE ELIDIPRIMIO', W / 2, H / 2 - 6);
       g.font = '700 30px Barlow, Arial, sans-serif';
       g.fillStyle = '#f4f1ea';
       g.fillText('cadalado', W - 110, H - 36);
@@ -307,7 +290,7 @@ export class Escena {
     mundo.add(arco);
 
     // rampa: un labio a rayas en la punta de la loma
-    const pr = pista.punto(pista.iRampa >= 0 ? pista.sRampa - 2 : 0);
+    const pr = pista.punto(pista.sRampa - 2);
     const rayas = lienzo(128, 32, (g, W, H) => {
       for (let i = 0; i < 8; i++) {
         g.fillStyle = i % 2 ? '#141413' : '#ffd23a';
@@ -320,7 +303,7 @@ export class Escena {
     rampa.position.set(pr.x, pr.y + 0.12, pr.z);
     rampa.rotation.set(0, pr.rumbo, 0);
     rampa.rotateX(0.12);
-    if (pista.iRampa >= 0) mundo.add(rampa);
+    mundo.add(rampa);
 
     // placas de turbo: flechas que corren
     this.flechas = lienzo(64, 128, (g, W, H) => {
@@ -496,27 +479,9 @@ export class Escena {
     const piloto = crearPersona(THREE, look, { nombre, colorNombre: esYo ? LIMA : '#ffffff', sombras: false, tamCartel: 0.55, tamGlobo: 0.5 });
     piloto.grupo.scale.setScalar(0.82);
     piloto.grupo.position.set(0, 0.02, 0.3);
-    // en la nieve no hay kart: va parado de costado arriba de una tabla de snowboard
-    const ski = !!this.pista?.bajada;
-    if (ski) {
-      for (const p of chasis) p.visible = false;
-      for (const r of ruedas) r.visible = false;
-      const tabla = new THREE.Mesh((this._tablaGeo ??= (() => {
-        const forma = new THREE.Shape();
-        const L = 1.45, A = 0.36; // medio largo, medio ancho
-        forma.moveTo(-A, -L + A); forma.absarc(0, -L + A, A, Math.PI, 0, false);
-        forma.lineTo(A, L - A); forma.absarc(0, L - A, A, 0, Math.PI, false); forma.lineTo(-A, -L + A);
-        return new THREE.ExtrudeGeometry(forma, { depth: 0.07, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, 0.12, 0);
-      })()), [new THREE.MeshLambertMaterial({ color }), new THREE.MeshLambertMaterial({ color: '#f4f1ea' })]);
-      const raya = new THREE.Mesh((this._rayaGeo ??= new THREE.PlaneGeometry(0.18, 2.2).rotateX(-Math.PI / 2).translate(0, 0.125, 0)), (this._rayaMat ??= new THREE.MeshBasicMaterial({ color: '#141413' })));
-      cuerpo.add(tabla, raya);
-      piloto.grupo.position.set(0, 0.12, 0);
-      piloto.grupo.rotation.y = Math.PI / 2; // de costado, como en el snowboard
-      piloto.grupo.scale.setScalar(0.95);
-    }
     // vehículo elegido: el modelo reemplaza al kart dibujado (el piloto va sentado arriba)
     const v = POR_ID_VEHICULO[vehiculo];
-    if (v?.modelo && !ski) {
+    if (v?.modelo) {
       cargarVehiculo(v).then((base) => {
         const kk = this.karts.get(id);
         if (!kk || kk.firma !== firma) return;
@@ -529,10 +494,10 @@ export class Escena {
       }).catch(() => {});
     }
     cuerpo.add(piloto.grupo);
-    piloto.listo?.then?.(() => piloto.animar(ski ? 'quieto' : 'sentado', 0.016));
+    piloto.listo?.then?.(() => piloto.animar('sentado', 0.016));
     this.scene.add(grupo);
     grupo.rotation.order = 'YXZ'; // rumbo, después la inclinación de costado (peralte)
-    k = { id, grupo, cuerpo, ruedas, volante, fuego, chispas, chispaMat, piloto, pintura, barrilete, abre: 0, firma, vehiculo, giroRueda: 0, cuadro: 0, ski };
+    k = { id, grupo, cuerpo, ruedas, volante, fuego, chispas, chispaMat, piloto, pintura, barrilete, abre: 0, firma, vehiculo, giroRueda: 0, cuadro: 0 };
     this.karts.set(id, k);
     return k;
   }
@@ -560,7 +525,7 @@ export class Escena {
     k.grupo.position.set(e.x, e.y, e.z);
     k.grupo.rotation.y = e.h + (e.derrape ? e.derrape * -0.32 : 0);
     k.cuerpo.position.y = e.salto > 0 ? Math.sin((e.salto / 0.18) * Math.PI) * 0.25 : 0;
-    k.cuerpo.rotation.z = -(e.giro || 0) * (k.ski ? 0.28 : 0.06) * Math.min(1, Math.abs(e.v) / 20); // el esquiador se acuesta en la curva
+    k.cuerpo.rotation.z = -(e.giro || 0) * 0.06 * Math.min(1, Math.abs(e.v) / 20);
     k.cuerpo.rotation.x = e.aire ? (e.planea ? 0.06 : -0.12) : 0;
     // peralte: el kart se acuesta con la pista (los remotos lo sacan de dónde están)
     const incl = e.aire ? 0 : e.incl ?? (this.pista && e.s != null ? this.pista.punto(e.s).pe : 0);
@@ -593,7 +558,7 @@ export class Escena {
     const cada = dist < 30 ? 1 : dist < 60 ? 3 : 6;
     k.acum = (k.acum || 0) + dt;
     if (k.piloto.grupo.visible && k.cuadro % cada === 0) {
-      k.piloto.animar(k.ski ? (e.trompo > 0 ? 'muerto' : 'quieto') : 'sentado', k.acum);
+      k.piloto.animar('sentado', k.acum);
       k.acum = 0;
     }
   }
@@ -863,7 +828,6 @@ export class Escena {
       this.fichas.instanceMatrix.needsUpdate = true;
     }
     this.deco?.animar?.(this.reloj);
-    if (this.neonBordes && this.pista?.decorado === 'neon') this.neonBordes.forEach((m, i) => m.material.color.setHSL((this.reloj * 0.08 + (i ? 0.53 : 0.88)) % 1, 1, 0.6 + Math.sin(this.reloj * 4 + i) * 0.08));
     this.animarPodio(dt);
     for (let i = this.efectos.length - 1; i >= 0; i--) {
       const f = this.efectos[i];

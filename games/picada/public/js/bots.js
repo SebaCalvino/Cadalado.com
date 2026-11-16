@@ -50,7 +50,7 @@ export function manejar(k, pista, est, ctx) {
 
   // velocidad: frena antes de las curvas cerradas
   const curvaFuerte = Math.abs(curvaAdelante);
-  let vObj = (pista.bajada ? 36 : VMAX) * est.pericia * (curvaFuerte > 0.012 ? clamp(1 - (curvaFuerte - 0.012) * 9, 0.62, 1) : 1);
+  let vObj = VMAX * est.pericia * (curvaFuerte > 0.012 ? clamp(1 - (curvaFuerte - 0.012) * 9, 0.62, 1) : 1);
   // el "elástico": si el humano que va primero quedó muy atrás o muy adelante, se acomodan
   if (ctx.lider != null) {
     const dif = ctx.miAvance - ctx.lider;

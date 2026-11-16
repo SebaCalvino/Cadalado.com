@@ -8,7 +8,7 @@ import { limpiarLook } from './public/look.js';
 const TTL = 3 * 3600;
 const VIVO_MS = 40_000; // si no aparece en 40 s, se fue
 const MAX = 16; // hasta 16 por lobby (en la lobby se ven de a 4)
-const CONFIG_INICIAL = { royale:{bots:7}, carrera:{bots:5}, memes:{bots:2}, haxball:{bots:1,minutos:3,goles:3,estadio:'classic'}, casino:{tipo:'blackjack'}, pelea:{}, futbol:{}, picada:{bots:7,vueltas:3}, ski:{bots:7} };
+const CONFIG_INICIAL = { royale:{bots:7}, carrera:{bots:5}, memes:{bots:2}, haxball:{bots:1,minutos:3,goles:3,estadio:'classic'}, casino:{tipo:'blackjack'}, pelea:{}, futbol:{}, picada:{bots:7,vueltas:3} };
 const err = (m, s = 400) => new ErrorCuenta(m, s);
 const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
 const codigo = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
@@ -146,7 +146,7 @@ async function accionGrupoInterno(yo, body) {
       if (g.ir?.url === String(body.url || '')) break; // ya estaban yendo ahí
       const url = String(body.url || '');
       if (!/^\/[a-z]{3,12}\/((sala|mesa|game)\/[A-Za-z0-9-]{3,24})?$/.test(url)) throw err('Destino inválido.');
-      if(!url.startsWith('/'+(g.juego==='ski'?'picada':g.juego)+'/'))throw err('Primero elegí ese juego para la lobby.'); // La Bajada usa las salas de la carrera
+      if(!url.startsWith('/'+g.juego+'/'))throw err('Primero elegí ese juego para la lobby.');
       const m=url.match(/^\/([a-z]{3,12})\/(?:sala|mesa|game)\/([A-Za-z0-9-]{3,24})$/);
       if(m && !(await s.get(claveDestino(m[1], m[2])))){
         const publica=m[1]==='casino' && !!(await import('../games/casino/lib/casino.js')).MESAS_PUBLICAS[m[2].toUpperCase()];
