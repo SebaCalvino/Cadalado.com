@@ -466,6 +466,14 @@ SECRETOS.push({
   look: { modelo: 'paloma', piel: '#8d96a6', pelo: { estilo: 'calvo', color: '#8d96a6' }, ojos: '#ff8a1f', cuerpo: 'normal', ropa: { remera: '#4f8a6e', pantalon: '#8d96a6', bolso: false, zapatillas: '#e07a8a' }, genero: 'h' },
   frases: ['Currucucú.', 'Currucucú, {jugador}.', '¿Tenés miguitas?', 'Me cagué en tu auto. Perdón. Mentira, no perdón.', 'Yo vivo en la plaza. La plaza es mía.', 'Rrrrrucucú.', 'No soy una rata con alas. Soy una paloma.'],
 });
+// El Cyborg: otra skin de una sola cuenta (elcreador).
+SECRETOS.push({
+  id: 'cyborg',
+  nombre: 'Cyborg',
+  secreto: true,
+  look: { modelo: 'cyborg', piel: '#9aa3ad', pelo: { estilo: 'calvo', color: '#3a3f46' }, ojos: '#ff3b3b', cuerpo: 'normal', ropa: { remera: '#3a3f46', pantalon: '#22262c', bolso: false, zapatillas: '#141414' }, genero: 'h' },
+  frases: ['Sistema en línea.', 'Objetivo detectado: {jugador}.', 'Procesando… sos malísimo.', 'Batería al 100 %. ¿Y vos?', 'Error 404: tu puntería no existe.', 'Bip bup. Te gané.'],
+});
 export const POR_ID = Object.fromEntries([...NPCS, ...SECRETOS].map((n) => [n.id, n]));
 
 // Personajes que aparecen como bots en Make it Meme (además de los NPC de arriba).
