@@ -41,10 +41,8 @@ fs.mkdirSync(out, { recursive: true });
       p.animar('quieto', 0); p.animar('quieto', 1 / 60);
       scene.add(p.grupo); p.grupo.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(p.grupo), size = box.getSize(new THREE.Vector3());
-      // la paloma entra entera (no tiene "de la cintura para arriba")
-      const entera = !!POR_ID[npcId].look.paloma;
-      const y = box.min.y + size.y * (entera ? .55 : .67);
-      const visible = size.y * (entera ? 1.15 : .71);
+      const y = box.min.y + size.y * .67;
+      const visible = size.y * .71;
       const camera = new THREE.PerspectiveCamera(27, 1, .1, 50);
       camera.position.set(0, y, visible / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))));
       camera.lookAt(0, y, 0);

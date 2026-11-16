@@ -87,7 +87,7 @@
 @keyframes ti-aparece { from { opacity: 0; } }
 .ti-det { --r: #9aa4ad; position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 22px; align-items: stretch; max-width: 920px; width: 100%; max-height: calc(100vh - 32px); padding: 18px; border-radius: 14px; background: radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--r) 30%, transparent), transparent 60%), #14161d; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--r) 60%, transparent), 0 30px 80px rgba(0, 0, 0, .6); animation: ti-sube .32s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes ti-sube { from { transform: translateY(20px) scale(.96); } }
-.ti-visor { position: relative; min-height: 0; aspect-ratio: 4 / 5; max-height: calc(100vh - 70px); border-radius: 8px; overflow: hidden; background: radial-gradient(ellipse at 50% 34%, color-mix(in srgb, var(--r) 65%, #273349) 0%, color-mix(in srgb, var(--r) 22%, #0c1018) 70%); cursor: grab; touch-action: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--r) 60%, transparent); }
+.ti-visor { position: relative; width: 100%; align-self: start; min-height: 0; aspect-ratio: 4 / 5; max-height: calc(100vh - 70px); border-radius: 8px; overflow: hidden; background: radial-gradient(ellipse at 50% 34%, color-mix(in srgb, var(--r) 65%, #273349) 0%, color-mix(in srgb, var(--r) 22%, #0c1018) 70%); cursor: grab; touch-action: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--r) 60%, transparent); }
 .ti-visor::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, transparent 0 54px, rgba(255,255,255,.035) 55px 56px); pointer-events: none; }
 .ti-visor:active { cursor: grabbing; }
 .ti-visor canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
@@ -98,7 +98,7 @@
 .ti-anims { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
 .ti-anims button { border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .06); color: #fff; border-radius: 99px; padding: 6px 12px; font: 800 14px var(--titulo); text-transform: uppercase; cursor: pointer; }
 .ti-anims button.on { background: var(--r); border-color: var(--r); color: #141413; }
-.ti-det-info { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+.ti-det-info { display: flex; flex-direction: column; min-height: 0; max-height: calc(100vh - 68px); overflow: auto; }
 .ti-det .ti-chip { display: inline-block; padding: 4px 10px; border-radius: 99px; background: var(--r); color: #141413; font: 800 13px var(--titulo); text-transform: uppercase; }
 .ti-det h3 { margin: 10px 0 2px; font: italic 900 54px/.9 var(--titulo); text-transform: uppercase; }
 .ti-det .ti-tipo { font-size: 12px; }

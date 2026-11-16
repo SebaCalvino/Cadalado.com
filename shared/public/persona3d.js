@@ -6,7 +6,6 @@ import { pintarCara, siluetaCabeza } from './caras/pintar.js';
 import { crearPersonaModelo } from './modelo3d.js';
 import { travieso, voltereta } from './gestos.js';
 import { enganchar } from './wooop.js';
-import { crearPersonaPaloma } from './palomas.js';
 
 export function crearPersona(THREE, look = {}, opciones = {}) {
   return enganchar(crearPersonaBase(THREE, look, opciones), !!look.contagia);
@@ -14,7 +13,6 @@ export function crearPersona(THREE, look = {}, opciones = {}) {
 function crearPersonaBase(THREE, look = {}, opciones = {}) {
   // Personajes del elenco con modelo propio (hechos en Meshy): cara y torso de sus capturas.
   // Personajes con su modelo de Meshy (GLB con esqueleto y animaciones).
-  if (look.paloma) return crearPersonaPaloma(THREE, look, opciones, { sprite, liberarSprite }); // la skin de la paloma
   if (look.modelo) return crearPersonaModelo(THREE, look, opciones, { sprite, liberarSprite });
   if (look.foto && PERFILES[look.foto]) return crearPersonaFoto(THREE, look, PERFILES[look.foto], opciones);
   // El resto del elenco: mismo cuerpo low-poly, con la cara pintada.
