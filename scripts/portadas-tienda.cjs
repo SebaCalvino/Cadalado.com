@@ -4,6 +4,8 @@
 const { chromium } = require('playwright'); const fs = require('fs');
 const OUT = process.argv[2];
 const P = [
+  ['bigjeff', 'El mapa de Toto', 'BIG JEFF', 'g-festeja', 1.1, 0.1, 'mar', ['#4b280d', '#a75a14', '#ffd47a']],
+  ['charliekirk', 'Debate de', 'CHARLIE', 'g-habla', 1.1, -0.1, 'rayos', ['#4b280d', '#a75a14', '#ffd47a']],
   ['trosman', 'Theotrosman', 'TROSMAN', 'g-baila', 1.1, .15, 'confeti', ['#1d0636','#8a3cf0','#e3c2ff']],
   ['batata', 'Católico y Gasolero', 'BATATA', 'g-festeja', 1.3, -.2, 'oro', ['#31102c','#90402d','#ffd166']],
   // id, nombre arriba (chico), nombre grande (contorno), pose, tiempo de animación, giro, estilo de fondo, colores

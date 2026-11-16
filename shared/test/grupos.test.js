@@ -67,7 +67,7 @@ test('tienda: se compra una skin en venta con las fichas del casino y no se pued
   let r = await a('GET', `/tienda?pid=${pid}`);
   assert.equal(r.data.saldo, 8_000);
   assert.ok(r.data.skins.every((s) => s.precio === 500), 'todas a 500');
-  assert.equal(r.data.destacadas.length, 3);
+  assert.equal(r.data.destacadas.length, Math.max(3, r.data.skins.filter((s) => s.nuevo).length));
   assert.equal(r.data.diarias.length, 4);
   assert.ok(r.data.skins.every((s) => s.frase), 'todas tienen su frase');
   const venta = [...r.data.destacadas, ...r.data.diarias];
@@ -83,14 +83,15 @@ test('tienda: se compra una skin en venta con las fichas del casino y no se pued
   assert.equal((await a('GET', `/tienda?pid=${pid}`)).data.saldo, 8_000 - barata.precio);
 });
 
-test('tienda: la rotación es fija por día, cambia entre días y vende solo un par', async () => {
+test('tienda: la rotación es fija por día, cambia entre días y vende solo una selección', async () => {
   const { rotacion, enVenta, SKINS } = await import('../tienda.js');
+  const cantidad = Math.max(3, SKINS.filter((s) => s.nuevo).length) + 4;
   assert.deepEqual(rotacion(20800), rotacion(20800));
   const distintas = new Set(Array.from({ length: 10 }, (_, i) => enVenta(20800 + i).join()));
   assert.ok(distintas.size >= 8);
   for (let d = 20800; d < 20900; d++) {
     const v = enVenta(d);
-    assert.equal(new Set(v).size, 7);
+    assert.equal(new Set(v).size, cantidad);
     assert.ok(v.length < SKINS.length / 2);
   }
 });
