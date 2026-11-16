@@ -31,6 +31,7 @@ const P = [
   ['claude', 'Hecho por', 'CLAUDE', 'g-habla', 1.0, -0.2, 'rayos', ['#16191e', '#56616d', '#e2e8ee']],
   ['asman', 'Fuera de mi', 'ASMAN', 'g-habla', 1.1, -0.15, 'rayos', ['#0e0303', '#6e1010', '#ff5a4a']],
   ['paloma', 'Currucucú', 'PALOMA', 'g-festeja', 0.55, 0.35, 'estrellas', ['#0b2e3a', '#2f8f9a', '#c8f4ff']],
+  ['cyborg', 'Sistema en línea', 'CYBORG', 'g-musculos', 1.1, 0.25, 'codigo', ['#06121c', '#0f6d8a', '#7ff3ff']],
 ];
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

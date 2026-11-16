@@ -44,9 +44,9 @@ export const SKINS = [
 
 // Skins secretas: no se venden, no salen en el cofre ni en ningún listado. Se desbloquean siguiendo pistas
 // escondidas en los juegos, y al final escribiendo una frase en el canje de códigos.
-export const SECRETAS = [{ id: 'asman', rareza: 'secreta', precio: 0, frase: 'Fuera de mi despacho.', ciudad: 'El despacho de Asman' }, { id: 'paloma', rareza: 'secreta', precio: 0, frase: 'Currucucú.', ciudad: 'La plaza' }];
+export const SECRETAS = [{ id: 'asman', rareza: 'secreta', precio: 0, frase: 'Fuera de mi despacho.', ciudad: 'El despacho de Asman' }, { id: 'paloma', rareza: 'secreta', precio: 0, frase: 'Currucucú.', ciudad: 'La plaza' }, { id: 'cyborg', rareza: 'secreta', precio: 0, frase: 'Sistema en línea.' }];
 // Skins de una sola cuenta: nadie más las puede tener, ni comprar, ni recibir de regalo.
-export const EXCLUSIVAS = { paloma: ['elcreador'] };
+export const EXCLUSIVAS = { paloma: ['elcreador'], cyborg: ['elcreador'] };
 export const esDeLaCuenta = (id, u) => !EXCLUSIVAS[id] || EXCLUSIVAS[id].includes(String(u?.usuario || '').toLowerCase());
 const exclusivasDe = (u) => Object.keys(EXCLUSIVAS).filter((id) => esDeLaCuenta(id, u));
 // La frase se guarda como huella (SHA-256 de la frase en minúsculas, sin tildes ni signos, con un espacio entre palabras)
