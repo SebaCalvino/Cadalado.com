@@ -31,6 +31,10 @@ const P = [
   ['claude', 'Hecho por', 'CLAUDE', 'g-habla', 1.0, -0.2, 'rayos', ['#16191e', '#56616d', '#e2e8ee']],
   ['asman', 'Fuera de mi', 'ASMAN', 'g-habla', 1.1, -0.15, 'rayos', ['#0e0303', '#6e1010', '#ff5a4a']],
   ['paloma', 'Currucucú', 'PALOMA', 'g-festeja', 0.55, 0.35, 'estrellas', ['#0b2e3a', '#2f8f9a', '#c8f4ff']],
+  ['netanyahu', 'Am Israel Jai', 'BIBI', 'g-habla', 1.0, -0.2, 'israel', ['#0b2e7a', '#3c7be0', '#ffffff']],
+  ['trump', 'Make cadalado', 'GREAT', 'g-festeja', 1.0, 0.2, 'rayos', ['#3a1a02', '#e08a10', '#ffe08a']],
+  ['milei', 'Viva la libertad', 'CARAJO', 'g-habla', 1.1, -0.2, 'rayos', ['#3a1a02', '#e08a10', '#ffe08a']],
+  ['alfred', '¿Cómo me transferís?', 'ALFRED', 'g-baila', 1.2, 0.25, 'confeti', ['#1d0636', '#8a3cf0', '#e3c2ff']],
   ['cyborg', 'Sistema en línea', 'CYBORG', 'g-musculos', 1.1, 0.25, 'codigo', ['#06121c', '#0f6d8a', '#7ff3ff']],
 ];
 (async () => {
