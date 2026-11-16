@@ -16,11 +16,15 @@ export const RAREZAS = {
 // Por ahora todas salen 500 fichas (la rareza queda para el color y lo exclusivo).
 // Cada una con su frase célebre, que sale en la portada.
 export const SKINS = [
+  { id: 'netanyahu', rareza: 'legendaria', precio: 500, frase: 'Israel es el mejor país del mundo. Esto no es una opinión.', nuevo: true },
+  { id: 'trump', rareza: 'legendaria', precio: 500, frase: 'Sos un perdedor. Tremendo perdedor. Todos lo dicen.', nuevo: true },
+  { id: 'milei', rareza: 'legendaria', precio: 500, frase: '¡Viva la libertad, carajo!', nuevo: true },
+  { id: 'alfred', rareza: 'epica', precio: 500, frase: '¿Y cómo me vas a transferir, pana?' },
   { id: 'teo', rareza: 'mitica', precio: 500, frase: 'T-t-todo bien, Ma-Maica?' },
-  { id: 'ferchus', rareza: 'legendaria', precio: 500, frase: '¿Querés panini, medialunas, café?', nuevo: true },
-  { id: 'vicky', rareza: 'legendaria', precio: 500, frase: 'Solo tarjeta o efectivo.', nuevo: true },
+  { id: 'ferchus', rareza: 'legendaria', precio: 500, frase: '¿Querés panini, medialunas, café?' },
+  { id: 'vicky', rareza: 'legendaria', precio: 500, frase: 'Solo tarjeta o efectivo.' },
   { id: 'dorin', rareza: 'epica', precio: 500, frase: 'No me estoy quedando pelado. Es la luz.' },
-  { id: 'suti', rareza: 'epica', precio: 500, frase: 'La Torá dice que hay que estar alegre. Jajajaja.', nuevo: true },
+  { id: 'suti', rareza: 'epica', precio: 500, frase: 'La Torá dice que hay que estar alegre. Jajajaja.' },
   { id: 'marti', rareza: 'legendaria', precio: 500, frase: 'Una vez Asman entró a mi clase. Le enseñé quién manda.' },
   { id: 'maica', rareza: 'epica', precio: 500, frase: '¿Alguien tiene el resumen de química?' },
   { id: 'trosman', rareza: 'epica', precio: 500, frase: 'YA ESTÁ, Shmitz y Jávila.' },

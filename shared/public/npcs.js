@@ -15,7 +15,7 @@ export const NPCS = [
   {
     id: 'batata', nombre: 'Batata',
     look: { modelo: 'batata', clips: { quieto: 'Idle_15', festeja: 'Hip_Hop_Dance_4', baila: 'Hip_Hop_Dance_1', corre: 'Running', salto: 'Run_and_Leap' }, piel: '#e4bf9d', pelo: { estilo: 'corto', color: '#403023' }, ropa: { remera: '#84bedd', pantalon: '#f3eee4' } },
-    frases: ['Soy católico, apostólico y romano. ¡Amén!', '¡Qué alegría sería recibir al papa León XIV en Argentina!', 'Primero la misa, después alentar al Gasolero.', '¡Vamos Temperley, carajo!', 'Jugadores, pónganse las pilas, la puta madre.', 'Dios nos da paciencia, pero esa defensa me la gasta toda.', 'A mí me gusta Milei: banco que ponga las cuentas en orden.', '¡Peronismo del orto, dejen de vender humo!', 'Que la Virgen nos acompañe. Y que Temperley meta un gol.'],
+    frases: [ 'Donald, vos y yo: socios. ¡Y viva la libertad, carajo!','Soy católico, apostólico y romano. ¡Amén!', '¡Qué alegría sería recibir al papa León XIV en Argentina!', 'Primero la misa, después alentar al Gasolero.', '¡Vamos Temperley, carajo!', 'Jugadores, pónganse las pilas, la puta madre.', 'Dios nos da paciencia, pero esa defensa me la gasta toda.', 'A mí me gusta Milei: banco que ponga las cuentas en orden.', '¡Peronismo del orto, dejen de vender humo!', 'Que la Virgen nos acompañe. Y que Temperley meta un gol.'],
   },
   {
     id: 'glinsky',
@@ -58,6 +58,7 @@ export const NPCS = [
     // foto: rapado, barba tupida oscura, anteojos rectangulares, camisa a cuadros y campera
     look: { modelo: 'faur', clips: { baila: 'ymca_dance', festeja: 'ymca_dance', habla: 'Talk_with_Left_Hand_Raised' }, foto: 'faur', piel: '#e3b58f', pelo: { estilo: 'rapado', color: '#3b2a1e' }, ojos: '#3a2a1c', cuerpo: 'gordito', barba: '#2b1d14', lentes: '#26282d', lentesForma: 'cuadrada', kipa: '#141414', campera: '#8a9488', ropa: { remera: '#4f73b0', estampado: 'cuadros', pantalon: '#2b2b33' }, genero: 'h' },
     frases: [
+      'Bibi, uno más y nos vamos. Mentira, nos quedamos.',
       '¿Quién trajo las facturas?',
       'Esto lo charlamos después de clase.',
       'Tranquilos, que esta la ganamos.',
@@ -189,6 +190,7 @@ export const NPCS = [
     // Modelo de Meshy: modelos/sandra.glb
     look: { modelo: 'sandra', clips: { baila: 'Hip_Hop_Dance_1', pina: 'Elbow_Strike', patada: 'Counterstrike' }, travesuras: { quieto: ['habla', 'habla', 'saluda', 'flexiones', 'baila'], corre: ['voltereta'] }, estilo: 'meshy', piel: '#f0cdb0', pelo: { estilo: 'poco', color: '#6a3a22' }, ojos: '#4a3020', cuerpo: 'normal', ropa: { remera: '#8a9f55', pantalon: '#1a1a1c', zapatillas: '#f2efe8' }, genero: 'm' },
     frases: [
+      'Bibi, el caso Bernstein lo tenés que ver. Te lo cuento de nuevo.',
       'Desde el caso Bernstein no volví a ser la misma.',
       '¿Ustedes se acuerdan del caso Bernstein? Yo todos los días.',
       'El caso Bernstein me cambió la vida. Literalmente.',
@@ -214,6 +216,7 @@ export const NPCS = [
     // Modelo de Meshy: modelos/franba.glb. Cuando habla se agarra la cabeza (se revisa el pelo).
     look: { modelo: 'franba', clips: { habla: 'Headache_Relief', baila: 'Breakdance_1990', pina: 'Punch_Combo_4', patada: 'Sweep_Kick' }, travesuras: { quieto: ['habla', 'baila', 'habla', 'festeja', 'saluda'], corre: ['voltereta', 'festeja'] }, estilo: 'meshy', piel: '#e8bf9c', pelo: { estilo: 'rulosCorto', color: '#2a1d14' }, ojos: '#4a3020', cuerpo: 'normal', ropa: { remera: '#bfe3f2', pantalon: '#cfc2a3', zapatillas: '#f4f1ea' }, genero: 'h' },
     frases: [
+      'Trump dice que mi pelo está perfecto. Trump sabe.',
       'Dorin, Racing es un club de barrio con buena prensa.',
       'Dorin, vos sí te estás quedando pelado. Yo no. Es distinto.',
       'Qué épocas las del ciber… el olor a gaseosa caliente y el CS a las 3 de la tarde.',
@@ -306,6 +309,7 @@ export const NPCS = [
     // Aieka con Dani Aieka (y a veces Menorá). Habla trabado de vez en cuando.
     look: { modelo: 'teo', clips: { habla: 'Talk_Passionately', baila: 'Step_Hip_Hop_Dance', festeja: 'Cheer_with_Both_Hands' }, travesuras: { quieto: ['habla', 'festeja', 'baila', 'habla'], corre: ['festeja'] }, estilo: 'meshy', piel: '#ecc4a2', pelo: { estilo: 'rulosCorto', color: '#2a1d14' }, ojos: '#3a2a1e', cuerpo: 'normal', ropa: { remera: '#f4f1ea', pantalon: '#1e1e22', zapatillas: '#1e1e22' }, genero: 'h' },
     frases: [
+      'B-B-Bibi, ¿ve-venís al templo?',
       'T-t-todo bien, Ma-Maica?',
       '¡Am Israel Jai! Israel es mi casa.',
       'Hoy a la mañana me puse los tefilín. Arranqué el día como corresponde.',
@@ -422,6 +426,97 @@ export const NPCS = [
       '{jugador}, ¿vos también sos fan de Teo? Decime que sí.',
       'Shabat shalom, {jugador}. Jajaja, no sé por qué me río.',
       'Teo me saludó una vez. Fue el mejor día de mi vida. Jajaja.',
+    ],
+  },
+  {
+    id: 'netanyahu',
+    nombre: 'Netanyahu',
+    // Primer ministro de Israel (en el juego, "el presidente"). Solo habla de Israel y le tira palos al presidente
+    // de Irán. Muy amigo de Sandra Bernstein, de Teo Perles y de Faur. Modelo de Meshy: modelos/netanyahu.glb.
+    look: { modelo: 'netanyahu', clips: { habla: 'Talk_with_Hands_Open', festeja: 'Cheer_with_Both_Hands', baila: 'Hip_Hop_Dance_1' }, travesuras: { quieto: ['habla', 'habla', 'saluda', 'festeja'], corre: ['festeja'] }, piel: '#e8c4a8', pelo: { estilo: 'poco', color: '#b9b4ab' }, ojos: '#4a3020', cuerpo: 'normal', ropa: { remera: '#1f2a4d', pantalon: '#1f2a4d', zapatillas: '#141414' }, genero: 'h' },
+    frases: [
+      'Israel es el mejor país del mundo. Esto no es una opinión.',
+      'En Israel esta carrera la ganábamos en tres minutos.',
+      'Am Israel Jai. Siempre.',
+      '¿Sabían que el pendrive lo inventaron en Israel? De nada.',
+      'El presidente de Irán no sabe ni prender la computadora.',
+      'Ojalá esté mirando el presidente de Irán. Así aprende algo.',
+      'Le gané a {jugador}. El presidente de Irán ni llega a la largada.',
+      'El presidente de Irán me mandó un mensaje. Lo dejé en visto.',
+      'Sandra, contame otra vez el caso Bernstein. Me encanta.',
+      'Teo, tocá el shofar que arranca la carrera.',
+      'Faur, uno más y nos vamos a Tel Aviv. Yo invito.',
+      'Shabat shalom, {jugador}. Hoy no corro… bueno, corro.',
+      'El Mar Muerto flota más que este kart, te digo.',
+      'Jerusalén, Tel Aviv, Haifa, Eilat. Elegí una y vamos.',
+    ],
+  },
+  {
+    id: 'trump',
+    nombre: 'Donald Trump',
+    // Putea a todos por igual (menos a Netanyahu, que es su amigo). Amigo de Franba y de Batata. Dice pelotudeces.
+    // Modelo de Meshy: modelos/trump.glb.
+    look: { modelo: 'trump', clips: { habla: 'Talk_Passionately', festeja: 'Cheer_with_Both_Hands', baila: 'FunnyDancing_02' }, travesuras: { quieto: ['habla', 'habla', 'baila', 'festeja', 'saluda'], corre: ['festeja'] }, piel: '#f0b98a', pelo: { estilo: 'corto', color: '#e6c36a' }, ojos: '#4a6a8a', cuerpo: 'gordito', ropa: { remera: '#1f2a4d', franja: '#c8102e', pantalon: '#1f2a4d', zapatillas: '#141414' }, genero: 'h' },
+    frases: [
+      'Sos un perdedor, {jugador}. Tremendo perdedor. Todos lo dicen.',
+      'Nadie maneja mejor que yo. Nadie. Me lo dijeron los mejores.',
+      'Esta pista es un desastre. Yo hago una mejor. Y la paga México.',
+      'Fake news. Yo no choqué, la pared se me tiró encima.',
+      'Tengo los mejores karts. Los más grandes. Hermosos.',
+      'Bibi es el único que vale la pena acá. Los demás, perdedores.',
+      'Franba, tu pelo está perfecto. Como el mío. Nadie se queda pelado.',
+      'Batata, vos y yo, socios. El resto, un desastre.',
+      'Voy a construir un muro en la curva. Gigante. Hermoso.',
+      'Yo inventé la palabra "turbo". Antes no existía.',
+      '{jugador}, estás despedido. Ya sé que no trabajás acá. Igual.',
+      'Gané. Y si no gané, hubo fraude.',
+      'Covfefe.',
+      'Make cadalado great again.',
+    ],
+  },
+  {
+    id: 'milei',
+    nombre: 'Milei',
+    // Presidente de la Argentina. Sus frases célebres: ¡viva la libertad, carajo! y todo lo de la libertad.
+    // Modelo de Meshy: modelos/milei.glb.
+    look: { modelo: 'milei', clips: { habla: 'Stand_Talking_Angry', festeja: 'Cheer_with_Both_Hands', baila: 'Hip_Hop_Dance_4' }, travesuras: { quieto: ['habla', 'habla', 'festeja', 'baila'], corre: ['festeja'] }, piel: '#e8c4a8', pelo: { estilo: 'largo', color: '#3b2a1e' }, ojos: '#4a3020', cuerpo: 'normal', ropa: { remera: '#141416', pantalon: '#141416', zapatillas: '#141414' }, genero: 'h' },
+    frases: [
+      '¡Viva la libertad, carajo!',
+      '¡VIVA LA LIBERTAD, CARAJO!',
+      '¡AFUERA! ¡Afuera la casta de esta carrera!',
+      'No hay plata. Para los frenos tampoco.',
+      'La casta tiene miedo. Y {jugador} también.',
+      'Yo no vine a guiar corderos, vine a despertar leones. Y a ganar esta carrera.',
+      'El mercado decide quién gana. Y el mercado dice que yo.',
+      'Libertad para doblar donde quiera. ¡Carajo!',
+      'Que nadie te regule el turbo, {jugador}. Libertad.',
+      'Dolarizá el kart. Confiá en mí.',
+      'Esto es un fenómeno barrial. Un fenómeno.',
+      'Batata me banca. Batata entiende.',
+      'Motosierra en la curva. ¡Afuera los conos!',
+      '¡Viva la libertad, carajo! Ya lo dije, ¿no? Lo digo de nuevo.',
+    ],
+  },
+  {
+    id: 'alfred',
+    nombre: 'Alfred',
+    // Trabaja en Kiwi con Vane. Hace ensaladas de sushi y pokes, y siempre te pregunta cómo le transferís. Es venezolano.
+    // Modelo de Meshy: modelos/alfred.glb (trae bailes propios).
+    look: { modelo: 'alfred', clips: { baila: 'Boom_Dance', festeja: 'Step_Hip_Hop_Dance' }, travesuras: { quieto: ['habla', 'baila', 'saluda', 'festeja'], corre: ['voltereta'] }, piel: '#c48c64', pelo: { estilo: 'corto', color: '#1f1712' }, ojos: '#3a2a1c', cuerpo: 'normal', ropa: { remera: '#2f6b4f', pantalon: '#1a1a1c', zapatillas: '#f4f1ea' }, genero: 'h' },
+    frases: [
+      '¿Y cómo me vas a transferir, pana?',
+      'Chamo, ¿me transferís o efectivo? Alias en el mostrador.',
+      'Hoy en Kiwi: poke de salmón, palta y mango. Brutal.',
+      'La ensalada de sushi me quedó arrecha, vale.',
+      'Vane, pasame el arroz que viene un pedido de doce pokes.',
+      'Vane me dijo que no corra en horario de trabajo. Shhh.',
+      '¿Poke chico o grande? Te recomiendo el grande, mi pana.',
+      '¿Le pongo sésamo? Siempre le pongo sésamo.',
+      '{jugador}, me debés un poke. ¿Cómo me transferís?',
+      'Epa, chamo, qué fino ese derrape.',
+      'Ganas la carrera y te invito una ensalada de sushi. Bueno, me la transferís.',
+      'En Venezuela este kart ya tendría arepas de repuesto.',
+      'Salió un poke para {jugador}. ¿Transferencia o Mercado Pago?',
     ],
   },
   {
