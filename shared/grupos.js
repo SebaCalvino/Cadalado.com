@@ -2,13 +2,13 @@
 // el líder elige el juego y cuando aprieta JUGAR se van todos a la misma sala.
 // Funciona con y sin cuenta: la clave de cada uno es su cuenta ('u:<id>') o su dispositivo ('p:<pid>').
 import { getStore } from './store.js';
-import { ErrorCuenta } from './cuenta.js';
+import { ErrorCuenta, anotarJuntos, esAdmin, limpiarPerfil } from './cuenta.js';
 import { limpiarLook } from './public/look.js';
 
 const TTL = 3 * 3600;
 const VIVO_MS = 40_000; // si no aparece en 40 s, se fue
-const MAX = 8;
-const CONFIG_INICIAL = { royale:{bots:7}, carrera:{bots:5}, memes:{bots:2}, haxball:{bots:1,minutos:3,goles:3,estadio:'classic'}, casino:{tipo:'blackjack'} };
+const MAX = 16; // hasta 16 por lobby (en la lobby se ven de a 4)
+const CONFIG_INICIAL = { royale:{bots:7}, carrera:{bots:5}, memes:{bots:2}, haxball:{bots:1,minutos:3,goles:3,estadio:'classic'}, casino:{tipo:'blackjack'}, pelea:{}, futbol:{}, picada:{bots:7,vueltas:3} };
 const err = (m, s = 400) => new ErrorCuenta(m, s);
 const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
 const codigo = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
@@ -16,7 +16,7 @@ const limpiarNombre = (n) => String(n ?? '').replace(/[\u0000-\u001f]/g, '').tri
 
 // quién sos: con cuenta, tu cuenta; sin cuenta, tu dispositivo
 export function quien(u, body) {
-  if (u) return { k: 'u:' + u.id, nombre: u.nombre, uid: u.id, usuario: u.usuario, look: u.look ? limpiarLook(u.look) : null };
+  if (u) return { k: 'u:' + u.id, nombre: u.nombre, uid: u.id, usuario: u.usuario, look: u.look ? limpiarLook(u.look) : null, foto: limpiarPerfil(u.perfil).foto || 0, admin: esAdmin(u) };
   const p = String(body.pid || '');
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(p)) throw err('Falta tu identificador.');
   return { k: 'p:' + p, nombre: limpiarNombre(body.nombre), look: body.look ? limpiarLook(body.look) : null };
@@ -24,6 +24,8 @@ export function quien(u, body) {
 
 const claveDestino = (juego, code) => juego === 'ajedrez' ? `room:${code}` : juego === 'truco' ? `truco:${code.toUpperCase()}` : `sala:${juego}:${code.toUpperCase()}`;
 async function leer(id) { return id ? parse(await getStore().get(`grupo:${id}`)) : null; }
+// En Cloudflare, cuando una lobby cambia se les avisa al instante a sus miembros (por WebSocket).
+export const avisos = { alCambiar: null };
 async function guardar(g) {
   const s = getStore();
   g.miembros = g.miembros.filter((m) => Date.now() - m.visto < VIVO_MS);
@@ -33,14 +35,22 @@ async function guardar(g) {
     return null;
   }
   if (!g.miembros.some((m) => m.k === g.lider)) g.lider = g.miembros[0].k;
+  // la lista de lobbys abiertas solo se toca cuando la lobby se abre o se cierra (y las abiertas, cada tanto,
+  // para que la lista sepa que siguen vivas)
+  const tocarLista = g.abierto !== g.abiertoGuardado || (g.abierto && Date.now() - (g.listaT || 0) > 60_000);
+  g.abiertoGuardado = g.abierto;
+  if (tocarLista) g.listaT = Date.now();
   await s.set(`grupo:${g.id}`, JSON.stringify(g), TTL);
-  if (g.abierto) await s.hset('grupos:abiertos', g.id, JSON.stringify({ id: g.id, t: Date.now() }));
-  else await s.hdel('grupos:abiertos', [g.id]);
+  if (tocarLista) {
+    if (g.abierto) await s.hset('grupos:abiertos', g.id, JSON.stringify({ id: g.id, t: Date.now() }));
+    else await s.hdel('grupos:abiertos', [g.id]);
+  }
+  avisos.alCambiar?.(g);
   return g;
 }
 const vista = (g, yo) => g && {
   id: g.id, abierto: g.abierto, juego: g.juego, config: g.config || CONFIG_INICIAL[g.juego] || {}, ir: g.ir, soyLider: g.lider === yo.k,
-  miembros: g.miembros.map((m) => ({ id: m.id, nombre: m.nombre, usuario: m.usuario || null, look: m.look, lider: m.k === g.lider, yo: m.k === yo.k, gesto: m.gesto && Date.now() - m.gesto.ts < 10_000 ? m.gesto : null })),
+  miembros: g.miembros.map((m) => ({ id: m.id, nombre: m.nombre, usuario: m.usuario || null, foto: m.foto || 0, admin: !!m.admin, look: m.look, lider: m.k === g.lider, yo: m.k === yo.k, gesto: m.gesto && Date.now() - m.gesto.ts < 10_000 ? m.gesto : null })),
 };
 
 async function entrar(yo, id) {
@@ -55,6 +65,7 @@ async function entrar(yo, id) {
   if (ya) Object.assign(ya, { ...yo, visto: Date.now() });
   else g.miembros.push({ ...yo, visto: Date.now() });
   await s.set(`grupo-de:${yo.k}`, id, TTL);
+  if (!ya && yo.uid) await anotarJuntos([yo.uid, ...g.miembros.map((m) => m.uid)]).catch(() => {});
   return guardar(g);
 }
 
@@ -82,7 +93,7 @@ async function miGrupoInterno(yo) {
     if (destino && !(await s.get(claveDestino(destino[1], destino[2])))) g.ir = null;
   }
   const m = g.miembros.find((x) => x.k === yo.k);
-  Object.assign(m, { nombre: yo.nombre, look: yo.look, visto: Date.now() });
+  Object.assign(m, { nombre: yo.nombre, look: yo.look, visto: Date.now(), usuario: yo.usuario || m.usuario || null, foto: yo.foto || 0, admin: !!yo.admin });
   return vista(await guardar(g), yo);
 }
 
@@ -160,7 +171,7 @@ async function accionGrupoInterno(yo, body) {
       if (!yo.uid) throw err('Para invitar amigos tenés que entrar con tu cuenta.', 401);
       const otro = await s.get(`uname:${String(body.usuario || '').trim().toLowerCase()}`);
       if (!otro || (await s.hget(`amigos:${yo.uid}`, otro)) !== 'amigo') throw err('Solo podés invitar a tus amigos.', 403);
-      await s.lpush(`invit:${otro}`, JSON.stringify({ grupo: g.id, de: yo.nombre, ts: Date.now() }), 10, 3600);
+      await s.lpush(`invit:${otro}`, JSON.stringify({ grupo: g.id, de: yo.nombre, usuario: yo.usuario || null, foto: yo.foto || 0, look: yo.look || null, ts: Date.now() }), 10, 3600);
       break;
     }
     default:
@@ -187,7 +198,7 @@ export async function listarGrupos(yo) {
     const vivos = g.miembros.filter((m) => Date.now() - m.visto < VIVO_MS);
     if (!vivos.length) return null;
     const lider = vivos.find((m) => m.k === g.lider) || vivos[0];
-    return { id: g.id, lider: lider.nombre, juego: g.juego, abierto: g.abierto, miembros: vivos.map((m) => ({ nombre: m.nombre, look: m.look })), mia: vivos.some((m) => m.k === yo.k), lleno: vivos.length >= MAX };
+    return { id: g.id, lider: lider.nombre, juego: g.juego, abierto: g.abierto, miembros: vivos.map((m) => ({ nombre: m.nombre, look: m.look, usuario: m.usuario || null, foto: m.foto || 0, admin: !!m.admin })), mia: vivos.some((m) => m.k === yo.k), lleno: vivos.length >= MAX };
   };
   const abiertos = [];
   for (const id of Object.keys(await s.hgetall('grupos:abiertos'))) {
@@ -202,26 +213,44 @@ export async function listarGrupos(yo) {
       if (!u) continue;
       const visto = Number(await s.get(`visto:${id}`)) || 0;
       const r = await resumen(await s.get(`grupo-de:u:${id}`));
-      amigos.push({ nombre: u.nombre, usuario: u.usuario, look: u.look || null, enLinea: Date.now() - visto < 5 * 60_000 || !!r, grupo: r });
+      amigos.push({ nombre: u.nombre, usuario: u.usuario, look: u.look || null, foto: limpiarPerfil(u.perfil).foto || 0, admin: esAdmin(u), enLinea: Date.now() - visto < 5 * 60_000 || !!r, grupo: r });
     }
     amigos.sort((a, b) => !!b.grupo - !!a.grupo || b.enLinea - a.enLinea);
   }
   return { abiertos: abiertos.filter((g) => !g.mia).slice(0, 30), amigos };
 }
 
-async function conGrupo(yo, body, fn) {
+async function conGrupo(yo, body, fn, yaSe) {
   const s = getStore();
-  const id = body?.accion === 'unirse' ? String(body.id).toUpperCase() : await s.get(`grupo-de:${yo.k}`) || yo.k;
+  const id = body?.accion === 'unirse' ? String(body.id).toUpperCase() : (yaSe !== undefined ? yaSe : await s.get(`grupo-de:${yo.k}`)) || yo.k;
   const lock = `lock:grupo:${id}`;
   const token = crypto.randomUUID();
   for (let i = 0; i < 80; i++) {
     if (await s.setNX(lock, token, 10000)) {
+      const tomado = Date.now();
       try { return await fn(); }
-      finally { if (await s.get(lock) === token) await s.del(lock); }
+      finally { if (Date.now() - tomado < 8000 || await s.get(lock) === token) await s.del(lock); }
     }
     await new Promise(r => setTimeout(r, 25));
   }
   throw err('La lobby está ocupada. Reintentá en un momento.', 409);
 }
-export const miGrupo = yo => conGrupo(yo, null, () => miGrupoInterno(yo));
+// Consulta rápida (la que se hace a cada rato): si sigo en mi grupo, me marcaron hace poco y no cambié nada,
+// se responde leyendo, sin candado ni escritura. Cada 12 s (o si cambió algo) se hace la completa.
+const REFRESCO = 12_000;
+export async function miGrupo(yo) {
+  const s = getStore();
+  const id = await s.get(`grupo-de:${yo.k}`);
+  const g = id ? await leer(id) : null;
+  const m = g?.miembros.find((x) => x.k === yo.k);
+  const igual = m && m.nombre === yo.nombre && JSON.stringify(m.look ?? null) === JSON.stringify(yo.look ?? null);
+  // si la lobby tiene una sala a la que ir, se confirma que siga existiendo (si no, va el camino completo, que la limpia)
+  const destino = g?.ir?.url.match(/^\/([a-z]+)\/(?:sala|mesa|game)\/([A-Za-z0-9-]+)$/);
+  const irVale = !g?.ir || (destino && (await s.get(claveDestino(destino[1], destino[2]))));
+  if (igual && Date.now() - m.visto < REFRESCO && irVale) {
+    g.miembros = g.miembros.filter((x) => Date.now() - x.visto < VIVO_MS);
+    return vista(g, yo);
+  }
+  return conGrupo(yo, null, () => miGrupoInterno(yo), id);
+}
 export const accionGrupo = (yo, body) => conGrupo(yo, body, () => accionGrupoInterno(yo, body));

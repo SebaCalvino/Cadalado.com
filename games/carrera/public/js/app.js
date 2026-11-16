@@ -6,6 +6,7 @@ import { avatarSvg } from '/comun/avatar.js';
 import { GESTOS } from '/comun/gestos.js';
 import { ruedaGestos } from '/comun/rueda-gestos.js';
 import { Escena } from './escena.js';
+import { abrirAgregarBots, textoBots, botonAgregarBots, botsDeSala } from '/comun/elegir-npcs.js';
 import { Show } from './show.js';
 import { fondoMenu } from '/comun/fondo-menu.js';
 import { Jugador, ENFRIAR_GOLPE } from './fisica.js';
@@ -65,12 +66,12 @@ function menu() {
   app.innerHTML = `
   <div class="menu">
     <div class="menu-hero"><div><span class="etq">Carrera de obstáculos 3D · rondas con eliminación · hasta 16</span><h1>Full <em>Gays.</em></h1>
-      <p>Cinco mapas con barras, martillos, molinos, pistones, cintas, baldosas y huecos de doble salto. El recorrido cambia en cada partida. En cada ronda clasifican los primeros; con <b>E</b> le pegás una piña al de al lado.</p></div></div>
+      <p>Cinco mapas con barras, martillos, molinos, pistones, cintas, baldosas y huecos de doble salto. Las <b>placas rosas</b> te dan turbo y los <b>trampolines celestes</b> te hacen volar por arriba de los huecos. El recorrido cambia en cada partida. En cada ronda clasifican los primeros; con <b>E</b> le pegás una piña al de al lado.</p></div></div>
     <section class="panel">
       <h2>Armar una partida</h2>
       <form data-crear style="display:grid;gap:12px">
         ${cuenta ? '' : `<label><span class="etq">Tu nombre</span><input class="entrada" name="nombre" maxlength="20" required value="${esc(nombreGuardado())}" placeholder="¿Cómo te llaman?"></label>`}
-        <label><span class="etq">Bots para completar (son los personajes de cadalado)</span><select class="entrada" name="bots">${[0, 3, 5, 7, 9, 11].map((n) => `<option ${n === 7 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label><span class="etq">Bots para completar (son los personajes de cadalado)</span><button class="btn btn-borde" data-agregar-bots style="width:100%"></button></label>
         <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="publica" checked style="accent-color:${COLOR};width:18px;height:18px"> Pública (cualquiera puede entrar)</label>
         <button class="btn btn-lima btn-grande">Crear partida</button>
       </form>
@@ -82,12 +83,13 @@ function menu() {
       <div class="salas" data-salas><div class="vacio">Buscando…</div></div>
     </section>
   </div>`;
+  const botsMenu = botonAgregarBots(app.querySelector('[data-agregar-bots]'), { max: 16, azar: 7 });
   app.querySelector('[data-crear]').onsubmit = async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
     if (!cuenta) guardarNombre(f.get('nombre'));
     try {
-      const { code } = await api('/api/carrera/crear', { pid: pid(), nombre: f.get('nombre'), opciones: { bots: Number(f.get('bots')), publica: f.get('publica') === 'on' } });
+      const { code } = await api('/api/carrera/crear', { pid: pid(), nombre: f.get('nombre'), opciones: { bots: botsMenu.bots, npcs: botsMenu.npcs, publica: f.get('publica') === 'on' } });
       ir(`/carrera/sala/${code}`);
     } catch (err) {
       toast(err.message, true);
@@ -152,17 +154,17 @@ function abrirSala(code) {
     <div class="capa eliminacion hidden" data-eliminacion></div>
     <div class="capa espectar hidden" data-espectar><button class="btn btn-chico" data-esp="-1" aria-label="Anterior">&lsaquo;</button><span>Mirando a <b data-esp-nombre></b></span><button class="btn btn-chico" data-esp="1" aria-label="Siguiente">&rsaquo;</button></div>
     <div class="capa gestos-tip" style="position:absolute;right:16px;bottom:70px;color:#fff;font-size:12px;opacity:.75;z-index:5">Mantené <kbd>B</kbd> para los gestos</div>
-    <div class="capa pina-hud" data-pina><kbd>E</kbd><span>Piña</span><i><b></b></i></div>
+    <div class="capa pina-hud" data-pina><kbd>E</kbd><span data-pina-que>Piña</span><i><b></b></i></div>
     <div class="capa panel-flota podio-flota hidden" data-podio></div>
     <div class="capa chat-mini"><div class="log" data-log aria-live="polite"></div><form data-chat><input class="entrada" maxlength="200" placeholder="Escribí y pulsá Enter · Esc cierra" autocomplete="off"></form><button type="button" class="chat-ayuda" data-chat-abrir>T para hablar</button></div>
-    <div class="capa tactil" data-tactil><div class="joy" data-joy><i></i></div><div class="botones-t"><button class="chico" data-boton="golpe">PIÑA</button><button class="chico" data-boton="buceo">TIRARSE</button><button data-boton="salto">SALTAR</button></div></div>
+    <div class="capa tactil" data-tactil><div class="joy" data-joy><i></i></div><div class="botones-t"><button class="chico" data-boton="golpe">PIÑA / PATADA</button><button class="chico" data-boton="buceo">TIRARSE</button><button data-boton="salto">SALTAR</button></div></div>
   </div>`;
   const $ = (s) => app.querySelector(s);
   const escena = new Escena($('[data-lienzo]'));
   escena.construirMapa(1, 1);
   const show = new Show(escena.renderer);
   let eliminadoYa = false;
-  // Esc: el que armó la sala puede reiniciar la partida
+  // Esc: el que armó la sala puede reiniciar la partida (vuelve a la configuración, no larga directo)
   window.__reiniciar = { puede: () => !!est && est.host === est.yo && est.fase !== 'lobby', hacer: () => sala.enviar({ t: 'reiniciar' }) };
   limpiar.push(() => { delete window.__reiniciar; });
 
@@ -338,7 +340,7 @@ function abrirSala(code) {
     if (e.fase === 'lobby') {
       const online = e.jugadores.filter((j) => j.online);
       const mio = e.skins[e.yo] ?? 0;
-      const firma = JSON.stringify([online, e.skins, e.bots, e.botNpc, e.host]);
+      const firma = JSON.stringify([online, e.skins, e.bots, e.botNpc, e.host, e.npcElegidos]);
       if (lob.dataset.firma === firma) return;
       lob.dataset.firma = firma;
       lob.innerHTML = `<span class="etq">Sala de espera · ${online.length + e.botNpc.length} participantes</span><h2>En la largada</h2>
@@ -347,12 +349,12 @@ function abrirSala(code) {
           ${e.botNpc.map((n, i) => `<div class="${n === 'mati' ? 'dorado' : ''}"><i style="background:${POR_ID[n]?.look.ropa.remera || '#888'}"></i>${esc(nombreBot(i))}<small>${n === 'mati' ? '¡raro!' : 'bot'}</small></div>`).join('')}</div>
         <span class="etq">Tu personaje · elegí un color</span>
         <div class="colores">${COLORES.map((c, i) => `<button style="background:${c}" class="${i === mio ? 'on' : ''}" data-color="${i}" aria-label="Color ${i + 1}"></button>`).join('')}</div>
-        ${esHost ? `<div style="display:flex;gap:8px;align-items:center"><select class="entrada" data-bots style="width:auto">${[0, 3, 5, 7, 9, 11].map((n) => `<option ${n === e.bots ? 'selected' : ''} value="${n}">${n} bots</option>`).join('')}</select>
+        ${esHost ? `<div style="display:flex;gap:8px;align-items:center"><button class="btn btn-borde" data-npcs>${textoBots(e.bots)}</button>
           <button class="btn btn-lima btn-grande" data-largar style="flex:1">¡Largar!</button></div>` : ''}
         <div class="teclas"><span><kbd>WASD</kbd> mover</span><span><kbd>Espacio</kbd> saltar x2</span><span><kbd>Shift</kbd> tirarse</span><span><kbd>E</kbd> golpear</span></div>`;
       lob.querySelectorAll('[data-color]').forEach((b) => (b.onclick = () => sala.enviar({ t: 'skin', color: Number(b.dataset.color) })));
-      lob.querySelector('[data-bots]')?.addEventListener('change', (ev) => sala.enviar({ t: 'bots', n: Number(ev.target.value) }));
       lob.querySelector('[data-largar]')?.addEventListener('click', () => sala.enviar({ t: 'empezar' }));
+      lob.querySelector('[data-npcs]')?.addEventListener('click', () => abrirAgregarBots({ ...botsDeSala(est, 16), alGuardar: ({ ids, azar }) => sala.enviar({ t: 'npcs', ids, azar }) }));
     } else if (e.fase === 'ronda') {
       // entre rondas: quiénes clasificaron
       const firma = `ronda-${e.carreras}-${e.ronda}`;
@@ -564,10 +566,12 @@ function abrirSala(code) {
 
   // ---------------------------------------------------------------- bucle
   // para pruebas automáticas (no cambia nada del juego)
-  window.__carrera = { get jugador() { return jugador; }, get remotos() { return remotos; }, get estado() { return est; }, get bots() { return botsRonda; }, get mirando() { return mirando(); }, posBot: (k) => { const b = botsRonda[k]; return b && posBot(mapa, b.ruta, Math.max(0, (sala.ahora() - est.inicio) / 1000), semilla); } };
+  window.__carrera = { escena, get jugador() { return jugador; }, get remotos() { return remotos; }, get estado() { return est; }, get bots() { return botsRonda; }, get mirando() { return mirando(); }, posBot: (k) => { const b = botsRonda[k]; return b && posBot(mapa, b.ruta, Math.max(0, (sala.ahora() - est.inicio) / 1000), semilla); } };
   let raf;
   let ultimo = performance.now();
   let acumulado = 0;
+  let estela = 0;
+  const marcoEl = $('.juego');
   let envio = 0;
   let ultimaCuenta = null;
   const reloj0 = performance.now();
@@ -622,15 +626,49 @@ function abrirSala(code) {
         const ev = jugador.paso(1 / 60, tp, ent, camYaw, otros);
         entrada.salto = entrada.buceo = false;
         for (const e of ev) {
-          if (e === 'salto' || e === 'buceo') sonar('salto');
-          if (e === 'doble') sonar('aviso');
-          if (e === 'golpe') sonar('pina');
-          if (e === 'caida') aviso('¡Al agua! Volvés al último punto', true);
-          if (e === 'checkpoint' && fase === 'carrera') aviso(`Punto de control: ${MAPAS[mapa].CHECKPOINTS[jugador.cp].nombre}`);
+          if (e === 'salto' || e === 'buceo') {
+            sonar('salto');
+            escena.polvo(jugador.x, jugador.y, jugador.z, { n: 7 });
+          }
+          if (e === 'doble') {
+            sonar('aviso');
+            escena.polvo(jugador.x, jugador.y, jugador.z, { n: 14, color: 0xc5f04a, fuerza: 3.2, sube: 0.6, vida: 0.4, g: 0, anillo: true });
+          }
+          if (e === 'aterriza') escena.polvo(jugador.x, jugador.y, jugador.z, { n: 8, fuerza: 2.8, sube: 0.8 });
+          if (e === 'golpe') {
+            sonar('pina');
+            escena.sacudir(0.45);
+            escena.polvo(jugador.x, jugador.y + 1, jugador.z, { n: 12, color: 0xffd166, fuerza: 5, sube: 3, vida: 0.4, g: 6 });
+          }
+          if (e === 'turbo') {
+            sonar('turbo');
+            escena.polvo(jugador.x, jugador.y, jugador.z, { n: 16, color: 0xff4fa3, fuerza: 4, sube: 2.5, vida: 0.5 });
+          }
+          if (e === 'rebote') {
+            sonar('rebote');
+            escena.rebote(jugador.rebote);
+          }
+          if (e === 'caida') {
+            if (jugador.caida) escena.salpicar(jugador.caida.x, jugador.caida.z);
+            sonar('agua');
+            aviso('¡Al agua! Volvés al último punto', true);
+          }
+          if (e === 'checkpoint') {
+            const c = MAPAS[mapa].CHECKPOINTS[jugador.cp];
+            escena.confeti(-9, c.y + 2, c.z, 50, 0.8);
+            escena.confeti(9, c.y + 2, c.z, 50, 0.8);
+            if (fase === 'carrera') {
+              sonar('aviso');
+              aviso(`Punto de control: ${c.nombre}`);
+            }
+          }
           if (e === 'meta' && fase === 'carrera' && !enviadoMeta) {
             enviadoMeta = true;
             sonar('gana');
-            escena.confeti(jugador.x, jugador.y, jugador.z);
+            escena.confeti(jugador.x, jugador.y, jugador.z, 200, 1.2);
+            escena.confeti(-6.5, jugador.y + 6, MAPAS[mapa].META_Z, 120);
+            escena.confeti(6.5, jugador.y + 6, MAPAS[mapa].META_Z, 120);
+            escena.sacudir(0.3);
             aviso('¡LLEGASTE!');
             sala.enviar({ t: 'meta', tiempo: Math.max(0, sala.ahora() - est.inicio) });
           }
@@ -743,6 +781,10 @@ function abrirSala(code) {
     pinaEl.classList.toggle('hidden', jugador.espectador || mirando() || fase === 'ronda');
     pinaEl.classList.toggle('lista', jugador.enfriar <= 0);
     pinaEl.querySelector('b').style.width = `${(1 - jugador.enfriar / ENFRIAR_GOLPE) * 100}%`;
+    // lo que sale la próxima vez que toques E (piña y patada se van turnando)
+    const proximo = jugador.tipoGolpe === 'pina' ? 'Patada' : 'Piña';
+    const que = pinaEl.querySelector('[data-pina-que]');
+    if (que.textContent !== proximo) que.textContent = proximo;
 
     // cámara: sigue a mi personaje; si estoy afuera o ya llegué, miro a los demás (con ‹ ›)
     let foco = jugador.estado();
@@ -761,7 +803,14 @@ function abrirSala(code) {
     } else esp.classList.add('hidden');
     if (fase === 'ronda' || fase === 'podio') show.render(dt);
     else {
-      escena.seguir(foco, camYaw, dt);
+      const mio = !mirando() && !jugador.espectador;
+      const conTurbo = mio && jugador.turbo > 0.15;
+      if (conTurbo && (estela += dt) > 0.05) {
+        estela = 0;
+        escena.polvo(jugador.x, jugador.y + 0.3, jugador.z, { n: 3, color: 0xff4fa3, fuerza: 0.8, sube: 1.2, vida: 0.35, tam: 0.36, g: 0 });
+      }
+      marcoEl.classList.toggle('con-turbo', conTurbo);
+      escena.seguir(foco, camYaw, dt, mio ? { yMin: MAPAS[mapa]?.CHECKPOINTS[jugador.cp]?.y - 1.5 || -1.5, turbo: conTurbo } : {});
       escena.render(dt);
     }
   }

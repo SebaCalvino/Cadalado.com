@@ -1,5 +1,8 @@
 // Seguir a tu lobby desde cualquier página: si el líder entra a una sala (aunque la arme desde
 // adentro del juego), los demás de su lobby van solos a la misma sala. Lo carga cada juego y el portal.
+// /royale/sala/ABC → /royale/?sala=ABC: esa dirección siempre la sirve el hosting (el juego acomoda la URL solo)
+import { pedirClub, clubEnVivo, alCambiarLobby } from './club-vivo.js';
+const aIndice = (url) => String(url).replace(/^\/([a-z]{3,12})\/(sala|mesa)\/([A-Za-z0-9-]{3,24})\/?$/, '/$1/?$2=$3');
 const PID = 'cadalado.pid';
 const VISTO = 'cadalado.grupo.ir';
 const enSala = () => /^\/[a-z]{3,12}\/(sala|mesa|game)\/[A-Za-z0-9-]{3,24}\/?$/.test(location.pathname) ? location.pathname.replace(/\/$/, '') : null;
@@ -14,18 +17,23 @@ export function seguirGrupo() {
   try { look = JSON.parse(leer('cadalado.look')); } catch {}
   const nombre = leer('cadalado.nombre') || 'Invitado';
   const q = `pid=${encodeURIComponent(pid)}&nombre=${encodeURIComponent(nombre)}${look ? '&look=' + encodeURIComponent(JSON.stringify(look)) : ''}`;
+  // solo hace falta mirar seguido si estás con alguien en la lobby (solo, cada 20 s alcanza para enterarte)
+  let enGrupo = false, ultima = 0;
   async function mirar() {
     if (document.hidden) return;
+    if (Date.now() - ultima < (clubEnVivo() ? 20000 : enGrupo ? 4000 : 20000)) return;
+    ultima = Date.now();
     try {
-      const r = await fetch('/api/club/grupo?' + q, { cache: 'no-store' });
-      if (!r.ok) return;
-      const { grupo, now } = await r.json();
-      if (!grupo || grupo.miembros.length < 2) return;
+      const { grupo, now } = await pedirClub('/api/club/grupo', { q: Object.fromEntries(new URLSearchParams(q)) });
+      enGrupo = !!grupo && grupo.miembros.length >= 2;
+      // para el menú de pausa (Cambiar de juego con la lobby)
+      window.__lobby = grupo ? { miembros: grupo.miembros.length, soyLider: grupo.soyLider, juego: grupo.juego, config: grupo.config || {}, lider: grupo.miembros.find((m) => m.lider)?.nombre || '' } : null;
+      if (!enGrupo) return;
       const aca = enSala();
       if (grupo.soyLider) {
         // el líder entró a una sala: avisarle a la lobby
         if (aca && grupo.ir?.url !== aca) {
-          await fetch('/api/club/grupo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid, nombre, accion: 'jugar', url: aca }) });
+          await pedirClub('/api/club/grupo', { b: { pid, nombre, accion: 'jugar', url: aca } });
         }
         return;
       }
@@ -47,10 +55,12 @@ export function seguirGrupo() {
         aviso.textContent = `${lider} armó una partida: te llevamos…`;
         aviso.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:9999;background:#1d211b;color:#efede4;border:1px solid #c5f04a;border-radius:10px;padding:12px 16px;font:600 14px Barlow,Arial,sans-serif;box-shadow:0 12px 30px #000a';
         document.body.append(aviso);
-        setTimeout(() => (location.href = ir.url), 900);
+        setTimeout(() => (location.href = aIndice(ir.url)), 900);
       } else if (ir) sessionStorage.setItem(VISTO, String(Math.max(visto, ir.ts)));
     } catch {}
   }
   mirar();
-  setInterval(mirar, 3000);
+  setInterval(mirar, 1000);
+  // en vivo, el club avisa cuando la lobby cambia (por ejemplo, el líder armó una partida)
+  alCambiarLobby(() => { ultima = 0; mirar(); });
 }

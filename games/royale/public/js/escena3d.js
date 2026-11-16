@@ -282,6 +282,42 @@ export class Isla3D {
       this.world.add(g);
     }
     for (const p of de('cartel')) { const g = cartel(p.texto); g.position.set(p.x, 0, p.y); this.world.add(g); }
+    // carteles con pistas del faro: colgados en una pared de adentro, solo se ven en tercera persona
+    this.pistasFaro = [];
+    for (const p of de('pistaFaro')) {
+      const [t1, t2, chico] = p.texto || ['', '', ''];
+      const c = document.createElement('canvas'); c.width = 512; c.height = 320;
+      const g2 = c.getContext('2d');
+      // tabla de madera con un papel clavado
+      g2.fillStyle = '#6b4a2b'; g2.fillRect(0, 0, 512, 320);
+      for (let i = 0; i < 14; i++) { g2.fillStyle = `rgba(${i % 2 ? '40,25,12' : '140,100,60'},.25)`; g2.fillRect(0, i * 23, 512, 3); }
+      g2.save(); g2.translate(256, 165); g2.rotate(-0.025);
+      g2.fillStyle = '#f2e9d4'; g2.fillRect(-226, -138, 452, 276);
+      g2.fillStyle = 'rgba(120,90,40,.12)'; for (let i = 0; i < 60; i++) g2.fillRect(-226 + Math.random() * 440, -138 + Math.random() * 270, 6, 6);
+      // dibujito del faro con su luz
+      g2.fillStyle = '#e2453a'; g2.fillRect(-205, -40, 22, 120); g2.fillStyle = '#f4f1ea'; for (let y = -20; y < 80; y += 32) g2.fillRect(-205, y, 22, 12);
+      g2.fillStyle = '#2c3236'; g2.beginPath(); g2.moveTo(-210, -40); g2.lineTo(-194, -60); g2.lineTo(-178, -40); g2.fill();
+      g2.fillStyle = 'rgba(255,214,90,.55)'; g2.beginPath(); g2.moveTo(-183, -48); g2.lineTo(-120, -80); g2.lineTo(-120, -20); g2.fill();
+      g2.fillStyle = '#1b1b1d'; g2.textAlign = 'left'; g2.textBaseline = 'middle';
+      g2.font = '800 40px "Barlow Condensed", Arial Narrow, sans-serif';
+      g2.fillText(t1, -100, -78); g2.fillText(t2, -100, -30);
+      g2.font = 'italic 600 26px Georgia, serif'; g2.fillStyle = '#3a2a1a';
+      const palabras = String(chico).split(' '); let linea = '', yy = 26;
+      for (const w of palabras) { if (g2.measureText(linea + w).width > 300) { g2.fillText(linea, -100, yy); linea = ''; yy += 32; } linea += w + ' '; }
+      g2.fillText(linea, -100, yy);
+      g2.restore();
+      g2.fillStyle = '#9aa0a8'; for (const [x, y] of [[40, 34], [472, 34], [40, 296], [472, 296]]) { g2.beginPath(); g2.arc(x, y, 7, 0, 7); g2.fill(); }
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(19, 12), new THREE.MeshBasicMaterial({ map: tex }));
+      const n = Math.hypot(p.nx, p.ny) || 1;
+      // apoyado contra la pared (así se ve bien también cuando las paredes se bajan al entrar)
+      m.position.set(p.x + (p.nx / n) * 0.5, 6.4, p.y + (p.ny / n) * 0.5);
+      m.rotation.order = 'YXZ';
+      m.rotation.set(-0.08, Math.atan2(p.nx / n, p.ny / n), 0);
+      m.visible = false;
+      this.world.add(m);
+      this.pistasFaro.push(m);
+    }
     for (const p of de('techito')) { const g = new THREE.Group(); g.position.set(p.x, 0, p.y); for (const [x, z] of [[-14, -7], [14, -7], [-14, 7], [14, 7]]) pieza(g, new THREE.CylinderGeometry(0.8, 0.8, 18, 6), '#d9d4c7', x, 9, z); pieza(g, new THREE.BoxGeometry(36, 2.5, 22), '#e2453a', 0, 19, 0); pieza(g, new THREE.BoxGeometry(36.4, 1, 22.4), '#f4f1ea', 0, 17.6, 0); this.world.add(g); }
     for (const p of de('bote')) { const g = new THREE.Group(); g.position.set(p.x, -0.8, p.y); g.rotation.y = p.rot || 0; pieza(g, new THREE.BoxGeometry(26, 4, 10), '#f4f1ea', 0, 1, 0); pieza(g, new THREE.BoxGeometry(26.4, 1.4, 10.4), '#2e86c1', 0, -0.4, 0); pieza(g, new THREE.BoxGeometry(8, 5, 7), '#d9d4c7', -4, 5, 0); pieza(g, new THREE.ConeGeometry(5, 8, 4), '#f4f1ea', 15, 1, 0).rotation.z = -Math.PI / 2; this.world.add(g); this.unicos.push({ g, bote: true, fase: p.x }); }
     for (const p of de('faro')) {
@@ -293,7 +329,11 @@ export class Isla3D {
       const luz = new THREE.Mesh(new THREE.ConeGeometry(14, 120, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#fff3b0', transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
       luz.rotation.z = Math.PI / 2; luz.position.set(60, 57, 0);
       const giro = new THREE.Group(); giro.position.y = 0; giro.add(luz); g.add(giro);
-      this.world.add(g); this.unicos.push({ g, faro: giro });
+      // el haz largo de colores: aparece solo cuando el faro se frena señalando al Catalizador
+      const haz = new THREE.Group();
+      const hazCapas = [[3.2, 0.35], [1.4, 0.75]].map(([r, op]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 2.2, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: '#c5f04a', transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.rotation.z = Math.PI / 2; haz.add(m); return m; });
+      haz.position.y = 57; haz.visible = false; giro.add(haz);
+      this.world.add(g); this.unicos.push({ g, faro: giro, luz, haz, hazCapas });
     }
   }
   // ---------------------------------------------------------------- botín y cofres
@@ -456,15 +496,26 @@ export class Isla3D {
     const width = this.renderer.domElement.clientWidth, height = this.renderer.domElement.clientHeight;
     if (this.w !== width || this.h !== height) { this.w = width; this.h = height; this.renderer.setSize(width, height, false); }
     this.agua.uniforms.t.value = ms / 1000;
-    this.camera = this.campeon || this.modoCamara === 'tercera' ? this.tercera : this.ortho;
+    this.camera = this.campeon || foco.orbita || this.modoCamara === 'tercera' ? this.tercera : this.ortho;
+    for (const m of this.pistasFaro || []) m.visible = this.camera === this.tercera; // desde arriba no se ven
     const alzada = foco.enColectivo ? 150 : foco.altura || 0;
     // más alto, más lejos: en el colectivo y en la caída se ve más isla
-    const zoomObj = (foco.enColectivo ? 2.7 : 1 + Math.min(1.7, alzada / 70)) * (this.acercar || 1);
+    const zoomObj = (foco.enColectivo ? 2.7 : 1 + Math.min(1.7, Math.max(0, alzada) / 70)) * (this.acercar || 1);
     this.zoom += (zoomObj - this.zoom) * Math.min(1, dt * 2.5);
     if (this.campeon) {
       this.tercera.aspect = width / Math.max(1, height); this.tercera.updateProjectionMatrix();
-      this.camera.position.set(foco.x + Math.sin(ms / 1300) * 5, 27, foco.y + 62);
+      // victoria: la cámara llega desde lejos y le da la vuelta completa al campeón
+      this.campeonT = (this.campeonT || 0) + dt;
+      const kc = Math.min(1, this.campeonT / 1.6), suave = 1 - Math.pow(1 - kc, 3);
+      const radio = 150 - 92 * suave, angc = 0.6 + this.campeonT * 0.42;
+      this.camera.position.set(foco.x + Math.sin(angc) * radio, 60 - 36 * suave + Math.sin(this.campeonT * 0.7) * 3, foco.y + Math.cos(angc) * radio);
       this.camera.lookAt(foco.x, 13, foco.y);
+    } else if (foco.orbita) {
+      // menú: la cámara le da vueltas despacio a cada lugar de la isla, a media altura
+      this.tercera.aspect = width / Math.max(1, height); this.tercera.updateProjectionMatrix();
+      const o = foco.orbita;
+      this.camera.position.set(foco.x + Math.sin(o.angulo) * o.radio, o.alto, foco.y + Math.cos(o.angulo) * o.radio);
+      this.camera.lookAt(foco.x, o.mira ?? 14, foco.y);
     } else if (this.modoCamara === 'tercera') {
       this.tercera.aspect = width / Math.max(1, height); this.tercera.updateProjectionMatrix();
       const lejos = this.zoom, yaw = this.yaw || 0, inc = this.inclina ?? 1;
@@ -493,7 +544,7 @@ export class Isla3D {
     }
     // copas de árboles: se achican las que te tapan
     this.ralear(foco, alzada);
-    for (const u of this.unicos || []) { if (u.faro) u.faro.rotation.y = ms / 1400; if (u.bote) u.g.position.y = -0.8 + Math.sin(ms / 800 + u.fase) * 0.5; }
+    for (const u of this.unicos || []) { if (u.faro) this.girarFaro(u, ms); if (u.bote) u.g.position.y = -0.8 + Math.sin(ms / 800 + u.fase) * 0.5; }
     // construcciones que se están armando
     for (const { inst, lista, tipo } of this.piezasInst || []) if (lista.some((p) => Date.now() - p.inicio < 1000)) {
       const dummy = new THREE.Object3D();
@@ -570,10 +621,11 @@ export class Isla3D {
       if (a.armaTipo !== tipoArma) {
         for (const h of [...a.mano.children]) if (h !== a.flash) a.mano.remove(h);
         a.armaTipo = tipoArma;
-        if (tipoArma) { const m = modeloArma(tipoArma, RAREZAS[p.rareza]?.color || '#b9b9b9'); m.scale.setScalar(0.055); m.position.set(0, 0, -0.05); a.mano.add(m); a.flash.position.z = -0.75; }
+        if (tipoArma) { const m = modeloArma(tipoArma, RAREZAS[p.rareza]?.color || '#b9b9b9'); m.scale.setScalar(0.055); m.position.set(0, 0, -0.05); a.mano.add(m); a.flash.position.z = -0.75; a.armaModelo = m; } else a.armaModelo = null;
       }
+      a.armaModelo?.userData.animar?.(ms / 1000); // el Catalizador brilla en la mano
       const enEscalera = (mundo.construcciones || []).some((c) => c.vida > 0 && c.tipo === 'escalera' && Math.abs(c.x - p.x) < 16 && Math.abs(c.y - p.y) < 16);
-      const alto = p.altura || (p.nivel || enEscalera ? 7 : 0);
+      const alto = (p.altura || p.vuelo || (p.nivel || enEscalera ? 7 : 0)) + (p.brinco || 0);
       a.raiz.position.set(p.x, alto, p.y);
       a.raiz.rotation.y = -p.ang - Math.PI / 2;
       // caída libre (de panza) y planeador
@@ -584,8 +636,8 @@ export class Isla3D {
       a.paracaidas.visible = a.para > 0.02;
       a.paracaidas.scale.set(Math.max(0.01, a.para), Math.max(0.01, a.para * a.para), Math.max(0.01, a.para));
       a.paracaidas.rotation.z = p.mueve ? Math.sin(ms / 400) * 0.08 : 0;
-      a.sombraAire.visible = p.altura > 2;
-      if (a.sombraAire.visible) { a.sombraAire.position.set(p.x, 0.6, p.y); a.sombraAire.scale.setScalar(Math.max(0.3, 1 - p.altura / 140)); }
+      a.sombraAire.visible = p.altura > 2 || p.vuelo > 2;
+      if (a.sombraAire.visible) { a.sombraAire.position.set(p.x, 0.6, p.y); a.sombraAire.scale.setScalar(Math.max(0.3, 1 - (p.altura || p.vuelo || 0) / 140)); }
       // curarse y escudarse: anillo de progreso, objeto en la mano y partículas
       const uso = p.usando, esEscudo = uso && (uso.tipo === 'mini' || uso.tipo === 'escudo');
       a.anillo.visible = !!uso;
@@ -604,7 +656,7 @@ export class Isla3D {
         a.death = 0;
         const fire = balas.some((b) => b.de === p.id && Math.hypot(b.x - p.x, b.y - p.y) < 30);
         const conModelo = !!p.look?.modelo;
-        const estado = p.gesto ? 'g-' + p.gesto : p.altura > 0 ? 'quieto' : p.agachado && conModelo && !p.usando ? 'agachadoLado' : { mueve: p.mueve, corre: p.mueve && !p.agachado, velocidad: p.mueve ? (p.agachado ? 0.5 : 1) : 0, apunta: !!tipoArma, dispara: fire, recargando: p.recargando > 0, curando: !!p.usando, golpe: p.vida < a.health };
+        const estado = p.gesto ? 'g-' + p.gesto : p.altura > 0 ? 'quieto' : p.brinco > 0.5 ? 'salto' : p.agachado && conModelo && !p.usando ? 'agachadoLado' : { mueve: p.mueve, corre: p.mueve && !p.agachado, velocidad: p.mueve ? (p.agachado ? 0.5 : 1) : 0, apunta: !!tipoArma, dispara: fire, recargando: p.recargando > 0, curando: !!p.usando, golpe: p.vida < a.health };
         a.persona.animar(estado, dt);
         // agachado: los muñecos sin animación propia se achican un poco y se inclinan
         const agacha = p.agachado && !conModelo && !(p.altura > 0) ? 1 : 0;
@@ -681,14 +733,16 @@ export class Isla3D {
       if (b.tipo === 'rpg') {
         let m = this.cohetes[c];
         if (!m) { m = new THREE.Group(); pieza(m, new THREE.CylinderGeometry(1, 1, 7, 8), '#5b6b3c', 0, 0, 0).rotation.z = Math.PI / 2; pieza(m, new THREE.ConeGeometry(1.1, 3, 8), '#3d6b2b', 5, 0, 0).rotation.z = -Math.PI / 2; const f = new THREE.Mesh(new THREE.SphereGeometry(1.8, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffb347' })); f.position.x = -5; m.add(f); this.bullets.add(m); this.cohetes[c] = m; }
-        m.visible = true; m.position.set(b.x, 8, b.y); m.rotation.y = -Math.atan2(b.vy, b.vx); c++;
+        m.visible = true; m.position.set(b.x, b.z ?? 8, b.y); m.rotation.y = -Math.atan2(b.vy, b.vx); c++;
         continue;
       }
       let m = this.trazas[n];
       if (!m) { m = new THREE.Mesh(traza, new THREE.MeshBasicMaterial({ color: '#ffe59b' })); this.bullets.add(m); this.trazas[n] = m; }
-      m.visible = true; m.position.set(b.x, 8, b.y); m.rotation.y = -Math.atan2(b.vy, b.vx);
-      m.material.color.set(b.tipo === 'francotirador' ? '#bfe3ff' : '#ffe59b');
-      m.scale.x = b.tipo === 'francotirador' ? 3 : 1;
+      // cada bala va a su altura (las que se tiran para arriba suben)
+      m.visible = true; m.position.set(b.x, b.z ?? 8, b.y); m.rotation.set(0, -Math.atan2(b.vy, b.vx), Math.atan2(b.vz || 0, Math.hypot(b.vx, b.vy)), 'YZX');
+      const wops = b.tipo === 'catalizador';
+      if (wops) m.material.color.setHSL((performance.now() / 260 + n * 0.13) % 1, 1, 0.62); else m.material.color.set(b.tipo === 'francotirador' ? '#bfe3ff' : '#ffe59b');
+      m.scale.set(wops ? 6 : b.tipo === 'francotirador' ? 3 : 1, wops ? 4 : 1, wops ? 4 : 1);
       n++;
     }
     for (let i = n; i < this.trazas.length; i++) this.trazas[i].visible = false;
@@ -701,5 +755,31 @@ export class Isla3D {
     }
     for (let i = k; i < this.bombas.length; i++) this.bombas[i].visible = false;
   }
+  // El faro da una vuelta entera y se queda unos segundos quieto apuntando hacia la punta del mapa donde está
+  // la entrada del Catalizador de Wops (más fuerte mientras apunta). Así se sabe más o menos para dónde ir.
+  apuntarFaro(destino) { this.faroDestino = destino || null; }
+  girarFaro(u, ms) {
+    const d = this.faroDestino;
+    if (!d) { u.faro.rotation.y = ms / 1400; u.luz.material.opacity = 0.12; u.haz.visible = false; return; }
+    // la luz sale para +x local: rotar θ en Y la lleva a (cos θ, -sen θ) en el plano (x, z)
+    const dx = d.x - u.g.position.x, dz = d.y - u.g.position.z;
+    const meta = Math.atan2(-dz, dx);
+    const VUELTA = 6500, QUIETO = 6500, t = ms % (VUELTA + QUIETO);
+    if (t < VUELTA) {
+      const k = t / VUELTA, suave = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; // arranca y frena despacio
+      u.faro.rotation.y = meta + Math.PI * 2 * suave;
+      u.luz.material.opacity = 0.12;
+      u.haz.visible = false;
+    } else {
+      // quieto: la luz se pone fuerte y sale un haz largo de colores que cruza medio mapa hacia esa punta
+      const q = (t - VUELTA) / QUIETO, entra = Math.min(1, q * 5), sale = Math.min(1, (1 - q) * 6);
+      u.faro.rotation.y = meta;
+      u.luz.material.opacity = 0.3 + Math.sin(ms / 120) * 0.08;
+      const largo = Math.hypot(dx, dz) * 0.7 * entra;
+      u.haz.visible = largo > 5;
+      u.hazCapas.forEach((m, i) => { m.scale.set(1, largo, 1); m.position.x = largo / 2; m.material.color.setHSL((ms / 1600 + i * 0.15) % 1, 1, 0.6); m.material.opacity = [0.35, 0.8][i] * sale * (0.8 + Math.sin(ms / 90) * 0.2); });
+    }
+  }
+
   dispose() { this.renderer.dispose(); }
 }

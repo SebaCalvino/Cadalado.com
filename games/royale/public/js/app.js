@@ -1,5 +1,6 @@
 // Battle Shmitz: menú, sala y partida. El menú y la sala se ven arriba de la isla (el juego queda de fondo).
 import { Isla3D } from './escena3d.js';
+import { abrirAgregarBots, textoBots, botonAgregarBots, botsDeSala } from '/comun/elegir-npcs.js';
 import { OBJETOS, recoger } from './inventario.js';
 import { Sala, marco, api, pid, esc, toast, sonar, recordar, nombreGuardado, guardarNombre } from '/comun/sala.js';
 import { POR_ID } from '/comun/npcs.js';
@@ -8,7 +9,13 @@ import { Red } from '/comun/red.js';
 import { GESTOS } from '/comun/gestos.js';
 import { ruedaGestos } from '/comun/rueda-gestos.js';
 import { generarMapa, zona, ARMAS, RAREZAS, CAJAS, MATERIALES, danoArea, VIDA, ESCUDO_MAX, LADO, TAM, LUGARES, lugarEn, rng } from './mundo.js';
-import { Peleador, CerebroBot, avanzarBala, nuevaBala, danoZona, CODIGO_ARMA, ARMA_DE_CODIGO, ALTURA_SALTO } from './juego.js';
+import { Peleador, CerebroBot, avanzarBala, nuevaBala, danoZona, CODIGO_ARMA, ARMA_DE_CODIGO, ALTURA_SALTO, elevacion, ALTO_PAREDES } from './juego.js';
+import { Catalizador, cartelSala, cartelCatalizador, cartelVuelo, sonido as sonidoCat, tembla, PROFUNDIDAD, RADIO_SALA, PEDESTAL, PORTAL, ENTRADA } from './catalizador.js';
+import { RADIO_SECRETO } from './mundo.js';
+import { susurro } from '/comun/susurro.js';
+import * as THREE from '/comun/vendor/three.module.min.js';
+import { Bandada, PREMIO_PALOMA } from '/comun/palomas.js';
+import { T as TIPOS } from './mundo.js';
 import { DURACION_COLECTIVO, posicionColectivo, saltoAutomatico, tiempoParaLugar, recorridoColectivo, puntosAterrizaje } from './colectivo.js';
 import { alinearPieza, validarPieza, COSTO_PIEZA } from './construccion.js';
 import { ICONOS } from './iconos.js';
@@ -21,8 +28,7 @@ const colorDe = (id) => AV[parseInt(String(id).slice(0, 6), 36) % AV.length];
 const RAREZA_N = ['comun', 'poco_comun', 'rara', 'epica', 'legendaria'];
 const nombreItem = (tipo) => OBJETOS[tipo]?.nombre || ARMAS[tipo]?.nombre || CAJAS[tipo]?.nombre || MATERIALES[tipo]?.nombre || (tipo === 'cofre' ? 'Cofre' : '');
 const iconoItem = (tipo) => ICONOS[tipo] || (CAJAS[tipo] ? ICONOS.balas : ICONOS[MATERIALES[tipo] ? tipo : 'balas']);
-const imagenItem = (tipo) => ARMAS[tipo] ? `<img src="/royale/img/armas/${tipo}.webp" alt="${esc(ARMAS[tipo].nombre)}" draggable="false">` : ICONOS[tipo] || '';
-const BOTS = [0, 3, 5, 7, 9, 11, 15];
+const imagenItem = (tipo) => ARMAS[tipo] ? `<img src="/royale/img/armas/${tipo}.webp" alt="${esc(ARMAS[tipo].nombre)}" draggable="false">` : OBJETOS[tipo] ? `<img src="/royale/img/objetos/${tipo}.webp" alt="${esc(OBJETOS[tipo].nombre)}" draggable="false">` : ICONOS[tipo] || '';
 const cuenta = await marco({ juego: 'Battle Shmitz', color: COLOR, volver: '/royale/' });
 let limpiar = [];
 
@@ -63,8 +69,10 @@ function fondoIsla(canvas, { colectivo = false } = {}) {
       foco = { x: c.x, y: c.y, enColectivo: true };
       vista.dibujar({ mundo, gente: [], balas: [], tomados: new Set(), foco, W: 520, H: 293, dt, ms, zona: null, colectivo: c });
     } else {
-      const l = LUGARES[Math.floor(t / 9) % LUGARES.length], k = (t % 9) / 9;
-      foco = { x: (l.x + l.w * (0.2 + k * 0.6)) * 16, y: (l.y + l.h / 2) * 16 + Math.sin(t / 3) * 40, altura: 26 };
+      // cada lugar se recorre 11 s con una vuelta lenta, de cerca y a media altura (como un tráiler)
+      const n = Math.floor(t / 11), l = LUGARES[n % LUGARES.length], k = (t % 11) / 11;
+      const ancho = Math.max(l.w, l.h) * 16;
+      foco = { x: (l.x + l.w / 2) * 16, y: (l.y + l.h / 2) * 16, orbita: { angulo: n * 1.9 + k * 1.1, radio: ancho * 0.55 + 150 - k * 30, alto: 95 + ancho * 0.12 - k * 22, mira: 16 } };
       vista.dibujar({ mundo, gente: [], balas: [], tomados: new Set(), foco, W: 520, H: 293, dt, ms, zona: null });
     }
   };
@@ -85,7 +93,7 @@ function menu() {
       <section class="bs-panel" data-panel="jugar">
         <form data-crear class="bs-form">
           ${cuenta ? `<div class="bs-quien">Jugás como <b>${esc(cuenta.nombre)}</b></div>` : `<label class="bs-campo"><span>Tu nombre</span><input class="bs-entrada" name="nombre" maxlength="20" required value="${esc(nombreGuardado())}" placeholder="¿Cómo te llaman?"></label>`}
-          <div class="bs-campo"><span>Bots en la isla</span><div class="bs-chips" data-bots>${BOTS.map((n) => `<button type="button" data-n="${n}" class="${n === 9 ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+          <div class="bs-campo"><span>Bots en la isla</span><button class="bs-npcs" data-agregar-bots></button></div>
           <label class="bs-switch"><input type="checkbox" name="publica" checked><i></i><span>Partida pública <small>cualquiera puede entrar</small></span></label>
           <button class="bs-jugar"><b>Jugar</b><small>Armá la partida y subí al colectivo</small></button>
         </form>
@@ -97,29 +105,24 @@ function menu() {
       </section>
       <section class="bs-panel" data-panel="como" hidden>
         <div class="bs-teclas">
-          ${[['Espacio', 'Saltá del colectivo · abrí el planeador'], ['W A S D', 'Movete y dirigí la caída'], ['Mouse', 'Apuntá y dispará · clic derecho: mira'], ['E', 'Agarrá (si estás lleno, cambia) · abrí cofres con un toque'], ['1 – 5', 'Elegí casillero · rueda para pasar'], ['C', 'Sacá el pico y juntá materiales'], ['Q', 'Modo construcción · F pieza · R rotar'], ['F', 'Usá vendas, botiquín o escudos'], ['M', 'Mapa: marcá a dónde ir'], ['Tab', 'Inventario completo'], ['B', 'Gestos'], ['T', 'Chat'], ['Esc', 'Pausa']].map(([k, d]) => `<kbd>${k}</kbd><span>${d}</span>`).join('')}
+          ${[['Espacio', 'Saltá del colectivo · abrí el planeador'], ['W A S D', 'Movete y dirigí la caída'], ['Mouse', 'Clic: capturar el mouse y disparar · clic derecho: mira · Esc lo libera'], ['E', 'Agarrá (si estás lleno, cambia) · abrí cofres con un toque'], ['1 – 5', 'Elegí casillero · rueda para pasar'], ['C', 'Sacá el pico y juntá materiales'], ['Q', 'Modo construcción · F pieza · R rotar'], ['F', 'Usá vendas, botiquín o escudos'], ['M', 'Mapa: marcá a dónde ir'], ['Tab', 'Inventario completo'], ['B', 'Gestos'], ['T', 'Chat'], ['Esc', 'Pausa']].map(([k, d]) => `<kbd>${k}</kbd><span>${d}</span>`).join('')}
         </div>
       </section>
     </div>
     <aside class="bs-lugares"><h3>La isla</h3>${LUGARES.map((l) => `<div><b>${esc(l.nombre)}</b><small>${{ ciudad: 'La ciudad grande · el mejor botín', templo: 'Columnas y escondites', oficinas: 'Torres de oficinas y estacionamiento', barrio: 'Casitas con pileta', ruta: 'Bar y almacén de ruta', granja: 'Granero, silo y huerta', estadio: 'El estadio abandonado', puerto: 'Galpones, contenedores y muelles' }[l.estilo]}</small></div>`).join('')}</aside>
   </div>`;
   limpiar.push(fondoIsla(app.querySelector('[data-fondo]')));
-  let bots = 9;
   app.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => {
     app.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b));
     app.querySelectorAll('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
   }));
-  app.querySelector('[data-bots]').onclick = (e) => {
-    const b = e.target.closest('[data-n]'); if (!b) return;
-    bots = Number(b.dataset.n);
-    app.querySelectorAll('[data-bots] button').forEach((x) => x.classList.toggle('on', x === b));
-  };
+  const botsMenu = botonAgregarBots(app.querySelector('[data-agregar-bots]'), { max: 20, azar: 9, color: '#ffb347' });
   app.querySelector('[data-crear]').onsubmit = async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
     if (!cuenta) guardarNombre(f.get('nombre'));
     try {
-      const { code } = await api('/api/royale/crear', { pid: pid(), nombre: f.get('nombre'), opciones: { bots, publica: f.get('publica') === 'on' } });
+      const { code } = await api('/api/royale/crear', { pid: pid(), nombre: f.get('nombre'), opciones: { bots: botsMenu.bots, npcs: botsMenu.npcs, publica: f.get('publica') === 'on' } });
       ir(`/royale/sala/${code}`);
     } catch (err) {
       toast(err.message, true);
@@ -201,6 +204,63 @@ function abrirSala(code) {
   const $ = (s) => app.querySelector(s);
   const lienzo = $('[data-lienzo]');
   const vista = new Isla3D(lienzo);
+  // ---------------------------------------------------------------- El Catalizador de Wops (arma secreta)
+  const cat = new Catalizador(vista);
+  let ultimosBlancos = [];
+  let posSala = null; // dónde estoy adentro de la habitación secreta (respecto de su centro)
+  let salidaSala = 0, camaraAntes = null, tomandoCat = false, avisoSala = 0, yaSusurro = false;
+  function entrarSala() {
+    yo.sala = true; yo.volando = false; yo.vuelo = 0; yo.agachado = false;
+    posSala = { x: ENTRADA.x, y: ENTRADA.y };
+    camaraAntes = vista.modoCamara;
+    vista.modoCamara = 'tercera'; vista.yaw = 0; vista.inclina = 0.8; // se pasa solo a tercera persona
+    cat.construirSala(mundo.secreto.x, mundo.secreto.y);
+    if (est?.catalizador && est.catalizador !== yoId()) cat.marcarTomada();
+    cartelSala();
+    sonidoCat('sala');
+    if (!yaSusurro) { yaSusurro = true; setTimeout(() => { if (yo?.sala) susurro(1); }, 5200); }
+  }
+  function moverEnSala(dx, dy, dt) {
+    const n = Math.hypot(dx, dy);
+    yo.mueve = n > 0.1;
+    if (!yo.mueve || !posSala) return;
+    posSala.x += (dx / n) * 62 * dt;
+    posSala.y += (dy / n) * 62 * dt;
+    const d = Math.hypot(posSala.x, posSala.y), tope = RADIO_SALA - 8;
+    if (d > tope) { posSala.x *= tope / d; posSala.y *= tope / d; }
+    // no se atraviesa el pedestal
+    const px = posSala.x - PEDESTAL.x, py = posSala.y - PEDESTAL.y, dp = Math.hypot(px, py) || 1;
+    if (dp < 15) { posSala.x = PEDESTAL.x + (px / dp) * 15; posSala.y = PEDESTAL.y + (py / dp) * 15; }
+  }
+  function pasoSala(quiereAgarrar) {
+    if (!posSala) return;
+    const dp = Math.hypot(posSala.x - PEDESTAL.x, posSala.y - PEDESTAL.y);
+    const libre = !cat.sala?.tomada;
+    if (libre && dp < 34 && performance.now() > avisoSala) { avisoSala = performance.now() + 2600; aviso('Tocá E para tomar EL CATALIZADOR DE WOPS'); }
+    if (libre && dp < 34 && quiereAgarrar && !tomandoCat) {
+      tomandoCat = true;
+      sala.enviar({ t: 'catalizador' }).then((r) => {
+        tomandoCat = false;
+        if (!r || r.error) { cat.marcarTomada(); return aviso(r?.error || 'No se pudo. Probá de nuevo.', true); }
+        // ¡es tuya!
+        cat.estallidoSala(); cat.marcarTomada(); cartelCatalizador(); sonidoCat('agarrar');
+        yo.recoger('catalizador', { id: 'catalizador-' + yoId(), rareza: 'legendaria' });
+        const i = yo.slots.findIndex((x) => x?.tipo === 'catalizador');
+        if (i >= 0) yo.actual = i;
+        red.actual?.todos({ k: 'catalizador', de: yoId(), n: Math.random() });
+      });
+    }
+    if (Math.hypot(posSala.x - PORTAL.x, posSala.y - PORTAL.y) < 12) salirSala();
+  }
+  function salirSala() {
+    const s0 = mundo.secreto;
+    yo.sala = false; posSala = null; salidaSala = performance.now();
+    if (camaraAntes) vista.modoCamara = camaraAntes;
+    // sale a la superficie al lado de la entrada (y volando, si se llevó el arma)
+    yo.x = s0.x + (s0.x < LADO / 2 ? 70 : -70); yo.y = s0.y + (s0.y < LADO / 2 ? 70 : -70);
+    for (let i = 0; i < 3; i++) setTimeout(() => cat.onda(yo.x, 2, yo.y, ['#3fd0ff', '#c5f04a', '#ff4fa3'][i], 60, 0.8), i * 140);
+    if (yo.tieneCatalizador) { yo.volando = true; sonidoCat('volar'); aviso('Saliste volando. Doble Espacio para aterrizar.'); }
+  }
   const cambiarCamara = (e) => { vista.modoCamara = e.detail === 'tercera' ? 'tercera' : 'superior'; };
   addEventListener('cadalado:camara', cambiarCamara);
   limpiar.push(() => removeEventListener('cadalado:camara', cambiarCamara));
@@ -252,16 +312,24 @@ function abrirSala(code) {
   const tiroFuente = new Map();
   let espectando = 0;
   let muertePor = null;
+  let lentoHasta = 0, finDesde = 0; // cámara lenta y reloj de la victoria
+  const reenvio = {}; // último reenvío de una muerte que el servidor no registró
   let reportado = false;
   const guardadoClave = 'cadalado-royale-' + code;
   const yoId = () => est?.yo;
   const nombreDe = (id) => (String(id).startsWith('bot') ? est?.botNombres?.[Number(String(id).slice(3))] : est?.jugadores.find((j) => j.id === id)?.nombre) || '—';
   const lookDe = (id) => (String(id).startsWith('bot') ? { ...POR_ID[est.botNpc[Number(String(id).slice(3))]]?.look } : lookDeJugador(est.jugadores.find((j) => j.id === id), id, colorDe(id)));
   // quién simula los bots: el que armó la sala si está; si no, el primero conectado
+  // Si el que simula deja de mandar los bots (pestaña en segundo plano, se le cortó), toma la posta el siguiente.
+  let ultimosBots = performance.now();
   const idAnfitrion = () => {
     if (!est) return null;
-    const online = est.jugadores.filter((j) => j.online && est.participantes.includes(j.id)).map((j) => j.id);
-    return online.includes(est.host) ? est.host : online.sort()[0];
+    const online = est.jugadores.filter((j) => j.online && est.participantes.includes(j.id)).map((j) => j.id).sort();
+    const host = online.includes(est.host) ? est.host : online[0];
+    const hayBots = (est.vivos || []).some((x) => String(x).startsWith('bot'));
+    const trabado = est.fase === 'partida' && hayBots && host !== est.yo && performance.now() - ultimosBots > 6000;
+    if (!trabado) return host;
+    return online.filter((x) => x !== host)[0] || host;
   };
   const soyAnfitrion = () => !!est && idAnfitrion() === est.yo;
   const mapa = new MapaGrande($('[data-mapa-grande]'), { alMarcar: (p) => { marca = p; if (p) aviso('Marcaste ' + (lugarEn(p.x, p.y)?.nombre || cuadricula(p.x, p.y))); } });
@@ -269,10 +337,14 @@ function abrirSala(code) {
 
   // ---------------------------------------------------------------- red
   const red = { actual: null };
+  // Esc: el que armó la sala puede reiniciar la partida (vuelve a la configuración, no larga directo)
+  window.__reiniciar = { puede: () => !!est && est.host === est.yo && est.fase !== 'lobby', hacer: () => sala.enviar({ t: 'reiniciar' }) };
+  limpiar.push(() => { delete window.__reiniciar; });
   const sala = new Sala('/api/royale', code, {
     intervalo: (e) => (e?.fase === 'partida' ? 1000 : 900),
     onEstado: (e) => {
       est = e;
+      if (e.palomas) bandada?.sincronizar(e.palomas, sala.ahora(), sala.ahora() / 1000);
       if (bajasPartida !== e.partidas) { bajasPartida = e.partidas; bajasVistas.clear(); bajasAnunciadas.clear(); for (const b of e.bajas || []) bajasVistas.add(`${b.id}:${b.t}`); }
       else for (const b of e.bajas || []) {
         const clave = `${b.id}:${b.t}`;
@@ -325,7 +397,7 @@ function abrirSala(code) {
       log.classList.add('activo'); clearTimeout(log._t); log._t = setTimeout(() => log.classList.remove('activo'), 6000);
     },
     // los pedidos automáticos (botín al pasar, bots, pico) fallan seguido sin que importe: esos no se avisan
-    onError: (m) => { if (!/disponible|picar|ya se rompió|ya no está|construir ahí|no es tuyo|soltar eso/.test(m)) toast(m, true); },
+    onError: (m) => { if (!/disponible|Mantené E|picar|ya se rompió|ya no está|construir ahí|no es tuyo|soltar eso/.test(m)) toast(m, true); },
     onNoExiste: () => {
       toast('Esa partida no existe.', true);
       ir('/royale/');
@@ -339,10 +411,10 @@ function abrirSala(code) {
   });
 
   // Estado compacto: yo (y, si soy anfitrión, los bots después de '#')
-  const codificarP = (p) => `${p.x | 0},${p.y | 0},${p.ang.toFixed(2)},${p.vida | 0},${p.escudo | 0},${CODIGO_ARMA[p.arma.tipo] || 'x'},${p.mueve ? 1 : 0},${p.vivo ? 1 : 0},${p.gesto ? GESTOS.findIndex((g) => g.id === p.gesto) + 1 : 0},${p.altura | 0},${p.enColectivo ? 1 : 0},${p.paracaidas ? 1 : 0},${p.usando?.tipo || ''},${p.usando ? (1 - p.usando.restante / p.usando.total).toFixed(2) : 0},${Math.max(0, RAREZA_N.indexOf(p.arma.rareza))},${p.agachado ? 1 : 0}`;
+  const codificarP = (p) => `${p.x | 0},${p.y | 0},${p.ang.toFixed(2)},${p.vida | 0},${p.escudo | 0},${CODIGO_ARMA[p.arma.tipo] || 'x'},${p.mueve ? 1 : 0},${p.vivo ? 1 : 0},${p.gesto ? GESTOS.findIndex((g) => g.id === p.gesto) + 1 : 0},${p.altura | 0},${p.enColectivo ? 1 : 0},${p.paracaidas ? 1 : 0},${p.usando?.tipo || ''},${p.usando ? (1 - p.usando.restante / p.usando.total).toFixed(2) : 0},${Math.max(0, RAREZA_N.indexOf(p.arma.rareza))},${p.agachado ? 1 : 0},${Math.round(p.brinco || 0)},${Math.round(p.vuelo || 0)},${p.sala ? 1 : 0}`;
   const decodificarP = (s) => {
-    const [x, y, ang, vida, escudo, arma, mueve, vivo, gesto, altura, enColectivo, paracaidas, uso, progreso, rareza, agachado] = s.split(',');
-    return { x: +x, y: +y, ang: +ang, vida: +vida, escudo: +escudo, arma: ARMA_DE_CODIGO[arma] || 'vacio', rareza: RAREZA_N[+rareza || 0], mueve: mueve === '1', vivo: vivo === '1', gesto: GESTOS[(+gesto || 0) - 1]?.id || null, altura: +altura || 0, enColectivo: enColectivo === '1', paracaidas: paracaidas === '1', usando: OBJETOS[uso] ? { tipo: uso, progreso: +progreso || 0 } : null, agachado: agachado === '1' };
+    const [x, y, ang, vida, escudo, arma, mueve, vivo, gesto, altura, enColectivo, paracaidas, uso, progreso, rareza, agachado, brinco, vuelo, enSala] = s.split(',');
+    return { x: +x, y: +y, ang: +ang, vida: +vida, escudo: +escudo, arma: ARMA_DE_CODIGO[arma] || 'vacio', rareza: RAREZA_N[+rareza || 0], mueve: mueve === '1', vivo: vivo === '1', gesto: GESTOS[(+gesto || 0) - 1]?.id || null, altura: +altura || 0, enColectivo: enColectivo === '1', paracaidas: paracaidas === '1', usando: OBJETOS[uso] ? { tipo: uso, progreso: +progreso || 0 } : null, agachado: agachado === '1', vuelo: +vuelo || 0, sala: enSala === '1', brinco: +brinco || 0 };
   };
   function recibir(id, s) {
     const [mio, botsTxt] = String(s).split('#');
@@ -353,6 +425,7 @@ function abrirSala(code) {
       r.meta = m;
       r.visto = performance.now();
     }
+    if (botsTxt) ultimosBots = performance.now();
     if (botsTxt && !soyAnfitrion()) for (const b of botsTxt.split(';')) {
       const i = b.indexOf(':');
       const bid = b.slice(0, i);
@@ -375,6 +448,7 @@ function abrirSala(code) {
       const r = rng(Math.floor(m.s * 1e6));
       for (let k = 0; k < d.perdigones; k++) {
         const b = nuevaBala(m.de || de, m.x, m.y, m.a + (r() - 0.5) * d.dispersion * 2, m.arma, m.rareza);
+        if (m.z != null) { b.z = m.z; b.vz = Math.tan(m.e || 0) * d.vel; }
         b.visual = true;
         balas.push(b);
       }
@@ -386,23 +460,46 @@ function abrirSala(code) {
     } else if (m.k === 'danoBot' && soyAnfitrion()) {
       const b = botsSim.get(m.bot);
       if (b) danarBot(b, m.d, m.por);
-    } else if (m.k === 'agarre') tomados.add(m.id);
+    } else if (m.k === 'catalizador') { cat.marcarTomada(); aviso(`${nombreDe(m.de || de) || 'Alguien'} encontró EL CATALIZADOR DE WOPS`, true); sonidoCat('sala'); }
+    else if (m.k === 'agarre') tomados.add(m.id);
     else if (m.k === 'granada') granadas.push({ ...m.g, visual: true });
     else if (m.k === 'pico') { const o = mundo?.obstaculos.find((x) => x.id === m.id); if (o) vista.golpe(o.x, o.y); }
     else if (m.k === 'drop' && m.b && mundo && !mundo.botin.some((b) => b.id === m.b.id)) { mundo.botin.push(m.b); vista.agregarBotin(m.b); }
   }
 
   // ---------------------------------------------------------------- fases
+  let bandada = null;
   function prepararMundo(semilla) {
     if (claveMundo === semilla) return;
     claveMundo = semilla;
     mundo = structuredClone(generarMapa(semilla));
+    cat.quitarSala(); // la habitación de la partida anterior estaba en otra punta
+    if (mundo.secreto) cat.ponerEntrada(mundo.secreto.x, mundo.secreto.y);
+    vista.apuntarFaro(mundo.secreto);
+    posSala = null; salidaSala = 0; tomandoCat = false;
     firmaConstrucciones = ''; firmaFuentes = '';
     vista.preparar(mundo);
     imagen = imagenMapa(mundo);
+    // palomas: se posan en las plazas y los caminos (y vuelan de una a otra); a los tiros dan fichas
+    const posibles = [];
+    for (let i = 0; i < mundo.t.length; i++) if (mundo.t[i] === TIPOS.PLAZA || (mundo.t[i] === TIPOS.CAMINO && i % 3 === 0)) posibles.push(i);
+    bandada?.destruir();
+    bandada = posibles.length ? new Bandada(THREE, vista.scene, {
+      escala: 14,
+      altoVuelo: 4,
+      lugar: (i, k) => {
+        let h = (k * 2654435761 + i * 40503 + semilla) >>> 0;
+        h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+        const c = posibles[h % posibles.length];
+        return { x: (c % TAM + 0.5) * 16, y: 0, z: (Math.floor(c / TAM) + 0.5) * 16 };
+      },
+    }) : null;
+    if (est?.palomas) bandada?.sincronizar(est.palomas, sala.ahora(), sala.ahora() / 1000);
   }
   function cambioDeFase(nueva) {
+    if (nueva === 'fin' && fase === 'partida') { lentoHasta = performance.now() + 1700; finDesde = performance.now(); if (vista) vista.campeonT = 0; } // la última baja, en cámara lenta
     fase = nueva;
+    if (nueva !== 'partida' && nueva !== 'cuenta' && document.pointerLockElement) document.exitPointerLock?.();
     if (nueva === 'cuenta' || (nueva === 'partida' && !yo)) empezarPartida();
     if (nueva === 'lobby') {
       prepararMundo(est.semillaSala || 1);
@@ -455,7 +552,7 @@ function abrirSala(code) {
     lob.classList.toggle('hidden', e.fase !== 'lobby');
     if (e.fase === 'lobby') {
       const online = e.jugadores.filter((j) => j.online);
-      const firma = JSON.stringify([online.map((j) => j.id), e.bots, e.botNpc, e.host]);
+      const firma = JSON.stringify([online.map((j) => j.id), e.bots, e.botNpc, e.host, e.npcElegidos]);
       if (lob.dataset.firma !== firma) {
         lob.dataset.firma = firma;
         const anfitrion = e.jugadores.find((j) => j.id === e.host)?.nombre || '';
@@ -464,12 +561,12 @@ function abrirSala(code) {
           <div class="bs-invitar"><code>${esc(location.host + location.pathname)}</code><button class="bs-boton" data-copiar>Copiar link</button></div>
           <div class="bs-gente">${online.map((j) => `<div class="${j.id === e.yo ? 'yo' : ''}"><span class="av">${avatarSvg(lookDeJugador(j, j.id, colorDe(j.id)))}</span><b>${esc(j.nombre)}</b><small>${j.id === e.host ? 'Arma la partida' : j.id === e.yo ? 'Vos' : 'Listo'}</small></div>`).join('')}
             ${e.botNpc.map((n, i) => `<div class="bot ${n === 'mati' ? 'dorado' : ''}"><span class="av">${avatarSvg({ ...POR_ID[n]?.look })}</span><b>${esc(e.botNombres[i])}</b><small>Bot</small></div>`).join('')}</div>
-          ${esHost ? `<div class="bs-campo"><span>Bots</span><div class="bs-chips" data-bots>${BOTS.map((n) => `<button type="button" data-n="${n}" class="${n === e.bots ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+          ${esHost ? `<button type="button" class="bs-npcs" data-npcs>${textoBots(e.bots)}</button>
             <button class="bs-jugar" data-largar><b>¡A la isla!</b><small>Arranca la cuenta regresiva</small></button>` : `<div class="bs-espera">Esperando que ${esc(anfitrion)} largue la partida…</div>`}
           <p class="bs-nota">Caés con una pistola y 48 balas. Buscá cofres dorados y armas de mayor rareza.</p>
         </div>`;
-        lob.querySelector('[data-bots]')?.addEventListener('click', (ev) => { const b = ev.target.closest('[data-n]'); if (b) sala.enviar({ t: 'bots', n: Number(b.dataset.n) }); });
         lob.querySelector('[data-largar]')?.addEventListener('click', () => sala.enviar({ t: 'empezar' }));
+        lob.querySelector('[data-npcs]')?.addEventListener('click', () => abrirAgregarBots({ ...botsDeSala(est, 20), color: '#ffb347', alGuardar: ({ ids, azar }) => sala.enviar({ t: 'npcs', ids, azar }) }));
         lob.querySelector('[data-copiar]')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(location.href); } catch {} toast('Link de la partida copiado'); });
       }
     }
@@ -483,7 +580,14 @@ function abrirSala(code) {
       const total = orden.length;
       fin.classList.toggle('gano', gane);
       fin.classList.toggle('con-campeon', !!e.ganador);
-      fin.innerHTML = `${e.ganador ? `<div class="bs-victoria"><i></i><small>Battle Shmitz · campeón</small><b>#1</b><strong>${esc(e.ganadorNombre || 'Ganador')}</strong></div>` : ''}<div class="bs-fin-caja ${gane ? 'gano' : ''}">
+      const confeti = Array.from({ length: 80 }, (_, i) => `<i style="--x:${(Math.random() * 100).toFixed(1)}%;--d:${(Math.random() * 3).toFixed(2)}s;--t:${(2.6 + Math.random() * 2.4).toFixed(2)}s;--c:${['#ffd23f', '#ff5fa8', '#4fd1ff', '#c5f04a', '#ffffff', '#ff9a3b'][i % 6]};--g:${Math.round(Math.random() * 900 - 450)}deg"></i>`).join('');
+      fin.innerHTML = `${e.ganador ? `<div class="bs-flash"></div><div class="bs-confeti">${confeti}</div>
+        <div class="bs-victoria ${gane ? 'mia' : ''}"><i class="rayos"></i><i class="onda"></i><i class="onda dos"></i>
+          <div class="bs-v-num">#1</div>
+          <div class="bs-v-cinta"><span>Victoria magistral</span></div>
+          <strong>${esc(e.ganadorNombre || 'Ganador')}</strong>
+          <small>${e.kills?.[e.ganador] || 0} eliminaciones · Battle Shmitz</small>
+        </div>` : ''}<div class="bs-fin-caja ${gane ? 'gano' : ''}">
         ${gane ? `<div class="bs-corona">${ICONOS.corona}</div><small>#1 de ${total}</small><h2>¡Último en pie!</h2><p>Ganaste Battle Shmitz con ${e.kills[e.yo] || 0} eliminaciones.</p>`
           : mio >= 0 ? `<small>Quedaste</small><h2>#${mio + 1} <span>de ${total}</span></h2><p>${e.ganadorNombre ? `Ganó ${esc(e.ganadorNombre)}.` : 'Terminó la partida.'} Hiciste ${e.kills[e.yo] || 0} eliminaciones.</p>`
           : `<small>Terminó</small><h2>${e.ganadorNombre ? `Ganó ${esc(e.ganadorNombre)}` : 'Fin de la partida'}</h2>`}
@@ -527,6 +631,7 @@ function abrirSala(code) {
   // ---------------------------------------------------------------- daño
   function recibirDano(d, por) {
     if (!yo?.vivo) return;
+    if (yo.sala) { if (por !== 'zona') return; d = Math.max(1, Math.round(d * 0.3)); } // en la habitación secreta solo llega un poco de tormenta
     numeros.push({ x: yo.x, y: yo.y - 16, texto: String(Math.round(d)), hasta: performance.now() + 800, malo: true, escudo: yo.escudo > 0 });
     $('[data-vineta]').classList.remove('golpe'); void $('[data-vineta]').offsetWidth; $('[data-vineta]').classList.add('golpe');
     if (yo.dano(d, por === 'zona')) morir(por);
@@ -538,10 +643,12 @@ function abrirSala(code) {
     red.actual?.todos({ k: 'bajaConfirmada', id: yoId(), por });
     sala.enviar({ t: 'muerte', victima: yoId(), por });
     aviso(por === 'zona' ? 'Te agarró la tormenta' : `Te eliminó ${nombreDe(por)}`, true);
+    if (document.pointerLockElement) document.exitPointerLock?.(); // para poder elegir a quién mirar
   }
   function danarBot(b, d, por) {
     if (!b.p.vivo) return;
-    numeros.push({ x: b.p.x, y: b.p.y - 16, texto: String(Math.round(d)), hasta: performance.now() + 800, escudo: b.p.escudo > 0 });
+    // el número de daño lo ve solo el que pegó (no la tormenta ni los tiros de otros)
+    if (por === yoId()) numeros.push({ x: b.p.x, y: b.p.y - 16, texto: String(Math.round(d)), hasta: performance.now() + 800, escudo: b.p.escudo > 0 });
     const murio = b.p.dano(d, por === 'zona');
     if (!murio && (b.p.materiales?.madera || 0) >= 10 && Math.random() < 0.27) {
       const atacante = por === yoId() ? yo : remotos.get(por)?.obj;
@@ -551,6 +658,7 @@ function abrirSala(code) {
       if (validarPieza(mundo, mundo.construcciones || [], pieza, b.p.materiales)) sala.enviar({ t: 'construir', bot: b.p.id, pieza });
     }
     if (murio) {
+      b.muertoPor = por;
       if (por === yoId()) mostrarBaja({ id: b.p.id, nombre: nombreDe(b.p.id) }, (est.kills?.[yoId()] || 0) + 1);
       red.actual?.todos({ k: 'bajaConfirmada', id: b.p.id, por });
       sala.enviar({ t: 'muerte', victima: b.p.id, por });
@@ -582,6 +690,7 @@ function abrirSala(code) {
   const mouse = { x: 0.5, y: 0.5, abajo: false };
   let pedirAgarrar = false;
   let pedirSalto = false;
+  let pedirVuelo = false, ultimoEspacio = 0; // doble Espacio: volar (con El Catalizador de Wops)
   let modoConstruccion = false;
   let picoActivo = false;
   let tipoPieza = 'pared';
@@ -590,23 +699,46 @@ function abrirSala(code) {
   let pedirColocar = false;
   let ultimoGolpe = 0;
   let cofreActual = null;
+  const ABRIR_COFRE_MS = 1500;
+  // Al completarse la barra el cofre se abre en el acto (en tu pantalla); el aviso al servidor se reintenta
+  // solo hasta que lo confirma (antes, si la respuesta tardaba, quedaba "Abriendo el cofre…" para siempre).
+  const cofresPorConfirmar = new Map(); // id → último envío
+  function abrirCofreYa(a) {
+    a.enviado = true;
+    if (!abiertos.has(a.id)) { abiertos.add(a.id); aviso('¡Abriste un cofre!'); }
+    if (cofreActual === a) cofreActual = null;
+    cofresPorConfirmar.set(a.id, 0);
+  }
+  function confirmarCofres(ms) {
+    for (const [id, ultimo] of cofresPorConfirmar) {
+      if (est?.abiertos?.includes(id) || fase !== 'partida') { cofresPorConfirmar.delete(id); continue; }
+      if (ms - ultimo < 1500) continue;
+      cofresPorConfirmar.set(id, ms);
+      sala.enviar({ t: 'abrirCofre', id }).then((r) => {
+        if (!r) return; // sin respuesta: se reintenta en el próximo turno
+        if (!r.error || /no está disponible/.test(r.error)) cofresPorConfirmar.delete(id);
+      });
+    }
+  }
+
   let tactilE = false;
   let mira = false;
   let recogiendo = false;
   let inventarioAbierto = false;
+  let invElegido = -1; // casillero elegido en la mochila para cambiarlo de lugar
   const abajo = (e) => {
     if (e.target.closest('input, select, textarea')) return;
     if (e.code === 'KeyT' || e.code === 'Enter') {
-      teclas.clear(); mouse.abajo = false; $('[data-chat]').classList.add('escribiendo'); $('[data-chat] input').focus();
+      liberar(); teclas.clear(); mouse.abajo = false; $('[data-chat]').classList.add('escribiendo'); $('[data-chat] input').focus();
       return e.preventDefault();
     }
-    if (e.code === 'Tab') { inventarioAbierto = !inventarioAbierto; teclas.clear(); return e.preventDefault(); }
+    if (e.code === 'Tab') { inventarioAbierto = !inventarioAbierto; invElegido = -1; teclas.clear(); if (inventarioAbierto) liberar(); else capturar(); return e.preventDefault(); }
     if (e.code === 'Escape' && mapa.abierto) { mapa.cerrar(); e.stopImmediatePropagation(); return; }
     if (!teclas.has(e.code)) {
       if (e.code === 'KeyR') { if (modoConstruccion) rotacionPieza = (rotacionPieza + 1) % 4; else yo?.recargar(); }
-      if (e.code === 'KeyM' && (fase === 'partida' || fase === 'cuenta')) mapa.alternar(yo);
-      if (e.code === 'Space') pedirSalto = true;
-      if (e.code === 'KeyE') pedirAgarrar = true;
+      if (e.code === 'KeyM' && (fase === 'partida' || fase === 'cuenta')) { mapa.alternar(yo); if (mapa.abierto) liberar(); else capturar(); }
+      if (e.code === 'Space') { pedirSalto = true; if (!e.repeat) { const ah = performance.now(); if (ah - ultimoEspacio < 340) pedirVuelo = true; ultimoEspacio = ah; } }
+      if (e.code === 'KeyE' && !e.repeat) pedirAgarrar = true; // la autorepetición del teclado no cuenta como otro toque
       if (e.code === 'KeyQ') { modoConstruccion = !modoConstruccion; picoActivo = false; }
       if (e.code === 'KeyC') { picoActivo = !picoActivo; modoConstruccion = false; }
       if ((e.code === 'ControlLeft' || e.code === 'KeyZ') && yo?.vivo && !yo.enColectivo && !(yo.altura > 0)) { yo.agachado = !yo.agachado; aviso(yo.agachado ? 'Agachado: más lento y más preciso' : 'De pie'); }
@@ -634,7 +766,37 @@ function abrirSala(code) {
   addEventListener('keydown', abajo, true);
   addEventListener('keyup', arriba);
   $('[data-mini]').addEventListener('click', () => mapa.alternar(yo));
+  // ---- Mouse capturado (pointer lock): al hacer clic en el juego el cursor se esconde y queda adentro.
+  // No se escapa a otro monitor ni toca el minimapa; solo mueve la cámara (tercera persona) o la mira (desde arriba).
+  // Se libera solo al abrir el mapa (M), la mochila (Tab) o el chat (T), y con Esc.
+  const SENS = 0.0032;
+  const esTactil = () => !matchMedia('(any-pointer: fine)').matches; // solo pantalla táctil, sin mouse
+  const capturado = () => document.pointerLockElement === lienzo;
+  const puedeCapturar = () => !esTactil() && (fase === 'partida' || fase === 'cuenta') && !!yo?.vivo && !mapa.abierto && !inventarioAbierto && !document.querySelector('.cl-esc') && !$('[data-chat]').classList.contains('escribiendo');
+  const capturar = () => { if (!capturado() && puedeCapturar()) { try { const p = lienzo.requestPointerLock?.(); p?.catch?.(() => {}); } catch {} } };
+  const liberar = () => { if (capturado()) document.exitPointerLock?.(); };
+  const alMoverCapturado = (e) => {
+    if (!capturado()) return;
+    if (vista.modoCamara === 'tercera') {
+      vista.yaw = (vista.yaw || 0) - e.movementX * SENS;
+      vista.inclina = Math.max(0.35, Math.min(1.6, (vista.inclina ?? 1) + e.movementY * SENS * 0.6));
+      mouse.x = 0.5; mouse.y = 0.47;
+    } else {
+      const r = lienzo.getBoundingClientRect();
+      mouse.x = Math.max(0.02, Math.min(0.98, mouse.x + e.movementX / r.width));
+      mouse.y = Math.max(0.03, Math.min(0.97, mouse.y + e.movementY / r.height));
+    }
+  };
+  const alCambiarCaptura = () => {
+    $('[data-isla]').classList.toggle('mouse-capturado', capturado());
+    if (!capturado()) { mouse.abajo = false; mira = false; if (puedeCapturar()) aviso('Mouse liberado · hacé clic para seguir jugando'); }
+    else if (vista.modoCamara === 'tercera') { mouse.x = 0.5; mouse.y = 0.47; }
+  };
+  document.addEventListener('mousemove', alMoverCapturado);
+  document.addEventListener('pointerlockchange', alCambiarCaptura);
+  limpiar.push(() => { document.removeEventListener('mousemove', alMoverCapturado); document.removeEventListener('pointerlockchange', alCambiarCaptura); liberar(); });
   lienzo.addEventListener('pointermove', (e) => {
+    if (capturado()) return;
     const r = lienzo.getBoundingClientRect();
     mouse.x = (e.clientX - r.left) / r.width;
     mouse.y = (e.clientY - r.top) / r.height;
@@ -642,9 +804,10 @@ function abrirSala(code) {
   // clic derecho: en tercera persona mueve la cámara; desde arriba, apunta con la mira
   let giro = null;
   lienzo.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' && e.button === 0) mouse.abajo = true;
+    if (e.pointerType === 'mouse') capturar();
+    if (e.pointerType === 'mouse' && e.button === 0) { mouse.abajo = true; mouse.clic = performance.now(); }
     if (e.button === 0 && modoConstruccion) pedirColocar = true;
-    if (e.button === 2) { e.preventDefault(); lienzo.setPointerCapture(e.pointerId); if (vista.modoCamara === 'tercera') giro = { x: e.clientX, y: e.clientY }; else mira = true; }
+    if (e.button === 2) { e.preventDefault(); if (capturado() || vista.modoCamara !== 'tercera') mira = true; else { try { lienzo.setPointerCapture(e.pointerId); } catch {} giro = { x: e.clientX, y: e.clientY }; } }
   });
   const moverGiro = (e) => { if (!giro) return; vista.yaw = (vista.yaw || 0) - (e.clientX - giro.x) * 0.008; vista.inclina = Math.max(0.35, Math.min(1.6, (vista.inclina ?? 1) + (e.clientY - giro.y) * 0.004)); giro = { x: e.clientX, y: e.clientY }; };
   addEventListener('pointermove', moverGiro);
@@ -741,7 +904,27 @@ function abrirSala(code) {
     sala.enviar({ t: 'picar', id }).then((r) => { if (!r?.error) red.actual?.todos({ k: 'pico', id, n: Math.random() }); });
   }
   $('[data-slots]').addEventListener('click', (e) => { const pz = e.target.closest('[data-pieza]'); if (pz) { tipoPieza = pz.dataset.pieza; return; } const mt = e.target.closest('[data-material]'); if (mt) { materialPieza = mt.dataset.material; return; } if (e.target.closest('[data-pico]')) { picoActivo = !picoActivo; modoConstruccion = false; return; } const b = e.target.closest('[data-slot]'); if (b) { yo?.cambiar(+b.dataset.slot); picoActivo = false; if (OBJETOS[yo?.arma.tipo]) usarObjeto(); } });
-  $('[data-inventario-panel]').addEventListener('click', (e) => { if (e.target.closest('[data-cerrar-inv]')) { inventarioAbierto = false; return; } const b = e.target.closest('[data-inv-slot]'); if (b) { yo?.cambiar(Number(b.dataset.invSlot)); picoActivo = false; } });
+  // Mochila (Tab): tocás un casillero y después otro (o lo arrastrás) y cambian de lugar; dos toques en el mismo lo equipa.
+  let invArrastre = -1;
+  const moverCasillero = (a, b) => {
+    if (!yo || a === b || a < 0 || b < 0) return;
+    [yo.slots[a], yo.slots[b]] = [yo.slots[b], yo.slots[a]];
+    if (yo.actual === a) yo.actual = b; else if (yo.actual === b) yo.actual = a; // lo que tenías en la mano sigue en la mano
+    if (yo.usando) yo.usando = null;
+    slotNuevo = { i: b, hasta: performance.now() + 500 };
+  };
+  const panelInv = $('[data-inventario-panel]');
+  panelInv.addEventListener('click', (e) => { if (e.target.closest('[data-cerrar-inv]')) { inventarioAbierto = false; invElegido = -1; capturar(); } });
+  panelInv.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-inv-slot]'); invArrastre = b ? Number(b.dataset.invSlot) : -1; });
+  panelInv.addEventListener('pointerup', (e) => {
+    const b = e.target.closest('[data-inv-slot]'), i = b ? Number(b.dataset.invSlot) : -1, desde = invArrastre;
+    invArrastre = -1;
+    if (i < 0 || !yo) return;
+    if (desde >= 0 && desde !== i) { moverCasillero(desde, i); invElegido = -1; return; } // arrastrado
+    if (invElegido < 0) { invElegido = i; return; }
+    if (invElegido === i) { yo.cambiar(i); picoActivo = false; invElegido = -1; return; } // dos toques: equipar
+    moverCasillero(invElegido, i); invElegido = -1;
+  });
   const mirando = () => (fase === 'partida' || fase === 'fin') && (!yo || !yo.vivo);
 
   // ---------------------------------------------------------------- HUD
@@ -781,20 +964,20 @@ function abrirSala(code) {
     // inventario: el pico aparte y los cinco casilleros con el color de la rareza
     const d = ARMAS[yo.arma.tipo];
     const slots = `<button data-pico class="ranura pico ${picoActivo ? 'on' : ''}"><i>${ICONOS.pico}</i><small>C</small></button>` + yo.slots.map((s, i) => {
-      const r = s ? RAREZAS[s.rareza || 'comun'] : null;
+      const r = s ? RAREZAS[s.rareza || OBJETOS[s.tipo]?.rareza || 'comun'] : null;
       const datos = s && (OBJETOS[s.tipo] || ARMAS[s.tipo]);
       const pie = !s ? '' : OBJETOS[s.tipo] ? `×${s.cantidad}` : `${s.bala}`;
-      return `<button data-slot="${i}" class="ranura ${s ? 'r-' + (s.rareza || 'comun') : 'vacia'} ${i === yo.actual && !picoActivo && !modoConstruccion ? 'on' : ''} ${i === slotNuevo.i && performance.now() < slotNuevo.hasta ? 'nuevo' : ''}" style="--r:${r?.color || '#55605a'}" title="${esc(datos?.nombre || 'Libre')}"><small>${i + 1}</small>${s ? `<i>${imagenItem(s.tipo)}</i><span>${pie}</span>` : ''}</button>`;
+      return `<button data-slot="${i}" class="ranura ${s?.tipo === 'catalizador' ? 'wops' : ''} ${s ? 'r-' + (s.rareza || OBJETOS[s.tipo]?.rareza || 'comun') : 'vacia'} ${i === yo.actual && !picoActivo && !modoConstruccion ? 'on' : ''} ${i === slotNuevo.i && performance.now() < slotNuevo.hasta ? 'nuevo' : ''}" style="--r:${r?.color || '#55605a'}" title="${esc(datos?.nombre || 'Libre')}"><small>${i + 1}</small>${s ? `<i>${imagenItem(s.tipo)}</i><span>${pie}</span>` : ''}</button>`;
     }).join('');
     // en modo construcción, el inventario se cambia por las piezas y los materiales (con cuánto tenés de cada uno)
     const mats = yo.materiales || {};
     const obra = `<button class="ranura obra ${tipoPieza === 'pared' ? 'on' : ''}" data-pieza="pared"><i>${ICONOS.pared}</i><small>F</small><span>Pared</span></button><button class="ranura obra ${tipoPieza === 'escalera' ? 'on' : ''}" data-pieza="escalera"><i>${ICONOS.escalera}</i><small>F</small><span>Escalera</span></button><span class="ranura-sep"></span>` +
       ['madera', 'piedra', 'metal'].map((k, i) => `<button class="ranura mat m-${k} ${materialPieza === k ? 'on' : ''} ${(mats[k] || 0) < COSTO_PIEZA ? 'falta' : ''}" data-material="${k}"><i>${ICONOS[k]}</i><small>${i + 1}</small><span>${mats[k] || 0}</span></button>`).join('');
     poner('[data-slots]', modoConstruccion ? obra : slots);
-    if (inventarioAbierto) poner('[data-inventario-panel]', `<div class="bs-inv-caja"><header><div><small>Battle Shmitz · mochila</small><h2>Tu inventario</h2></div><button data-cerrar-inv aria-label="Cerrar inventario">×</button></header><div class="bs-inv-grid">${yo.slots.map((s, i) => `<button data-inv-slot="${i}" class="bs-inv-item ${i === yo.actual ? 'activo' : ''}" style="--r:${RAREZAS[s?.rareza || 'comun'].color}"><small>CASILLERO ${i + 1}</small><i>${s ? imagenItem(s.tipo) : ''}</i><b>${esc(s ? nombreItem(s.tipo) : 'Libre')}</b><span>${s ? OBJETOS[s.tipo] ? `×${s.cantidad}` : `${s.bala} balas · ${RAREZAS[s.rareza || 'comun'].nombre}` : '—'}</span></button>`).join('')}</div><footer><div><b>Materiales</b>${['madera','piedra','metal'].map(k => `<span>${ICONOS[k]} ${yo.materiales?.[k] || 0}</span>`).join('')}</div><div><b>Munición</b>${Object.entries(yo.municion).map(([k,n]) => `<span>${esc(k)} ${n}</span>`).join('')}</div></footer><p><kbd>1–5</kbd> equipar · <kbd>F</kbd> usar · <kbd>Tab</kbd> cerrar</p></div>`);
+    if (inventarioAbierto) poner('[data-inventario-panel]', `<div class="bs-inv-caja"><header><div><small>Battle Shmitz · mochila</small><h2>Tu inventario</h2></div><button data-cerrar-inv aria-label="Cerrar inventario">×</button></header><div class="bs-inv-grid">${yo.slots.map((s, i) => `<button data-inv-slot="${i}" class="bs-inv-item ${s?.tipo === 'catalizador' ? 'wops' : ''} ${i === yo.actual ? 'activo' : ''} ${i === invElegido ? 'mover' : ''}" style="--r:${RAREZAS[s?.rareza || OBJETOS[s?.tipo]?.rareza || 'comun'].color}"><small>CASILLERO ${i + 1}</small><i>${s ? imagenItem(s.tipo) : ''}</i><b>${esc(s ? nombreItem(s.tipo) : 'Libre')}</b><span>${s ? OBJETOS[s.tipo] ? `×${s.cantidad}` : s.tipo === 'catalizador' ? 'Balas infinitas · Única' : `${s.bala} balas · ${RAREZAS[s.rareza || 'comun'].nombre}` : '—'}</span></button>`).join('')}</div><footer><div><b>Materiales</b>${['madera','piedra','metal'].map(k => `<span>${ICONOS[k]} ${yo.materiales?.[k] || 0}</span>`).join('')}</div><div><b>Munición</b>${Object.entries(yo.municion).map(([k,n]) => `<span>${esc(k)} ${n}</span>`).join('')}</div></footer><p>${invElegido >= 0 ? '<b>Ahora tocá el casillero donde lo querés poner</b> (o el mismo para equiparlo)' : 'Tocá un casillero y después otro para cambiarlos de lugar, o arrastralo'} · <kbd>1–5</kbd> equipar · <kbd>F</kbd> usar · <kbd>Tab</kbd> cerrar</p></div>`);
     const nombreArma = picoActivo ? 'Pico' : modoConstruccion ? `Construir ${tipoPieza}` : d ? `${d.nombre}` : OBJETOS[yo.arma.tipo]?.nombre || 'Mano vacía';
-    poner('[data-arma-n]', `${esc(nombreArma)}${d && !picoActivo && !modoConstruccion ? ` <em style="color:${RAREZAS[yo.arma.rareza || 'comun'].color}">${RAREZAS[yo.arma.rareza || 'comun'].nombre}</em>` : ''}`);
-    poner('[data-arma-balas]', d && !picoActivo && !modoConstruccion ? (yo.recargando > 0 ? '<b class="recarga">Recargando…</b>' : `<b>${yo.arma.bala}</b><small>${yo.municion[d.municion] || 0}</small>`) : OBJETOS[yo.arma.tipo] ? `<b>×${yo.arma.cantidad}</b><small>F usar</small>` : '');
+    poner('[data-arma-n]', `${esc(nombreArma)}${d && !picoActivo && !modoConstruccion ? yo.arma.tipo === 'catalizador' ? ' <em class="wops-txt">Única</em>' : ` <em style="color:${RAREZAS[yo.arma.rareza || 'comun'].color}">${RAREZAS[yo.arma.rareza || 'comun'].nombre}</em>` : ''}`);
+    poner('[data-arma-balas]', d && !picoActivo && !modoConstruccion ? (yo.recargando > 0 ? '<b class="recarga">Recargando…</b>' : `<b>${yo.arma.bala}</b><small>${d.municion === 'wops' ? '∞' : yo.municion[d.municion] || 0}</small>`) : OBJETOS[yo.arma.tipo] ? `<b>×${yo.arma.cantidad}</b><small>F usar</small>` : '');
     const m = yo.materiales || {};
     for (const k of ['madera', 'piedra', 'metal']) { poner(`[data-mat-n="${k}"]`, String(m[k] || 0)); $(`[data-mat="${k}"]`).classList.toggle('on', modoConstruccion && materialPieza === k); }
     poner('[data-municion]', Object.entries(yo.municion).filter(([, n]) => n > 0).map(([k, n]) => `<span><i class="m-${k}"></i>${n}</span>`).join(''));
@@ -840,18 +1023,22 @@ function abrirSala(code) {
       ctx.fillStyle = '#141413'; ctx.fillText('E', x0 + 14 * dpr, y0 + 34 * dpr);
       ctx.fillStyle = '#e8ece4'; ctx.font = `700 ${11 * dpr}px Barlow, sans-serif`;
       const lleno = ARMAS[b.tipo] || OBJETOS[b.tipo] ? yo?.slots.every(Boolean) : false;
-      ctx.fillText(b.tipo === 'cofre' ? 'Mantené para abrir' : auto ? 'Pasá por encima' : lleno ? `Cambiar por ${nombreItem(yo.arma.tipo) || 'lo que tenés'}` : 'Agarrar', x0 + 32 * dpr, y0 + 34 * dpr);
+      ctx.fillText(b.tipo === 'cofre' ? 'Tocá E para abrir' : auto ? 'Pasá por encima' : lleno ? `Cambiar por ${nombreItem(yo.arma.tipo) || 'lo que tenés'}` : 'Agarrar', x0 + 32 * dpr, y0 + 34 * dpr);
     }
   }
 
   // Agarrar con E: entra al inventario al toque (con animación); el servidor confirma atrás y si otro lo agarró antes, se devuelve.
-  function agarrarYa(b) {
+  // Agarrar al instante (optimista). Si el servidor dice que no, se deshace SOLO este objeto:
+  // antes se restauraba una foto vieja de todo el inventario y se perdía lo que hubieras agarrado en el medio.
+  function agarrarYa(b, intento = 0) {
     const item = { ...b.item, id: b.id, rareza: b.rareza };
-    const antes = { slots: yo.slots.map((s) => (s ? { ...s } : null)), actual: yo.actual };
-    const plan = recoger({ slots: antes.slots.map((s) => (s ? { ...s } : null)), actual: yo.actual }, b.tipo, ARMAS, item);
+    const copia = { slots: yo.slots.map((s) => (s ? { ...s } : null)), actual: yo.actual };
+    const plan = recoger({ slots: copia.slots.map((s) => (s ? { ...s } : null)), actual: yo.actual }, b.tipo, ARMAS, item);
     if (!plan) { aviso('Elegí un casillero con algo para cambiarlo', true); return; }
     const cambio = plan.soltado ? { id: 'drop-' + yoId() + '-' + Date.now(), tipo: plan.soltado.tipo, rareza: plan.soltado.rareza || 'comun', item: plan.soltado, x: b.x, y: b.y } : null;
     yo.recoger(b.tipo, item);
+    // qué casilleros cambiaron (para poder deshacer solo eso)
+    const tocados = yo.slots.map((s, i) => ({ i, antes: copia.slots[i], despues: s ? { ...s } : null })).filter((x) => JSON.stringify(x.antes) !== JSON.stringify(x.despues));
     tomados.add(b.id);
     vista.agarrar(b.id, yo);
     const i = yo.slots.findIndex((s) => s?.id === b.id || (s?.tipo === b.tipo && OBJETOS[b.tipo]));
@@ -859,17 +1046,26 @@ function abrirSala(code) {
     slotNuevo = { i, hasta: performance.now() + 700 };
     if (cambio) { mundo.botin.push(cambio); vista.agregarBotin(cambio); red.actual?.todos({ k: 'drop', b: cambio, n: Math.random() }); }
     red.actual?.todos({ k: 'agarre', id: b.id, n: Math.random() });
-    sala.enviar({ t: 'agarrar', id: b.id, cambio }).then((r) => {
-      if (!r || (!r.error && r.estado?.propietarios?.[b.id] === yoId())) return;
-      // no se pudo: se deshace
-      yo.slots = antes.slots; yo.actual = antes.actual; tomados.delete(b.id); vista.soltarAgarrado(b.id);
+    const mandar = (n) => sala.enviar({ t: 'agarrar', id: b.id, cambio }).then((r) => {
+      if (r && !r.error) return; // listo
+      if (!r && n < 3) return setTimeout(() => mandar(n + 1), 500); // no llegó la respuesta: se reintenta
+      if (r?.error && est?.propietarios?.[b.id] === yoId()) return; // un reintento que ya había entrado
+      // no se pudo: se deshace solo lo de este objeto
+      for (const t of tocados) {
+        const s = yo.slots[t.i];
+        if (OBJETOS[b.tipo] && s?.tipo === b.tipo && t.antes?.tipo === b.tipo) { s.cantidad -= t.despues.cantidad - t.antes.cantidad; if (s.cantidad <= 0) yo.slots[t.i] = null; } // se había apilado
+        else if (s && (s.id === b.id || JSON.stringify(s) === JSON.stringify(t.despues))) yo.slots[t.i] = t.antes ? { ...t.antes } : null;
+      }
+      tomados.delete(b.id); vista.soltarAgarrado(b.id);
       if (cambio) { mundo.botin = mundo.botin.filter((x) => x.id !== cambio.id); vista.quitarBotin(cambio.id); }
       aviso('Alguien lo agarró antes', true);
     });
+    mandar(0);
   }
 
+
   // ---------------------------------------------------------------- bucle
-  window.__royale = { get yo() { return yo; }, get estado() { return est; }, get remotos() { return remotos; }, get bots() { return botsSim; }, get balas() { return balas; }, get mundo() { return mundo; }, get vista() { return vista; } };
+  window.__royale = { get yo() { return yo; }, get estado() { return est; }, get remotos() { return remotos; }, get bots() { return botsSim; }, get balas() { return balas; }, get mundo() { return mundo; }, get vista() { return vista; }, get posSala() { return posSala; }, get cat() { return cat; }, get bandada() { return bandada; } };
   let raf;
   let ultimo = performance.now();
   let envio = 0;
@@ -880,7 +1076,7 @@ function abrirSala(code) {
   function cuadro(ms) {
     raf = requestAnimationFrame(cuadro);
     const dtReal = Math.min(1, (ms - ultimo) / 1000);
-    const dt = Math.min(0.05, dtReal);
+    const dt = Math.min(0.05, dtReal) * (performance.now() < lentoHasta ? 0.28 : 1);
     ultimo = ms;
     if (!est || !mundo) return;
     const enJuego = fase === 'partida' || fase === 'cuenta' || fase === 'fin';
@@ -905,6 +1101,15 @@ function abrirSala(code) {
       if (puedoJugar) {
         const ix = (teclas.has('KeyD') || teclas.has('ArrowRight') ? 1 : 0) - (teclas.has('KeyA') || teclas.has('ArrowLeft') ? 1 : 0) + joys.mov.x;
         const iy = (teclas.has('KeyS') || teclas.has('ArrowDown') ? 1 : 0) - (teclas.has('KeyW') || teclas.has('ArrowUp') ? 1 : 0) + joys.mov.y;
+        // El Catalizador de Wops: con doble salto se prende o se apaga el vuelo
+        if (pedirVuelo && !yo.sala && yo.alternarVuelo()) {
+          sonidoCat('volar');
+          aviso(yo.volando ? '¡A volar! Espacio sube · Ctrl baja · doble Espacio aterriza' : 'Aterrizando…');
+          cat.onda(yo.x, (yo.vuelo || 0) + 2, yo.y, '#c5f04a', 34, 0.6);
+        }
+        pedirVuelo = false;
+        yo.subir = yo.volando && teclas.has('Space');
+        yo.bajar = yo.volando && (teclas.has('ControlLeft') || teclas.has('KeyZ'));
         if (yo.enColectivo) {
           const pos = posicionColectivo(est.semilla, t);
           yo.x = pos.x; yo.y = pos.y;
@@ -914,17 +1119,33 @@ function abrirSala(code) {
           }
         } else if (yo.altura > 0) {
           if (yo.caer(dtReal, ix, iy, pedirSalto)) { const l = lugarEn(yo.x, yo.y); if (l) anunciarLugar(l); ultimoLugar = l?.id || null; }
+        } else if (yo.sala) {
+          const yaw = vista.yaw || 0;
+          moverEnSala(ix * Math.cos(yaw) + iy * Math.sin(yaw), -ix * Math.sin(yaw) + iy * Math.cos(yaw), dt);
+        } else if (yo.vuelo > ALTO_PAREDES) {
+          // volando alto se pasa por arriba de todo
+          const yaw = vista.modoCamara === 'tercera' ? vista.yaw || 0 : null;
+          if (yaw == null) yo.moverVolando(ix, iy, dt); else yo.moverVolando(ix * Math.cos(yaw) + iy * Math.sin(yaw), -ix * Math.sin(yaw) + iy * Math.cos(yaw), dt);
+        } else if (pedirSalto && !yo.volando && yo.brincar()) {
+          // saltito en el lugar (el movimiento de este cuadro se retoma en el próximo)
         } else if (vista.modoCamara === 'tercera') {
           // en tercera persona, adelante es para donde mira la cámara
           const yaw = vista.yaw || 0;
           yo.mover(mundo, ix * Math.cos(yaw) + iy * Math.sin(yaw), -ix * Math.sin(yaw) + iy * Math.cos(yaw), dt);
         } else yo.mover(mundo, ix, iy, dt);
         // apuntar: con el mouse (o el joystick derecho)
+        let distMira = null;
         if (yo.altura <= 0 && !yo.enColectivo) {
           if (Math.hypot(joys.tiro.x, joys.tiro.y) > 0.2) yo.ang = Math.atan2(joys.tiro.y, joys.tiro.x);
-          else { const a = vista.apuntar(mouse.x, mouse.y); yo.ang = Math.atan2(a.y - yo.y, a.x - yo.x); }
+          else { const a = vista.apuntar(mouse.x, mouse.y); yo.ang = Math.atan2(a.y - yo.y, a.x - yo.x); distMira = Math.hypot(a.x - yo.x, a.y - yo.y); }
+          if (yo.sala) { const yaw = vista.yaw || 0; yo.ang = Math.atan2(-Math.cos(yaw), -Math.sin(yaw)); }
+          // también para arriba y para abajo: al que vuela, desde el aire, o donde mira la cámara en tercera persona
+          const libre = vista.modoCamara === 'tercera' ? Math.max(-0.35, Math.min(0.9, (1 - (vista.inclina ?? 1)) * 0.9)) : 0;
+          yo.elev = elevacion(yo, ultimosBlancos, { alcance: yo.datosArma.alcance, libre, distMira });
         }
-        const disparo = mouse.abajo || Math.hypot(joys.tiro.x, joys.tiro.y) > 0.65;
+        // un clic rápido (apretar y soltar entre dos cuadros, o mientras el arma se enfría) igual dispara
+        const clicPendiente = mouse.clic && performance.now() - mouse.clic < 450;
+        const disparo = mouse.abajo || clicPendiente || Math.hypot(joys.tiro.x, joys.tiro.y) > 0.65;
         if (pedirColocar && modoConstruccion) colocarPieza();
         pedirColocar = false;
         if (disparo && picoActivo) golpearFuente(ms);
@@ -934,13 +1155,15 @@ function abrirSala(code) {
         if (disparo && !modoConstruccion && !picoActivo) {
           const nuevas = yo.disparar();
           if (nuevas.length) {
+            mouse.clic = 0; // ese clic ya disparó
             balas.push(...nuevas);
-            red.actual?.todos({ k: 'tiro', de: yoId(), x: Math.round(nuevas[0].x), y: Math.round(nuevas[0].y), a: +yo.ang.toFixed(3), arma: yo.arma.tipo, rareza: yo.arma.rareza, s: Math.random() });
+            red.actual?.todos({ k: 'tiro', de: yoId(), x: Math.round(nuevas[0].x), y: Math.round(nuevas[0].y), a: +yo.ang.toFixed(3), arma: nuevas[0].tipo, rareza: yo.arma.rareza, s: Math.random(), z: Math.round(nuevas[0].z), e: +(yo.elev || 0).toFixed(2) });
+            if (nuevas[0].tipo === 'catalizador') { sonidoCat('rayo'); cat.onda(nuevas[0].x, nuevas[0].z, nuevas[0].y, '#ffffff', 10, 0.25); }
           }
         }
         // Balas y materiales no ocupan casilleros: se juntan al pasar (al instante; si el servidor dice que no, se devuelve).
         if (yo.altura <= 0) for (const b of mundo.botin) {
-          if (tomados.has(b.id) || (b.cofre !== undefined && !abiertos.has(b.cofre)) || (!CAJAS[b.tipo] && !MATERIALES[b.tipo]) || Math.hypot(b.x - yo.x, b.y - yo.y) > 15) continue;
+          if (tomados.has(b.id) || (b.cofre !== undefined && (!abiertos.has(b.cofre) || cofresPorConfirmar.has(b.cofre))) || (!CAJAS[b.tipo] && !MATERIALES[b.tipo]) || Math.hypot(b.x - yo.x, b.y - yo.y) > 15) continue;
           tomados.add(b.id); vista.agarrar(b.id, yo);
           const c = CAJAS[b.tipo];
           if (c) yo.municion[c.municion] = Math.min(999, (yo.municion[c.municion] || 0) + c.cantidad);
@@ -950,19 +1173,39 @@ function abrirSala(code) {
           sala.enviar({ t: 'agarrar', id: b.id }).then((r) => { if (r?.error) { tomados.delete(b.id); if (c) yo.municion[c.municion] = Math.max(0, yo.municion[c.municion] - c.cantidad); } });
         }
         const cercaCofre = mundo.botin.find((b) => b.tipo === 'cofre' && !abiertos.has(b.id) && Math.hypot(b.x - yo.x, b.y - yo.y) < 22);
-        if (cercaCofre && (pedirAgarrar || tactilE) && !cofreActual) {
-          const apertura = { id: cercaCofre.id, desde: ms };
-          cofreActual = apertura;
-          sala.enviar({ t: 'abrirCofre', id: apertura.id }).then((r) => {
-            if (r && !r.error) { abiertos.add(apertura.id); aviso('¡Abriste un cofre!'); }
-            else aviso(r?.error || 'No llegó la respuesta. Pulsá E para reintentar.', true);
-          }).finally(() => { if (cofreActual === apertura) cofreActual = null; });
+        // Cofres: tocás E una vez y arranca la barra; al llenarse se abre solo (mantengas E o no).
+        // Si te alejás, se corta. Si el servidor no contesta bien, reintenta un par de veces y no se queda trabado.
+        if (cercaCofre && !cofreActual && (pedirAgarrar || teclas.has('KeyE') || tactilE)) {
+          cofreActual = { id: cercaCofre.id, desde: ms, enviado: false, intentos: 0 };
+          sala.enviar({ t: 'iniciarCofre', id: cercaCofre.id });
         }
+        if (cofreActual) {
+          const c = mundo.botin.find((b) => b.id === cofreActual.id);
+          if (!c || abiertos.has(c.id) || Math.hypot(c.x - yo.x, c.y - yo.y) > 45) cofreActual = null;
+          else if (ms - cofreActual.desde >= ABRIR_COFRE_MS && !cofreActual.enviado) abrirCofreYa(cofreActual);
+        }
+        confirmarCofres(ms);
         // Los objetos de inventario se agarran con E (el más cercano). Si estás lleno, cambia el de la mano.
-        if ((pedirAgarrar || ((teclas.has('KeyE') || tactilE) && ms - ultimoAgarre > 200)) && !cercaCofre) {
-          const b = mundo.botin.filter((b) => !tomados.has(b.id) && b.tipo !== 'cofre' && !CAJAS[b.tipo] && !MATERIALES[b.tipo] && (b.cofre === undefined || abiertos.has(b.cofre)) && Math.hypot(b.x - yo.x, b.y - yo.y) < 30).sort((a, c) => Math.hypot(a.x - yo.x, a.y - yo.y) - Math.hypot(c.x - yo.x, c.y - yo.y))[0];
-          if (b) { agarrarYa(b); ultimoAgarre = ms; }
+        // Mantener E junta solo lo que entra sin cambiar nada; cambiar el arma de la mano pide apretar E de nuevo.
+        // Lo que acabás de soltar no se vuelve a agarrar enseguida (antes iba y venía y te cambiaba el arma).
+        const mantiene = (teclas.has('KeyE') || tactilE) && ms - ultimoAgarre > 200;
+        if ((pedirAgarrar || mantiene) && !cercaCofre) {
+          const recien = (x) => String(x.id).startsWith('drop-' + yoId() + '-') && Date.now() - Number(String(x.id).split('-').pop()) < 2500;
+          const b = mundo.botin.filter((b) => !tomados.has(b.id) && b.tipo !== 'cofre' && !CAJAS[b.tipo] && !MATERIALES[b.tipo] && !recien(b) && (b.cofre === undefined || (abiertos.has(b.cofre) && !cofresPorConfirmar.has(b.cofre))) && Math.hypot(b.x - yo.x, b.y - yo.y) < 30).sort((a, c) => Math.hypot(a.x - yo.x, a.y - yo.y) - Math.hypot(c.x - yo.x, c.y - yo.y))[0];
+          let vale = !!b;
+          if (b && !pedirAgarrar) {
+            const prueba = { slots: yo.slots.map((x) => (x ? { ...x } : null)), actual: yo.actual };
+            const plan = recoger(prueba, b.tipo, ARMAS, { ...b.item, id: b.id, rareza: b.rareza });
+            vale = !!plan && !plan.soltado; // manteniendo, nunca suelta lo que tenés
+          }
+          if (vale) { agarrarYa(b); ultimoAgarre = ms; }
         }
+      }
+      // la entrada secreta: una punta del mapa, en el agua. El que cae (o nada) justo ahí, baja a la habitación.
+      if (puedoJugar && mundo?.secreto && fase === 'partida') {
+        const s0 = mundo.secreto;
+        if (!yo.sala && yo.altura <= 0 && yo.vuelo < 3 && !yo.enColectivo && performance.now() > salidaSala + 4000 && Math.hypot(yo.x - s0.x, yo.y - s0.y) < RADIO_SECRETO) entrarSala();
+        if (yo.sala) pasoSala(pedirAgarrar || teclas.has('KeyE') || tactilE);
       }
       if (yo.vivo && fase === 'partida' && t >= 0) {
         // La zona sigue activa aunque el menú esté abierto.
@@ -972,6 +1215,8 @@ function abrirSala(code) {
       pedirAgarrar = false;
       pedirSalto = false;
       if (yo.vivo === false && !reportado && fase === 'partida') morir(muertePor || 'zona');
+      // si el aviso de mi muerte se perdió, se manda de nuevo (si no, la partida no termina nunca)
+      if (yo.vivo === false && reportado && fase === 'partida' && vivosIds.has(yoId()) && ms - (reenvio.yo || 0) > 2500) { reenvio.yo = ms; sala.enviar({ t: 'muerte', victima: yoId(), por: muertePor || 'zona' }); }
     }
 
     // bots: el anfitrión los mueve; el resto los ve por la red
@@ -985,12 +1230,13 @@ function abrirSala(code) {
       }
     }
     const blancos = [];
+    ultimosBlancos = blancos;
     if (yo?.vivo) blancos.push(yo);
     for (const [id, r] of remotos) {
       if (!vivosIds.has(id)) continue;
       const k = Math.min(1, dt * 12);
       for (const c of ['x', 'y']) r.obj[c] += (r.meta[c] - r.obj[c]) * (Math.abs(r.meta[c] - r.obj[c]) > 80 ? 1 : k);
-      Object.assign(r.obj, { ang: r.meta.ang, vida: r.meta.vida, escudo: r.meta.escudo, arma: r.meta.arma, rareza: r.meta.rareza, mueve: r.meta.mueve, gesto: r.meta.gesto, usando: r.meta.usando, altura: r.meta.altura, enColectivo: r.meta.enColectivo, paracaidas: r.meta.paracaidas, agachado: r.meta.agachado, vivo: r.meta.vivo && vivosIds.has(id), id });
+      Object.assign(r.obj, { ang: r.meta.ang, vida: r.meta.vida, escudo: r.meta.escudo, arma: r.meta.arma, rareza: r.meta.rareza, mueve: r.meta.mueve, gesto: r.meta.gesto, usando: r.meta.usando, altura: r.meta.altura, vuelo: r.meta.vuelo, sala: r.meta.sala, enColectivo: r.meta.enColectivo, paracaidas: r.meta.paracaidas, agachado: r.meta.agachado, brinco: r.meta.brinco || 0, vivo: r.meta.vivo && vivosIds.has(id), id });
       if (r.obj.vivo) blancos.push(r.obj);
     }
     if (anfitrion) {
@@ -1039,12 +1285,17 @@ function abrirSala(code) {
       zonaBots += dt;
       if (zonaBots >= 1) for (const b of botsSim.values()) { if (!b.p.vivo) continue; const d = danoZona(est.semilla, t, b.p.x, b.p.y); if (d) danarBot(b, d, 'zona'); }
       if (zonaBots >= 1) zonaBots = 0;
+      // bots que murieron acá pero el servidor los sigue contando vivos (se perdió el aviso): se avisa de nuevo
+      for (const [id, b] of botsSim) {
+        if (b.p.vivo || !vivosIds.has(id) || ms - (reenvio[id] || 0) < 2500) continue;
+        reenvio[id] = ms; sala.enviar({ t: 'muerte', victima: id, por: b.muertoPor || 'zona' });
+      }
       for (const b of botsSim.values()) if (b.p.vivo) listaBots.push(b.p);
     } else {
       for (const [id, r] of botsVistos) {
         const k = Math.min(1, dt * 12);
         for (const c of ['x', 'y']) r.obj[c] += (r.meta[c] - r.obj[c]) * (Math.abs(r.meta[c] - r.obj[c]) > 80 ? 1 : k);
-        Object.assign(r.obj, { ang: r.meta.ang, vida: r.meta.vida, escudo: r.meta.escudo, arma: r.meta.arma, rareza: r.meta.rareza, mueve: r.meta.mueve, gesto: r.meta.gesto, usando: r.meta.usando, altura: r.meta.altura, enColectivo: r.meta.enColectivo, paracaidas: r.meta.paracaidas, agachado: r.meta.agachado, vivo: r.meta.vivo && vivosIds.has(id), id });
+        Object.assign(r.obj, { ang: r.meta.ang, vida: r.meta.vida, escudo: r.meta.escudo, arma: r.meta.arma, rareza: r.meta.rareza, mueve: r.meta.mueve, gesto: r.meta.gesto, usando: r.meta.usando, altura: r.meta.altura, vuelo: r.meta.vuelo, sala: r.meta.sala, enColectivo: r.meta.enColectivo, paracaidas: r.meta.paracaidas, agachado: r.meta.agachado, brinco: r.meta.brinco || 0, vivo: r.meta.vivo && vivosIds.has(id), id });
         if (r.obj.vivo) { listaBots.push(r.obj); blancos.push(r.obj); }
       }
       if (!botsVistos.size) for (const b of botsSim.values()) if (vivosIds.has(b.p.id)) listaBots.push(b.p);
@@ -1052,9 +1303,29 @@ function abrirSala(code) {
 
     // balas: las mías (y las de mis bots si soy anfitrión) lastiman; las de los demás solo se ven
     for (const b of balas) {
+      if (b.tipo === 'catalizador' && !b.origen) b.origen = { x: b.x, y: b.y, z: b.z ?? 8 }; // de dónde sale el rayo
       const propia = !b.visual && (b.de === yoId() || (anfitrion && String(b.de).startsWith('bot')));
       const tocado = avanzarBala(mundo, b, dt, propia ? blancos.filter((x) => !(x.altura > 0) && !x.enColectivo) : []);
       if (tocado && propia) impacto(b, tocado);
+      // ¿le dio a una paloma? (solo cuentan mis tiros)
+      if (b.viva && bandada && b.de === yoId() && !b.visual) {
+        const pal = bandada.tocar(b.x, b.z ?? 9, b.y, 10);
+        if (pal && bandada.cazar(pal.i)) { sala.enviar({ t: 'paloma', i: pal.i, g: pal.g }); b.viva = false; sonar('ficha'); aviso(`¡Paloma! +${PREMIO_PALOMA} fichas`); }
+      }
+      if (!b.viva && b.tipo === 'catalizador' && !b.exploto) {
+        // el rayo del Catalizador explota donde pega: daña a los que están cerca y rompe lo construido
+        b.exploto = true; cat.explosion(b.x, b.y, b.z ?? 6); sonidoCat('explota');
+        if (b.origen) cat.rayo(b.origen.x, b.origen.y, b.origen.z, b.x, b.y, b.z ?? 6);
+        if (yo && Math.hypot(b.x - yo.x, b.y - yo.y) < 170) tembla();
+        if (propia) {
+          for (const p of blancos) {
+            if (p === tocado || p.id === b.de || p.sala || p.altura > 0 || p.enColectivo) continue;
+            const d = Math.abs((p.vuelo || 0) + 9 - (b.z ?? 9)) < 42 ? danoArea(b.dano * 0.7, ARMAS.catalizador.radio, Math.hypot(p.x - b.x, p.y - b.y)) : 0;
+            if (d > 0) impacto({ ...b, dano: d }, p);
+          }
+          for (const p of mundo.construcciones || []) if (p.vida > 0 && Math.hypot(p.x - b.x, p.y - b.y) < 62) sala.enviar({ t: 'danarPieza', id: p.id, dano: 400 });
+        }
+      }
       if (!b.viva && b.tipo === 'rpg' && !b.exploto) {
         b.exploto = true; vista.explosion(b.x, b.y);
         if (propia) {
@@ -1098,10 +1369,15 @@ function abrirSala(code) {
       const g = est.ganador === yoId() ? yo : [...blancos, ...listaBots].find((x) => x.id === est.ganador);
       if (g) {
         campeon = g;
-        g.gesto = 'festeja'; g.gestoT = 99;
+        const tFin = (performance.now() - finDesde) / 1000;
+        g.gesto = tFin % 9 < 3.6 ? 'festeja' : 'baila'; g.gestoT = 99;
         g.ang = Math.PI / 2;
-        fuegoT -= dt;
-        if (fuegoT <= 0) { fuegoT = 0.35 + Math.random() * 0.3; vista.fuego(g.x + (Math.random() - 0.5) * 120, g.y + (Math.random() - 0.5) * 80); }
+        fuegoT -= dtReal;
+        if (fuegoT <= 0 && tFin > 1.2) { // un anillo de fuegos que gira alrededor del campeón; al principio, una ráfaga
+          fuegoT = tFin < 5 ? 0.14 : 0.3 + Math.random() * 0.3;
+          const a = tFin * 2.1 + Math.random(), rad = 55 + Math.random() * 70;
+          vista.fuego(g.x + Math.cos(a) * rad, g.y + Math.sin(a) * rad * 0.7);
+        }
       }
       vista.acercar = 0.65;
       vista.campeon = !!campeon;
@@ -1125,28 +1401,37 @@ function abrirSala(code) {
       if (fase === 'lobby') vista.dibujar({ mundo, gente: [], balas: [], tomados, abiertos, foco, W, H, dt, ms, zona: null, colectivo: c });
     }
     const gente = [];
-    if (yo?.vivo) gente.push({ ...yo, id: yoId(), look: lookDe(yoId()), yo: true, arma: yo.arma.tipo, rareza: yo.arma.rareza });
-    for (const [id, r] of remotos) if (r.obj.vivo) gente.push({ ...r.obj, look: lookDe(id) });
+    const enSala = !!(yo?.vivo && yo.sala && posSala && mundo?.secreto);
+    const miLugar = enSala ? { x: mundo.secreto.x + posSala.x, y: mundo.secreto.y + posSala.y, altura: PROFUNDIDAD } : null;
+    if (yo?.vivo) gente.push({ ...yo, ...(miLugar || {}), id: yoId(), look: lookDe(yoId()), yo: true, arma: yo.arma.tipo, rareza: yo.arma.rareza });
+    for (const [id, r] of remotos) if (r.obj.vivo && !r.obj.sala) gente.push({ ...r.obj, look: lookDe(id) });
+    if (foco === yo && enSala) foco = { ...miLugar };
+    else if (foco === yo && yo.vuelo > 0) foco = { x: yo.x, y: yo.y, altura: yo.vuelo };
+    // el Catalizador: brillo de la entrada (solo de muy cerca), la habitación, el rayo y las chispas del que vuela
+    cat.actualizar(dt, ms, { cerca: yo && mundo?.secreto ? Math.hypot(yo.x - mundo.secreto.x, yo.y - mundo.secreto.y) : Infinity, enSala });
+    for (const p of gente) if (p.vuelo > 3 && Math.random() < 0.35) cat.chispas(p.x, p.vuelo + 3, p.y, 1, 26);
+    cartelVuelo(!!yo?.vivo && yo.volando && fase === 'partida');
+    vista.apuntarFaro(est?.catalizador ? null : mundo?.secreto); // si ya alguien se lo llevó, el faro vuelve a girar normal
+    if (est?.catalizador && est.catalizador !== yoId()) cat.marcarTomada();
     for (const p of listaBots) gente.push({ ...p, look: lookDe(p.id), arma: typeof p.arma === 'string' ? p.arma : p.arma?.tipo, rareza: typeof p.arma === 'string' ? p.rareza : p.arma?.rareza });
     if (fase === 'fin' && est.ganador) {
       const ganador = gente.find((p) => p.id === est.ganador);
       if (ganador) Object.assign(ganador, { enColectivo: false, altura: 0, paracaidas: false, gesto: 'festeja', ang: Math.PI / 2 });
     }
+    bandada?.actualizar(sala.ahora() / 1000, dt, (p) => !foco || Math.hypot(p.x - foco.x, p.z - foco.y) < 1100);
     const z = fase === 'partida' || fase === 'fin' ? zona(est.semilla, Math.max(0, t)) : null;
     const apuntando = mira && yo?.arma.tipo === 'francotirador' && !modoConstruccion && !picoActivo;
     if (fase !== 'lobby') vista.dibujar({ mundo, gente, balas, tomados, abiertos, foco, W: apuntando ? W * 1.45 : W, H: apuntando ? H * 1.45 : H, dt, ms, zona: z, granadas, colectivo, marca });
     ctx.clearRect(0, 0, overlay.width, overlay.height);
     const ahora = performance.now(), dpr = Math.min(2, devicePixelRatio);
     if (fase !== 'lobby') {
-      // nombres y globos de chat
+      // Sin nametags ni barras de vida ajenas: como en un battle royale de verdad, al otro hay que verlo.
+      // Solo queda el globo de lo que dice alguien que tenés cerca.
       ctx.textAlign = 'center';
       for (const p of gente) {
         if (!p.vivo || p.enColectivo) continue;
-        const pos = vista.proyectar(p.x, p.y, (p.altura || 0) + 27), sx = pos.x * overlay.width, sy = pos.y * overlay.height;
-        ctx.font = '800 ' + 12 * dpr + 'px "Barlow Condensed", sans-serif'; ctx.lineWidth = 3 * dpr; ctx.strokeStyle = 'rgba(15,20,18,.85)'; ctx.fillStyle = p.yo ? '#d7ff70' : '#fff';
-        const nom = p.yo ? '' : nombreDe(p.id).toUpperCase();
-        if (nom) { ctx.strokeText(nom, sx, sy); ctx.fillText(nom, sx, sy); }
-        if (!p.yo && p.vida < VIDA) { const w = 30 * dpr; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(sx - w / 2, sy + 4 * dpr, w, 3 * dpr); ctx.fillStyle = '#7be36b'; ctx.fillRect(sx - w / 2, sy + 4 * dpr, (w * p.vida) / VIDA, 3 * dpr); }
+        if (foco && Math.hypot(p.x - foco.x, p.y - foco.y) > 230) continue;
+        const pos = vista.proyectar(p.x, p.y, (p.altura || 0) + (p.brinco || 0) + 27), sx = pos.x * overlay.width, sy = pos.y * overlay.height;
         const gl = globos.get(p.id);
         if (gl && gl.hasta > ahora) {
           ctx.font = '600 ' + 12 * dpr + 'px Barlow, sans-serif';
@@ -1172,7 +1457,7 @@ function abrirSala(code) {
         cerca.sort((a, c) => (a[0] === elegido ? -1 : c[0] === elegido ? 1 : a[1] - c[1]));
         for (const [b] of cerca.slice(0, 6)) { if (adentro(b)) continue; const p = vista.proyectar(b.x, b.y, 15); tarjeta(b, p.x * overlay.width, p.y * overlay.height, dpr, b === elegido); }
         if (elegido?.tipo === 'cofre' && cofreActual?.id === elegido.id) {
-          const p = vista.proyectar(elegido.x, elegido.y, 15), k = Math.min(1, (ms - cofreActual.desde) / 1000);
+          const p = vista.proyectar(elegido.x, elegido.y, 15), k = Math.min(1, (ms - cofreActual.desde) / ABRIR_COFRE_MS);
           ctx.strokeStyle = '#ffc84a'; ctx.lineWidth = 4 * dpr; ctx.beginPath(); ctx.arc(p.x * overlay.width, p.y * overlay.height - 70 * dpr, 13 * dpr, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke();
         }
       }
@@ -1216,7 +1501,7 @@ function abrirSala(code) {
     }
     // pista de la acción (abajo, al centro)
     const cercaCofre = yo?.vivo && mundo.botin.find((b) => b.tipo === 'cofre' && !abiertos.has(b.id) && Math.hypot(b.x - yo.x, b.y - yo.y) < 22);
-    const pista = !yo?.vivo || fase !== 'partida' ? '' : yo.enColectivo ? '' : yo.altura > 0 ? (yo.paracaidas ? 'Dirigí el planeador con <kbd>W A S D</kbd>' : '<kbd>Espacio</kbd> abrí el planeador') : cercaCofre ? `<kbd>E</kbd> Pulsá para abrir el cofre` : '';
+    const pista = !yo?.vivo || fase !== 'partida' ? '' : yo.enColectivo ? '' : yo.altura > 0 ? (yo.paracaidas ? 'Dirigí el planeador con <kbd>W A S D</kbd>' : '<kbd>Espacio</kbd> abrí el planeador') : cercaCofre ? (cofreActual ? 'Abriendo el cofre…' : `<kbd>E</kbd> Pulsá para abrir el cofre`) : '';
     poner('[data-pista]', pista); ver('[data-pista]', !!pista);
     pintarHud(t, z, ms, colectivo);
     // minimapa y mapa grande

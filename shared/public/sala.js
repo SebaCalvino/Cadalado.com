@@ -1,5 +1,18 @@
 // Cliente de salas de cadalado (memes, casino, carrera). Se sirve en /comun/sala.js.
-// Vercel no tiene WebSockets: la sala se consulta cada ~1 s y las acciones van por POST.
+// En Vercel la sala se consulta cada ~1 s y las acciones van por POST; en Cloudflare, por WebSocket (conexion.js).
+import { Conexion } from './conexion.js';
+// Entrar por /<juego>/?sala=CODIGO (o ?mesa=CODIGO) es lo mismo que /<juego>/sala/CODIGO.
+// La lobby manda a todos así porque esa dirección siempre la sirve el hosting; acá se acomoda la URL
+// antes de que el juego la lea.
+(() => {
+  try {
+    const q = new URLSearchParams(location.search);
+    const tipo = q.has('mesa') ? 'mesa' : q.has('sala') ? 'sala' : null;
+    const code = tipo && q.get(tipo);
+    const m = location.pathname.match(/^\/([a-z]{3,12})\/?$/);
+    if (m && code && /^[A-Za-z0-9-]{3,24}$/.test(code)) history.replaceState(history.state, '', `/${m[1]}/${tipo}/${code}${location.hash}`);
+  } catch {}
+})();
 
 const guardar = (k, v) => {
   try {
@@ -87,6 +100,7 @@ export class Sala {
   }
 
   intervalo() {
+    if (this.vivo?.abierta) return 15000; // en vivo, solo una consulta de control cada tanto
     if (document.hidden) return 4000;
     return this.o.intervalo?.(this.estado) ?? 1000;
   }
@@ -109,7 +123,11 @@ export class Sala {
       this.estado = data.estado;
       this.o.onEstado?.(data.estado, this);
     }
-    for (const e of data.eventos || []) this.o.onEvento?.(e, this);
+    for (const e of data.eventos || []) {
+      // una consulta y una acción a la vez traen los mismos eventos: cada uno se procesa una sola vez
+      if (e.id != null) { if (e.id <= (this.ultimoEv || 0)) continue; this.ultimoEv = e.id; }
+      this.o.onEvento?.(e, this);
+    }
     if (data.error) this.o.onError?.(data.error);
     this.o.onExtra?.(data, this);
   }
@@ -119,20 +137,46 @@ export class Sala {
     const ping = Date.now() - (this.ultimoPing || 0) > 4000;
     if (ping) this.ultimoPing = Date.now();
     const q = { pid: pid(), cursor: this.cursor ?? '', h: this.h || '', ...(ping ? { ping: 1 } : {}) };
+    // con conexión en vivo, todo va por el WebSocket (si falla, se sigue por HTTP)
+    if (this.vivo?.abierta) {
+      try {
+        const { s, r } = await this.vivo.pedir(body ? 'POST' : 'GET', body ? { b: { ...q, ...body } } : { q });
+        return this.resultado(s, r || {}, n);
+      } catch {}
+    }
     const res = await fetch(body ? this.url : `${this.url}?${new URLSearchParams(q)}`, {
       method: body ? 'POST' : 'GET',
       cache: 'no-store',
       headers: body ? { 'content-type': 'application/json' } : undefined,
       body: body ? JSON.stringify({ ...q, ...body }) : undefined,
     });
-    const data = await res.json().catch(() => ({}));
-    if (res.status === 404 && data.noExiste) {
+    if (res.headers.get('x-cadalado-ws') && !this.vivo && !this.cerrada) this.enVivo();
+    return this.resultado(res.status, await res.json().catch(() => ({})), n);
+  }
+
+  resultado(status, data, n) {
+    if (status === 404 && data.noExiste) {
       this.cerrar();
       this.o.onNoExiste?.();
       return null;
     }
-    if (res.status >= 500) throw new Error(data.error || 'Error del servidor');
+    if (status >= 500) throw new Error(data.error || 'Error del servidor');
     return Object.defineProperty(data, '_n', { value: n });
+  }
+
+  // En Cloudflare: la sala avisa sola cuando algo cambia (no hace falta preguntar cada segundo).
+  enVivo() {
+    this.vivo = new Conexion(`${this.url}/ws`, {
+      hola: () => ({ pid: pid(), cursor: this.cursor ?? '', h: this.h || '' }),
+      alCambiar: () => this.programar(this.intervalo()),
+    });
+    this.vivo.alAviso = (data, status) => {
+      if (this.resultado(status, data || {}) === null) return;
+      this.aplicar(data);
+      if (this.fallas) this.o.onConexion?.(true);
+      this.fallas = 0;
+    };
+    this.vivo.alPos = (pos) => this.alPos?.(pos);
   }
 
   async consultar() {
@@ -167,6 +211,7 @@ export class Sala {
 
   cerrar() {
     this.cerrada = true;
+    this.vivo?.cerrar();
     clearTimeout(this.timer);
     document.removeEventListener('visibilitychange', this.alVolver);
   }
@@ -244,6 +289,9 @@ export function sonar(tipo = 'clic') {
       salto: () => tono(520, 0.1, 0.06, 'triangle'),
       tick: () => tono(1400, 0.03, 0.04, 'square'),
       pina: () => { ruido(0.12, 0.5, 600); tono(120, 0.15, 0.12, 'square'); },
+      turbo: () => { ruido(0.35, 0.35, 1800); for (let i = 0; i < 5; i++) tono(420 + i * 160, 0.09, 0.05, 'sawtooth', i * 0.04); },
+      rebote: () => { tono(240, 0.08, 0.1, 'sine'); tono(480, 0.1, 0.1, 'sine', 0.05); tono(820, 0.16, 0.08, 'sine', 0.11); },
+      agua: () => { ruido(0.45, 0.5, 900); tono(180, 0.2, 0.06, 'sine'); },
     })[tipo]?.();
   } catch {}
 }
@@ -264,7 +312,7 @@ export async function marco({ juego, color = '#c5f04a', volver = null }) {
   document.body.prepend(barra);
   const u = await cuenta();
   barra.querySelector('.cl-cuenta').innerHTML = u
-    ? `<a href="/club" class="cl-chip"><b style="background:${color}">${esc(u.nombre[0]?.toUpperCase() || '?')}</b>${esc(u.nombre)}</a>`
+    ? `<a href="/perfil" class="cl-chip"><b style="background:${color}">${esc(u.nombre[0]?.toUpperCase() || '?')}</b>${esc(u.nombre)}</a>`
     : `<a href="/entrar?volver=${encodeURIComponent(location.pathname)}" class="cl-chip">Entrar</a>`;
   return u;
 }

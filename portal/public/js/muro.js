@@ -1,8 +1,7 @@
 // Muro del club (publicaciones con texto y foto) y sugerencias. Se usan sin cuenta: lo que publicás
 // queda marcado en este navegador para poder borrarlo. Con cuenta salís con tu nombre y tu personaje.
 import { api, yo, esc, hace, pidDe } from './comun.js';
-import { avatarSvg, lookDeNombre } from '/comun/avatar.js';
-import { lookParaDibujo } from '/comun/look.js';
+import { fotoDe, INSIGNIA } from '/comun/foto.js';
 
 const dispositivo = pidDe('cadalado.dispositivo');
 const guardado = (k, def) => {
@@ -31,9 +30,10 @@ const ICONO = {
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
 };
 
-const lookDe = (a) => (a.look ? lookParaDibujo(a.look) : lookDeNombre(a.nombre));
-const cara = (a, clase = '') => `<span class="mu-av ${clase}">${avatarSvg(lookDe(a), { titulo: a.nombre })}</span>`;
-const firma = (a) => `<b class="mu-nombre">${esc(a.nombre)}</b>${a.cuenta ? `<span class="mu-cuenta" title="Publicó con su cuenta del club">${ICONO.check}</span>` : ''}`;
+// la foto de perfil del autor (si no subió, su personaje); al tocarla se abre el menú de esa persona
+const persona = (a) => (a.usuario ? ` data-persona='${esc(JSON.stringify({ usuario: a.usuario, nombre: a.nombre, foto: a.fotoPerfil || 0, admin: !!a.admin, look: a.look || null }))}'` : '');
+const cara = (a, clase = '') => `<span class="mu-av ${clase}"${persona(a)}>${fotoDe({ usuario: a.usuario, foto: a.fotoPerfil ?? a.perfil?.foto ?? 0, nombre: a.nombre, look: a.look })}</span>`;
+const firma = (a) => `<span class="mu-quien"><b class="mu-nombre"${persona(a)}>${esc(a.nombre)}</b>${a.admin ? INSIGNIA : ''}</span>`;
 const fecha = (t) => `<time datetime="${new Date(t).toISOString()}" title="${new Date(t).toLocaleString('es-AR')}">${hace(t)}</time>`;
 
 function aviso(el, texto, mal = true) {
@@ -111,7 +111,7 @@ export async function montarMuro(raiz) {
   const form = $('[data-nuevo]');
   const pintarYo = () => {
     const nombre = u?.nombre || form.nombre?.value.trim() || 'Anónimo';
-    $('[data-yo-av]').innerHTML = cara(u ? { nombre, look: u.look } : { nombre }, 'mu-av-grande');
+    $('[data-yo-av]').innerHTML = cara(u ? { nombre, look: u.look, usuario: u.usuario, fotoPerfil: u.foto, admin: u.admin } : { nombre }, 'mu-av-grande');
   };
   pintarYo();
   let fotoElegida = null;
@@ -173,14 +173,15 @@ export async function montarMuro(raiz) {
   let visibles = 6;
   const abiertos = new Set();
 
-  const tarjeta = (p) => `<article class="mu-post" data-id="${p.id}">
-      <header>${cara(p)}<div>${firma(p)}<span class="mu-meta">${fecha(p.t)}</span></div></header>
+  const tarjeta = (p) => `<article class="mu-post ${p.fijado ? 'fijado' : ''}" data-id="${p.id}">
+      ${p.fijado ? '<span class="mu-fijado">Fijado por un admin</span>' : ''}
+      <header>${cara(p)}<div>${firma(p)}<span class="mu-meta">${fecha(p.t)}${p.editado ? ' · editado' : ''}</span></div></header>
       ${p.texto ? `<p class="mu-texto">${esc(p.texto)}</p>` : ''}
       ${p.foto ? `<button class="mu-foto" data-ver><img src="/api/club/muro/foto?id=${p.id}" alt="Foto de ${esc(p.nombre)}" loading="lazy"></button>` : ''}
       <footer>
         <button class="mu-accion ${likes.has(p.id) ? 'on' : ''}" data-like aria-pressed="${likes.has(p.id)}" aria-label="Me gusta">${ICONO.corazon}<span>${p.likes || ''}</span></button>
         <button class="mu-accion" data-resp aria-expanded="${abiertos.has(p.id)}">${ICONO.globo}<span>${p.respuestas ? p.respuestas : 'Comentar'}</span></button>
-        ${claves[p.id] || p.puedeBorrar ? '<button class="mu-borrar" data-borrar>Borrar</button>' : ''}
+        <span class="mu-mod">${p.puedeFijar ? `<button class="mu-borrar" data-fijar>${p.fijado ? 'Desfijar' : 'Fijar'}</button>` : ''}${p.puedeEditar ? '<button class="mu-borrar" data-editar>Editar</button>' : ''}${claves[p.id] || p.puedeBorrar ? '<button class="mu-borrar" data-borrar>Borrar</button>' : ''}</span>
       </footer>
       <div class="mu-hilo" data-hilo ${abiertos.has(p.id) ? '' : 'hidden'}></div>
     </article>`;
@@ -250,7 +251,7 @@ export async function montarMuro(raiz) {
     try {
       const { respuestas } = await api('/api/club/muro/respuestas?id=' + id);
       hilo.querySelector('.mu-resps').innerHTML = respuestas.length
-        ? respuestas.map((r) => `<div class="mu-resp">${cara(r, 'mu-av-chico')}<div><p>${firma(r)} <span class="mu-meta">${fecha(r.t)}</span></p><p class="mu-resp-texto">${esc(r.texto)}</p></div></div>`).join('')
+        ? respuestas.map((r) => `<div class="mu-resp">${cara(r, 'mu-av-chico')}<div><p>${firma(r)} <span class="mu-meta">${fecha(r.t)}${r.puedeBorrar ? ` · <button class="mu-borrar" data-borrar-resp="${r.id}">Borrar</button>` : ''}</span></p><p class="mu-resp-texto">${esc(r.texto)}</p></div></div>`).join('')
         : '<p class="mu-meta">Sin comentarios todavía.</p>';
     } catch (err) {
       hilo.querySelector('.mu-resps').innerHTML = `<p class="mu-meta">${esc(err.message)}</p>`;
@@ -291,6 +292,35 @@ export async function montarMuro(raiz) {
         art.querySelector('[data-hilo] input[name=texto]')?.focus();
       }
       art.querySelector('[data-resp]').setAttribute('aria-expanded', abiertos.has(id));
+      return;
+    }
+    const br = e.target.closest('[data-borrar-resp]');
+    if (br) {
+      if (!confirm('¿Borrar este comentario?')) return;
+      try {
+        const d = await api('/api/club/muro/respuestas/borrar', { id, rid: br.dataset.borrarResp });
+        if (p) p.respuestas = d.respuestas;
+        art.querySelector('[data-resp] span').textContent = d.respuestas || 'Comentar';
+        cargarResps(id, art.querySelector('[data-hilo]'));
+      } catch (err) { alert(err.message); }
+      return;
+    }
+    if (e.target.closest('[data-editar]') && p) {
+      const texto = prompt('Editar la publicación:', p.texto || '');
+      if (texto == null) return;
+      try {
+        const d = await api('/api/club/muro/editar', { id, texto });
+        p.texto = d.texto;
+        p.editado = Date.now();
+        pintar();
+      } catch (err) { alert(err.message); }
+      return;
+    }
+    if (e.target.closest('[data-fijar]') && p) {
+      try {
+        await api('/api/club/muro/fijar', { id, valor: !p.fijado });
+        cargar();
+      } catch (err) { alert(err.message); }
       return;
     }
     if (e.target.closest('[data-borrar]')) {

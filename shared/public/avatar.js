@@ -23,7 +23,7 @@ export const lookDeJugador = (j, id, color) => (j?.look ? lookParaDibujo(j.look)
 
 // Look de un bot por su nombre (NPC del club o personaje extra de los memes).
 export function lookDeNombre(nombre) {
-  const n = String(nombre || '').trim();
+  const n = String(nombre || '').trim().replace(/\s\d+$/, ''); // un bot repetido ("Dobro 2") es el mismo personaje
   const npc = Object.values(POR_ID).find((x) => x.nombre.toLowerCase() === n.toLowerCase());
   if (npc) return { ...npc.look }; // el smoking de Dobro es solo para el casino
   return LOOKS_EXTRA[n] || lookDeId(n, '#9be15d');
@@ -36,7 +36,14 @@ const oscurecer = (hex, k = 0.75) => {
 };
 
 // SVG cuadrado (viewBox 100x100): fondo redondo de color, hombros con la remera y la cabeza.
+// Personajes del elenco con modelo 3D: su foto ya sacada (más rápida y segura que dibujarla en vivo)
+const FOTOS = new Set(['angeles', 'angie', 'batata', 'dobro', 'dorin', 'elidiprimio', 'faur', 'ferchus', 'franba', 'glinsky', 'julo', 'maica', 'marti', 'mati', 'olcho', 'paloma', 'cyborg', 'netanyahu', 'trump', 'milei', 'alfred', 'sandra', 'suti', 'teo', 'trosman', 'vicky', 'volcho']);
 export function avatarSvg(look = {}, { fondo = null, titulo = '' } = {}) {
+  if (look?.modelo && FOTOS.has(look.modelo)) {
+    const clip = `retrato-${++numeroAvatar}`, bg = fondo || '#414c47';
+    const brillo = look.dorado ? `<circle cx="50" cy="50" r="47" fill="none" stroke="#f2c94c" stroke-width="5"/>` : '';
+    return `<svg viewBox="0 0 100 100" class="avatar-svg" data-fondo="${bg}" role="img" aria-label="${String(titulo).replace(/[&<>"']/g, '')}"><defs><clipPath id="${clip}"><circle cx="50" cy="50" r="48"/></clipPath><radialGradient id="${clip}-luz" cx="35%" cy="20%" r="80%"><stop stop-color="#aaa998"/><stop offset="1" stop-color="${bg}"/></radialGradient></defs><circle cx="50" cy="50" r="48" fill="url(#${clip}-luz)"/><image href="/img/personajes/${look.modelo}.webp" x="-40" y="-6" width="180" height="180" clip-path="url(#${clip})"/>${brillo}</svg>`;
+  }
   const L = { piel: '#e8c4a8', pelo: { estilo: 'corto', color: '#2b1d14' }, ojos: '#1b1410', cuerpo: 'normal', ropa: { remera: '#7aa2ff' }, ...look };
   const remera = L.smoking ? '#141416' : L.ropa?.remera || '#7aa2ff';
   const piel = L.piel;

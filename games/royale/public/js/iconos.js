@@ -6,6 +6,7 @@ export const ICONOS = {
   escopeta: svg('0 0 64 32', '<path d="M2 10h60v4H36v3H16l-7 9H1l5-11 1-1z"/><rect x="38" y="15" width="14" height="4" rx="1"/>'),
   rifle: svg('0 0 64 32', '<path d="M1 11h13l2-2h28V6h5v3h14v5H48v2h-7l-3 12h-7l3-12h-8l-2 5h-6v-5H15l-8 9H1l5-10z"/><rect x="24" y="3" width="14" height="5" rx="2"/>'),
   francotirador: svg('0 0 64 32', '<path d="M0 12h64v3H42v3H20l-9 9H2l7-11H0z"/><rect x="20" y="4" width="20" height="6" rx="3"/><rect x="28" y="9" width="3" height="4"/>'),
+  catalizador: '<svg viewBox="0 0 64 32"><defs><linearGradient id="cw-g" x1="0" x2="1"><stop offset="0" stop-color="#ff3b5c"/><stop offset=".25" stop-color="#ffe03a"/><stop offset=".5" stop-color="#c5f04a"/><stop offset=".75" stop-color="#3fd0ff"/><stop offset="1" stop-color="#ff4fa3"/></linearGradient></defs><path fill="url(#cw-g)" d="M2 16l10-7h30l6-5 4 5h8v14h-8l-4 5-6-5H12z"/><circle cx="27" cy="16" r="5" fill="#fff"/><path d="M40 26l-3 6h-8l3-6z" fill="url(#cw-g)"/></svg>',
   rpg: svg('0 0 64 32', '<path d="M4 10h48l10 5-10 5H4z"/><rect x="20" y="20" width="5" height="9"/><rect x="34" y="20" width="5" height="7"/><rect x="0" y="8" width="6" height="14" rx="1"/>'),
   venda: svg('0 0 64 32', '<circle cx="26" cy="16" r="11"/><circle cx="26" cy="16" r="4" fill="#0004"/><path d="M34 21h24v6H30z"/>'),
   botiquin: svg('0 0 64 32', '<path fill-rule="evenodd" d="M14 7h36a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3V10a3 3 0 0 1 3-3zm15 5v4h-4v5h4v4h6v-4h4v-5h-4v-4z"/><rect x="25" y="2" width="14" height="5" rx="2"/>'),

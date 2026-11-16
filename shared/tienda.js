@@ -11,31 +11,60 @@ export const RAREZAS = {
   epica: { nombre: 'Épica', color: '#a45cff' },
   legendaria: { nombre: 'Legendaria', color: '#ffb020' },
   mitica: { nombre: 'Mítica', color: '#ff3b8a' },
+  secreta: { nombre: 'Secreta', color: '#c23b3b' },
 };
-// Cuanto más exclusiva, más cara: míticas 12.500, legendarias 7.500, épicas 5.500.
+// Por ahora todas salen 500 fichas (la rareza queda para el color y lo exclusivo).
 // Cada una con su frase célebre, que sale en la portada.
 export const SKINS = [
-  { id: 'bigjeff', rareza: 'legendaria', precio: 7_500, frase: 'Toto dibujó el mapa del tesoro de la isla.', nuevo: true },
-  { id: 'charliekirk', rareza: 'legendaria', precio: 7_500, frase: 'Traje un cronómetro para el debate.', nuevo: true },
-  { id: 'trosman', rareza: 'epica', precio: 5_500, frase: 'YA ESTÁ, Shmitz y Jávila.', nuevo: true },
-  { id: 'batata', rareza: 'mitica', precio: 12_500, frase: '¡Fe, gloria y aguante el Gasolero!', nuevo: true },
-  { id: 'capitan', rareza: 'comun', precio: 800, frase: '¡Ningún pibe se queda sin mate!' },
-  { id: 'chapa', rareza: 'comun', precio: 800, frase: 'Mi batería está al 3%. Igual corro.' },
-  { id: 'colon', rareza: 'comun', precio: 1_200, frase: '¡Tierra a la vista!' },
-  { id: 'claude', rareza: 'comun', precio: 1_200, frase: 'Si encuentran un bug, era una función.' },
-  { id: 'angie', rareza: 'rara', precio: 3_000, frase: '¿Vieron a Nacho? Qué lindo que es Nacho.' },
-  { id: 'olcho', rareza: 'rara', precio: 3_000, frase: 'Hola, soy la rata. Jaja.' },
-  { id: 'sandra', rareza: 'rara', precio: 3_500, frase: 'Desde el caso Bernstein no volví a ser la misma.' },
-  { id: 'franba', rareza: 'legendaria', precio: 7_500, frase: 'No me estoy quedando pelado. Es la luz.' },
-  { id: 'elidiprimio', rareza: 'epica', precio: 5_500, frase: '¿Qué hacen, manga de wops?', nuevo: true },
-  { id: 'julo', rareza: 'epica', precio: 5_500, frase: 'Hice un deploy en la heladera. Anda.' },
-  { id: 'faur', rareza: 'epica', precio: 5_500, frase: 'Uno más y me voy. Mentira, me quedo.' },
-  { id: 'volcho', rareza: 'epica', precio: 5_500, frase: '¿Quién? El volcho.' },
-  { id: 'glinsky', rareza: 'epica', precio: 5_500, frase: 'Esto es una tecnología exponencial, ¿se dan cuenta?' },
-  { id: 'angeles', rareza: 'legendaria', precio: 7_500, frase: 'Mi stack: HTML, CSS y danza contemporánea.' },
-  { id: 'dobro', rareza: 'mitica', precio: 12_500, frase: 'La casa siempre gana. La casa soy yo.' },
-  { id: 'mati', rareza: 'mitica', precio: 12_500, frase: 'Queque.' },
+  { id: 'bigjeff', rareza: 'legendaria', precio: 500, frase: 'Toto dibujó el mapa del tesoro de la isla.', nuevo: true },
+  { id: 'charliekirk', rareza: 'legendaria', precio: 500, frase: 'Traje un cronómetro para el debate.', nuevo: true },
+  { id: 'paloma', rareza: 'mitica', precio: 500, frase: 'Currucucú.' },
+  { id: 'netanyahu', rareza: 'legendaria', precio: 500, frase: 'Israel es el mejor país del mundo. Esto no es una opinión.', nuevo: true },
+  { id: 'trump', rareza: 'legendaria', precio: 500, frase: 'Sos un perdedor. Tremendo perdedor. Todos lo dicen.', nuevo: true },
+  { id: 'milei', rareza: 'legendaria', precio: 500, frase: '¡Viva la libertad, carajo!', nuevo: true },
+  { id: 'alfred', rareza: 'epica', precio: 500, frase: '¿Y cómo me vas a transferir, pana?' },
+  { id: 'teo', rareza: 'mitica', precio: 500, frase: 'T-t-todo bien, Ma-Maica?' },
+  { id: 'ferchus', rareza: 'legendaria', precio: 500, frase: '¿Querés panini, medialunas, café?' },
+  { id: 'vicky', rareza: 'legendaria', precio: 500, frase: 'Solo tarjeta o efectivo.' },
+  { id: 'dorin', rareza: 'epica', precio: 500, frase: 'No me estoy quedando pelado. Es la luz.' },
+  { id: 'suti', rareza: 'epica', precio: 500, frase: 'La Torá dice que hay que estar alegre. Jajajaja.' },
+  { id: 'marti', rareza: 'legendaria', precio: 500, frase: 'Una vez Asman entró a mi clase. Le enseñé quién manda.' },
+  { id: 'maica', rareza: 'epica', precio: 500, frase: '¿Alguien tiene el resumen de química?' },
+  { id: 'trosman', rareza: 'epica', precio: 500, frase: 'YA ESTÁ, Shmitz y Jávila.' },
+  { id: 'batata', rareza: 'mitica', precio: 500, frase: '¡Fe, gloria y aguante el Gasolero!' },
+  { id: 'capitan', rareza: 'comun', precio: 500, frase: '¡Ningún pibe se queda sin mate!' },
+  { id: 'chapa', rareza: 'comun', precio: 500, frase: 'Mi batería está al 3%. Igual corro.' },
+  { id: 'claude', rareza: 'comun', precio: 500, frase: 'Si encuentran un bug, era una función.' },
+  { id: 'angie', rareza: 'rara', precio: 500, frase: '¿Vieron a Nacho? Qué lindo que es Nacho.' },
+  { id: 'olcho', rareza: 'rara', precio: 500, frase: 'Hola, soy la rata. Jaja.' },
+  { id: 'sandra', rareza: 'rara', precio: 500, frase: 'Desde el caso Bernstein no volví a ser la misma.' },
+  { id: 'franba', rareza: 'legendaria', precio: 500, frase: 'No me estoy quedando pelado. Es la luz.' },
+  { id: 'elidiprimio', rareza: 'epica', precio: 500, frase: '¿Qué hacen, manga de wops?' },
+  { id: 'julo', rareza: 'epica', precio: 500, frase: 'Hice un deploy en la heladera. Anda.' },
+  { id: 'faur', rareza: 'epica', precio: 500, frase: 'Uno más y me voy. Mentira, me quedo.' },
+  { id: 'volcho', rareza: 'epica', precio: 500, frase: '¿Quién? El volcho.' },
+  { id: 'glinsky', rareza: 'epica', precio: 500, frase: 'Esto es una tecnología exponencial, ¿se dan cuenta?' },
+  { id: 'angeles', rareza: 'legendaria', precio: 500, frase: 'Mi stack: HTML, CSS y danza contemporánea.' },
+  { id: 'dobro', rareza: 'mitica', precio: 500, frase: 'La casa siempre gana. La casa soy yo.' },
+  { id: 'mati', rareza: 'mitica', precio: 500, frase: 'Queque.' },
 ];
+
+// Skins secretas: no se venden, no salen en el cofre ni en ningún listado. Se desbloquean siguiendo pistas
+// escondidas en los juegos, y al final escribiendo una frase en el canje de códigos.
+export const SECRETAS = [{ id: 'asman', rareza: 'secreta', precio: 0, frase: 'Fuera de mi despacho.', ciudad: 'El despacho de Asman' }, { id: 'cyborg', rareza: 'secreta', precio: 0, frase: 'Sistema en línea.' }];
+// Skins de una sola cuenta: nadie más las puede tener, ni comprar, ni recibir de regalo.
+export const EXCLUSIVAS = { cyborg: ['elcreador'] };
+// Skins que alguna cuenta tiene de regalo (las demás las compran)
+const REGALADAS = { paloma: ['elcreador'] };
+export const esDeLaCuenta = (id, u) => !EXCLUSIVAS[id] || EXCLUSIVAS[id].includes(String(u?.usuario || '').toLowerCase());
+const exclusivasDe = (u) => [...Object.keys(EXCLUSIVAS).filter((id) => esDeLaCuenta(id, u)), ...Object.keys(REGALADAS).filter((id) => REGALADAS[id].includes(String(u?.usuario || '').toLowerCase()))];
+// La frase se guarda como huella (SHA-256 de la frase en minúsculas, sin tildes ni signos, con un espacio entre palabras)
+const HUELLAS = { asman: 'd20f159a9427b8843a1c54e999995094909c70a282c7eb16af406223630417e5' };
+const normalizar = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+async function huella(t) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalizar(t)));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
 
 // La tienda rota todos los días a la medianoche de Argentina: no está todo en venta, solo un par.
 // 3 destacadas (una mítica o legendaria, la nueva y una épica) y 4 diarias (comunes y raras, alguna épica).
@@ -71,9 +100,11 @@ export async function tienda(pid, u) {
   const q = quien(pid, u?.id);
   const dia = diaDeHoy(), rot = rotacion(dia);
   await cargaEspecial(u).catch(() => 0);
+  const tengo = [...new Set([...(await mias(q)).filter((id) => esDeLaCuenta(id, u)), ...exclusivasDe(u)])];
   return {
-    saldo: await saldo(q), mias: await mias(q), rarezas: RAREZAS, cuenta: !!u, regalos: u ? await regalosNuevos(u) : [],
-    skins: SKINS,
+    cofre: await estadoCofre(q),
+    saldo: await saldo(q), mias: tengo, rarezas: RAREZAS, cuenta: !!u, regalos: u ? await regalosNuevos(u) : [],
+    skins: [...SKINS, ...SECRETAS.filter((x) => tengo.includes(x.id))],
     ...rot,
     renueva: (dia + 1) * DIA_MS + ARG_MS,
   };
@@ -121,6 +152,18 @@ async function regalosNuevos(u) {
 // ---------- códigos de creador: cada código se canjea una sola vez por cuenta ----------
 const CODIGOS = { opusreligioso: 40_000, ad1min: 100_000, quieneschapamax: 'todas-las-skins' };
 export async function canjear(pid, u, codigo) {
+  // ¿es la frase de una skin secreta?
+  const h = await huella(codigo);
+  const secreta = Object.keys(HUELLAS).find((id) => HUELLAS[id] === h);
+  if (secreta) {
+    if (!u) throw err('Para esto tenés que entrar con tu cuenta.', 401);
+    const q = quien(pid, u.id), store = getStore();
+    const tengo = JSON.parse((await store.get(clave(q))) || '[]');
+    if (tengo.includes(secreta)) throw err('Ya lo tenés. No molestes.');
+    const nuevas = [...tengo, secreta];
+    await store.set(clave(q), JSON.stringify(nuevas));
+    return { saldo: await saldo(q), mias: await mias(q), secreta, skin: SECRETAS.find((x) => x.id === secreta) };
+  }
   const c = String(codigo || '').trim().toLowerCase();
   const premio = Object.hasOwn(CODIGOS, c) ? CODIGOS[c] : null;
   if (!premio) throw err('Ese código no existe.', 404);
@@ -142,8 +185,67 @@ export async function canjear(pid, u, codigo) {
   }
 }
 
+// ---------- cofre diario: una vez por día, una skin de un pool secreto de 12 que cambia cada día ----------
+// 1 mítica, 2 legendarias, 3 épicas, 3 raras y 3 comunes. La mítica sale muy de vez en cuando, pero hay
+// garantía: después de GARANTIA aperturas seguidas sin legendaria ni mítica, la próxima es legendaria o mejor.
+export const PROB_COFRE = { mitica: 0.025, legendaria: 0.09, epica: 0.2, rara: 0.3, comun: 0.385 };
+export const GARANTIA = 7;
+export const FICHAS_REPETIDA = 250;
+const ORDEN_RAREZAS = ['mitica', 'legendaria', 'epica', 'rara', 'comun'];
+const rarezaDe = (id) => SKINS.find((x) => x.id === id)?.rareza;
+export function poolCofre(dia = diaDeHoy()) {
+  // cambia todos los días (y no se le cuenta a nadie qué hay adentro hasta que lo abre)
+  const de = (rareza, n, k) => mezclar(SKINS.filter((x) => x.rareza === rareza), dia * 53 + k).slice(0, n);
+  return [...de('mitica', 1, 1), ...de('legendaria', 2, 2), ...de('epica', 3, 3), ...de('rara', 3, 4), ...de('comun', 3, 5)].map((x) => x.id);
+}
+export function sortearCofre(pool, r = Math.random, garantizada = false) {
+  const por = {};
+  for (const id of pool) (por[rarezaDe(id)] ??= []).push(id);
+  let rareza = null;
+  if (garantizada) rareza = por.mitica && r() < 0.2 ? 'mitica' : por.legendaria ? 'legendaria' : 'mitica';
+  else {
+    const hay = ORDEN_RAREZAS.filter((k) => por[k]);
+    const total = hay.reduce((n, k) => n + PROB_COFRE[k], 0);
+    let x = r() * total;
+    for (const k of hay) { x -= PROB_COFRE[k]; if (x < 0) { rareza = k; break; } }
+    rareza ??= hay[hay.length - 1];
+  }
+  const lista = por[rareza];
+  return lista[Math.floor(r() * lista.length)];
+}
+const azarSeguro = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+const claveCofre = (q, dia) => `cofre-diario:${q}:${dia}`;
+export async function estadoCofre(q) {
+  const store = getStore(), dia = diaDeHoy();
+  const hecho = await store.get(claveCofre(q, dia));
+  const seguidas = Number(await store.get(`cofre-pity:${q}`)) || 0;
+  return {
+    probabilidades: PROB_COFRE, disponible: !hecho, proximo: (dia + 1) * DIA_MS + ARG_MS,
+    garantiaEn: Math.max(1, GARANTIA + 1 - seguidas), ultimo: hecho ? JSON.parse(hecho) : null, repetida: FICHAS_REPETIDA,
+  };
+}
+export async function abrirCofreDiario(pid, u) {
+  const q = quien(pid, u?.id), store = getStore(), dia = diaDeHoy();
+  if (!(await store.setNX(claveCofre(q, dia), '{}', 2 * DIA_MS))) throw err('Ya abriste el cofre de hoy. Volvé mañana.', 409);
+  const seguidas = Number(await store.get(`cofre-pity:${q}`)) || 0;
+  const garantizada = seguidas >= GARANTIA;
+  const skin = sortearCofre(poolCofre(dia), azarSeguro, garantizada);
+  const rareza = rarezaDe(skin), buena = rareza === 'mitica' || rareza === 'legendaria';
+  await store.set(`cofre-pity:${q}`, String(buena ? 0 : seguidas + 1), 365 * 86400);
+  const tengo = await mias(q);
+  const repetida = tengo.includes(skin);
+  let saldoFinal;
+  if (repetida) saldoFinal = await mover(q, FICHAS_REPETIDA);
+  else { await store.set(clave(q), JSON.stringify([...tengo, skin]), 365 * 86400); saldoFinal = await saldo(q); }
+  const resultado = { skin, rareza, repetida, fichas: repetida ? FICHAS_REPETIDA : 0, garantizada, ts: Date.now() };
+  await store.set(claveCofre(q, dia), JSON.stringify(resultado), 2 * 86400);
+  // recién ahora se ve qué había adentro (para la ruleta)
+  return { ...resultado, pool: poolCofre(dia), saldo: saldoFinal, mias: await mias(q), cofre: await estadoCofre(q) };
+}
+
 // ¿Puede usar esta skin? (las del elenco hay que comprarlas)
 export async function puedeUsar(pid, u, id) {
   if (!id) return true;
+  if (EXCLUSIVAS[id]) return esDeLaCuenta(id, u);
   return (await mias(quien(pid, u?.id))).includes(id);
 }

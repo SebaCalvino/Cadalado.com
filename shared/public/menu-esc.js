@@ -1,74 +1,158 @@
-// Menú de pausa compartido: acciones claras para volver, ajustar la pantalla y salir.
+// Menú de pausa compartido por todos los juegos (Esc o el botón de abajo a la derecha).
+// Arriba, el juego en el que estás (con su imagen) y tu lobby; al medio, las acciones con íconos;
+// abajo, la tira de juegos para cambiar rápido: si sos el líder de una lobby, van todos juntos.
 const script = document.querySelector('script[src$="/comun/menu-esc.js"][data-juego]');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svg = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
+const IC = {
+  seguir: svg('<path d="M7 4.500v15l12-7.500z" fill="currentColor" stroke="none"/>'),
+  invitar: svg('<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.6-3.600 3.200-5.500 6.500-5.500 1.300 0 2.500.3 3.500.9M18 13v7M14.500 16.500h7"/>'),
+  reiniciar: svg('<path d="M4 12a8 8 0 1 0 2.600-5.900M4 4v5h5"/>'),
+  cambiar: svg('<path d="M4 8h13l-3.500-3.500M20 16H7l3.500 3.500"/>'),
+  sonido: svg('<path d="M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>'),
+  mudo: svg('<path d="M4 10v4h4l5 4V6L8 10zM17 9.500l5 5M22 9.500l-5 5"/>'),
+  pantalla: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+  camara: svg('<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/>'),
+  salir: svg('<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>'),
+  casa: svg('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'),
+  pausa: svg('<path d="M8 5v14M16 5v14"/>', 'stroke-width="3.200"'),
+};
 
 function estilos() {
   if (document.querySelector('#cl-esc-css')) return;
   const s = document.createElement('style');
   s.id = 'cl-esc-css';
   s.textContent = `
-  .cl-esc{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:#0a0d0ac9;backdrop-filter:blur(10px);font-family:Barlow,Arial,sans-serif;color:#efede4}
-  .cl-esc-caja{width:min(690px,100%);max-height:min(90vh,760px);overflow:auto;border:1px solid #c5f04a66;border-radius:24px;background:linear-gradient(140deg,#242b20,#141713 68%);box-shadow:0 30px 100px #000b;padding:26px;display:grid;gap:20px}
-  .cl-esc-cabeza{display:flex;justify-content:space-between;align-items:start;gap:16px;border-bottom:1px solid #ffffff23;padding-bottom:17px}
-  .cl-esc-cabeza small{display:block;color:#c5f04a;font:700 11px 'JetBrains Mono',monospace;letter-spacing:2px;text-transform:uppercase;margin-bottom:7px}
-  .cl-esc-cabeza h2{font:900 clamp(32px,6vw,49px)/.9 'Barlow Condensed',Arial,sans-serif;text-transform:uppercase;margin:0}
-  .cl-esc-cerrar{width:40px;height:40px;flex:none;border:1px solid #ffffff37;background:#ffffff13;color:#fff;border-radius:10px;font-size:26px;cursor:pointer}
-  .cl-esc-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-  .cl-esc-seccion{display:grid;align-content:start;gap:9px}.cl-esc-seccion h3{color:#aeb9a7;font:800 11px 'JetBrains Mono',monospace;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 3px}
-  .cl-esc-opcion{display:flex;align-items:center;gap:12px;width:100%;text-decoration:none;text-align:left;border:1px solid #ffffff20;background:#ffffff09;color:#f4f1ea;border-radius:12px;padding:12px;cursor:pointer;min-height:64px;font:inherit}
-  .cl-esc-opcion:hover,.cl-esc-opcion:focus-visible{border-color:#c5f04a;background:#c5f04a13;outline:none}
-  .cl-esc-opcion .icono{display:grid;place-items:center;width:39px;height:39px;flex:none;border-radius:9px;background:#ffffff14;font-size:19px}
-  .cl-esc-opcion span:last-child{display:grid;gap:3px}.cl-esc-opcion b{font:800 17px 'Barlow Condensed',Arial,sans-serif;text-transform:uppercase}.cl-esc-opcion small{color:#aeb9a7;font:500 12px Barlow,Arial,sans-serif;line-height:1.25}
-  .cl-esc-opcion.principal{background:#c5f04a;color:#17210d;border-color:#c5f04a}.cl-esc-opcion.principal small{color:#385523}.cl-esc-opcion.principal .icono{background:#17210d1c}
-  .cl-esc-opcion.salir{border-color:#ff6b5b66}.cl-esc-opcion.salir .icono{background:#ff6b5b24}
-  .cl-esc-ayuda{border-radius:12px;background:#10160f;border:1px solid #ffffff21;padding:12px;color:#c9d3bf;font-size:13px;line-height:1.5}
-  .cl-esc-pie{text-align:center;color:#8f9b89;font:600 11px 'JetBrains Mono',monospace}
-  .cl-esc-btn{position:fixed;z-index:999;right:10px;bottom:10px;width:44px;height:44px;border-radius:12px;border:1px solid #ffffff33;background:#141413cf;color:#fff;font:800 18px system-ui;cursor:pointer}
-  @media(max-width:600px){.cl-esc-caja{padding:18px}.cl-esc-grid{grid-template-columns:1fr}.cl-esc-opcion{min-height:56px}.cl-esc-seccion{gap:6px}}
+  .cl-esc{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:rgba(8,10,8,.78);backdrop-filter:blur(10px);font-family:Barlow,Arial,sans-serif;color:#efede4;animation:cl-esc-a .18s}
+  @keyframes cl-esc-a{from{opacity:0}}@keyframes cl-esc-s{from{opacity:0;transform:translateY(22px) scale(.97)}}
+  .cl-esc-caja{width:min(760px,100%);max-height:calc(100vh - 32px);overflow:auto;border:1px solid #3a4234;border-radius:22px;background:#161914;box-shadow:0 30px 100px #000c;animation:cl-esc-s .3s cubic-bezier(.2,1.2,.35,1);scrollbar-width:thin;scrollbar-color:#3a4034 transparent}
+  .cl-esc-cabeza{position:relative;min-height:150px;display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding:18px 20px;border-radius:22px 22px 0 0;background:#20241d center/cover;overflow:hidden}
+  .cl-esc-cabeza::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,16,13,.25),rgba(14,16,13,.94))}
+  .cl-esc-cabeza>*{position:relative}
+  .cl-esc-cabeza small{display:inline-flex;align-items:center;gap:8px;color:#141413;background:var(--c,#c5f04a);font:800 11px/1 'JetBrains Mono',monospace;letter-spacing:1.6px;text-transform:uppercase;padding:6px 9px;border-radius:6px;margin-bottom:9px}
+  .cl-esc-cabeza small i{width:8px;height:10px;border-left:3px solid #141413;border-right:3px solid #141413}
+  .cl-esc-cabeza h2{font:900 clamp(34px,6.5vw,56px)/.9 'Barlow Condensed',Arial,sans-serif;text-transform:uppercase;margin:0;text-shadow:0 3px 14px #000}
+  .cl-esc-lobby{font:600 13px Barlow,sans-serif;color:#d7dccb;margin-top:8px}
+  .cl-esc-lobby b{color:var(--c,#c5f04a)}
+  .cl-esc-cerrar{position:absolute!important;top:14px;right:14px;width:42px;height:42px;border:1px solid #ffffff44;background:#141413bb;color:#fff;border-radius:12px;font-size:24px;cursor:pointer}
+  .cl-esc-cerrar:hover{border-color:var(--c,#c5f04a)}
+  .cl-esc-cuerpo{display:grid;gap:16px;padding:18px 20px 20px}
+  .cl-esc-seguir{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:17px;border:0;border-radius:14px;background:#c5f04a;color:#141413;font:900 30px/1 'Barlow Condensed',Arial,sans-serif;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;box-shadow:0 6px 0 #7d9a25;transition:transform .1s,box-shadow .1s,filter .1s}
+  .cl-esc-seguir:hover{filter:brightness(1.06)}.cl-esc-seguir:active{transform:translateY(5px);box-shadow:0 1px 0 #7d9a25}
+  .cl-esc-seguir svg{width:26px;height:26px}
+  .cl-esc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .cl-esc-opcion{display:grid;justify-items:start;gap:8px;width:100%;text-decoration:none;text-align:left;border:1px solid #2f352b;background:#1d211b;color:#f4f1ea;border-radius:14px;padding:13px;cursor:pointer;font:inherit;transition:transform .14s,border-color .14s,background .14s}
+  .cl-esc-opcion:hover,.cl-esc-opcion:focus-visible{border-color:#c5f04a;background:#242a1f;transform:translateY(-3px);outline:none}
+  .cl-esc-opcion .icono{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:#2b3126;color:#c5f04a}
+  .cl-esc-opcion .icono svg{width:23px;height:23px}
+  .cl-esc-opcion b{font:800 18px/1 'Barlow Condensed',Arial,sans-serif;text-transform:uppercase}
+  .cl-esc-opcion small{color:#a7ad9e;font:500 12px/1.3 Barlow,Arial,sans-serif}
+  .cl-esc-opcion.apagada{opacity:.55;cursor:default}.cl-esc-opcion.apagada:hover{transform:none;border-color:#2f352b;background:#1d211b}
+  .cl-esc-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 2px -6px;font:800 12px/1 Barlow,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#c5f04a}
+  .cl-esc-h span{font:500 12px Barlow,sans-serif;letter-spacing:0;text-transform:none;color:#a7ad9e}
+  .cl-esc-juegos{display:flex;gap:9px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin;scrollbar-color:#3a4034 transparent}
+  .cl-esc-juego{position:relative;flex:none;width:132px;aspect-ratio:16/11;border:2px solid #2f352b;border-radius:12px;overflow:hidden;background:#262b22 center/cover;color:#fff;cursor:pointer;padding:0;transition:transform .14s,border-color .14s}
+  .cl-esc-juego::after{content:'';position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#0e100dee)}
+  .cl-esc-juego b{position:absolute;left:8px;right:8px;bottom:7px;z-index:1;font:800 15px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;text-align:left}
+  .cl-esc-juego:hover:not(:disabled),.cl-esc-juego:focus-visible{transform:translateY(-4px);border-color:var(--cj,#c5f04a);outline:none}
+  .cl-esc-juego.actual{border-color:var(--cj,#c5f04a)}
+  .cl-esc-juego.actual i{position:absolute;top:6px;left:6px;z-index:1;font:800 9px/1 'JetBrains Mono',monospace;font-style:normal;letter-spacing:.5px;padding:4px 6px;border-radius:4px;background:var(--cj,#c5f04a);color:#141413}
+  .cl-esc-juego:disabled{opacity:.5;cursor:default}
+  .cl-esc-error{color:#ff9b8a;font-size:13px;min-height:0;margin:-8px 2px 0}
+  .cl-esc-pie{display:flex;flex-wrap:wrap;gap:10px;border-top:1px solid #2f352b;padding-top:14px}
+  .cl-esc-link{display:inline-flex;align-items:center;gap:9px;padding:11px 15px;border-radius:11px;border:1px solid #3a4234;background:none;color:#f4f1ea;text-decoration:none;font:800 16px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+  .cl-esc-link svg{width:19px;height:19px}
+  .cl-esc-link:hover{border-color:#c5f04a;color:#c5f04a}
+  .cl-esc-link.salir{border-color:#7a2a35;color:#ff9b8a}.cl-esc-link.salir:hover{background:#3a1c22;color:#ffc1b6;border-color:#ff6b5b}
+  .cl-esc-atajo{margin-left:auto;align-self:center;color:#8f9b89;font:600 11px 'JetBrains Mono',monospace}
+  .cl-esc-btn{position:fixed;z-index:999;right:10px;bottom:10px;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;border:1px solid #ffffff33;background:#141413cf;color:#fff;cursor:pointer}
+  .cl-esc-btn svg{width:20px;height:20px}
+  .cl-esc-btn:hover{border-color:#c5f04a;color:#c5f04a}
+  .cl-esc-rapido{position:fixed;z-index:999;right:62px;bottom:10px;height:44px;display:none;align-items:center;gap:8px;padding:0 14px;border-radius:12px;border:1px solid #c5f04a88;background:#141413d9;color:#c5f04a;font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.07em;text-transform:uppercase;cursor:pointer}
+  .cl-esc-rapido svg{width:18px;height:18px}
+  .cl-esc-rapido.ver{display:inline-flex}
+  .cl-esc-rapido:hover{background:#c5f04a;color:#141413}
+  @media(max-width:600px){.cl-esc-cabeza{min-height:120px}.cl-esc-grid{grid-template-columns:1fr 1fr}.cl-esc-atajo{display:none}.cl-esc-rapido span{display:none}}
+  @media(prefers-reduced-motion:reduce){.cl-esc,.cl-esc-caja{animation:none}}
   `;
   document.head.append(s);
 }
 
+let juegosCache = null;
+const juegosDelClub = () => (juegosCache ??= import('/js/datos.js').then((m) => m.JUEGOS.filter((j) => j.estado === 'disponible')).catch(() => []));
+
 let abierto = null;
 export function menuEsc({ juego = 'Juego', volver = '/', boton = true } = {}) {
   estilos();
+  const idActual = location.pathname.split('/')[1] || '';
   const cerrar = () => { abierto?.remove(); abierto = null; };
-  const abrir = () => {
+  const abrir = async ({ enfocarJuegos = false } = {}) => {
     if (abierto) return cerrar();
-    abierto = document.createElement('div');
-    abierto.className = 'cl-esc';
-    abierto.innerHTML = `<div class="cl-esc-caja" role="dialog" aria-modal="true" aria-label="Menú de pausa de ${esc(juego)}">
-      <header class="cl-esc-cabeza"><div><small>${esc(juego)} · en pausa</small><h2>¿Qué querés hacer?</h2></div><button class="cl-esc-cerrar" data-cerrar aria-label="Cerrar menú">×</button></header>
-      <div class="cl-esc-grid"><section class="cl-esc-seccion"><h3>Partida</h3>
-        <button class="cl-esc-opcion principal" data-seguir><span class="icono">▶</span><span><b>Seguir jugando</b><small>Volvé a la partida donde la dejaste.</small></span></button>
-        <button class="cl-esc-opcion" data-copiar><span class="icono">↗</span><span><b>Invitar a alguien</b><small>Copiá el enlace de esta partida.</small></span></button>
-        ${window.__reiniciar?.puede?.() ? '<button class="cl-esc-opcion" data-reiniciar><span class="icono">↻</span><span><b>Reiniciar partida</b><small>Vuelve a largar desde el principio, con todos.</small></span></button>' : ''}
-        <a class="cl-esc-opcion salir" href="${esc(volver)}"><span class="icono">↩</span><span><b>Salir de la partida</b><small>Volvé al menú de ${esc(juego)}.</small></span></a>
-      </section><section class="cl-esc-seccion"><h3>Pantalla y sonido</h3>
-        <button class="cl-esc-opcion" data-audio><span class="icono">♪</span><span><b>Sonido</b><small data-audio-estado></small></span></button>
-        <button class="cl-esc-opcion" data-pantalla><span class="icono">⛶</span><span><b>Pantalla completa</b><small>Ampliá el juego para verlo mejor.</small></span></button>
-        ${juego === 'Battle Shmitz' ? '<button class="cl-esc-opcion" data-camara><span class="icono">◉</span><span><b>Vista de cámara</b><small data-camara-estado></small></span></button>' : ''}
-        <div class="cl-esc-ayuda"><b>Atajos</b><br>Esc: abrí o cerrá este menú. Enter: chat, si el juego tiene uno. Los controles de cada juego aparecen en su pantalla de inicio.</div>
-        <a class="cl-esc-opcion" href="/"><span class="icono">⌂</span><span><b>Ir a cadalado</b><small>Explorá todos los juegos del club.</small></span></a>
-      </section></div><div class="cl-esc-pie">También podés tocar fuera del panel para seguir.</div></div>`;
-    abierto.querySelector('[data-reiniciar]')?.addEventListener('click', () => { if (confirm('¿Reiniciar la partida para todos?')) { window.__reiniciar?.hacer?.(); cerrar(); } });
-    abierto.addEventListener('click', e => { if (e.target === abierto || e.target.closest('[data-seguir],[data-cerrar]')) cerrar(); });
-    abierto.querySelector('[data-audio-estado]').textContent = localStorage.getItem('cadalado.audio') === 'silencio' ? 'Apagado · tocá para activarlo' : 'Activado · tocá para silenciarlo';
-    abierto.querySelector('[data-audio]').onclick = () => {
-      const silencio = localStorage.getItem('cadalado.audio') === 'silencio';
-      localStorage.setItem('cadalado.audio', silencio ? 'activo' : 'silencio');
-      abierto.querySelector('[data-audio-estado]').textContent = silencio ? 'Activado · tocá para silenciarlo' : 'Apagado · tocá para activarlo';
-    };
-    abierto.querySelector('[data-pantalla]').onclick = () => document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.().catch(() => {});
+    const capa = (abierto = document.createElement('div'));
+    capa.className = 'cl-esc';
+    const lobby = window.__lobby || {};
+    const enLobby = (lobby.miembros || 0) >= 2;
+    const puedoCambiar = !enLobby || lobby.soyLider;
+    const silencio = () => localStorage.getItem('cadalado.audio') === 'silencio';
+    capa.innerHTML = `<div class="cl-esc-caja" role="dialog" aria-modal="true" aria-label="Menú de pausa de ${esc(juego)}">
+      <header class="cl-esc-cabeza" data-cabeza><div><small><i></i>En pausa</small><h2>${esc(juego)}</h2>
+        ${enLobby ? `<div class="cl-esc-lobby">Tu lobby: <b>${lobby.miembros} personas</b>${lobby.lider ? ` · líder: ${esc(lobby.lider)}` : ''}</div>` : ''}</div>
+        <button class="cl-esc-cerrar" data-cerrar aria-label="Cerrar menú">×</button></header>
+      <div class="cl-esc-cuerpo">
+        <button class="cl-esc-seguir" data-seguir>${IC.seguir}Seguir jugando</button>
+        <div class="cl-esc-grid">
+          <button class="cl-esc-opcion" data-copiar><span class="icono">${IC.invitar}</span><b>Invitar</b><small>Copiá el enlace de esta partida.</small></button>
+          ${window.__reiniciar?.puede?.() ? `<button class="cl-esc-opcion" data-reiniciar><span class="icono">${IC.reiniciar}</span><b>Reiniciar</b><small>Todos vuelven a la configuración.</small></button>` : ''}
+          <button class="cl-esc-opcion" data-audio><span class="icono" data-audio-icono></span><b>Sonido</b><small data-audio-estado></small></button>
+          <button class="cl-esc-opcion" data-pantalla><span class="icono">${IC.pantalla}</span><b>Pantalla completa</b><small>Agrandá el juego.</small></button>
+          ${juego === 'Battle Shmitz' ? `<button class="cl-esc-opcion" data-camara><span class="icono">${IC.camara}</span><b>Cámara</b><small data-camara-estado></small></button>` : ''}
+        </div>
+        <div class="cl-esc-h">Cambiar de juego <span>${enLobby ? (lobby.soyLider ? 'Tocá uno y entra toda tu lobby junta.' : `Lo elige ${esc(lobby.lider || 'el líder')}, el líder de tu lobby.`) : 'Tocá uno para ir a su menú.'}</span></div>
+        <div class="cl-esc-juegos" data-juegos></div>
+        <p class="cl-esc-error" data-error></p>
+        <div class="cl-esc-pie">
+          <a class="cl-esc-link salir" href="${esc(volver)}">${IC.salir}Salir de la partida</a>
+          <a class="cl-esc-link" href="/">${IC.casa}Ir a la lobby</a>
+          <span class="cl-esc-atajo">Esc abre y cierra este menú</span>
+        </div>
+      </div></div>`;
+    const $ = (s) => capa.querySelector(s);
+    capa.addEventListener('click', (e) => { if (e.target === capa || e.target.closest('[data-seguir],[data-cerrar]')) cerrar(); });
+    $('[data-reiniciar]')?.addEventListener('click', () => { if (confirm('¿Reiniciar la partida? Todos vuelven a la configuración.')) { window.__reiniciar?.hacer?.(); cerrar(); } });
+    const pintarAudio = () => { $('[data-audio-icono]').innerHTML = silencio() ? IC.mudo : IC.sonido; $('[data-audio-estado]').textContent = silencio() ? 'Apagado. Tocá para activarlo.' : 'Activado. Tocá para silenciarlo.'; };
+    pintarAudio();
+    $('[data-audio]').onclick = () => { localStorage.setItem('cadalado.audio', silencio() ? 'activo' : 'silencio'); pintarAudio(); };
+    $('[data-pantalla]').onclick = () => (document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.().catch(() => {}));
     if (juego === 'Battle Shmitz') {
-      const estado = abierto.querySelector('[data-camara-estado]');
-      const actualizar = () => { estado.textContent = localStorage.getItem('cadalado.royale.camara') === 'tercera' ? 'Tercera persona · tocá para vista superior' : 'Vista superior · tocá para tercera persona'; };
+      const estado = $('[data-camara-estado]');
+      const actualizar = () => { estado.textContent = localStorage.getItem('cadalado.royale.camara') === 'tercera' ? 'Tercera persona. Tocá para vista superior.' : 'Vista superior. Tocá para tercera persona.'; };
       actualizar();
-      abierto.querySelector('[data-camara]').onclick = () => { const modo = localStorage.getItem('cadalado.royale.camara') === 'tercera' ? 'superior' : 'tercera'; localStorage.setItem('cadalado.royale.camara', modo); dispatchEvent(new CustomEvent('cadalado:camara', { detail: modo })); actualizar(); };
+      $('[data-camara]').onclick = () => { const modo = localStorage.getItem('cadalado.royale.camara') === 'tercera' ? 'superior' : 'tercera'; localStorage.setItem('cadalado.royale.camara', modo); dispatchEvent(new CustomEvent('cadalado:camara', { detail: modo })); actualizar(); };
     }
-    abierto.querySelector('[data-copiar]').onclick = async () => { try { await navigator.clipboard.writeText(location.href); abierto.querySelector('[data-copiar] small').textContent='Enlace copiado · mandáselo a tus amigos'; } catch { abierto.querySelector('[data-copiar] small').textContent='Copiá la URL de la barra del navegador'; } };
-    document.body.append(abierto);
-    abierto.querySelector('[data-seguir]').focus();
+    $('[data-copiar]').onclick = async () => { try { await navigator.clipboard.writeText(location.href); $('[data-copiar] small').textContent = 'Enlace copiado: mandáselo a tus amigos.'; } catch { $('[data-copiar] small').textContent = 'Copiá la dirección de la barra del navegador.'; } };
+    document.body.append(capa);
+    $('[data-seguir]').focus();
+    // la tira de juegos (y la imagen del juego actual arriba)
+    const juegos = await juegosDelClub();
+    if (abierto !== capa) return;
+    const este = juegos.find((j) => j.id === idActual);
+    if (este) { $('[data-cabeza]').style.backgroundImage = `url('${este.poster || este.captura}')`; capa.querySelector('.cl-esc-caja').style.setProperty('--c', este.color); }
+    $('[data-juegos]').innerHTML = juegos.map((j) => `<button class="cl-esc-juego ${j.id === idActual ? 'actual' : ''}" data-ir-juego="${esc(j.id)}" data-url="${esc(j.url)}" style="background-image:url('${esc(j.captura || j.poster || '')}');--cj:${esc(j.color)}" ${puedoCambiar ? '' : 'disabled'} title="${esc(j.nombre)}">${j.id === idActual ? '<i>ESTÁS ACÁ</i>' : ''}<b>${esc(j.nombre)}</b></button>`).join('');
+    $('[data-juegos]').onclick = async (e) => {
+      const b = e.target.closest('[data-ir-juego]');
+      if (!b || b.disabled) return;
+      if (!enLobby) return (location.href = b.dataset.url); // solo: al menú de ese juego
+      capa.querySelectorAll('[data-ir-juego]').forEach((x) => (x.disabled = true));
+      b.querySelector('b').textContent = 'Armando la partida…';
+      try {
+        const { llevarLobbyA } = await import('./cambiar-juego.js');
+        await llevarLobbyA(b.dataset.irJuego);
+      } catch (err) {
+        $('[data-error]').textContent = err.message || 'No se pudo cambiar de juego.';
+        capa.querySelectorAll('[data-ir-juego]').forEach((x) => (x.disabled = false));
+      }
+    };
+    if (enfocarJuegos) $('[data-juegos]').scrollIntoView({ block: 'center' }), $('[data-ir-juego]')?.focus();
   };
   addEventListener('keydown', e => {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
@@ -77,8 +161,13 @@ export function menuEsc({ juego = 'Juego', volver = '/', boton = true } = {}) {
   });
   if (boton) {
     const b = document.createElement('button');
-    b.className = 'cl-esc-btn'; b.title = 'Pausa (Esc)'; b.setAttribute('aria-label', 'Pausa'); b.textContent = '❚❚';
-    b.onclick = abrir; document.body.append(b);
+    b.className = 'cl-esc-btn'; b.title = 'Pausa (Esc)'; b.setAttribute('aria-label', 'Pausa'); b.innerHTML = IC.pausa;
+    b.onclick = () => abrir(); document.body.append(b);
+    // con tu lobby adentro del juego: un botón siempre a mano para cambiar de juego (ideal al terminar la partida)
+    const r = document.createElement('button');
+    r.className = 'cl-esc-rapido'; r.title = 'Cambiar de juego con tu lobby'; r.innerHTML = `${IC.cambiar}<span>Cambiar de juego</span>`;
+    r.onclick = () => abrir({ enfocarJuegos: true }); document.body.append(r);
+    setInterval(() => r.classList.toggle('ver', (window.__lobby?.miembros || 0) >= 2 && !!window.__lobby?.soyLider), 1500);
   }
   return { abrir, cerrar };
 }

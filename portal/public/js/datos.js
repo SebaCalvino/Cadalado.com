@@ -8,6 +8,7 @@
 export const JUEGOS = [
   {
     id: 'royale',
+    rendimiento: 'pesado',
     nombre: 'Battle Shmitz',
     estado: 'disponible',
     nuevo: true,
@@ -22,6 +23,7 @@ export const JUEGOS = [
   },
   {
     id: 'carrera',
+    rendimiento: 'pesado',
     nombre: 'Full Gays',
     estado: 'disponible',
     nuevo: true,
@@ -36,6 +38,7 @@ export const JUEGOS = [
   },
   {
     id: 'casino',
+    rendimiento: 'pesado',
     nombre: 'El casino de Dobro',
     estado: 'disponible',
     nuevo: true,
@@ -49,7 +52,53 @@ export const JUEGOS = [
     formato: 'salas',
   },
   {
+    id: 'picada',
+    rendimiento: 'pesado',
+    nombre: 'La Carrera de Elidiprimio',
+    estado: 'disponible',
+    nuevo: true,
+    url: '/picada/',
+    linea: 'Karts en 3D con los personajes del club: elegí tu vehículo (de la banana a la silla de ruedas) y corré en el Estadio del Club. Derrapes con mini-turbo, salto con barrilete, ítems como la tiza de Marti o el WOOOP de Volcho, podio con copa y NPC que hablan todo el tiempo. En las notebooks, elegí el Circuito del Colegio.',
+    datos: [['Jugadores', 'Hasta 12 + bots'], ['Pistas', 'Estadio y Colegio'], ['Carrera', '1 a 5 vueltas']],
+    color: '#ff6b2c',
+    captura: '/img/picada-poster-chico.jpg',
+    poster: '/img/picada-poster.jpg',
+    lobby: '/api/picada/lobby',
+    formato: 'salas',
+  },
+  {
+    id: 'futbol',
+    rendimiento: 'pesado',
+    nombre: 'La Canchita',
+    estado: 'disponible',
+    nuevo: true,
+    url: '/futbol/',
+    linea: 'Fútbol 5 a fútbol 8 en 3D con los personajes del club: paredes, voleas, barridas y arqueros que vuelan.',
+    datos: [['Jugadores', 'F5 a F8'], ['Rivales', 'Bots o amigos'], ['Partido', '2 a 8 min']],
+    color: '#5ae07a',
+    captura: '/img/futbol-poster-chico.jpg',
+    poster: '/img/futbol-poster.jpg',
+    lobby: '/api/futbol/lobby',
+    formato: 'salas',
+  },
+  {
+    id: 'pelea',
+    rendimiento: 'pesado',
+    nombre: 'Piña Final',
+    estado: 'disponible',
+    nuevo: true,
+    url: '/pelea/',
+    linea: 'Pelea 2D con los personajes del club: combos, katanas, shurikens y poderes. En cada ronda te toca un elemento al azar.',
+    datos: [['Jugadores', '1v1 o 2v2'], ['Rivales', 'Bots o amigos'], ['Pelea', 'Al mejor de 3']],
+    color: '#ff4a3a',
+    captura: '/img/pelea-poster-chico.jpg',
+    poster: '/img/pelea-poster.jpg',
+    lobby: '/api/pelea/lobby',
+    formato: 'salas',
+  },
+  {
     id: 'haxball',
+    rendimiento: 'liviano',
     nombre: 'Haxball',
     estado: 'disponible',
     nuevo: true,
@@ -64,6 +113,7 @@ export const JUEGOS = [
   },
   {
     id: 'memes',
+    rendimiento: 'liviano',
     nombre: 'Make it Meme',
     estado: 'disponible',
     nuevo: true,
@@ -78,6 +128,7 @@ export const JUEGOS = [
   },
   {
     id: 'truco',
+    rendimiento: 'liviano',
     nombre: 'Truco',
     estado: 'disponible',
     url: '/truco/',
@@ -91,7 +142,8 @@ export const JUEGOS = [
   },
   {
     id: 'ajedrez',
-    nombre: 'Ajedrez',
+    rendimiento: 'liviano',
+    nombre: 'Chessort',
     estado: 'disponible',
     url: '/ajedrez/',
     linea: 'Con reloj, revancha y gente mirando. El de siempre, en serio.',
@@ -125,3 +177,28 @@ export const NOVEDADES = [
   { etiqueta: 'Nuevo', titulo: 'Make it Meme', texto: '100 plantillas, textos donde quieras y votación anónima.', juego: 'memes' },
   { etiqueta: 'Club', titulo: 'Tu cuenta', texto: 'Historial de todos los juegos, amigos y chat. Desafiá desde el perfil.', enlace: '/club' },
 ];
+
+// Salas abiertas de todos los juegos: una sola consulta, compartida por toda la página (y guardada 15 s).
+// Si el servidor es viejo y no la tiene, se pide juego por juego como antes.
+let salasCache = null;
+export function salasAbiertas() {
+  if (salasCache && Date.now() - salasCache.t < 15000) return salasCache.p;
+  const p = fetch('/api/club/salas')
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
+    .catch(async () => {
+      const out = {};
+      await Promise.all(JUEGOS.filter((j) => j.lobby).map(async (j) => {
+        try { out[j.id] = await (await fetch(j.lobby, { cache: 'no-store' })).json(); } catch {}
+      }));
+      return out;
+    });
+  salasCache = { t: Date.now(), p };
+  return p;
+}
+
+// Dónde anda bien cada juego (medido con la compu frenada, como una notebook común):
+// "liviano" anda en las notebooks del colegio (i5); "pesado" pide una PC potente como las del labo (i9).
+export const RENDIMIENTO = {
+  liviano: { texto: 'Anda en notebook', titulo: 'Anda bien en las notebooks del colegio (i5) y en las PC del labo.' },
+  pesado: { texto: 'Para PC del labo', titulo: 'En las notebooks del colegio (i5) puede ir trabado. En las PC del labo (i9) anda perfecto.' },
+};

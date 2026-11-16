@@ -1,8 +1,11 @@
 import { JUEGOS } from './datos.js';
-import { iniciarPagina, api, yo, esc, avatar, avatarDe, toast, hace, pidDe } from './comun.js';
+import { api, yo, esc, avatar, avatarDe, toast, hace, pidDe } from './comun.js';
+import { fotoDe, nombreCon } from '/comun/foto.js';
 
-iniciarPagina();
-const $ = (s) => document.querySelector(s);
+// Vive adentro de tu perfil (/perfil), en el bloque [data-club]: historial, amigos, chats y cuenta.
+const raiz = document.querySelector('[data-club]') || document;
+const nada = document.createElement('div'); // lo que no está en esta página se ignora
+const $ = (s) => raiz.querySelector(s) || nada;
 const juego = (id) => JUEGOS.find((j) => j.id === id);
 const MOTIVOS = {
   checkmate: 'jaque mate', resign: 'abandono', timeout: 'tiempo', 'timeout-insufficient': 'tiempo', stalemate: 'ahogado',
@@ -37,6 +40,27 @@ function pintarPerfil() {
   $('[data-usuario]').textContent = '@' + yoMismo.usuario + ' · en cadalado desde ' + new Date(yoMismo.creado).toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
 }
 
+// mail: para entrar y recuperar la cuenta (no lo ve nadie más)
+$('[data-mail]')?.addEventListener('click', async () => {
+  const actual = (await api('/api/club/yo').catch(() => ({})))?.usuario?.email || '';
+  const nuevo = prompt('Tu mail (para entrar y para recuperar la contraseña; no lo ve nadie). Dejalo vacío para sacarlo.', actual);
+  if (nuevo === null) return;
+  try {
+    const r = await api('/api/club/yo', { email: nuevo.trim() });
+    toast(r.usuario.email ? `Listo: ${r.usuario.email}` : 'Sacamos el mail de tu cuenta');
+  } catch (e) { toast(e.message, true); }
+});
+// código para recuperar la contraseña (se muestra solo cuando lo pedís)
+$('[data-recup-ver]')?.addEventListener('click', async () => {
+  const caja = $('[data-recup]');
+  caja.classList.toggle('hidden');
+  if (caja.classList.contains('hidden')) return;
+  try { $('[data-recup-codigo]').textContent = (await api('/api/club/recuperacion')).codigo; } catch (e) { toast(e.message, true); }
+});
+$('[data-recup-nuevo]')?.addEventListener('click', async () => {
+  if (!confirm('¿Cambiar el código? El anterior deja de servir.')) return;
+  try { $('[data-recup-codigo]').textContent = (await api('/api/club/recuperacion', { nuevo: true })).codigo; } catch (e) { toast(e.message, true); }
+});
 $('[data-salir]')?.addEventListener('click', async () => {
   await api('/api/club/salir', {}).catch(() => {});
   location.href = '/';
@@ -59,9 +83,9 @@ $('[data-editar]')?.addEventListener('click', async () => {
 
 // ---------------------------------------------------------------- pestañas
 function elegirTab(tab) {
-  if (!['historial', 'amigos', 'chats'].includes(tab)) tab = 'historial';
-  document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
-  document.querySelectorAll('[data-panel]').forEach((p) => p.classList.toggle('hidden', p.dataset.panel !== tab));
+  if (!['historial', 'amigos', 'chats', 'cuenta'].includes(tab)) tab = 'historial';
+  raiz.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  raiz.querySelectorAll('[data-panel]').forEach((p) => p.classList.toggle('hidden', p.dataset.panel !== tab));
   clearInterval(chatTimer);
   if (tab === 'chats') {
     pintarConversaciones();
@@ -70,7 +94,7 @@ function elegirTab(tab) {
   }
   history.replaceState(null, '', '#' + tab);
 }
-document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => elegirTab(b.dataset.tab)));
+raiz.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => elegirTab(b.dataset.tab)));
 
 // ---------------------------------------------------------------- historial
 async function cargarHistorial() {
@@ -118,26 +142,30 @@ async function cargarAmigos() {
   $('[data-badge-chats]').classList.toggle('hidden', !sinLeer);
   $('[data-n-amigos]').textContent = amigos.length ? `(${amigos.length})` : '';
 
+  const dato = (a) => `data-persona='${esc(JSON.stringify({ usuario: a.usuario, nombre: a.nombre, foto: a.foto || 0, admin: !!a.admin, look: a.look || null, enLinea: a.enLinea }))}'`;
   $('[data-solicitudes]').innerHTML =
     (recibidas.length ? `<h3 style="font-size:22px">Te quieren sumar</h3><div class="filas">${recibidas.map((a) => `
-      <div class="fila amigo">${avatar(a.nombre)}<span class="quien"><b>${esc(a.nombre)}</b><small>@${esc(a.usuario)}</small></span>
+      <div class="fila amigo"><span ${dato(a)}>${fotoDe(a)}</span><span class="quien" ${dato(a)}><b>${nombreCon(a)}</b><small>@${esc(a.usuario)}</small></span>
       <span class="acciones"><button class="btn btn-lima btn-chico" data-amistad="aceptar" data-u="${esc(a.usuario)}">Aceptar</button>
       <button class="btn btn-chico" data-amistad="rechazar" data-u="${esc(a.usuario)}">No</button></span></div>`).join('')}</div>` : '') +
     (enviadas.length ? `<h3 style="font-size:22px;margin-top:16px">Esperando respuesta</h3><div class="filas">${enviadas.map((a) => `
-      <div class="fila amigo">${avatar(a.nombre)}<span class="quien"><b>${esc(a.nombre)}</b><small>@${esc(a.usuario)}</small></span>
+      <div class="fila amigo"><span ${dato(a)}>${fotoDe(a)}</span><span class="quien" ${dato(a)}><b>${nombreCon(a)}</b><small>@${esc(a.usuario)}</small></span>
       <span class="acciones"><button class="btn btn-chico" data-amistad="eliminar" data-u="${esc(a.usuario)}">Cancelar</button></span></div>`).join('')}</div>` : '');
 
-  $('[data-amigos]').innerHTML = amigos.length
-    ? amigos.map((a) => `
-      <div class="fila amigo">${avatarDe(a)}
-        <span class="quien"><b><span class="online ${a.enLinea ? 'si' : ''}"></span> <a href="/perfil?u=${encodeURIComponent(a.usuario)}">${esc(a.nombre)}</a></b>
+  // conectados arriba, desconectados abajo (apagados)
+  const fila = (a) => `
+      <div class="fila amigo ${a.enLinea ? '' : 'desconectado'}"><span ${dato(a)}>${fotoDe(a, { estado: !!a.enLinea })}</span>
+        <span class="quien" ${dato(a)}><b>${nombreCon(a)}</b>
           <small>@${esc(a.usuario)} · ${a.enLinea ? 'en línea' : a.visto ? 'visto ' + hace(a.visto) : 'sin conexión'}</small></span>
         <span class="acciones">
-          <button class="btn btn-lima btn-chico" data-desafiar="ajedrez" data-u="${esc(a.usuario)}">Ajedrez</button>
+          <button class="btn btn-lima btn-chico" data-desafiar="ajedrez" data-u="${esc(a.usuario)}">Chessort</button>
           <button class="btn btn-lima btn-chico" data-desafiar="truco" data-u="${esc(a.usuario)}">Truco</button>
           <button class="btn btn-chico" data-chat="${esc(a.usuario)}">Chat${a.sinLeer ? ' ●' : ''}</button>
-          <button class="btn btn-chico" data-amistad="eliminar" data-u="${esc(a.usuario)}" title="Quitar">✕</button>
-        </span></div>`).join('')
+        </span></div>`;
+  const on = amigos.filter((a) => a.enLinea), off = amigos.filter((a) => !a.enLinea);
+  $('[data-amigos]').innerHTML = amigos.length
+    ? `<h4 class="amigos-sep on">Conectados <span>${on.length}</span></h4>${on.map(fila).join('') || '<p class="amigos-nadie">Ahora no hay nadie conectado.</p>'}
+       <h4 class="amigos-sep">Desconectados <span>${off.length}</span></h4>${off.map(fila).join('') || '<p class="amigos-nadie">Están todos conectados.</p>'}`
     : `<div class="vacio"><b>Sumá a tu primer amigo</b>Pedile su usuario y agregalo acá al lado.</div>`;
   if (!$('[data-panel="chats"]').classList.contains('hidden')) pintarConversaciones();
 }
@@ -196,11 +224,11 @@ async function desafiar(id, usuario) {
 // ---------------------------------------------------------------- chats
 function pintarConversaciones() {
   const lista = [{ usuario: 'general', nombre: 'La mesa grande', sub: 'Chat de todo el club' }].concat(
-    amigosData.amigos.map((a) => ({ usuario: a.usuario, nombre: a.nombre, sub: a.ultimo ? (a.ultimo.mio ? 'Vos: ' : '') + a.ultimo.texto : '@' + a.usuario, sinLeer: a.sinLeer, enLinea: a.enLinea }))
+    amigosData.amigos.map((a) => ({ a, usuario: a.usuario, nombre: a.nombre, sub: a.ultimo ? (a.ultimo.mio ? 'Vos: ' : '') + a.ultimo.texto : '@' + a.usuario, sinLeer: a.sinLeer, enLinea: a.enLinea }))
   );
   $('[data-conversaciones]').innerHTML = lista
     .map((c) => `<div class="fila" role="button" tabindex="0" data-con="${esc(c.usuario)}" aria-current="${c.usuario === conversacion}">
-      ${c.usuario === 'general' ? '<span class="avatar" style="--av:var(--lima)">#</span>' : avatar(c.nombre)}
+      ${c.usuario === 'general' ? '<span class="avatar" style="--av:var(--lima)">#</span>' : fotoDe(c.a, { estado: !!c.enLinea })}
       <span class="quien"><b>${c.enLinea ? '<span class="online si"></span> ' : ''}${esc(c.nombre)}${c.sinLeer ? ' <span class="badge">•</span>' : ''}</b><small>${esc(c.sub)}</small></span></div>`)
     .join('') + (amigosData.amigos.length ? '' : '<p style="color:var(--gris);font-size:14px;margin-top:8px">Sumá amigos para chatear en privado.</p>');
 }
@@ -222,7 +250,7 @@ function abrirChat(con) {
     ? '<span class="avatar" style="--av:var(--lima)">#</span><b>La mesa grande</b>'
     : `${avatar(amigo?.nombre || con)}<b>${esc(amigo?.nombre || con)}</b>${amigo ? `<button class="btn btn-lima btn-chico" style="margin-left:auto" data-desafiar="ajedrez" data-u="${esc(con)}">Ajedrez</button><button class="btn btn-lima btn-chico" data-desafiar="truco" data-u="${esc(con)}">Truco</button>` : ''}`;
   $('[data-chat-log]').innerHTML = '<div class="cargando"></div>';
-  document.querySelectorAll('[data-con]').forEach((f) => f.setAttribute('aria-current', String(f.dataset.con === con)));
+  raiz.querySelectorAll('[data-con]').forEach((f) => f.setAttribute('aria-current', String(f.dataset.con === con)));
   history.replaceState(null, '', '#chats' + (con === 'general' ? '' : ':' + con));
   cargarChat();
 }
@@ -235,13 +263,13 @@ async function cargarChat() {
   try {
     const { mensajes } = await api('/api/club/chat?con=' + encodeURIComponent(con));
     if (con !== conversacion) return;
-    const firma = mensajes.map((m) => m.id).join();
+    const firma = mensajes.map((m) => m.id + (m.editado || '')).join();
     if (firma === ultimoChat) return;
     ultimoChat = firma;
     const log = $('[data-chat-log]');
     const abajo = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
     log.innerHTML = mensajes.length
-      ? mensajes.map((m) => `<div class="msg ${m.mio ? 'mio' : ''}">${m.mio || con !== 'general' ? '' : `<small>${esc(m.nombre)}</small>`}${enlazar(m.texto)}<small>${hace(m.ts)}</small></div>`).join('')
+      ? mensajes.map((m) => `<div class="msg-fila ${m.mio ? 'mio' : ''}">${m.mio ? '' : `<span data-persona='${esc(JSON.stringify({ usuario: m.usuario, nombre: m.nombre, foto: m.foto || 0, admin: !!m.admin, look: m.look || null }))}'>${fotoDe(m)}</span>`}<div class="msg ${m.mio ? 'mio' : ''}">${m.mio || con !== 'general' ? '' : `<small>${nombreCon(m)}</small>`}${enlazar(m.texto)}<small>${hace(m.ts)}${m.editado ? ' · editado' : ''}${m.puedeBorrar ? ` · <button class="msg-mod" data-msg-editar="${m.id}">editar</button> · <button class="msg-mod" data-msg-borrar="${m.id}">borrar</button>` : ''}</small></div></div>`).join('')
       : `<div class="vacio" style="margin:auto"><b>Arrancá la charla</b>${con === 'general' ? 'Todo el club lee este chat.' : 'Solo ustedes dos ven esta conversación.'}</div>`;
     if (abajo || mensajes.at(-1)?.mio) log.scrollTop = log.scrollHeight;
     if (con !== 'general') {
@@ -271,3 +299,22 @@ $('[data-chat-form]')?.addEventListener('submit', async (e) => {
 });
 
 setInterval(() => yoMismo && !document.hidden && cargarAmigos(), 20000);
+
+// moderar mensajes: quien lo escribió o un admin puede editarlo o borrarlo
+raiz.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-msg-borrar], [data-msg-editar]');
+  if (!b) return;
+  const borrar = !!b.dataset.msgBorrar;
+  const id = b.dataset.msgBorrar || b.dataset.msgEditar;
+  let texto = null;
+  if (borrar) { if (!confirm('¿Borrar este mensaje?')) return; }
+  else {
+    texto = prompt('Editar el mensaje:', b.closest('.msg')?.childNodes[b.closest('.msg').querySelector('small:first-child') ? 1 : 0]?.textContent || '');
+    if (texto == null) return;
+  }
+  try {
+    await api('/api/club/chat', { accion: borrar ? 'borrar' : 'editar', con: conversacion, id, texto });
+    ultimoChat = '';
+    cargarChat();
+  } catch (err) { toast(err.message, true); }
+});
