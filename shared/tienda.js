@@ -15,6 +15,8 @@ export const RAREZAS = {
 // Cuanto más exclusiva, más cara: míticas 12.500, legendarias 7.500, épicas 5.500.
 // Cada una con su frase célebre, que sale en la portada.
 export const SKINS = [
+  { id: 'bigjeff', rareza: 'legendaria', precio: 7_500, frase: 'Toto dibujó el mapa del tesoro de la isla.', nuevo: true },
+  { id: 'charliekirk', rareza: 'legendaria', precio: 7_500, frase: 'Traje un cronómetro para el debate.', nuevo: true },
   { id: 'trosman', rareza: 'epica', precio: 5_500, frase: 'YA ESTÁ, Shmitz y Jávila.', nuevo: true },
   { id: 'batata', rareza: 'mitica', precio: 12_500, frase: '¡Fe, gloria y aguante el Gasolero!', nuevo: true },
   { id: 'capitan', rareza: 'comun', precio: 800, frase: '¡Ningún pibe se queda sin mate!' },
