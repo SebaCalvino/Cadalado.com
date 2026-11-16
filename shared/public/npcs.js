@@ -22,7 +22,7 @@ export const NPCS = [
     ],
   },
   {
-    id: 'charliekirk', nombre: 'Charlie Kirk (ficción)',
+    id: 'charliekirk', nombre: 'Charlie Kirk',
     // Representación satírica para el juego; sus diálogos son inventados.
     look: { modelo: 'charliekirk', clips: { corre: 'Running', camina: 'Walking' }, piel: '#e9c5a7', pelo: { estilo: 'corto', color: '#543b2a' }, ojos: '#557392', cuerpo: 'normal', ropa: { remera: '#293e66', pantalon: '#252731' }, genero: 'h' },
     frases: [
