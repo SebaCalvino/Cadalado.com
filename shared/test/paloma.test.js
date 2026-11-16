@@ -4,7 +4,7 @@ import { tienda, esDeLaCuenta, puedeUsar } from '../tienda.js';
 import { POR_ID, NPCS } from '../public/npcs.js';
 
 test('La Paloma: solo la cuenta elcreador la tiene (y no aparece en el elenco ni en los bots)', async () => {
-  assert.ok(POR_ID.paloma?.look?.paloma);
+  assert.equal(POR_ID.paloma?.look?.modelo, 'paloma');
   assert.ok(!NPCS.some((n) => n.id === 'paloma'));
   const mia = await tienda('pidpaloma0001', { id: 'u-elcreador', usuario: 'ElCreador' });
   assert.ok(mia.mias.includes('paloma'));

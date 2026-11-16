@@ -2,7 +2,37 @@
 // palomas que se posan a picotear en distintos lugares del mapa y vuelan de un lugar a otro. Todos los
 // jugadores ven lo mismo porque dónde está cada una sale del tiempo de la partida y de su número.
 // Al cazarla: salta dando vueltas, explota en plumas, sube su fantasmita con aureola y aparecen las fichas.
-// (Cuando haya un modelo de paloma, alcanza con cambiar crearPaloma.)
+// Usan el modelo de la skin (modelos/paloma.glb, con esqueleto Mixamo) en chiquito; mientras carga, se ve
+// la paloma dibujada a mano.
+import { GLTFLoader } from './vendor/GLTFLoader.js';
+import { clone as clonarEsqueleto } from './vendor/SkeletonUtils.js';
+
+const ALTO_MODELO = 0.42; // alto de la paloma del modelo, en las mismas unidades que la dibujada (después se escala)
+let modelo = null;
+function cargarModelo() {
+  modelo ??= new Promise((ok) => new GLTFLoader().load(new URL('./modelos/paloma.glb', import.meta.url).href, (g) => {
+    // animaciones en el lugar: la cadera no se va (el juego la mueve)
+    for (const clip of g.animations) for (const t of clip.tracks) {
+      if (!/Hips\.position$/.test(t.name)) continue;
+      const v = t.values, x0 = v[0], z0 = v[2];
+      for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; }
+    }
+    ok(g);
+  }, undefined, () => ok(null)));
+  return modelo;
+}
+// Una copia del modelo, ya mirando a -Z y del tamaño de una paloma
+function copiaModelo(THREE, g) {
+  const interno = clonarEsqueleto(g.scene);
+  const caja = new THREE.Box3().setFromObject(g.scene);
+  const alto = Math.max(0.01, caja.max.y - caja.min.y);
+  const envuelta = new THREE.Group();
+  interno.rotation.y = Math.PI; // el modelo mira a +Z
+  envuelta.add(interno);
+  envuelta.scale.setScalar(ALTO_MODELO / alto);
+  interno.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
+  return { envuelta, interno };
+}
 
 export const N_PALOMAS = 4;
 export const PREMIO_PALOMA = 150;
@@ -114,6 +144,21 @@ export class Bandada {
       this.raiz.add(p.grupo);
       return { ...p, i, g: 0, muere: -1e9, desfase: azar(i * 31 + 7) * CICLO, pos: new THREE.Vector3(), viva: true };
     });
+    // cuando llega el modelo, cada paloma pasa a ser el modelo (con su caminata y su corrida)
+    cargarModelo().then((g) => {
+      if (!g || this.destruida) return;
+      this.gltf = g;
+      const clip = (n) => g.animations.find((a) => a.name === n) || g.animations[0];
+      for (const P of this.palomas) {
+        const { envuelta, interno } = copiaModelo(THREE, g);
+        P.grupo.add(envuelta);
+        P.cuerpo.visible = false;
+        P.mixer = new THREE.AnimationMixer(interno);
+        P.acc = { camina: P.mixer.clipAction(clip('Walking')), corre: P.mixer.clipAction(clip('Running')) };
+        P.acc.camina.play(); P.actual = 'camina';
+        P.mixer.update(P.i * 0.37); // cada una en otro momento del paso
+      }
+    });
   }
 
   // Dónde está la paloma i (generación g) en el segundo t de la partida.
@@ -171,7 +216,15 @@ export class Bandada {
       P.grupo.position.copy(P.pos);
       P.grupo.rotation.y = s.rumbo;
       P.grupo.rotation.x = 0;
-      if (s.vuela) {
+      if (P.mixer) {
+        // el modelo: camina picoteando cuando está posada y "corre" (aletea con las alas-brazos) cuando vuela
+        const quiere = s.vuela ? 'corre' : 'camina';
+        if (P.actual !== quiere) { P.acc[quiere].reset().play(); P.acc[P.actual].crossFadeTo(P.acc[quiere], 0.25, false); P.actual = quiere; }
+        P.acc.camina.timeScale = 0.8;
+        P.acc.corre.timeScale = 1.6;
+        P.mixer.update(dt);
+        P.grupo.rotation.x = s.vuela ? -0.35 : 0;
+      } else if (s.vuela) {
         aletear(P, 1, t * 22 + P.i);
         P.cuerpo.rotation.x = -0.15;
         P.cabeza.rotation.x = 0.2;
@@ -227,10 +280,11 @@ export class Bandada {
     const THREE = this.THREE, E = this.escala;
     const base = P.pos.clone();
     // la paloma "de mentira" que sale volando dando vueltas
-    const muerta = crearPaloma(THREE, { color: '#8d96a6' });
+    const muerta = this.gltf ? { grupo: new THREE.Group() } : crearPaloma(THREE, { color: '#8d96a6' });
+    if (this.gltf) muerta.grupo.add(copiaModelo(THREE, this.gltf).envuelta); // con las alas abiertas (pose de base)
+    else aletear(muerta, 1, 1.2);
     muerta.grupo.scale.setScalar(E);
     muerta.grupo.position.copy(base);
-    aletear(muerta, 1, 1.2);
     this.raiz.add(muerta.grupo);
     this.efectos.push({ tipo: 'vuelta', obj: muerta.grupo, vida: 1.1, vy: 5 * E, base });
     // plumas
@@ -244,10 +298,11 @@ export class Bandada {
       this.efectos.push({ tipo: 'pluma', obj: m, vida: 2.2 + Math.random(), v: new THREE.Vector3(Math.cos(a) * 1.6 * E, sube * E, Math.sin(a) * 1.6 * E), giro: Math.random() * 8, f: Math.random() * 6 });
     }
     // el fantasmita con aureola que se va al cielo
-    const alma = crearPaloma(THREE, { color: '#ffffff' });
+    const alma = this.gltf ? { grupo: new THREE.Group() } : crearPaloma(THREE, { color: '#ffffff' });
+    if (this.gltf) alma.grupo.add(copiaModelo(THREE, this.gltf).envuelta);
     alma.grupo.traverse((o) => { if (o.isMesh) { o.material = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55 }); } });
     const aureola = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.012, 6, 18), new THREE.MeshBasicMaterial({ color: '#ffd84a' }));
-    aureola.rotation.x = Math.PI / 2; aureola.position.set(0, 0.42, -0.14);
+    aureola.rotation.x = Math.PI / 2; aureola.position.set(0, this.gltf ? ALTO_MODELO + 0.04 : 0.42, this.gltf ? 0 : -0.14);
     alma.grupo.add(aureola);
     alma.grupo.scale.setScalar(E * 1.1);
     alma.grupo.position.copy(base);
@@ -286,7 +341,7 @@ export class Bandada {
       } else if (e.tipo === 'alma') {
         e.t += dt;
         o.position.y += dt * 1.6 * this.escala;
-        aletear(e.p, 1, e.t * 9);
+        if (e.p.alas) aletear(e.p, 1, e.t * 9);
         o.traverse((m) => { if (m.isMesh && m.material.opacity != null && m.material.color.getHex() === 0xffffff) m.material.opacity = 0.55 * Math.min(1, e.vida); });
       } else if (e.tipo === 'texto') {
         o.position.y += e.vy * dt;
@@ -303,97 +358,8 @@ export class Bandada {
   }
 
   destruir() {
+    this.destruida = true;
     this.raiz.removeFromParent();
     this.efectos = [];
   }
-}
-
-// ---------------------------------------------------------------- skin: La Paloma (personaje jugable)
-// Una paloma gigante con el mismo "contrato" que los personajes (grupo, animar, decir, manos…).
-const S_SKIN = 5; // paloma de ~1,8 m
-export function crearPersonaPaloma(THREE, look = {}, opciones = {}, { sprite, liberarSprite }) {
-  const { nombre = '', colorNombre = '#ffffff', tamCartel = 0.65, tamGlobo = 0.5 } = opciones;
-  const grupo = new THREE.Group();
-  const p = crearPaloma(THREE, { color: look.colorPaloma || '#8d96a6' });
-  p.grupo.scale.setScalar(S_SKIN);
-  grupo.add(p.grupo);
-  const cabeza = p.cabeza;
-  const cartel = nombre ? sprite(THREE, nombre, colorNombre, 'rgba(20,20,19,.76)', tamCartel) : null;
-  if (cartel) { cartel.position.y = 2.13; grupo.add(cartel); }
-  // "manos" invisibles a la altura del pecho (ahí se enganchan las armas y las cosas que agarra)
-  const manoI = new THREE.Object3D(), manoD = new THREE.Object3D();
-  manoI.position.set(0.32, 0.95, -0.45); manoD.position.set(-0.32, 0.95, -0.45);
-  grupo.add(manoI, manoD);
-  let globo = null, globoHasta = 0, reloj = 0, gesto = null, gestoHasta = 0, estadoAntes = '', desde = 0;
-  const alias = { idle: 'quieto', caminar: 'camina', correr: 'corre', morir: 'muerto', muerte: 'muerto', celebrar: 'festeja', disparar: 'dispara' };
-  const api = {
-    grupo, cabeza, altura: 2, listo: Promise.resolve(),
-    manos: { izquierda: manoI, derecha: manoD },
-    expresar() {},
-    gesto(id) { gesto = id; gestoHasta = reloj + 3; },
-    decir(texto, seg = 4.5) {
-      if (globo) { grupo.remove(globo); liberarSprite(globo); }
-      globo = sprite(THREE, texto, '#141413', '#ffffff', tamGlobo, true);
-      globo.position.y = 2.2 + tamCartel + globo.scale.y / 2; grupo.add(globo); globoHasta = reloj + seg;
-    },
-    animar(estado = 'quieto', dt = 0) {
-      if (estado && typeof estado === 'object') {
-        const e = estado;
-        estado = e.muerto || e.vivo === false ? 'muerto' : e.caido ? 'tirado' : e.golpe ? 'golpe' : e.festeja ? 'festeja' : e.dispara ? 'dispara'
-          : e.corre ? 'corre' : e.mueve || e.velocidad > 0.05 ? 'camina' : 'quieto';
-      }
-      estado = alias[estado] || estado;
-      dt = Math.max(0, Math.min(dt, 0.1)); reloj += dt;
-      if (gesto && reloj < gestoHasta && (estado === 'quieto' || estado === 'sentado')) estado = gesto === 'saluda' || gesto === 'festeja' || gesto === 'baila' || gesto === 'voltereta' ? gesto : 'festeja';
-      if (estado !== estadoAntes) { estadoAntes = estado; desde = reloj; if (estado === 'festeja' || estado === 'baila') api.decir('¡CURRUCUCÚ!', 2.5); }
-      const t = reloj, c = p.cuerpo;
-      c.rotation.set(0, 0, 0); c.position.set(0, 0, 0); p.grupo.position.y = 0;
-      p.patas.forEach((l) => { l.rotation.x = 0; l.visible = true; });
-      cabeza.position.z = -0.14; cabeza.rotation.set(0, 0, 0);
-      let alas = 0, fase = 0;
-      if (estado === 'camina' || estado === 'corre') {
-        // el cabeceo de paloma: la cabeza va y viene, el cuerpo se bambolea
-        const f = estado === 'corre' ? 13 : 8;
-        p.patas.forEach((l, i) => { l.rotation.x = Math.sin(t * f + i * Math.PI) * 0.6; });
-        c.rotation.z = Math.sin(t * f) * 0.09;
-        c.position.y = Math.abs(Math.sin(t * f)) * 0.012;
-        cabeza.position.z = -0.14 - Math.max(0, Math.sin(t * f)) * 0.05;
-        if (estado === 'corre') { alas = 0.35; fase = t * 18; }
-      } else if (estado === 'festeja' || estado === 'saluda' || estado === 'salta') {
-        alas = 1; fase = t * 20;
-        p.grupo.position.y = Math.abs(Math.sin(t * 6)) * 0.35;
-      } else if (estado === 'baila') {
-        alas = 0.6; fase = t * 10;
-        c.rotation.y = Math.sin(t * 5) * 0.5; c.rotation.z = Math.sin(t * 10) * 0.12;
-        cabeza.position.z = -0.14 - Math.max(0, Math.sin(t * 10)) * 0.06;
-      } else if (estado === 'voltereta') {
-        c.rotation.x = -((reloj - desde) % 1) * Math.PI * 2; p.grupo.position.y = Math.sin(((reloj - desde) % 1) * Math.PI) * 0.5; alas = 1; fase = t * 20;
-      } else if (estado === 'muerto' || estado === 'tirado') {
-        c.rotation.z = Math.PI / 2; c.position.y = 0.06; alas = 0.4;
-        p.patas.forEach((l) => { l.rotation.x = -0.8; });
-      } else if (estado === 'golpe') {
-        c.rotation.x = 0.35; alas = 0.8; fase = 1;
-      } else if (estado === 'sentado') {
-        // en el kart o la tabla: las patitas no se ven y el cuerpo baja
-        p.patas.forEach((l) => { l.visible = false; });
-        p.grupo.position.y = -0.2;
-      } else if (estado === 'dispara' || estado === 'apunta') {
-        alas = 0.15; fase = 0.5; cabeza.position.z = -0.17;
-      } else {
-        // quieta: de vez en cuando picotea el piso
-        const pic = Math.max(0, Math.sin(t * 1.3)) ** 6;
-        cabeza.rotation.x = pic * 1.1; cabeza.rotation.y = Math.sin(t * 0.5) * 0.3;
-        c.rotation.x = pic * 0.25;
-      }
-      aletear(p, alas, fase);
-      if (globo && reloj > globoHasta) { grupo.remove(globo); liberarSprite(globo); globo = null; }
-    },
-    dispose() {
-      if (globo) liberarSprite(globo);
-      if (cartel) liberarSprite(cartel);
-      grupo.removeFromParent();
-    },
-  };
-  api.animar('quieto', 0);
-  return api;
 }

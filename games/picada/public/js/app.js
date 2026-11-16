@@ -226,7 +226,7 @@ function abrirSala(code) {
     bandada?.destruir();
     const hasta = pista.bajada ? pista.sMeta - 30 : pista.L;
     bandada = new Bandada(THREE, escena.scene, {
-      escala: 2.6,
+      escala: 2,
       altoVuelo: 3,
       lugar: (i, k) => {
         let h = (k * 2654435761 + i * 40503) >>> 0;
