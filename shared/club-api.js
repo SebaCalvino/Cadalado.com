@@ -18,6 +18,9 @@ export async function handle(request) {
     const metodo = request.method;
     const body = metodo === 'POST' ? await readJson(request) : {};
 
+    // Salas abiertas de todos los juegos en una sola consulta (la portada antes pedía una por juego)
+    if (ruta === '/salas' && metodo === 'GET') return json(await salasAbiertas(request), 200, { 'cache-control': 'public, max-age=10' });
+
     if (ruta === '/registro' && metodo === 'POST') {
       const { usuario, token } = await c.registrar(request, body);
       return json({ usuario }, 200, { 'set-cookie': c.cookieSesion(request, token) });
@@ -26,16 +29,37 @@ export async function handle(request) {
       const { usuario, token } = await c.entrar(request, body);
       return json({ usuario }, 200, { 'set-cookie': c.cookieSesion(request, token) });
     }
+    if (ruta === '/recuperar' && metodo === 'POST') {
+      const { usuario, token } = await c.recuperarClave(request, body);
+      return json({ usuario }, 200, { 'set-cookie': c.cookieSesion(request, token) });
+    }
+    if (ruta === '/recuperacion') {
+      const u = await necesitaCuenta(request);
+      return json({ codigo: await c.codigoRecuperacion(u, metodo === 'POST' && body.nuevo === true) });
+    }
     if (ruta === '/salir' && metodo === 'POST') {
       await c.salir(request);
       return json({ ok: true }, 200, { 'set-cookie': c.cookieSesion(request, null) });
     }
     if (ruta === '/yo' && metodo === 'GET') {
       const u = await c.usuarioActual(request);
-      return json({ usuario: c.publico(u) || null });
+      // el mail es solo para vos: no va en lo público (lo que ven los demás)
+      return json({ usuario: u ? { ...c.publico(u), email: u.email || '' } : null });
     }
     if (ruta === '/yo' && metodo === 'POST') {
-      return json({ usuario: await c.cambiarNombre(await necesitaCuenta(request), body.nombre) });
+      const u = await necesitaCuenta(request);
+      if ('email' in body) {
+        const email = await c.cambiarMail(u, body.email);
+        return json({ usuario: { ...c.publico(u), email } });
+      }
+      return json({ usuario: await c.cambiarNombre(u, body.nombre) });
+    }
+    // cuántas fichas tenés (para la barra de arriba)
+    if (ruta === '/fichas' && metodo === 'GET') {
+      const pid = String(url.searchParams.get('pid') || '');
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(pid)) return json({ error: 'Identificador inválido' }, 400);
+      const { quien, saldo } = await import('../games/casino/lib/fichas.js');
+      return json({ saldo: await saldo(quien(pid, (await c.usuarioActual(request))?.id)) });
     }
     // tienda de skins (se pagan con las fichas del casino)
     if (ruta === '/tienda' && metodo === 'GET') {
@@ -53,6 +77,12 @@ export async function handle(request) {
       const pid = String(body.pid || '');
       if (!/^[A-Za-z0-9_-]{8,64}$/.test(pid)) return json({ error: 'Identificador inválido' }, 400);
       try { return json(await tienda.canjear(pid, await c.usuarioActual(request), String(body.codigo || ''))); }
+      catch (e) { return json({ error: e.message }, e.status || 400); }
+    }
+    if (ruta === '/tienda/cofre' && metodo === 'POST') {
+      const pid = String(body.pid || '');
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(pid)) return json({ error: 'Identificador inválido' }, 400);
+      try { return json(await tienda.abrirCofreDiario(pid, await c.usuarioActual(request))); }
       catch (e) { return json({ error: e.message }, e.status || 400); }
     }
     if (ruta === '/tienda/regalar' && metodo === 'POST') {
@@ -83,6 +113,9 @@ export async function handle(request) {
       if (!img) return new Response('No encontrada', { status: 404 });
       return new Response(img.bytes, { headers: { 'content-type': img.tipo, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } });
     }
+    if (ruta === '/sugeridos' && metodo === 'GET') {
+      return json(await c.sugeridos(await necesitaCuenta(request)));
+    }
     if (ruta === '/amigos' && metodo === 'GET') {
       return json(await c.amigos(await necesitaCuenta(request)));
     }
@@ -97,6 +130,7 @@ export async function handle(request) {
     }
     if (ruta === '/chat' && metodo === 'POST') {
       const u = await necesitaCuenta(request);
+      if (body.accion === 'borrar' || body.accion === 'editar') return json(await c.moderarChat(u, body.con || 'general', String(body.id || ''), { borrar: body.accion === 'borrar', texto: body.texto }));
       return json({ mensaje: await c.escribirChat(request, u, body.con || 'general', body.texto) });
     }
     // Lobbys / grupos: con o sin cuenta
@@ -124,6 +158,9 @@ export async function handle(request) {
         'GET /muro/respuestas': () => muro.respuestas(u, url.searchParams.get('id')),
         'POST /muro/responder': () => muro.responder(request, u, body),
         'POST /muro/borrar': () => muro.borrar(u, body),
+        'POST /muro/editar': () => muro.editar(u, body),
+        'POST /muro/fijar': () => muro.fijar(u, body),
+        'POST /muro/respuestas/borrar': () => muro.borrarRespuesta(u, body),
         'GET /sugerencias': () => muro.leerSugerencias(u),
         'POST /sugerencias': () => muro.sugerir(request, u, body),
         'POST /sugerencias/votar': () => muro.votar(request, body),
@@ -143,4 +180,28 @@ async function chatGeneralAnonimo() {
   const { getStore } = await import('./store.js');
   const raw = await getStore().lrange('chat:general', 0, 59);
   return raw.map((r) => JSON.parse(r)).reverse().map(({ de, ...m }) => m);
+}
+
+const LISTAS_DE_SALAS = {
+  royale: ['/api/royale/lobby', () => import('../games/royale/api.js')],
+  carrera: ['/api/carrera/lobby', () => import('../games/carrera/api.js')],
+  casino: ['/api/casino/lobby', () => import('../games/casino/api.js')],
+  haxball: ['/api/haxball/lobby', () => import('../games/haxball/api.js')],
+  pelea: ['/api/pelea/lobby', () => import('../games/pelea/api.js')],
+  futbol: ['/api/futbol/lobby', () => import('../games/futbol/api.js')],
+  picada: ['/api/picada/lobby', () => import('../games/picada/api.js')],
+  memes: ['/api/memes/lobby', () => import('../games/memes/api.js')],
+  truco: ['/api/truco/lobby', () => import('../games/truco/api.js')],
+  ajedrez: ['/ajedrez/api/lobby', () => import('../games/chessort/api.js')],
+};
+async function salasAbiertas(request) {
+  const out = {};
+  await Promise.all(Object.entries(LISTAS_DE_SALAS).map(async ([id, [ruta, cargar]]) => {
+    try {
+      const { handle } = await cargar();
+      const res = await handle(new Request(new URL(ruta, request.url)));
+      if (res.ok) out[id] = await res.json();
+    } catch {}
+  }));
+  return out;
 }

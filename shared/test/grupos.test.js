@@ -66,7 +66,7 @@ test('tienda: se compra una skin en venta con las fichas del casino y no se pued
   const pid = 'pidtienda' + rnd();
   let r = await a('GET', `/tienda?pid=${pid}`);
   assert.equal(r.data.saldo, 8_000);
-  assert.ok(r.data.skins.find((s) => s.id === 'mati').precio > r.data.skins.find((s) => s.id === 'capitan').precio, 'la mítica es la más cara');
+  assert.ok(r.data.skins.every((s) => s.precio === 500), 'todas a 500');
   assert.equal(r.data.destacadas.length, Math.max(3, r.data.skins.filter((s) => s.nuevo).length));
   assert.equal(r.data.diarias.length, 4);
   assert.ok(r.data.skins.every((s) => s.frase), 'todas tienen su frase');
@@ -77,7 +77,7 @@ test('tienda: se compra una skin en venta con las fichas del casino y no se pued
   assert.deepEqual(r.data.mias, [barata.id]);
   r = await a('POST', '/tienda/comprar', { pid, skin: barata.id });
   assert.equal(r.data.saldo, 8_000 - barata.precio, 'comprarla otra vez no cobra');
-  const fuera = ['capitan', 'chapa', 'colon', 'claude', 'angie', 'olcho', 'sandra'].find((id) => !venta.includes(id));
+  const fuera = ['capitan', 'chapa', 'claude', 'angie', 'olcho', 'sandra'].find((id) => !venta.includes(id));
   r = await a('POST', '/tienda/comprar', { pid, skin: fuera });
   assert.equal(r.status, 400, 'lo que no está en venta hoy no se compra');
   assert.equal((await a('GET', `/tienda?pid=${pid}`)).data.saldo, 8_000 - barata.precio);
@@ -177,4 +177,88 @@ test('lobby: descarta una sala borrada en lugar de redirigir de nuevo', async ()
   g.ir = { url: '/royale/sala/NOEXISTE', ts: Date.now() };
   await getStore().set(`grupo:${id}`, JSON.stringify(g));
   assert.equal((await a('GET', `/grupo?pid=${pid}`)).data.grupo.ir, null);
+});
+
+test('amigos sugeridos: los que jugaron juntos y los amigos de tus amigos', async () => {
+  const a = cliente('11.0.0.41'), b = cliente('11.0.0.42'), c = cliente('11.0.0.43');
+  const ua = 'suga' + rnd(), ub = 'sugb' + rnd(), uc = 'sugc' + rnd();
+  await a('POST', '/registro', { usuario: ua, nombre: 'Ana', clave: 'clave123' });
+  await b('POST', '/registro', { usuario: ub, nombre: 'Beto', clave: 'clave123' });
+  await c('POST', '/registro', { usuario: uc, nombre: 'Caro', clave: 'clave123' });
+  assert.equal((await cliente('11.0.0.44')('GET', '/sugeridos')).status, 401, 'pide cuenta');
+  // Ana y Beto comparten lobby
+  const id = (await a('GET', `/grupo?pid=pidsugA${rnd()}`)).data.grupo.id;
+  await b('POST', '/grupo', { pid: 'pidsugB' + rnd(), accion: 'unirse', id });
+  let r = await a('GET', '/sugeridos');
+  assert.ok(r.data.recientes.some((x) => x.usuario === ub), 'Beto: jugaron juntos');
+  // Beto se hace amigo de Caro: Caro aparece como "quizás la conozcas" para Ana... si Ana es amiga de Beto
+  await b('POST', '/amigos', { accion: 'pedir', usuario: uc }); await c('POST', '/amigos', { accion: 'aceptar', usuario: ub });
+  await a('POST', '/amigos', { accion: 'pedir', usuario: ub }); await b('POST', '/amigos', { accion: 'aceptar', usuario: ua });
+  r = await a('GET', '/sugeridos');
+  assert.ok(!r.data.recientes.some((x) => x.usuario === ub), 'los amigos ya no se sugieren');
+  const caro = r.data.conocidos.find((x) => x.usuario === uc);
+  assert.ok(caro && caro.comunes === 1, 'Caro: amiga de un amigo');
+});
+
+test('amigos sugeridos: también todos los que están en línea ahora (menos vos y tus amigos)', async () => {
+  const a = cliente('11.0.0.51'), b = cliente('11.0.0.52');
+  const ua = 'onla' + rnd(), ub = 'onlb' + rnd();
+  await a('POST', '/registro', { usuario: ua, nombre: 'Ana', clave: 'clave123' });
+  await b('POST', '/registro', { usuario: ub, nombre: 'Beto', clave: 'clave123' });
+  await b('GET', '/yo'); // Beto anda por el club
+  let r = await a('GET', '/sugeridos');
+  assert.ok(r.data.enLinea.some((x) => x.usuario === ub), 'Beto aparece en línea');
+  assert.ok(!r.data.enLinea.some((x) => x.usuario === ua), 'vos no');
+  await a('POST', '/amigos', { accion: 'pedir', usuario: ub }); await b('POST', '/amigos', { accion: 'aceptar', usuario: ua });
+  r = await a('GET', '/sugeridos');
+  assert.ok(!r.data.enLinea.some((x) => x.usuario === ub), 'los amigos no se repiten');
+});
+
+test('cofre diario: una vez por día, sale del pool de 12 y la garantía da legendaria o mejor', async () => {
+  const { poolCofre, sortearCofre, GARANTIA, SKINS } = await import('../tienda.js');
+  const pool = poolCofre();
+  assert.equal(pool.length, 12);
+  const rar = (id) => SKINS.find((s) => s.id === id).rareza;
+  assert.equal(pool.filter((id) => rar(id) === 'mitica').length, 1);
+  assert.equal(pool.filter((id) => rar(id) === 'legendaria').length, 2);
+  for (let i = 0; i < 50; i++) assert.ok(['mitica', 'legendaria'].includes(rar(sortearCofre(pool, Math.random, true))), 'garantizada');
+  const a = cliente('11.0.0.61');
+  const pid = 'pidcofre' + rnd();
+  let r = await a('GET', `/tienda?pid=${pid}`);
+  assert.equal(r.data.cofre.disponible, true);
+  assert.equal(r.data.cofre.pool, undefined, 'lo de adentro no se ve antes de abrir');
+  assert.equal(r.data.cofre.garantiaEn, GARANTIA + 1);
+  r = await a('POST', '/tienda/cofre', { pid });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.ok(pool.includes(r.data.skin));
+  assert.equal(r.data.pool.length, 12, 'al abrir se ve lo que había');
+  assert.notDeepEqual(poolCofre(20900), poolCofre(20901), 'cambia cada día');
+  assert.ok(r.data.mias.includes(r.data.skin), 'la skin queda tuya');
+  assert.equal(r.data.cofre.disponible, false);
+  assert.equal((await a('POST', '/tienda/cofre', { pid })).status, 409, 'una vez por día');
+  assert.equal((await a('GET', `/tienda?pid=${pid}`)).data.cofre.ultimo.skin, r.data.skin);
+});
+
+test('tienda: la skin secreta no aparece en ningún lado hasta que se escribe la frase', async () => {
+  const { SKINS, poolCofre, enVenta } = await import('../tienda.js');
+  const { NPCS, POR_ID } = await import('../public/npcs.js');
+  assert.ok(!SKINS.some((s) => s.id === 'asman') && !NPCS.some((n) => n.id === 'asman'), 'no está en los listados');
+  assert.ok(POR_ID.asman, 'pero se puede dibujar si alguien la tiene');
+  for (let d = 0; d < 60; d++) assert.ok(!poolCofre(20000 + d).includes('asman') && !enVenta(20000 + d).includes('asman'));
+  const a = cliente('11.0.9.1');
+  const ua = 'sec' + rnd(), pid = 'pidsecr' + rnd();
+  await a('POST', '/registro', { usuario: ua, nombre: 'Ana', clave: 'secreta1' });
+  let r = await a('GET', `/tienda?pid=${pid}`);
+  assert.ok(!r.data.skins.some((s) => s.id === 'asman') && !r.data.mias.includes('asman'));
+  assert.equal((await a('POST', '/tienda/codigo', { pid, codigo: 'fuera de mi' })).status, 404, 'a medias no sirve');
+  // con tildes, mayúsculas o signos da igual
+  r = await a('POST', '/tienda/codigo', { pid, codigo: '¡Fuera  de MI despachó!' });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.secreta, 'asman');
+  assert.ok(r.data.mias.includes('asman'));
+  r = await a('GET', `/tienda?pid=${pid}`);
+  assert.ok(r.data.skins.some((s) => s.id === 'asman' && s.rareza === 'secreta'), 'el dueño la ve en su casillero');
+  assert.equal((await a('POST', '/tienda/codigo', { pid, codigo: 'fuera de mi despacho' })).status, 400, 'una sola vez');
+  // sin cuenta no
+  assert.equal((await cliente('11.0.9.2')('POST', '/tienda/codigo', { pid: 'pidsec' + rnd(), codigo: 'fuera de mi despacho' })).status, 401);
 });

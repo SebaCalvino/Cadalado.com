@@ -1,6 +1,7 @@
 // Modelos 3D de Battle Shmitz hechos con piezas simples: armas, curas, munición, materiales, cofre,
 // el colectivo volador, el monumento al Queque y la decoración. Medidas en píxeles del juego (1 baldosa = 16).
 import * as THREE from '/comun/vendor/three.module.min.js';
+import { modeloCatalizador } from './catalizador.js';
 
 const mats = new Map();
 export function material(color, extra = {}) {
@@ -72,6 +73,7 @@ const METAL = '#2c3236', METAL2 = '#454d52', MADERA = '#8a5a34', MADERA2 = '#6d4
 export function modeloArma(tipo, colorRareza = '#b9b9b9') {
   const g = new THREE.Group();
   const acento = (w, h, d, x, y, z) => B(g, w, h, d, colorRareza, x, y, z, { emissive: colorRareza, emissiveIntensity: 0.35 });
+  if (tipo === 'catalizador') return modeloCatalizador(); // el arma secreta: brilla y cambia de color
   switch (tipo) {
     case 'pistola':
       B(g, 1.6, 2, 6, METAL, 0, 1, -1); B(g, 1.4, 3.2, 1.6, METAL2, 0, -0.9, 1.1).rotation.x = -0.25;

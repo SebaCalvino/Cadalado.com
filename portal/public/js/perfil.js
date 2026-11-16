@@ -121,13 +121,14 @@ function pintarAcciones() {
   const el = $('[data-acciones]');
   document.querySelectorAll('[data-cambiar]').forEach((b) => b.classList.toggle('hidden', !esMio()));
   if (esMio()) {
-    el.innerHTML = `<button class="btn btn-lima btn-chico" data-editar>Editar perfil</button><a class="btn btn-borde btn-chico" href="/personaje">Tu personaje</a><a class="btn btn-borde btn-chico" href="/club">Club</a>`;
+    el.innerHTML = `<button class="btn btn-lima btn-chico" data-editar>Editar perfil</button><a class="btn btn-borde btn-chico" href="/personaje">Tu personaje</a><a class="btn btn-borde btn-chico" href="#amigos" data-ir-club="amigos">Amigos</a><a class="btn btn-borde btn-chico" href="#chats" data-ir-club="chats">Chats</a>`;
+    montarClub();
     return;
   }
   const rel = datos.relacion;
   const amistad = !yoMismo
     ? `<a class="btn btn-lima btn-chico" href="/entrar?volver=${encodeURIComponent(location.pathname + location.search)}">Entrá para sumarlo</a>`
-    : rel === 'amigo' ? `<span class="pf-amigos">Son amigos</span><a class="btn btn-lima btn-chico" href="/club#chats:${esc(u.usuario)}">Chatear</a>`
+    : rel === 'amigo' ? `<span class="pf-amigos">Son amigos</span><a class="btn btn-lima btn-chico" href="/perfil#chats:${esc(u.usuario)}">Chatear</a>`
     : rel === 'recibida' ? `<button class="btn btn-lima btn-chico" data-amistad="aceptar">Aceptar solicitud</button>`
     : rel === 'enviada' ? `<button class="btn btn-borde btn-chico" disabled>Solicitud enviada</button>`
     : `<button class="btn btn-lima btn-chico" data-amistad="pedir">Sumar amigo</button>`;
@@ -316,3 +317,21 @@ dlg.addEventListener('close', async () => {
 });
 
 cargar();
+
+// Tu historial completo, amigos, chats y cuenta viven abajo de tu perfil (antes era la página /club).
+let clubMontado = false;
+function montarClub() {
+  if (clubMontado) return;
+  clubMontado = true;
+  const bloque = document.querySelector('[data-club]');
+  bloque.classList.remove('hidden');
+  const conHash = location.hash.length > 1;
+  import('./club.js').then(() => { if (conHash) setTimeout(() => bloque.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250); });
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-ir-club]');
+    if (!a) return;
+    e.preventDefault();
+    bloque.querySelector(`[data-tab="${a.dataset.irClub}"]`)?.click();
+    bloque.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}

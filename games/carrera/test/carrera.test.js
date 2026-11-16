@@ -239,8 +239,8 @@ test('los bots siempre pisan algo firme (no caminan por el aire ni sobre baldosa
 
 test('los obstáculos y las piñas te tiran al piso un rato', () => {
   const j = new Jugador(1, 7);
-  j.ubicar(0, 0, -10);
-  j.recibirGolpe(1, 0);
+  j.ubicar(0, 0, -4);
+  j.recibirGolpe(0, -1); // hacia adelante, por el medio (lejos de las placas turbo)
   let tirado = false;
   for (let i = 0; i < 90; i++) {
     j.paso(1 / 60, 1, { x: 0, z: 1 }, 0);
@@ -267,4 +267,123 @@ test('final: el cruce más temprano gana aunque su mensaje llegue después', asy
   assert.equal(e.resultados[0].puesto,1);
   assert.equal(e.ganador,e.resultados[0].id);
   assert.equal(e.resultados[1].nombre,'Segundo');
+});
+
+test('las placas turbo aceleran y los trampolines cruzan el hueco de doble salto', () => {
+  const j = new Jugador(1, 7);
+  j.ubicar(-5, 0, -7.2);
+  let turbo = false;
+  for (let i = 0; i < 40; i++) if (j.paso(1 / 60, 50, { x: 0, z: 1 }, 0).includes('turbo')) turbo = true;
+  assert.ok(turbo, 'pisó la placa');
+  assert.ok(Math.hypot(j.vx, j.vz) > 9, 'corre más rápido que lo normal');
+  for (let i = 0; i < 200; i++) j.paso(1 / 60, 50, { x: 0, z: 0 }, 0);
+  assert.equal(j.turbo, 0, 'el turbo se termina');
+
+  // trampolín antes del hueco (-104 a -109.5): parado y todo, te deja del otro lado
+  j.ubicar(-4.6, 0, -100.9);
+  let rebote = false;
+  for (let i = 0; i < 150 && !(rebote && j.enSuelo); i++) if (j.paso(1 / 60, 50, { x: 0, z: 1 }, 0).includes('rebote')) rebote = true;
+  assert.ok(rebote, 'rebotó');
+  assert.ok(j.enSuelo && j.z < -109.5 && j.y === 0, `aterrizó del otro lado (z=${j.z.toFixed(1)}, y=${j.y.toFixed(1)})`);
+});
+
+test('el salto apretado justo antes de aterrizar sale igual (buffer)', () => {
+  const j = new Jugador(1, 7);
+  j.ubicar(0, 0, -4);
+  j.paso(1 / 60, 50, { x: 0, z: 0, salto: true }, 0);
+  j.paso(1 / 60, 50, { x: 0, z: 0, salto: true }, 0); // doble salto
+  let saltos = 0;
+  let apretado = false;
+  for (let i = 0; i < 200; i++) {
+    // aprieta una sola vez, cuando está por tocar el piso (ya sin saltos disponibles)
+    const apretar = !apretado && j.vy < 0 && j.y < 0.9;
+    if (apretar) apretado = true;
+    if (j.paso(1 / 60, 50, { x: 0, z: 0, salto: apretar }, 0).includes('salto')) saltos++;
+  }
+  assert.ok(apretado, 'apretó en el aire');
+  assert.equal(saltos, 1, 'el salto guardado salió al aterrizar');
+});
+
+test('el anfitrión elige qué personajes entran y el resto se sortea', async () => {
+  const { elegirNpcs, limpiarElegidos } = await import('../../../shared/public/npcs.js');
+  // sin elegidos, el sorteo es el de siempre (mismo resultado con la misma semilla)
+  assert.deepEqual(elegirNpcs(6, 1234), elegirNpcs(6, 1234, []));
+  const lista = elegirNpcs(6, 1234, ['teo', 'marti', 'no-existe', 'teo']);
+  assert.deepEqual(lista.slice(0, 3), ['teo', 'marti', 'teo'], 'los elegidos van primero (se pueden repetir)');
+  assert.equal(lista.length, 6);
+  assert.ok(lista.slice(3).every((x) => x !== 'teo' && x !== 'marti'), 'los sorteados no repiten a los elegidos');
+  assert.deepEqual(limpiarElegidos(['teo', 7, 'x', 'teo', 'mati'], 5), ['teo', 'teo', 'mati']);
+  assert.deepEqual(limpiarElegidos(['teo', 'teo', 'teo'], 2), ['teo', 'teo'], 'respeta el tope');
+  assert.deepEqual(elegirNpcs(1, 5, ['teo', 'marti']), ['teo'], 'si hay menos lugares, entran los primeros');
+
+  const A = 'npcsAnfitrion12345', B = 'npcsInvitado123456';
+  const { code } = (await req('POST', '/crear', { pid: A, nombre: 'Anfi', opciones: { bots: 3 } })).data;
+  await req('POST', `/salas/${code}/unirse`, { pid: B, nombre: 'Invi' });
+  // un invitado no puede elegir
+  await req('POST', `/salas/${code}`, { pid: B, msg: { t: 'npcs', ids: ['dobro'] } });
+  let v = (await req('POST', `/salas/${code}`, { pid: A, ping: 1 })).data.estado;
+  assert.deepEqual(v.npcElegidos, []);
+  // el anfitrión elige 4 con 3 bots: la cantidad sube para que entren todos
+  await req('POST', `/salas/${code}`, { pid: A, msg: { t: 'npcs', ids: ['dobro', 'teo', 'marti', 'maica'] } });
+  v = (await req('POST', `/salas/${code}`, { pid: A, ping: 1 })).data.estado;
+  assert.deepEqual(v.npcElegidos, ['dobro', 'teo', 'marti', 'maica']);
+  assert.equal(v.bots, 4);
+  assert.deepEqual(v.botNpc, ['dobro', 'teo', 'marti', 'maica']);
+  // con más bots, los elegidos siguen estando
+  await req('POST', `/salas/${code}`, { pid: A, msg: { t: 'bots', n: 7 } });
+  v = (await req('POST', `/salas/${code}`, { pid: A, ping: 1 })).data.estado;
+  assert.equal(v.botNpc.length, 7);
+  assert.deepEqual(v.botNpc.slice(0, 4), ['dobro', 'teo', 'marti', 'maica']);
+});
+
+test('reiniciar: solo el anfitrión, y la sala vuelve a la configuración (no larga sola)', async () => {
+  const A = 'reiniAnfitrion1234', B = 'reiniInvitado12345';
+  const { code } = (await req('POST', '/crear', { pid: A, nombre: 'Anfi', opciones: { bots: 2 } })).data;
+  await req('POST', `/salas/${code}/unirse`, { pid: B, nombre: 'Invi' });
+  await req('POST', `/salas/${code}`, { pid: A, msg: { t: 'empezar' } });
+  let v = (await req('POST', `/salas/${code}`, { pid: A, ping: 1 })).data.estado;
+  assert.notEqual(v.fase, 'lobby', 'arrancó');
+  await req('POST', `/salas/${code}`, { pid: B, msg: { t: 'reiniciar' } });
+  v = (await req('POST', `/salas/${code}`, { pid: A, ping: 1 })).data.estado;
+  assert.notEqual(v.fase, 'lobby', 'un invitado no puede reiniciar');
+  await req('POST', `/salas/${code}`, { pid: A, msg: { t: 'reiniciar' } });
+  v = (await req('POST', `/salas/${code}`, { pid: A, ping: 1 })).data.estado;
+  assert.equal(v.fase, 'lobby', 'volvió a la configuración');
+  await req('POST', `/salas/${code}`, { pid: A, msg: { t: 'bots', n: 5 } });
+  v = (await req('POST', `/salas/${code}`, { pid: A, ping: 1 })).data.estado;
+  assert.equal(v.bots, 5, 'se puede cambiar la configuración');
+  await req('POST', `/salas/${code}`, { pid: A, msg: { t: 'empezar' } });
+  v = (await req('POST', `/salas/${code}`, { pid: A, ping: 1 })).data.estado;
+  assert.notEqual(v.fase, 'lobby', 'y largar de nuevo');
+});
+
+test('Agregar bots: personajes repetidos + al azar, con el tope del juego', async () => {
+  const A = 'agregarBots1234567';
+  const { code } = (await req('POST', '/crear', { pid: A, nombre: 'Anfi', opciones: { bots: 0 } })).data;
+  await req('POST', `/salas/${code}`, { pid: A, msg: { t: 'npcs', ids: ['dobro', 'dobro', 'dobro', 'vicky'], azar: 2 } });
+  let v = (await req('POST', `/salas/${code}`, { pid: A, ping: 1 })).data.estado;
+  assert.equal(v.bots, 6, '4 elegidos + 2 al azar');
+  assert.deepEqual(v.botNpc.slice(0, 4), ['dobro', 'dobro', 'dobro', 'vicky']);
+  assert.equal(v.maxBots, 16);
+  assert.ok(v.botNombres ? new Set(v.botNombres).size === 6 : true, 'nombres distintos para los repetidos');
+  await req('POST', `/salas/${code}`, { pid: A, msg: { t: 'npcs', ids: [], azar: 40 } });
+  v = (await req('POST', `/salas/${code}`, { pid: A, ping: 1 })).data.estado;
+  assert.equal(v.bots, 16, 'no pasa del tope (16 en Full Gays)');
+  await req('POST', `/salas/${code}`, { pid: A, msg: { t: 'npcs', ids: [], azar: 0 } });
+  v = (await req('POST', `/salas/${code}`, { pid: A, ping: 1 })).data.estado;
+  assert.equal(v.bots, 0, 'sin bots');
+});
+
+test('E alterna: primero piña, después patada, y así', async () => {
+  const { Jugador, ENFRIAR_GOLPE } = await import('../public/js/fisica.js');
+  const j = new Jugador(1, 7);
+  const tipos = [];
+  for (let i = 0; i < 4; i++) {
+    j.enfriar = 0;
+    assert.ok(j.golpear());
+    tipos.push(j.tipoGolpe);
+  }
+  assert.deepEqual(tipos, ['pina', 'patada', 'pina', 'patada']);
+  assert.equal(j.golpear(), false, 'con el enfriamiento no se puede de nuevo');
+  assert.ok(ENFRIAR_GOLPE > 0);
 });

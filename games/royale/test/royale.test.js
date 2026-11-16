@@ -163,3 +163,142 @@ test('pico junta material, construcción cuesta diez y el servidor impide apilar
   await accion(code,pid,{t:'danarPieza',id:pieza.id,dano:200});
   assert.equal((await ver(code,pid)).estado.construcciones[0].vida,0);
 });
+
+test('si muere la única persona, la partida termina aunque queden bots (no se traba)', async () => {
+  const pid = 'pidSoloBots1';
+  const { code } = (await req('POST', '/crear', { pid, nombre: 'Marti', opciones: { bots: 3 } })).data;
+  await accion(code, pid, { t: 'join', nombre: 'Marti' });
+  await accion(code, pid, { t: 'empezar' });
+  await tocar(code, { inicio: Date.now() - 1000 });
+  let v = (await ver(code, pid)).estado;
+  // mata un bot, y el aviso repetido no cuenta dos veces
+  await accion(code, pid, { t: 'muerte', victima: 'bot0', por: v.yo });
+  await accion(code, pid, { t: 'muerte', victima: 'bot0', por: v.yo });
+  v = (await ver(code, pid)).estado;
+  assert.equal(v.vivos.length, 3);
+  await accion(code, pid, { t: 'muerte', victima: v.yo, por: 'zona' });
+  v = (await ver(code, pid)).estado;
+  assert.equal(v.fase, 'fin', 'sin personas vivas se termina');
+});
+
+test('con la tormenta cerrada del todo, los bots que nadie simula quedan afuera y gana la persona', async () => {
+  const { DURACION_MAX } = await import('../public/js/mundo.js');
+  const pid = 'pidTormentaFin1';
+  const { code } = (await req('POST', '/crear', { pid, nombre: 'Marti', opciones: { bots: 3 } })).data;
+  await accion(code, pid, { t: 'join', nombre: 'Marti' });
+  await accion(code, pid, { t: 'empezar' });
+  await tocar(code, { fase: 'partida', inicio: Date.now() - (DURACION_MAX - 30) * 1000, chequeo: 0 });
+  const v = (await ver(code, pid)).estado;
+  assert.equal(v.fase, 'fin');
+  assert.equal(v.ganador, v.yo);
+});
+
+// ---------------------------------------------------------------- El Catalizador de Wops
+test('Catalizador: la entrada está en el agua de una punta, cerca de la costa, y cambia con la partida', async () => {
+  const { lugarSecreto } = await import('../public/js/mundo.js');
+  const puntas = new Set();
+  for (let s = 1; s < 60; s++) {
+    const m = generarMapa(s * 7919);
+    const p = m.secreto;
+    assert.deepEqual(p, lugarSecreto(s * 7919, m.t));
+    // en el cuadrante de su punta
+    assert.equal(p.x < LADO / 2 ? 0 : 1, p.punta & 1);
+    assert.equal(p.y < LADO / 2 ? 0 : 1, (p.punta & 2) >> 1);
+    const tx = Math.floor(p.x / 16), ty = Math.floor(p.y / 16);
+    assert.equal(m.t[ty * TAM + tx], T.AGUA, 'en el agua');
+    // la costa queda a pocas baldosas
+    let costa = Infinity;
+    for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) if (m.t[(ty + dy) * TAM + tx + dx] !== T.AGUA) costa = Math.min(costa, Math.hypot(dx, dy));
+    assert.ok(costa >= 1.5 && costa <= 4.5, `costa a ${costa} baldosas`);
+    puntas.add(p.punta);
+  }
+  assert.equal(puntas.size, 4, 'usa las cuatro puntas');
+});
+
+test('Catalizador: saca mucho pero no mata de un tiro, no gasta balas y deja volar con doble salto', async () => {
+  const { ARMAS } = await import('../public/js/mundo.js');
+  const m = generarMapa(5);
+  const p = new Peleador('yo', 1200, 1200);
+  assert.equal(p.alternarVuelo(), false, 'sin el arma no se vuela');
+  p.recoger('catalizador', { id: 'c1', rareza: 'legendaria' });
+  p.actual = p.slots.findIndex((s) => s?.tipo === 'catalizador');
+  assert.ok(ARMAS.catalizador.dano * 1.35 < 200, 'no alcanza para vida + escudo llenos');
+  const victima = new Peleador('otro', 1300, 1200);
+  victima.escudo = 100;
+  assert.equal(victima.dano(ARMAS.catalizador.dano * 1.35), false, 'un tiro no mata');
+  // dispara todo el cargador y recarga sola, sin munición
+  for (let i = 0; i < 8; i++) { p.enfriar = 0; assert.equal(p.disparar(() => 0.5).length, 1); }
+  assert.ok(p.recargando > 0, 'recarga sola');
+  for (let i = 0; i < 400; i++) p.tiempo(1 / 60);
+  assert.equal(p.arma.bala, ARMAS.catalizador.cargador);
+  // volar: prende, sube hasta la altura de crucero y al apagar baja
+  assert.equal(p.alternarVuelo(), true);
+  for (let i = 0; i < 180; i++) p.tiempo(1 / 60);
+  assert.ok(p.vuelo > 35, `altura ${p.vuelo}`);
+  const x0 = p.x;
+  p.moverVolando(1, 0, 1);
+  assert.ok(p.x > x0 + 50, 'volando se mueve libre');
+  p.alternarVuelo();
+  for (let i = 0; i < 180; i++) p.tiempo(1 / 60);
+  assert.equal(p.vuelo, 0);
+  assert.ok(m);
+});
+
+test('disparar hacia arriba: la bala rasante no le pega al que vuela; apuntando a su altura, sí', async () => {
+  const { elevacion } = await import('../public/js/juego.js');
+  const m = generarMapa(5);
+  const yo = new Peleador('yo', 1200, 1200);
+  const volador = new Peleador('otro', 1320, 1200);
+  volador.vuelo = 45;
+  const tirar = (elev) => {
+    yo.enfriar = 0; yo.recargando = 0; yo.arma.bala = 5; yo.ang = 0; yo.elev = elev;
+    const [b] = yo.disparar(() => 0.5);
+    let tocado = null;
+    for (let i = 0; i < 120 && b.viva && !tocado; i++) tocado = avanzarBala(m, b, 1 / 120, [volador]);
+    return tocado;
+  };
+  assert.equal(tirar(0), null, 'la bala a ras del piso pasa por abajo');
+  const e = elevacion(yo, [volador], { alcance: 400 });
+  assert.ok(e > 0.25, `apunta para arriba (${e})`);
+  assert.equal(tirar(e)?.id, 'otro', 'apuntando a su altura le pega');
+  // y al revés: desde el aire, al que está en el piso
+  const abajo = new Peleador('piso', 1320, 1200);
+  yo.vuelo = 45;
+  assert.ok(elevacion(yo, [abajo], { alcance: 400 }) < -0.25, 'desde arriba apunta para abajo');
+});
+
+test('Catalizador en el servidor: es uno solo por partida', async () => {
+  const { data } = await req('POST', '/crear', { pid: 'catahost01', nombre: 'Seba', opciones: { bots: 2 } });
+  const code = data.code;
+  await accion(code, 'catahost01', { t: 'join', nombre: 'Seba' });
+  await accion(code, 'cataotro01', { t: 'join', nombre: 'Ana' });
+  await accion(code, 'catahost01', { t: 'empezar' });
+  await tocar(code, { fase: 'partida' });
+  assert.equal((await ver(code, 'catahost01')).estado.catalizador, null);
+  const a = await accion(code, 'cataotro01', { t: 'catalizador' });
+  assert.equal(a.data.error, undefined);
+  const b = await accion(code, 'catahost01', { t: 'catalizador' });
+  assert.match(b.data.error, /antes/);
+  const e = (await ver(code, 'catahost01')).estado;
+  assert.ok(e.catalizador && e.catalizador !== e.yo);
+});
+
+test('bots: van a la zona esquivando paredes y árboles, y no se quedan en la tormenta', async () => {
+  const { rng, DURACION_MAX } = await import('../public/js/mundo.js');
+  const { puntosAterrizaje } = await import('../public/js/colectivo.js');
+  let peor = 0;
+  for (const semilla of [16434, 70453, 93604]) {
+    const mundo = structuredClone(generarMapa(semilla));
+    const bots = puntosAterrizaje(mundo, semilla, 9).map((d, i) => { const p = new Peleador('bot' + i, d.x, d.y); return { p, c: new CerebroBot(p, rng(semilla + i * 7919)), racha: 0 }; });
+    for (let t = 40; t < DURACION_MAX; t += 0.05) {
+      const z = zona(semilla, t);
+      if (z.r < 40) break; // el final se cierra del todo: ahí no se puede estar adentro
+      for (const b of bots) {
+        b.c.paso(0.05, mundo, semilla, t, [], []);
+        b.racha = Math.hypot(b.p.x - z.x, b.p.y - z.y) > z.r ? b.racha + 0.05 : 0;
+        peor = Math.max(peor, b.racha);
+      }
+    }
+  }
+  assert.ok(peor < 9, `un bot estuvo ${peor.toFixed(1)} s seguidos en la tormenta`);
+});

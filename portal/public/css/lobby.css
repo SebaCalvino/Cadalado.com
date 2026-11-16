@@ -169,3 +169,79 @@
 @media (prefers-reduced-motion:reduce){.lb-luces i{animation:none;display:none}.lb-fondo-capa{transition:opacity .3s}}
 
 .brand .brand-logo{width:34px;height:34px;display:block;flex:none}
+/* Agregar amigos (panel de Lobbys) */
+.gr-agregar{display:flex;gap:8px;margin-bottom:10px}
+.gr-agregar input{flex:1;min-width:0;background:#141713;border:1px solid var(--line);border-radius:6px;color:var(--paper);font:600 14px Barlow,sans-serif;padding:8px 10px}
+.gr-agregar input:focus{outline:none;border-color:#c5f04a99}
+.gr-sub{margin:12px 0 6px;font:700 11px 'JetBrains Mono',monospace;letter-spacing:1.5px;text-transform:uppercase;color:#a7ad9e}
+
+/* celular: la cabecera entra en un solo renglón (marca, lobbys y cuenta) y el menú va abajo */
+@media (max-width:520px){
+  .lb-top{padding:12px 14px;gap:10px}
+  .lb-top .brand{font-size:21px;gap:8px}
+  .lb-top .brand-logo{width:28px!important;height:28px!important}
+  .lb-estado{display:none}
+  .lb-lobbys{margin-left:auto;padding:8px 10px;letter-spacing:1px}
+  .lb-top [data-cuenta]{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;padding:9px 12px}
+  .lb-nav{scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:26px}
+  .lb-nav::-webkit-scrollbar{display:none}
+}
+
+/* ---- lado derecho estilo "sala de espera": el escenario se ve entero; abajo a la derecha, el modo y JUGAR */
+.lb-cuerpo{grid-template-columns:minmax(280px,340px) 1fr minmax(300px,360px)}
+.lb-juegos.lb-modo{background:none;justify-content:flex-end;gap:12px;pointer-events:none}
+.lb-modo>*{pointer-events:auto}
+.lb-modo-caja{position:relative;display:grid;grid-template-columns:1fr;text-align:left;padding:0;border:1px solid #ffffff2e;border-radius:12px;overflow:hidden;background:#12140fe6;color:var(--paper);cursor:pointer;box-shadow:0 18px 50px #000a;transition:transform .16s,border-color .16s}
+.lb-modo-caja:hover{transform:translateY(-3px);border-color:var(--c,#c5f04a)}
+.lb-modo-img{display:block;aspect-ratio:16/7;overflow:hidden;background:#20241d}
+.lb-modo-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.lb-modo-caja:hover .lb-modo-img img{transform:scale(1.06)}
+.lb-modo-txt{display:grid;gap:3px;padding:12px 14px 14px;border-top:3px solid var(--c,#c5f04a)}
+.lb-modo-txt small{font:700 11px/1 Barlow,sans-serif;letter-spacing:2.2px;text-transform:uppercase;color:#a7ad9e}
+.lb-modo-txt b{font:800 30px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.lb-modo-txt span{font:600 12px 'JetBrains Mono',monospace;color:#c7cdbe}
+.lb-modo-caja>i{position:absolute;top:10px;right:10px;font:800 11px/1 'Barlow Condensed',sans-serif;font-style:normal;letter-spacing:1.4px;text-transform:uppercase;padding:7px 10px;border-radius:6px;background:#141413d9;border:1px solid #ffffff40}
+.lb-modo .lb-jugar{margin-top:0;display:grid;place-items:center;gap:2px;padding:20px 20px 18px;border-radius:10px;font:800 56px/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;text-align:center;transform:skewX(-6deg);box-shadow:0 8px 0 #7d9a25,0 24px 50px #000a;transition:transform .12s,box-shadow .12s,filter .12s}
+.lb-modo .lb-jugar>*{transform:skewX(6deg)}
+.lb-modo .lb-jugar small{font:700 12px Barlow,sans-serif;letter-spacing:1.6px;opacity:.75}
+.lb-modo .lb-jugar:hover{filter:brightness(1.07);transform:skewX(-6deg) translateY(-2px)}
+.lb-modo .lb-jugar:active{transform:skewX(-6deg) translateY(6px);box-shadow:0 2px 0 #7d9a25,0 10px 30px #000a}
+.lb-modo .lb-jugar.esperando{box-shadow:0 8px 0 #1b1f18;font-size:38px}
+/* pantalla de elegir juego */
+.lb-elegir{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;background:rgba(8,10,8,.82);backdrop-filter:blur(8px);animation:lb-el-ap .2s}
+@keyframes lb-el-ap{from{opacity:0}}
+.lb-elegir-c{width:min(1180px,100%);max-height:calc(100vh - 36px);display:flex;flex-direction:column;color:var(--paper);font-family:Barlow,sans-serif}
+.lb-elegir-c header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:0 4px 16px}
+.lb-elegir-c header small{font:700 12px/1 Barlow,sans-serif;letter-spacing:2.4px;text-transform:uppercase;color:var(--lima)}
+.lb-elegir-c h2{margin:6px 0 0;font:800 clamp(40px,6vw,72px)/.9 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.lb-elegir-x{width:48px;height:48px;border-radius:12px;border:1px solid #ffffff38;background:#1d211b;color:var(--paper);font-size:26px;cursor:pointer;flex:none}
+.lb-elegir-x:hover{border-color:var(--lima)}
+.lb-elegir-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;overflow:auto;padding:4px;scrollbar-width:thin;scrollbar-color:#3a4034 transparent}
+.lb-carta{position:relative;display:flex;flex-direction:column;text-align:left;padding:0;border:2px solid #ffffff1f;border-radius:14px;overflow:hidden;background:#1a1d18;color:var(--paper);cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s;animation:lb-carta .4s cubic-bezier(.2,1.2,.35,1) backwards;animation-delay:calc(var(--k)*40ms)}
+@keyframes lb-carta{from{opacity:0;transform:translateY(24px) scale(.96)}}
+.lb-carta:hover,.lb-carta:focus-visible{transform:translateY(-6px);border-color:var(--c);box-shadow:0 18px 44px #000b,0 0 30px color-mix(in srgb,var(--c) 35%,transparent);outline:0}
+.lb-carta.on{border-color:var(--c)}
+.lb-carta.oro{border-color:#f2c94c88}
+.lb-carta-img{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;background:#262b22}
+.lb-carta-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.lb-carta:hover .lb-carta-img img{transform:scale(1.07)}
+.lb-carta-img i,.lb-carta-img em{position:absolute;top:10px;font:800 10px/1 'JetBrains Mono',monospace;font-style:normal;letter-spacing:.6px;text-transform:uppercase;padding:6px 8px;border-radius:5px}
+.lb-carta-img i{left:10px;background:var(--lima);color:#1b2213}
+.lb-carta-img em{right:10px;background:#141413d9;border:1px solid #ffffff44}
+.lb-carta-txt{display:grid;gap:6px;padding:13px 14px 14px;flex:1;border-top:3px solid var(--c)}
+.lb-carta-txt b{font:800 27px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.lb-carta-txt small{font-size:13px;line-height:1.4;color:#a7ad9e;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lb-carta-pie{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font:600 11px 'JetBrains Mono',monospace;color:#c7cdbe}
+.lb-rend{padding:4px 8px;border-radius:99px;font:700 10px/1 Barlow,sans-serif;letter-spacing:.5px;text-transform:uppercase}
+.lb-rend.liviano{color:#c5f04a;background:#c5f04a1c;border:1px solid #c5f04a55}
+.lb-rend.pesado{color:#ffb547;background:#ffb5471c;border:1px solid #ffb54755}
+.lb-carta-jugar{position:absolute;right:12px;top:calc(56.25% - 46px);opacity:0;transform:translateY(8px);padding:9px 16px;border-radius:7px;background:var(--lima);color:#1b2213;font:800 16px/1 'Barlow Condensed',sans-serif;letter-spacing:1px;text-transform:uppercase;transition:opacity .15s,transform .15s}
+.lb-carta:hover .lb-carta-jugar,.lb-carta:focus-visible .lb-carta-jugar{opacity:1;transform:none}
+@media (max-width:860px){
+  .lb-juegos.lb-modo{order:2;padding-top:0}
+  .lb-modo .lb-jugar{font-size:44px}
+  .lb-elegir-g{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+  .lb-carta-txt b{font-size:21px}
+  .lb-carta-jugar{display:none}
+}
+@media (prefers-reduced-motion:reduce){.lb-carta,.lb-elegir{animation:none}}

@@ -7,10 +7,6 @@
   "cleanUrls": true,
   "rewrites": [
     {
-      "source": "/casino/mesa/:code",
-      "destination": "/casino/index.html"
-    },
-    {
       "source": "/ajedrez/api/:ruta*",
       "destination": "/api/juegos/ajedrez?ruta=:ruta*"
     },
@@ -39,51 +35,96 @@
       "destination": "/api/juegos/haxball?ruta=:ruta*"
     },
     {
+      "source": "/api/pelea/:ruta*",
+      "destination": "/api/juegos/pelea?ruta=:ruta*"
+    },
+    {
+      "source": "/api/futbol/:ruta*",
+      "destination": "/api/juegos/futbol?ruta=:ruta*"
+    },
+    {
+      "source": "/api/picada/:ruta*",
+      "destination": "/api/juegos/picada?ruta=:ruta*"
+    },
+    {
       "source": "/api/memes/:ruta*",
       "destination": "/api/juegos/memes?ruta=:ruta*"
     },
     {
       "source": "/ajedrez/game/:id",
-      "destination": "/ajedrez/index.html"
+      "destination": "/ajedrez/index"
     },
     {
       "source": "/ajedrez/local",
-      "destination": "/ajedrez/index.html"
+      "destination": "/ajedrez/index"
     },
     {
       "source": "/truco/sala/:code",
-      "destination": "/truco/index.html"
+      "destination": "/truco/index"
     },
     {
       "source": "/haxball/sala/:code",
-      "destination": "/haxball/index.html"
+      "destination": "/haxball/index"
+    },
+    {
+      "source": "/pelea/sala/:code",
+      "destination": "/pelea/index"
+    },
+    {
+      "source": "/pelea/bots",
+      "destination": "/pelea/index"
+    },
+    {
+      "source": "/pelea/local",
+      "destination": "/pelea/index"
+    },
+    {
+      "source": "/futbol/sala/:code",
+      "destination": "/futbol/index"
+    },
+    {
+      "source": "/picada/sala/:code",
+      "destination": "/picada/index"
+    },
+    {
+      "source": "/futbol/bots",
+      "destination": "/futbol/index"
+    },
+    {
+      "source": "/futbol/local",
+      "destination": "/futbol/index"
     },
     {
       "source": "/memes/sala/:code",
-      "destination": "/memes/index.html"
+      "destination": "/memes/index"
     },
     {
       "source": "/casino/sala/:code",
-      "destination": "/casino/index.html"
+      "destination": "/casino/index"
     },
     {
       "source": "/carrera/sala/:code",
-      "destination": "/carrera/index.html"
+      "destination": "/carrera/index"
     },
     {
       "source": "/royale/sala/:code",
-      "destination": "/royale/index.html"
+      "destination": "/royale/index"
     },
     {
       "source": "/casino/mesa/:code",
-      "destination": "/casino/index.html"
+      "destination": "/casino/index"
     }
   ],
   "redirects": [
     {
       "source": "/creadores",
-      "destination": "/equipo",
-      "permanent": true
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/equipo",
+      "destination": "/",
+      "permanent": false
     }
   ]
 }

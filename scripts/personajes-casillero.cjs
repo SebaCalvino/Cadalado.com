@@ -17,8 +17,8 @@ fs.mkdirSync(out, { recursive: true });
   page.on('pageerror', (e) => console.error('browser:', e.message));
   await page.goto('http://localhost:8787/404.html');
   const ids = await page.evaluate(async (solo) => {
-    const { NPCS } = await import('/comun/npcs.js');
-    return (solo || NPCS.map((n) => n.id)).filter((id) => NPCS.some((n) => n.id === id));
+    const { NPCS, POR_ID } = await import('/comun/npcs.js');
+    return (solo || NPCS.map((n) => n.id)).filter((id) => POR_ID[id]); // con el id se pueden pedir también las secretas
   }, filtro);
 
   for (const id of ids) {

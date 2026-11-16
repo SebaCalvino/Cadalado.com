@@ -11,7 +11,7 @@ const cache = new Map();
 let qMuslo = null, qRodilla = null; // giros para sentarse (sobre la pose de los huesos)
 
 // Biblioteca común: las animaciones de cada modelo de Meshy sirven para todos (mismo esqueleto Mixamo).
-const BIBLIOTECA = ['anim-julo', 'anim-angeles', 'anim-glinsky', 'anim-faur', 'anim-volcho', 'anim-mati', 'anim-olcho', 'anim-dobro', 'anim-sandra', 'anim-franba', 'anim-elidiprimio'];
+const BIBLIOTECA = ['anim-julo', 'anim-angeles', 'anim-glinsky', 'anim-faur', 'anim-volcho', 'anim-mati', 'anim-olcho', 'anim-dobro', 'anim-sandra', 'anim-franba', 'anim-elidiprimio', 'anim-marti', 'anim-teo', 'anim-maica', 'anim-ferchus', 'anim-dorin'];
 let biblioteca = null;
 function cargarBiblioteca() {
   biblioteca ??= Promise.all(BIBLIOTECA.map((n) => cargar(new URL(`./modelos/${n}.glb`, import.meta.url).href).catch(() => ({ animations: [] }))))
@@ -23,28 +23,29 @@ function cargarBiblioteca() {
 // Cada personaje puede elegir las suyas con look.clips = { estado: 'Nombre' }.
 const CLIPS = {
   quieto: ['Short_Breathe_and_Look_Around', 'Long_Breathe_and_Look_Around', 'Idle'],
-  habla: ['Talk_with_Hands_Open', 'Talk_with_Left_Hand_Raised', 'Stand_Talking_Angry'],
+  habla: ['Talk_with_Hands_Open', 'Talk_with_Left_Hand_Raised', 'Stand_Talking_Angry', 'Talk_Passionately'],
   saluda: ['Waving', 'Wave', 'Talk_with_Left_Hand_Raised', 'Talk_with_Hands_Open'],
   voltereta: ['Run_and_Jump', 'Run_and_Leap', 'Hop_with_Arms_Raised'],
   camina: ['Walking'],
   corre: ['RunFast', 'Running'], // la corrida de Julo
-  corre2: ['run_fast_2', 'Run_03', 'Run_02'],
+  corre2: ['run_fast_2', 'Run_03', 'Run_02', 'run_fast_5'],
   trota: ['Running'],
   atras: ['Walk_Backward', 'Walk_Backward_inplace'],
   salto: ['Jump_Over_Obstacle_2', 'Jump_Over_Obstacle', 'Run_and_Jump', 'Run_and_Leap'],
-  festeja: ['Hop_with_Arms_Raised', 'All_Night_Dance', 'Clapping_Run'],
-  baila: ['Hip_Hop_Dance_4', 'Hip_Hop_Dance_1', 'Breakdance_1990', 'All_Night_Dance', 'Cardio_Dance', 'FunnyDancing_02', 'ymca_dance', 'Shake_It_Off_Dance', 'Denim_Pop_Dance'],
+  festeja: ['Hop_with_Arms_Raised', 'All_Night_Dance', 'Clapping_Run', 'Cheer_with_Both_Hands'],
+  baila: ['Hip_Hop_Dance_4', 'Hip_Hop_Dance_1', 'Breakdance_1990', 'All_Night_Dance', 'Cardio_Dance', 'FunnyDancing_02', 'ymca_dance', 'Shake_It_Off_Dance', 'Denim_Pop_Dance', 'Step_Hip_Hop_Dance', 'FunnyDancing_03', 'Boom_Dance', 'Hip_Hop_Dance_3', 'Ferchus_Breakdance'],
+  tiktok: ['Hip_Hop_Dance_3', 'Hip_Hop_Dance_4', 'Boom_Dance'], // baila y se graba con el celular en la mano (pose de selfie, abajo)
   musculos: ['Show_Both_Arm_Muscles'],
   pavoneo: ['Proud_Strut'],
   flexiones: ['push_up', 'situps'],
   abdominales: ['situps'],
   vertical: ['One_Arm_Handstand'],
-  parkour: ['Parkour_Vault_with_Roll', 'Run_Jump_and_Roll', 'Unarmed_Vault', 'Parkour_Vault_2', 'Handstand_Flip'],
+  parkour: ['Parkour_Vault_with_Roll', 'Run_Jump_and_Roll', 'Unarmed_Vault', 'Parkour_Vault_2', 'Handstand_Flip', 'Jump_Down_from_Wall'],
   mortal: ['Backflip_and_Hooks', 'Handstand_Flip', 'Run_Jump_and_Roll'],
   muerto: ['Shot_and_Blown_Back', 'dying_backwards', 'Shot_and_Fall_Backward', 'Shot_and_Fall_Forward'],
   golpe: ['Shot_and_Blown_Back'],
   pina: ['Punch_Combo', 'Punch_Combo_1', 'Left_Hook_from_Guard', 'Jumping_Punch', 'Punch_Combo_5', 'Right_Hand_Sword_Slash', 'Elbow_Strike', 'Counterstrike', 'Punch_Combo_4'],
-  patada: ['Boxing_Guard_Right_Straight_Kick', 'Large_step_then_high_kick', 'Rising_Flying_Kick', 'Spartan_Kick', 'Step_Step_Turn_Kick', 'Sweeping_Kick', 'Step_in_High_Kick', 'Sweep_Kick'],
+  patada: ['Boxing_Guard_Right_Straight_Kick', 'Large_step_then_high_kick', 'Rising_Flying_Kick', 'Spartan_Kick', 'Step_Step_Turn_Kick', 'Sweeping_Kick', 'Step_in_High_Kick', 'Sweep_Kick', 'Roundhouse_Kick'],
   duerme: ['Wake_Up_and_Look_Up'], // su primer cuadro es acostado: dormido se queda ahí
   despierta: ['Wake_Up_and_Look_Up'],
   dispara: ['Run_and_Shoot', 'Rifle_Charge_inplace'],
@@ -52,6 +53,7 @@ const CLIPS = {
   recarga: ['Standing_Reload', 'Kneeling_Reload', 'Running_Reload', 'Running_Reload_inplace'],
   granada: ['Crouch_Pull_and_Throw'],
   armaCamina: ['Rifle_Charge_inplace', 'Walking'],
+  armaCorre: ['Rifle_Charge_inplace', 'Rifle_Charge', 'Run_and_Shoot', 'RunFast'], // corre con el arma en las manos (no flotando)
   armaAtras: ['Walk_Backward_with_Gun_inplace', 'Walk_Backward_While_Shooting', 'Walk_Backward'],
   armaLado: ['Walk_Left_with_Gun_inplace'],
   agachadoLado: ['Crouch_Walk_Left_with_Gun_inplace'],
@@ -91,6 +93,16 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
   const cabeza = new THREE.Group(), manoI = new THREE.Group(), manoD = new THREE.Group();
   cabeza.position.y = 1.55; manoI.position.set(-.3, .9, 0); manoD.position.set(.3, .9, 0);
   grupo.add(cabeza, manoI, manoD);
+  const celular = new THREE.Group();
+  {
+    const cuerpoCel = new THREE.Mesh(new THREE.BoxGeometry(.11, .21, .016), new THREE.MeshStandardMaterial({ color: '#16161a', roughness: .35, metalness: .4 }));
+    const pantalla = new THREE.Mesh(new THREE.PlaneGeometry(.096, .19), new THREE.MeshBasicMaterial({ color: '#ff3b8b' }));
+    pantalla.position.z = .0085;
+    const luz = new THREE.Mesh(new THREE.CircleGeometry(.007, 12), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+    luz.position.set(.034, .085, -.0085); luz.rotation.y = Math.PI;
+    cuerpoCel.add(pantalla, luz);
+    celular.add(cuerpoCel); celular.visible = false; celular.userData.pantalla = pantalla;
+  }
   const sombra = new THREE.Mesh(new THREE.CircleGeometry(.4, 24), new THREE.MeshBasicMaterial({ color: '#17191e', transparent: true, opacity: .17, depthWrite: false }));
   sombra.rotation.x = -Math.PI / 2; sombra.position.y = .008; grupo.add(sombra);
   // brillo dorado (Mati, el easter egg)
@@ -104,6 +116,8 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
   if (cartel) { cartel.position.y = 2.13; grupo.add(cartel); }
 
   let mixer = null, acciones = {}, actual = null, estadoActual = '', huesos = {}, alturaCadera = .95;
+  const subclips = new Map();
+  let todas = new Map(); // todas las animaciones (propias y de la biblioteca), por nombre
   let globo = null, globoHasta = 0, hablaHasta = 0, reloj = 0, transcurrido = 0, zzz = false;
   const trav = travieso(look);
   const listo = Promise.all([cargar(url), cargarBiblioteca()]).then(([g, lib]) => {
@@ -117,14 +131,16 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
     });
     cuerpo.add(m);
     mixer = new THREE.AnimationMixer(m);
-    const todas = new Map(lib); for (const a of g.animations) todas.set(a.name, a); // las propias primero
+    todas = new Map(lib); for (const a of g.animations) todas.set(a.name, a); // las propias primero
     for (const [estado, lista] of Object.entries(CLIPS)) {
       // la animación propia del personaje (look.clips) va primero; en los variados entran todas
+      // (puede ser una lista: el personaje alterna entre sus propias animaciones, como los bailes de Ferchus)
       const propia = look.clips?.[estado];
-      const nombres = propia ? [propia, ...lista.filter((n) => n !== propia)] : lista;
+      const propias = Array.isArray(propia) ? propia.filter((n) => todas.has(n)) : propia ? [propia] : [];
+      const nombres = propias.length ? [...propias, ...lista.filter((n) => !propias.includes(n))] : lista;
       const clips = nombres.map((n) => todas.get(n)).filter(Boolean);
       if (!clips.length) continue;
-      const usar = VARIADOS.has(estado) && !propia ? clips : [clips[0]];
+      const usar = propias.length > 1 ? clips.slice(0, propias.length) : VARIADOS.has(estado) && !propias.length ? clips : [clips[0]];
       acciones[estado] = usar.map((clip) => {
         const a = mixer.clipAction(clip);
         if (UNA_VEZ.has(estado)) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; }
@@ -146,13 +162,47 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
     // en los huesos de Mixamo la mano apunta hacia los dedos (+Y): el enganche se gira para que -Z siga los dedos
     if (huesos.LeftHand) { manoI.position.set(0, 0, 0); manoI.rotation.set(Math.PI / 2, 0, 0); huesos.LeftHand.add(manoI); manoI.scale.setScalar(escalaDe(huesos.LeftHand)); }
     if (huesos.RightHand) { manoD.position.set(0, 0, 0); manoD.rotation.set(Math.PI / 2, 0, 0); huesos.RightHand.add(manoD); manoD.scale.setScalar(escalaDe(huesos.RightHand)); }
+
     if (huesos.Hips) alturaCadera = huesos.Hips.getWorldPosition(new THREE.Vector3()).y - grupo.position.y;
     poner(estadoActual || 'quieto', 0);
     mixer.update(0);
   });
 
+  // Apunta un hueso hacia una dirección del mundo: mide hacia dónde va (del hueso a su hijo) y lo gira lo justo.
+  // (no se asume ningún eje: los esqueletos de Meshy no tienen los huesos alineados igual que Mixamo)
+  const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), ARRIBA = new THREE.Vector3(0, 1, 0);
+  function apuntar(hueso, hijo, dir) {
+    hueso.updateWorldMatrix(true, true);
+    hueso.getWorldPosition(_v2); hijo.getWorldPosition(_v1);
+    _v1.sub(_v2).normalize();
+    hueso.getWorldQuaternion(_q1);
+    _q2.setFromUnitVectors(_v1, dir).multiply(_q1); // rotación nueva en el mundo
+    hueso.parent.getWorldQuaternion(_q1).invert();
+    hueso.quaternion.copy(_q1.multiply(_q2));
+    hueso.updateWorldMatrix(false, true);
+  }
+  const _der = new THREE.Vector3(), _ade = new THREE.Vector3(), _d = new THREE.Vector3(), _mano = new THREE.Vector3(), _cara = new THREE.Vector3();
+  function selfie(t) {
+    huesos.RightArm.getWorldPosition(_der); huesos.LeftArm.getWorldPosition(_v2);
+    _der.sub(_v2); _der.y = 0; _der.normalize(); // hacia la derecha del personaje
+    _ade.crossVectors(ARRIBA, _der).normalize(); // hacia adelante
+    const vaiven = Math.sin(t * 2.2) * .12; // la mano se mueve un poco, como cuando grabás
+    apuntar(huesos.RightArm, huesos.RightForeArm, _d.copy(_ade).multiplyScalar(.85).addScaledVector(_der, .3 + vaiven).addScaledVector(ARRIBA, .02).normalize());
+    if (huesos.RightHand) apuntar(huesos.RightForeArm, huesos.RightHand, _d.copy(_ade).multiplyScalar(.9).addScaledVector(_der, -.12 + vaiven * .5).addScaledVector(ARRIBA, .42).normalize());
+    const dedo = huesos.RightHandMiddle1 || huesos.RightHandIndex1;
+    if (dedo) apuntar(huesos.RightHand, dedo, _d.copy(ARRIBA).multiplyScalar(.9).addScaledVector(_ade, .25).addScaledVector(_der, -.2).normalize());
+    // el celular, en la mano y con la pantalla hacia la cara
+    (huesos.RightHand || huesos.RightForeArm).getWorldPosition(_mano);
+    _mano.addScaledVector(ARRIBA, .07 * grupo.scale.y);
+    (huesos.Head || huesos.Neck).getWorldPosition(_cara);
+    if (celular.parent !== grupo) grupo.add(celular);
+    celular.position.copy(grupo.worldToLocal(_mano.clone()));
+    celular.lookAt(_cara);
+  }
+
   let estadoClip = '';
   function poner(estado, fundido = .22) {
+    if (estado === 'clip') return; // suena una animación puntual (api.clip): no se pisa
     const lista = acciones[estado] || acciones.quieto;
     if (!lista) return;
     // al entrar a un estado se elige una variante; mientras dure se mantiene
@@ -171,6 +221,30 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
     grupo, cabeza, altura: 2, listo,
     manos: { izquierda: manoI, derecha: manoD },
     expresar() {},
+    // Una animación puntual por nombre (la primera de la lista que exista), estirada para durar `dur` segundos.
+    // desde/hasta: qué parte del clip (0 a 1). congelar: queda quieta en `desde` (poses como agacharse).
+    // Mientras suena, animar('clip', dt) solo avanza el tiempo. Devuelve false si el modelo no la tiene.
+    clip(nombres, { dur = 0, desde = 0, hasta = 1, vez = true, fundido = .1, congelar = false, ida = false } = {}) {
+      if (!mixer) return false;
+      let c = (Array.isArray(nombres) ? nombres : [nombres]).map((n) => todas.get(n)).find(Boolean);
+      if (!c) return false;
+      // en bucle sobre un pedazo del clip (ida y vuelta, como respirar en guardia): se arma un sub-clip
+      if (!vez && !congelar && (desde > 0 || hasta < 1)) {
+        const clave = `${c.name}|${desde}|${hasta}`;
+        if (!subclips.has(clave)) subclips.set(clave, THREE.AnimationUtils.subclip(c, clave, Math.floor(desde * c.duration * 30), Math.max(Math.floor(desde * c.duration * 30) + 2, Math.ceil(hasta * c.duration * 30)), 30));
+        c = subclips.get(clave); desde = 0; hasta = 1;
+      }
+      const a = mixer.clipAction(c);
+      a.reset();
+      a.setLoop(vez ? THREE.LoopOnce : ida ? THREE.LoopPingPong : THREE.LoopRepeat, Infinity); a.clampWhenFinished = vez;
+      a.time = desde * c.duration;
+      a.timeScale = congelar ? 0 : dur ? ((hasta - desde) * c.duration) / dur : 1;
+      a.play();
+      if (actual && actual !== a) actual.crossFadeTo(a, fundido, false);
+      actual = a; estadoClip = 'clip';
+      return true;
+    },
+    tieneClip: (n) => todas.has(n),
     gesto(id) { trav.pedir(id); },
     decir(texto, seg = 4.5) {
       if (globo) { grupo.remove(globo); liberarSprite(globo); }
@@ -183,7 +257,7 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
         const e = estado;
         estado = e.muerto || e.vivo === false ? 'muerto' : e.caido ? 'tirado' : e.golpe ? 'golpe'
           : e.festeja ? 'festeja' : e.recargando ? 'recarga' : e.curando ? 'cura' : e.dispara ? 'dispara'
-          : e.corre ? 'corre' : e.mueve || e.velocidad > .05 ? 'camina' : e.apunta ? 'apunta' : 'quieto';
+          : e.corre && e.apunta ? 'armaCorre' : e.corre ? 'corre' : e.mueve || e.velocidad > .05 ? (e.apunta ? 'armaCamina' : 'camina') : e.apunta ? 'apunta' : 'quieto';
       }
       estado = alias[estado] || estado;
       dt = Math.max(0, Math.min(dt, .1)); reloj += dt;
@@ -200,10 +274,16 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
         transcurrido = 0; estadoActual = estado;
         // algunos dicen algo cuando arrancan a bailar (Elidiprimio: "dale MXD")
         if (estado === 'baila' && look.alBailar?.length) api.decir(look.alBailar[Math.floor(Math.random() * look.alBailar.length)], 3);
+        // y frases propias al arrancar otros gestos (look.alGesto = { tiktok: [...] })
+        const dice = look.alGesto?.[estado];
+        if (dice?.length && Math.random() < .8) api.decir(dice[Math.floor(Math.random() * dice.length)], 3);
+        celular.visible = estado === 'tiktok';
       } else transcurrido += dt;
       if (mixer) {
         if (clip) { poner(clip); mixer.update(dt); }
         else { mixer.stopAllAction(); actual = null; }
+        // TikTok: sobre el baile, el brazo derecho estirado adelante y arriba (selfie) con el celular mirando a la cara
+        if (estado === 'tiktok' && huesos.RightArm && huesos.RightForeArm && huesos.LeftArm) selfie(reloj);
         // sentado: piernas dobladas a 90° sobre la animación de parado
         if (sentado && huesos.LeftUpLeg) {
           for (const l of ['Left', 'Right']) {

@@ -5,8 +5,9 @@ import { crearPersona } from '/comun/persona3d.js';
 import { NPCS } from '/comun/npcs.js';
 import { lookParaDibujo, LOOK_BASE } from '/comun/look.js';
 import { ruedaGestos } from '/comun/rueda-gestos.js';
+import { GESTOS } from '/comun/gestos.js';
 import { frase } from '/comun/npcs.js';
-import { JUEGOS } from './datos.js';
+import { JUEGOS, salasAbiertas, RENDIMIENTO } from './datos.js';
 import { yo, esc, api, toast } from './comun.js';
 import { montarGrupo } from './grupo.js';
 import { lookDeNombre } from '/comun/avatar.js';
@@ -19,58 +20,77 @@ export async function montarLobby(raiz) {
   const miNombre = u?.nombre || localStorage.getItem('cadalado.nombre') || 'Vos';
   const guardado = u?.look || leer('cadalado.look', null) || LOOK_BASE;
   const miLook = lookParaDibujo(guardado);
-  const cuenta = $('[data-cuenta]', raiz);
-  if (u) { cuenta.textContent = u.nombre; cuenta.href = '/club'; }
 
-  // ---------------- entradas de los juegos
+  // ---------------- modo de juego: a la derecha se ve el juego elegido y el botón JUGAR;
+  // la lista completa aparece recién al tocar JUGAR (pantalla de elegir juego)
   let modo = Math.max(0, JUEGOS.findIndex((j) => j.id === (localStorage.getItem('cadalado.modo') || 'casino')));
-  const entradas = $('[data-entradas]', raiz);
-  // el casino va primero y grande (con la mesa de Dobro); cada juego con su imagen y su botón Jugar
-  const orden = JUEGOS.map((j, i) => i).filter((i) => JUEGOS[i].id !== 'casino');
-  const iCasino = JUEGOS.findIndex((j) => j.id === 'casino');
-  if (iCasino >= 0) orden.unshift(iCasino);
-  entradas.innerHTML = orden.map((i) => { const j = JUEGOS[i]; return `<div class="lb-entrada ${j.id === 'casino' ? 'grande' : ''}" data-i="${i}" style="--c:${j.color}" tabindex="0" role="button" aria-label="Ver ${esc(j.nombre)}">
-      <span class="lb-img"><img src="${j.captura}" alt="" loading="lazy"><span class="lb-sala" data-sala="${j.id}"></span></span>
-      <span class="lb-txt"><b>${esc(j.nombre)}</b><small>${esc(j.linea)}</small></span>
-      <button class="lb-jugar-chico" data-jugar-juego="${i}">Jugar</button></div>`; }).join('');
   let grupoApi = null;
+  const conteo = {}; // salas abiertas por juego
+  const sigoAlLider = () => grupoApi?.grupo?.miembros.length > 1 && !grupoApi.grupo.soyLider;
   const elegir = (i, desdeGrupo = false) => {
-    if (!desdeGrupo && grupoApi?.grupo?.miembros.length > 1 && !grupoApi.grupo.soyLider) { toast('El líder elige el juego para toda la lobby.'); return false; }
+    if (!desdeGrupo && sigoAlLider()) { toast('El líder elige el juego para toda la lobby.'); return false; }
     modo = i; localStorage.setItem('cadalado.modo', JUEGOS[i].id);
     if (!desdeGrupo) grupoApi?.elegirJuego(JUEGOS[i].id);
-    entradas.querySelectorAll('.lb-entrada').forEach((b) => b.classList.toggle('on', +b.dataset.i === i));
-    $('[data-jugar]', raiz).href = JUEGOS[i].url;
-    $('[data-jugar-nombre]', raiz).textContent = JUEGOS[i].nombre;
+    const j = JUEGOS[i];
+    $('[data-jugar-nombre]', raiz).textContent = j.nombre;
+    $('[data-modo-linea]', raiz).textContent = j.datos?.[0]?.[1] || '';
+    $('[data-modo-img]', raiz).src = j.captura;
+    $('[data-modo-caja]', raiz).style.setProperty('--c', j.color);
     // vista previa: el póster del juego de fondo, detrás de los personajes
     const fondo = $('[data-fondo]', raiz);
-    if (fondo && JUEGOS[i].poster) {
+    if (fondo && j.poster) {
       const capa = document.createElement('div');
-      capa.className = 'lb-fondo-capa'; capa.style.backgroundImage = `url(${JUEGOS[i].poster})`;
+      capa.className = 'lb-fondo-capa'; capa.style.backgroundImage = `url(${j.poster})`;
       fondo.append(capa); requestAnimationFrame(() => capa.classList.add('ver'));
       while (fondo.children.length > 2) fondo.firstChild.remove();
     }
     return true;
   };
-  entradas.onclick = (e) => {
-    const jb = e.target.closest('[data-jugar-juego]');
-    if (jb) { e.stopPropagation(); const i = +jb.dataset.jugarJuego; if(elegir(i)) return grupoApi?.jugar(JUEGOS[i].id, JUEGOS[i].url); return; }
-    const b = e.target.closest('[data-i]'); if (b) elegir(+b.dataset.i);
-  };
-  entradas.onkeydown = (e) => { const b = e.target.closest('[data-i]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); elegir(+b.dataset.i); } };
-  elegir(modo);
+  elegir(modo, true);
+  // pantalla de elegir juego (se abre con JUGAR o con "Cambiar")
+  let pantalla = null;
+  const cerrarElegir = () => { pantalla?.remove(); pantalla = null; };
+  function abrirElegir() {
+    if (pantalla) return;
+    if (sigoAlLider()) { toast('El líder elige el juego para toda la lobby.'); return; }
+    const n = grupoApi?.grupo?.miembros.length || 1;
+    const orden = JUEGOS.map((j, i) => i).filter((i) => JUEGOS[i].estado === 'disponible');
+    pantalla = document.createElement('div');
+    pantalla.className = 'lb-elegir';
+    pantalla.innerHTML = `<div class="lb-elegir-c" role="dialog" aria-modal="true" aria-label="Elegí el juego">
+      <header><div><small>${n > 1 ? `Tu lobby · ${n} personas` : 'Jugás solo o armás sala'}</small><h2>¿A qué jugamos?</h2></div><button class="lb-elegir-x" data-x aria-label="Cerrar">×</button></header>
+      <div class="lb-elegir-g">${orden.map((i, k) => { const j = JUEGOS[i]; const r = RENDIMIENTO[j.rendimiento]; return `<button class="lb-carta ${i === modo ? 'on' : ''} ${j.id === 'casino' ? 'oro' : ''}" data-carta="${i}" style="--c:${j.color};--k:${k}">
+        <span class="lb-carta-img"><img src="${j.poster || j.captura}" alt="" loading="lazy">${conteo[j.id] ? `<i>${conteo[j.id]} ${conteo[j.id] === 1 ? 'sala abierta' : 'salas abiertas'}</i>` : ''}${j.nuevo ? '<em>Nuevo</em>' : ''}</span>
+        <span class="lb-carta-txt"><b>${esc(j.nombre)}</b><small>${esc(j.linea)}</small>
+          <span class="lb-carta-pie"><span>${esc(j.datos?.[0]?.[1] || '')}</span>${r ? `<span class="lb-rend ${j.rendimiento}" title="${esc(r.titulo)}">${esc(r.texto)}</span>` : ''}</span></span>
+        <span class="lb-carta-jugar">Jugar</span></button>`; }).join('')}</div></div>`;
+    document.body.append(pantalla);
+    pantalla.addEventListener('click', (e) => {
+      if (e.target === pantalla || e.target.closest('[data-x]')) return cerrarElegir();
+      const c = e.target.closest('[data-carta]');
+      if (!c) return;
+      const i = +c.dataset.carta;
+      if (!elegir(i)) return;
+      cerrarElegir();
+      grupoApi?.jugar(JUEGOS[i].id, JUEGOS[i].url);
+    });
+  }
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && pantalla) { e.stopPropagation(); cerrarElegir(); } }, true);
 
   // ---------------- salas abiertas y cinta con el chat del club
   async function salas() {
     let total = 0;
+    const todas = await salasAbiertas();
     await Promise.all(JUEGOS.map(async (j) => {
       try {
-        const d = await (await fetch(j.lobby)).json();
+        const d = todas[j.id];
+        if (!d) return;
         const n = (d.salas || d.open || []).length; total += n;
-        const el = entradas.querySelector(`[data-sala="${j.id}"]`);
-        if (el) el.textContent = n ? `${n} ${n === 1 ? 'sala' : 'salas'}` : '';
+        conteo[j.id] = n;
       } catch {}
     }));
-    $('[data-salas]', raiz).textContent = total ? `${total} ${total === 1 ? 'sala abierta' : 'salas abiertas'}` : 'Sin salas: armá una';
+    const salasEl = $('[data-salas]', raiz);
+    if (salasEl) { salasEl.parentElement.hidden = false; salasEl.textContent = total ? `${total} ${total === 1 ? 'sala abierta' : 'salas abiertas'}` : 'Sin salas: armá una'; }
   }
   async function cinta() {
     let items = [];
@@ -80,7 +100,7 @@ export async function montarLobby(raiz) {
     $('[data-cinta]', raiz).innerHTML = `<div>${html}<i>✦</i>${html}<i>✦</i></div>`;
   }
   salas(); cinta();
-  setInterval(() => { if (!document.hidden) salas(); }, 20000);
+  setInterval(() => { if (!document.hidden) salas(); }, 30000);
 
   // ---------------- escenario 3D
   const canvas = $('[data-escena]', raiz);
@@ -144,17 +164,33 @@ export async function montarLobby(raiz) {
     const r = canvas.getBoundingClientRect();
     ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ptr, camara);
+    // alguien de tu lobby: su menú (ver perfil, chatear, agregar, expulsar)
+    const tocCompa = ray.intersectObjects([...compas.values()].map((p) => p.grupo), true)[0];
+    if (tocCompa) {
+      const c = [...compas.values()].find((x) => { let o = tocCompa.object; while (o) { if (o === x.grupo) return true; o = o.parent; } return false; });
+      if (c?.miembro) return grupoApi?.menuPersona(c.miembro, e);
+    }
     const toc = ray.intersectObjects(personas.map((p) => p.grupo), true)[0];
     if (!toc) return;
     const p = personas.find((x) => { let o = toc.object; while (o) { if (o === x.grupo) return true; o = o.parent; } return false; });
     if (p) { p.decir(frase(p.npc.id, Math.random, miNombre), 4); p.gesto?.(['saluda', 'festeja', 'baila'][Math.floor(Math.random() * 3)]); }
   });
-  const QUE_HACE = { baila: '¡Bailando!', festeja: '¡Festejando!', saluda: '¡Hola!', voltereta: '¡Voltereta!', habla: 'Charlando…', flexiones: 'Haciendo flexiones', duerme: 'Zzz…', musculos: '¡Mirá estos músculos!' };
+  const QUE_HACE = Object.fromEntries(GESTOS.map((g) => [g.id, g.que]));
   ruedaGestos({ alElegir: (id) => { if (grupoApi?.grupo?.miembros.length > 1) grupoApi.gesto(id); else yoP.gesto?.(id); } });
 
   // ---------------- lobby compartida: los del grupo aparecen al lado tuyo
   const compas = new Map(); // nombre → persona
-  const LUGARES = [[1.25, -.55], [-1.25, -.55], [2.3, -.1], [-2.3, -.1], [3.2, .4], [-3.2, .4], [3.9, 1]];
+  // Los lugares se aprietan lo necesario para entrar en el escenario (entre el muro y los juegos,
+  // o en el ancho del celular): antes el tercero quedaba tapado por el muro o fuera de la pantalla.
+  let aprieta = 1, cuadros = 0;
+  const centroEl = $('.lb-centro', raiz);
+  // Hasta 16 por lobby, en filas de a 4: adelante vos y 3 más; atrás, filas de 4.
+  const LUGARES = [
+    [1.3, -.45], [-1.3, -.45], [2.6, .05],
+    [-1.95, 1.5], [-.65, 1.5], [.65, 1.5], [1.95, 1.5],
+    [-2.55, 2.9], [-.85, 2.9], [.85, 2.9], [2.55, 2.9],
+    [-3.15, 4.3], [-1.05, 4.3], [1.05, 4.3], [3.15, 4.3],
+  ];
   function ponerCompas(g) {
     const propio = g?.miembros.find(m => m.yo);
     if (propio?.gesto) yoP.gestoPendiente = propio.gesto;
@@ -172,23 +208,26 @@ export async function montarLobby(raiz) {
       }
       // si hizo un gesto, se ve acá también (y qué está haciendo)
       if (m.gesto) p.gestoPendiente = m.gesto;
-      const [x, z] = LUGARES[i % LUGARES.length];
-      p.grupo.position.set(x, 0, z); p.grupo.rotation.y = -x * .12;
+      p.miembro = m;
+      p.lugar = i % LUGARES.length;
+      const [x, z] = LUGARES[p.lugar];
+      p.grupo.position.set(x * aprieta, 0, z); p.grupo.rotation.y = -x * .12;
     });
     // el elenco se corre para atrás cuando hay gente
-    personas.forEach((p) => (p.grupo.visible = otros.length < 3 || p.grupo.position.z > 2.2));
+    personas.forEach((p) => (p.grupo.visible = otros.length < 3));
   }
   // lugares libres al lado tuyo con la flechita para sumar gente (abre las lobbys para invitar)
   const lugaresEl = $('[data-invitar-lugares]', raiz);
   let libres = [];
   function pintarLibres(g) {
-    const ocupados = (g?.miembros || []).filter((m) => !m.yo).length;
-    libres = [0, 1].map((k) => LUGARES[ocupados + k]).filter(Boolean);
+    // los lugares para invitar completan la fila de 4 (y si está llena, aparece la siguiente)
+    const ocupados = (g?.miembros || []).filter((m) => !m.yo).length, total = ocupados + 1;
+    const faltan = total >= 16 ? 0 : total % 4 === 0 ? 4 : 4 - (total % 4);
+    libres = LUGARES.slice(ocupados, ocupados + faltan);
     lugaresEl.innerHTML = libres.map((_, k) => `<button class="lb-mas" data-mas="${k}" title="Sumar a alguien a tu lobby"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></span><small>Invitar</small></button>`).join('');
-    lugaresEl.querySelectorAll('[data-mas]').forEach((b) => (b.onclick = () => grupoApi.mostrar(true)));
+    lugaresEl.querySelectorAll('[data-mas]').forEach((b) => (b.onclick = () => grupoApi.mostrar(true, 'amigos')));
   }
   const proyectar = new THREE.Vector3();
-  const btnLobbys = $('[data-lobbys]', raiz);
   const jugarBtn = $('[data-jugar]', raiz);
   grupoApi = montarGrupo({
     usuario: u, nombre: () => miNombre,
@@ -197,17 +236,16 @@ export async function montarLobby(raiz) {
       ponerCompas(g);
       pintarLibres(g);
       const n = g?.miembros.length || 1;
-      btnLobbys.querySelector('b').textContent = n > 1 ? n : '+';
-      btnLobbys.classList.toggle('con-gente', n > 1);
       const lider = g?.miembros.find((m) => m.lider);
       const sigo = n > 1 && !g.soyLider;
       if (n > 1 && g.juego) { const i = JUEGOS.findIndex((j) => j.id === g.juego); if (i >= 0 && i !== modo) elegir(i, true); }
       jugarBtn.classList.toggle('esperando', sigo);
-      jugarBtn.querySelector('small').textContent = sigo ? `Elige ${lider?.nombre || 'el líder'}` : n > 1 ? `Jugar con tu lobby (${n})` : 'Jugar a';
+      jugarBtn.querySelector('span').textContent = sigo ? 'Esperando' : 'Jugar';
+      jugarBtn.querySelector('small').textContent = sigo ? `Elige ${lider?.nombre || 'el líder'}` : n > 1 ? `Con tu lobby (${n})` : 'Elegí a qué jugamos';
     },
   });
-  btnLobbys.onclick = () => grupoApi.mostrar();
-  jugarBtn.addEventListener('click', (e) => { e.preventDefault(); grupoApi.jugar(JUEGOS[modo].id, JUEGOS[modo].url); });
+  jugarBtn.addEventListener('click', (e) => { e.preventDefault(); abrirElegir(); });
+  $('[data-modo-caja]', raiz).addEventListener('click', abrirElegir);
 
   let ultimo = performance.now();
   function cuadro(ms) {
@@ -230,10 +268,24 @@ export async function montarLobby(raiz) {
     for (const p of personas) p.animar('quieto', dt);
     for (const p of compas.values()) p.animar('quieto', dt);
     renderer.render(escena, camara);
+    const usados = compas.size + libres.length;
+    if (usados && centroEl && cuadros++ % 20 === 0) {
+      const maxX = Math.max(...LUGARES.slice(0, usados).map(([x]) => Math.abs(x)));
+      proyectar.set(1, .95, 0).project(camara); const x1 = proyectar.x;
+      proyectar.set(0, .95, 0).project(camara);
+      const px = Math.abs(x1 - proyectar.x) * w / 2;
+      const c0 = canvas.getBoundingClientRect(), r = centroEl.getBoundingClientRect();
+      const lugar = Math.min(w / 2 - (r.left - c0.left), r.right - c0.left - w / 2) - 44;
+      const nuevo = Math.max(.5, Math.min(1, lugar / (px * maxX)));
+      if (Math.abs(nuevo - aprieta) > .01) {
+        aprieta = nuevo;
+        for (const p of compas.values()) if (p.lugar != null) p.grupo.position.x = LUGARES[p.lugar][0] * aprieta;
+      }
+    }
     libres.forEach(([x, z], k) => {
       const b = lugaresEl.children[k];
       if (!b) return;
-      proyectar.set(x, .95, z).project(camara);
+      proyectar.set(x * aprieta, .95, z).project(camara);
       b.style.transform = `translate(${((proyectar.x + 1) / 2) * w}px, ${((1 - proyectar.y) / 2) * h}px) translate(-50%, -50%)`;
     });
   }

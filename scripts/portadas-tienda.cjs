@@ -14,6 +14,13 @@ const P = [
   ['angeles', 'Ángeles', 'PEÑA', 'g-baila', 1.3, 0.3, 'rayos', ['#3a1a02', '#e08a10', '#ffe08a']],
   ['franba', 'El hijo del', 'CIBER', 'g-habla', 0.9, -0.15, 'ciber', ['#3a1a02', '#e08a10', '#ffe08a']],
   ['elidiprimio', 'Elidiprimio', 'WOOOP', 'g-baila', 1.1, 0.25, 'confeti', ['#1d0636', '#8a3cf0', '#e3c2ff']],
+  ['ferchus', 'El del kiosco', 'FERCHUS', 'g-tiktok', 1.4, 0.35, 'kiosco', ['#3a1a02', '#e08a10', '#ffe08a']],
+  ['vicky', 'La jefa del comedor', 'VICKY', 'g-tiktok', 1.2, -0.3, 'kiosco', ['#3a1a02', '#e08a10', '#ffe08a'], 1.1],
+  ['dorin', 'La Academia', 'DORIN', 'g-festeja', 0.9, -0.2, 'racing', ['#1d0636', '#8a3cf0', '#e3c2ff']],
+  ['suti', 'Fan n.º 1 de Teo', 'SUTI', 'g-festeja', 1.0, 0.2, 'estrellas', ['#1d0636', '#8a3cf0', '#e3c2ff']],
+  ['teo', 'Am Israel Jai', 'TEO', 'g-festeja', 1.1, 0.2, 'israel', ['#0b2e7a', '#3c7be0', '#ffffff']],
+  ['marti', 'La profe', 'MARTI', 'g-habla', 1.2, -0.25, 'estrellas', ['#3a1a02', '#e08a10', '#ffe08a']],
+  ['maica', 'Mejor amiga de Mica', 'MAICA', 'g-baila', 1.4, 0.25, 'corazones', ['#1d0636', '#8a3cf0', '#e3c2ff']],
   ['julo', 'Julo', 'DEPLOY', 'g-musculos', 1.1, 0.25, 'codigo', ['#1d0636', '#8a3cf0', '#e3c2ff']],
   ['glinsky', 'Profe', 'GLINSKY', 'g-habla', 1.2, -0.25, 'exponencial', ['#1d0636', '#8a3cf0', '#e3c2ff']],
   ['faur', 'Una más y me', 'QUEDO', 'g-baila', 1.6, 0.2, 'confeti', ['#1d0636', '#8a3cf0', '#e3c2ff']],
@@ -23,8 +30,14 @@ const P = [
   ['angie', 'Nacho y', 'ANGIE', 'g-saluda', 0.9, -0.2, 'corazones', ['#051634', '#1f5fd0', '#9cc8ff']],
   ['capitan', 'Capitán', 'MATE', 'g-festeja', 0.9, 0.2, 'rayos', ['#16191e', '#56616d', '#e2e8ee']],
   ['chapa', 'Chapa', 'MAX', 'g-saluda', 0.7, -0.2, 'codigo', ['#16191e', '#56616d', '#e2e8ee']],
-  ['colon', '¡Tierra a la', 'VISTA!', 'g-saluda', 1.0, 0.25, 'mar', ['#16191e', '#56616d', '#e2e8ee']],
   ['claude', 'Hecho por', 'CLAUDE', 'g-habla', 1.0, -0.2, 'rayos', ['#16191e', '#56616d', '#e2e8ee']],
+  ['asman', 'Fuera de mi', 'ASMAN', 'g-habla', 1.1, -0.15, 'rayos', ['#0e0303', '#6e1010', '#ff5a4a']],
+  ['paloma', 'Currucucú', 'PALOMA', 'g-festeja', 0.55, 0.35, 'estrellas', ['#0b2e3a', '#2f8f9a', '#c8f4ff']],
+  ['netanyahu', 'Am Israel Jai', 'BIBI', 'g-habla', 1.0, -0.2, 'israel', ['#0b2e7a', '#3c7be0', '#ffffff']],
+  ['trump', 'Make cadalado', 'GREAT', 'g-festeja', 1.0, 0.2, 'rayos', ['#3a1a02', '#e08a10', '#ffe08a']],
+  ['milei', 'Viva la libertad', 'CARAJO', 'g-habla', 1.1, -0.2, 'rayos', ['#3a1a02', '#e08a10', '#ffe08a']],
+  ['alfred', '¿Cómo me transferís?', 'ALFRED', 'g-baila', 1.2, 0.25, 'confeti', ['#1d0636', '#8a3cf0', '#e3c2ff']],
+  ['cyborg', 'Sistema en línea', 'CYBORG', 'g-musculos', 1.1, 0.25, 'codigo', ['#06121c', '#0f6d8a', '#7ff3ff']],
 ];
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -71,6 +84,63 @@ const P = [
       if (estilo === 'estrellas') { rayos(12, .09); for (let i = 0; i < 70; i++) { g.fillStyle = 'rgba(234,242,255,' + (.25 + rr() * .6) + ')'; const x = rr() * W, y = rr() * H, s = 1 + rr() * 3; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); } }
       if (estilo === 'corazones') { rayos(16, .1); g.fillStyle = 'rgba(255,224,240,.35)'; for (let i = 0; i < 26; i++) { const x = rr() * W, y = rr() * H, s = 8 + rr() * 16; g.beginPath(); g.moveTo(x, y + s * .9); g.bezierCurveTo(x - s * 1.6, y - s * .3, x - s * .6, y - s * 1.3, x, y - s * .3); g.bezierCurveTo(x + s * .6, y - s * 1.3, x + s * 1.6, y - s * .3, x, y + s * .9); g.fill(); } }
       if (estilo === 'mar') { for (let k = 0; k < 9; k++) { g.strokeStyle = 'rgba(255,255,255,' + (.06 + k * .01) + ')'; g.lineWidth = 5; g.beginPath(); for (let x = 0; x <= W; x += 10) { const y = H * .45 + k * 45 + Math.sin(x / 40 + k) * 10; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } }
+      if (estilo === 'kiosco') {
+        rayos(16, .1, '#fff3c4');
+        // medialunas, tazas de café y corazoncitos de TikTok flotando
+        const medialuna = (x, y, esc, rot) => { g.save(); g.translate(x, y); g.rotate(rot); g.scale(esc, esc);
+          const gr2 = g.createLinearGradient(-40, -20, 40, 20); gr2.addColorStop(0, '#ffd27a'); gr2.addColorStop(1, '#c97a22');
+          g.fillStyle = gr2; g.beginPath(); g.moveTo(-46, 8); g.quadraticCurveTo(0, -46, 46, 8); g.quadraticCurveTo(30, 0, 22, 16); g.quadraticCurveTo(0, -12, -22, 16); g.quadraticCurveTo(-30, 0, -46, 8); g.fill();
+          g.strokeStyle = 'rgba(120,60,10,.5)'; g.lineWidth = 3; for (const k of [-16, 0, 16]) { g.beginPath(); g.moveTo(k - 6, -14 + Math.abs(k) * .45); g.lineTo(k + 6, -2 + Math.abs(k) * .45); g.stroke(); } g.restore(); };
+        const taza = (x, y, esc) => { g.save(); g.translate(x, y); g.scale(esc, esc); g.globalAlpha = .9;
+          g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(-24, -20); g.lineTo(24, -20); g.lineTo(18, 22); g.lineTo(-18, 22); g.closePath(); g.fill();
+          g.lineWidth = 6; g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(28, 0, 10, -1.3, 1.3); g.stroke();
+          g.fillStyle = '#6b3d1e'; g.fillRect(-21, -20, 42, 6);
+          g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 3; for (const k of [-8, 6]) { g.beginPath(); g.moveTo(k, -28); g.bezierCurveTo(k - 8, -40, k + 8, -48, k, -60); g.stroke(); } g.restore(); };
+        medialuna(80, 110, 1.3, -.3); medialuna(W - 90, 150, 1.1, .4); medialuna(70, H * .7, 1.2, .2); medialuna(W - 80, H * .78, 1.4, -.25); medialuna(W * .5, 60, .8, .1);
+        taza(W - 120, H * .45, 1.2); taza(110, H * .45, .9);
+        // el celular grabando (REC)
+        g.save(); g.translate(W - 150, H * .2); g.rotate(.18); g.fillStyle = '#16161a'; g.beginPath(); g.roundRect(-34, -62, 68, 124, 12); g.fill(); g.fillStyle = '#ff3b8b'; g.beginPath(); g.roundRect(-28, -54, 56, 108, 8); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(-12, -40, 5, 0, 7); g.fill(); g.font = '900 13px sans-serif'; g.fillText('REC', -4, -35); g.restore();
+        for (let i = 0; i < 18; i++) { const x = rr() * W, y = rr() * H, s2 = 5 + rr() * 9; g.fillStyle = ['rgba(255,59,139,.5)', 'rgba(56,217,230,.5)', 'rgba(255,255,255,.4)'][i % 3]; g.beginPath(); g.moveTo(x, y + s2 * .9); g.bezierCurveTo(x - s2 * 1.6, y - s2 * .3, x - s2 * .4, y - s2 * 1.3, x, y - s2 * .3); g.bezierCurveTo(x + s2 * .4, y - s2 * 1.3, x + s2 * 1.6, y - s2 * .3, x, y + s2 * .9); g.fill(); }
+      }
+      if (estilo === 'racing') {
+        // rayas celestes y blancas de la Academia, con luces de estadio
+        g.save(); g.globalAlpha = .34; for (let x = -40, k = 0; x < W + 40; x += 64, k++) { g.fillStyle = k % 2 ? '#ffffff' : '#7cc6ee'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 64, 0); g.lineTo(x + 34, H); g.lineTo(x - 30, H); g.fill(); } g.restore();
+        rayos(14, .08, '#ffffff');
+        for (const [x, y] of [[40, 40], [W - 40, 40]]) { const lz = g.createRadialGradient(x, y, 0, x, y, 260); lz.addColorStop(0, 'rgba(255,255,255,.55)'); lz.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = lz; g.fillRect(0, 0, W, H);
+          g.fillStyle = '#2a2f3a'; g.fillRect(x - 30, y - 18, 60, 30); g.fillStyle = '#fffbe6'; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(x - 22 + (k % 3) * 22, y - 8 + Math.floor(k / 3) * 14, 5, 0, 7); g.fill(); } }
+        // papelitos celestes y blancos
+        for (let i = 0; i < 80; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.75)' : 'rgba(124,198,238,.85)'; g.save(); g.translate(rr() * W, rr() * H); g.rotate(rr() * 6); g.fillRect(-5, -3, 10, 6); g.restore(); }
+        // pelota
+        g.save(); g.translate(W - 110, H * .82); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, 34, 0, 7); g.fill(); g.fillStyle = '#1e1e22';
+        for (let k = 0; k < 5; k++) { const a = k * 1.2566 - 1.57; g.beginPath(); g.arc(Math.cos(a) * 22, Math.sin(a) * 22, 8, 0, 7); g.fill(); } g.beginPath(); g.arc(0, 0, 10, 0, 7); g.fill(); g.restore();
+      }
+      if (estilo === 'israel') {
+        rayos(16, .1, '#ffffff');
+        const estrella = (x, y, rad, color, ancho) => { g.save(); g.strokeStyle = color; g.lineWidth = ancho; for (const off of [0, Math.PI]) { g.beginPath(); for (let k = 0; k < 3; k++) { const a = off - Math.PI / 2 + k * Math.PI * 2 / 3; k ? g.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad) : g.moveTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); } g.closePath(); g.stroke(); } g.restore(); };
+        // banderas de Israel flameando
+        const bandera = (x, y, w, rot) => { const h = w * .72; g.save(); g.translate(x, y); g.rotate(rot); g.globalAlpha = .9;
+          g.fillStyle = '#5a4630'; g.fillRect(-6, -10, 5, h * 2.2);
+          g.beginPath(); for (let i = 0; i <= 20; i++) { const xx = i / 20 * w; g.lineTo(xx, Math.sin(i / 3) * 6); } for (let i = 20; i >= 0; i--) { const xx = i / 20 * w; g.lineTo(xx, h + Math.sin(i / 3) * 6); } g.closePath(); g.fillStyle = '#ffffff'; g.fill();
+          g.fillStyle = '#0038b8'; for (const yy of [h * .1, h * .78]) { g.beginPath(); for (let i = 0; i <= 20; i++) g.lineTo(i / 20 * w, yy + Math.sin(i / 3) * 6); for (let i = 20; i >= 0; i--) g.lineTo(i / 20 * w, yy + h * .12 + Math.sin(i / 3) * 6); g.closePath(); g.fill(); }
+          estrella(w / 2, h / 2 + Math.sin(10 / 3) * 6, h * .2, '#0038b8', w * .03); g.restore(); };
+        bandera(22, 40, 150, -.12); bandera(W - 170, 70, 140, .1); bandera(30, H * .62, 120, -.05);
+        // shofares
+        const shofar = (x, y, esc, rot) => { g.save(); g.translate(x, y); g.rotate(rot); g.scale(esc, esc);
+          const gr2 = g.createLinearGradient(0, 0, 160, 0); gr2.addColorStop(0, '#f3e2b8'); gr2.addColorStop(.6, '#c79a5b'); gr2.addColorStop(1, '#6e4a26');
+          g.fillStyle = gr2; g.beginPath(); g.moveTo(0, -4); g.bezierCurveTo(60, -10, 110, -40, 150, -95); g.lineTo(172, -80); g.bezierCurveTo(130, -20, 70, 14, 0, 6); g.closePath(); g.fill();
+          g.strokeStyle = 'rgba(80,50,20,.35)'; g.lineWidth = 2; for (let k = 1; k < 7; k++) { const t = k / 7; g.beginPath(); g.moveTo(t * 150 - 2, -t * t * 95 - 6); g.lineTo(t * 150 + 8, -t * t * 95 + 12); g.stroke(); }
+          g.fillStyle = '#4a2f16'; g.beginPath(); g.ellipse(161, -88, 13, 9, -.6, 0, 7); g.fill(); g.restore(); };
+        shofar(W - 210, H * .7, 1.1, -.15); shofar(70, H * .38, .8, .35); shofar(W - 120, H * .33, .7, -.6);
+        // la Torá abierta
+        g.save(); g.translate(W * .5, H * .86); g.globalAlpha = .95;
+        g.fillStyle = '#f4e7c4'; g.fillRect(-120, -60, 240, 110);
+        g.fillStyle = 'rgba(60,40,20,.55)'; for (let fila = 0; fila < 7; fila++) for (let col = 0; col < 2; col++) { const x0 = col ? 10 : -110; g.fillRect(x0, -48 + fila * 14, 90 - (fila * 7) % 25, 3); }
+        for (const xx of [-128, 128]) { g.fillStyle = '#7a4a22'; g.fillRect(xx - 9, -78, 18, 146); g.fillStyle = '#ffd36a'; g.beginPath(); g.arc(xx, -82, 11, 0, 7); g.fill(); g.beginPath(); g.arc(xx, 72, 11, 0, 7); g.fill(); }
+        g.restore();
+        // estrellas de David chiquitas
+        for (let i = 0; i < 16; i++) estrella(rr() * W, rr() * H * .8, 6 + rr() * 10, 'rgba(255,255,255,' + (.25 + rr() * .4) + ')', 2);
+      }
       // viñeta
       const v = g.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
     }
@@ -84,14 +154,15 @@ const P = [
       g.shadowBlur = 0; g.font = '900 64px "Barlow Condensed", Impact, sans-serif'; g.globalAlpha = .9; g.fillStyle = 'rgba(255,255,255,.35)'; g.fillText(chico.toUpperCase(), 24, y - tam * .78 - tam * .62);
       g.restore();
     }
-    window.portada = async (id, chico, grande, pose, t, rot, estilo, colores) => {
+    window.portada = async (id, chico, grande, pose, t, rot, estilo, colores, lejos = 1) => {
       const look = { ...POR_ID[id].look };
       const pr = crearPersona(THREE, look, { sombras: false }); await pr.listo;
       esc.add(pr.grupo); pr.grupo.rotation.y = rot;
       const pasos = Math.round(t * 30); for (let i = 0; i < pasos; i++) pr.animar(pose, 1 / 30);
       const fuera = []; pr.grupo.traverse((o) => { if ((o.isMesh && o.geometry?.type === 'CircleGeometry') || o.isSprite) fuera.push(o); }); fuera.forEach((o) => o.removeFromParent());
+      pr.grupo.updateMatrixWorld(true);
       const caja = new THREE.Box3().setFromObject(pr.grupo); const cc = caja.getCenter(new THREE.Vector3()); const sz = caja.getSize(new THREE.Vector3());
-      const cam = new THREE.PerspectiveCamera(24, 720 / 960, .1, 50); const d = Math.max(sz.y, sz.x * 960 / 720) * 1.0 / 2 / Math.tan(12 * Math.PI / 180);
+      const cam = new THREE.PerspectiveCamera(24, 720 / 960, .1, 50); const d = Math.max(sz.y, sz.x * 960 / 720) * lejos / 2 / Math.tan(12 * Math.PI / 180);
       cam.position.set(cc.x, cc.y + .15, cc.z - d); cam.lookAt(cc.x, cc.y + .05, cc.z);
       r.render(esc, cam); esc.remove(pr.grupo); pr.dispose?.();
       const out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d');

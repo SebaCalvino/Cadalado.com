@@ -51,12 +51,6 @@ const DICHOS = {
     pierde: ['La culpa es de Montiel, como siempre.', 'Perdí porque me distraje revisándome el pelo. Que está todo bien, eh.', 'En el ciber no me pasaba esto.'],
     turno: ['Me toca. Que entre el pibe Parmo.', 'Pensando… como en el examen de Gabito.', 'Media hora más y me voy, como en el ciber.'],
   },
-  colon: {
-    saludo: ['¡Tierra a la vista!', 'Descubrí esta mesa. Es mía.'],
-    gana: ['¡Lo descubrí antes que nadie!', 'Esto no figura en mis mapas, pero gané.'],
-    pierde: ['Buscaba las Indias y perdí.', '¿Alguien vio la Santa María?'],
-    turno: ['Navegar es preciso. Pensar, también.', 'Rumbo al oeste.'],
-  },
   claude: {
     saludo: ['Hola. Yo armé esta mesa. Ahora solo miro.', 'Me encanta verlos jugar.'],
     gana: ['Gané, pero no se lo cuenten a nadie.', 'Prometo que no hice trampa. Yo programé el azar, nada más.'],
@@ -93,6 +87,48 @@ const DICHOS = {
     pierde: ['Tranqui, wop. Vamos que se van los micros.', 'Perdimos, wops. Igual MXD.', 'WOOOP… bueno, no tanto.'],
     turno: ['Dale wop, que se van los micros.', '¡Bajen a desayunar!', 'Dale MXD dale dale MXD.'],
   },
+  marti: {
+    saludo: ['Buenas. Siéntense y saquen una hoja.', 'Llegó la profe. Nul, callate.'],
+    gana: ['Como le enseñé a Asman: acá mando yo.', 'Diez. Felicitada. Las demás, a recuperatorio.'],
+    pierde: ['Esto es suspenso, un recurso literario. Ya vuelvo.', 'Perdí por culpa de Nul, que grita.'],
+    turno: ['Me toca. Prolepsis: ya sé cómo termina esto.', 'Silencio, que pienso. Nul, a vos te hablo.'],
+  },
+  maica: {
+    saludo: ['¡Holaaa! ¿Alguien tiene el resumen?', 'Llegué. Mica, ¿dónde estás?'],
+    gana: ['¡Gané! Se lo dedico a Mica.', 'Gané sin resumen. Increíble.'],
+    pierde: ['Perdí porque no tenía el resumen.', 'Bueno, Mica también hubiese perdido.'],
+    turno: ['Me toca… ¿cuál era el resumen de esto?', 'Pará que le pregunto a Mica.'],
+  },
+  teo: {
+    saludo: ['T-t-todo bien, gente?', '¡Shalom! Llegó Teo.', '¡Tuuuuu! (shofar de entrada)'],
+    gana: ['¡Am Israel Jai! Esta va para Dani Aieka.', '¡Tuuuuuuu! Shofar de la victoria.'],
+    pierde: ['Pe-pe-perdí. Me voy a comer a Aieka.', 'Mañana me pongo los tefilín y vuelvo más fuerte.'],
+    turno: ['A ver… t-t-tiro yo.', 'Me toca. ¿Después vamos a Menorá?'],
+  },
+  ferchus: {
+    saludo: ['¿Panini, medialunas, café?', 'Llegó el kiosco. Y el TikTok.', 'Hola, ¿grabamos uno juntos?'],
+    gana: ['¡Gané! Esto va para TikTok.', 'Gané. Medialunas para todos… a mitad de precio.', 'Que alguien le avise a Vicky que gané.'],
+    pierde: ['Perdí por estar grabando. Valió la pena.', 'Bueno, vuelvo al kiosco.', 'Vicky me va a matar.'],
+    turno: ['Me toca. Esperá que apoyo el celular.', 'Ahí voy. ¿Alguien quiere un café?', 'Tiro y vuelvo a bailar.'],
+  },
+  vicky: {
+    saludo: ['¿Medialunas, paninis? Tarjeta o efectivo.', 'Abrió el comedor. Ferchus, al mostrador.'],
+    gana: ['Gané. Como siempre en el comedor: mando yo.', '¡Ganamos! Ferchus, grabá esto.'],
+    pierde: ['Perdí por estar atendiendo. Ferchus, la culpa es tuya.', 'Bueno, mañana no hay medialunas para nadie.'],
+    turno: ['Me toca. Ferchus, cuidame la caja.', 'Ya va, que estoy cobrando. Tarjeta o efectivo.'],
+  },
+  dorin: {
+    saludo: ['¡Vamos Racing!', 'Shalom. Llegó la Academia.', '¿Qué hacés, Franba, del Rojo?'],
+    gana: ['¡Como Racing en el 2001!', '¡Gané! Ni Conechny la erraba.', 'Esto en las Macabeadas es medalla de oro.'],
+    pierde: ['Perdí como Racing en la Libertadores.', 'La culpa es de Conechny.', 'No estoy pelado y no perdí. Es la luz.'],
+    turno: ['Me toca. Concentrado, como en las Macabeadas.', 'Tiro yo. Conechny, mirá y aprendé.'],
+  },
+  suti: {
+    saludo: ['Shalom, shalom. Jajaja, hola.', 'Llegué. ¿Está Teo? Decime que está Teo.', 'Jijiji. Buenas.'],
+    gana: ['¡Baruj Hashem! Jajajaja, gané.', 'Esto se lo dedico a Teo Perles.', 'Estaba escrito en la Torá. Capítulo… no me acuerdo. Jajaja.'],
+    pierde: ['Perdí. Jajaja. No sé de qué me río.', 'Teo no hubiese perdido. Teo nunca pierde.', 'Es una prueba, como las del desierto. Jajaja.'],
+    turno: ['Me toca. Jijiji. Pará que me concentro.', '¿Qué haría Teo acá?', 'Un segundo, estoy consultando la parashá.'],
+  },
   mati: {
     saludo: ['Queque.'],
     gana: ['¡Queque!', 'Queque, queque.'],
@@ -103,6 +139,8 @@ const DICHOS = {
 
 // Frase de un NPC para una situación. {jugador} se reemplaza por un nombre.
 export function dicho(id, situacion, jugador = 'alguien', r = Math.random) {
+  const m = POR_ID[id]?.muletilla;
+  if (m && r() < m.prob) return m.texto;
   const lista = DICHOS[id]?.[situacion];
   if (lista?.length && r() < 0.8) return lista[Math.floor(r() * lista.length)].replace('{jugador}', jugador);
   return frase(id, r, jugador);

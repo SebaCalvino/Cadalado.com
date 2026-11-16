@@ -11,13 +11,16 @@ Todo es **un solo sitio en Vercel**, con cada juego en su ruta:
 | Qué | Carpeta | Dirección |
 |---|---|---|
 | Portal (inicio con lobby, perfil, personaje, equipo, entrar, club) | [`portal`](portal) | `cadalado.com` |
-| Ajedrez | [`games/chessort`](games/chessort) | `cadalado.com/ajedrez` |
+| Chessort (ajedrez) | [`games/chessort`](games/chessort) | `cadalado.com/ajedrez` |
 | Truco | [`games/truco`](games/truco) | `cadalado.com/truco` |
 | Ángeles Peña (carrera de obstáculos 3D) | [`games/carrera`](games/carrera) | `cadalado.com/carrera` |
 | El casino de Dobro (ruleta, blackjack, slots) | [`games/casino`](games/casino) | `cadalado.com/casino` |
 | Make it Meme | [`games/memes`](games/memes) | `cadalado.com/memes` |
 | Battle Shmitz (battle royale 3D) | [`games/royale`](games/royale) | `cadalado.com/royale` |
 | Haxball (fútbol 2D por equipos) | [`games/haxball`](games/haxball) | `cadalado.com/haxball` |
+| Piña Final (pelea 2D, 1v1 y 2v2) | [`games/pelea`](games/pelea) | `cadalado.com/pelea` |
+| La Canchita (fútbol 5 a 8 en 3D) | [`games/futbol`](games/futbol) | `cadalado.com/futbol` |
+| La Carrera de Elidiprimio (karts 3D, hasta 12) | [`games/picada`](games/picada) | `cadalado.com/picada` |
 | Cuentas, historial, amigos y chats | [`shared`](shared) | `cadalado.com/club` |
 
 ```
@@ -39,6 +42,30 @@ vercel.json            rutas del sitio
 dev-server.js          todo el sitio en tu compu (npm run dev)
 ```
 
+### Cloudflare (Workers + Durable Objects)
+
+El mismo código corre también en Cloudflare (`worker/`, `wrangler.json`), donde no hace falta Redis:
+
+- **Archivos** (páginas, modelos, imágenes): los sirve Cloudflare directo desde `dist/` (no cuentan como pedidos).
+- **Cada sala** es un Durable Object (`royale:ABCDE`, `truco:XYZ12`, `ajedrez:abc123`…) con la sala en memoria y su
+  propia base. Los jugadores se conectan por **WebSocket** y la sala les avisa cuando algo cambia; una alarma la
+  hace avanzar sola (bots, tiempos, tormenta). Si nadie hace nada, va más lento; las pestañas ocultas sueltan la conexión.
+- **El club** (cuentas, fichas, tienda, lobbys, muro, chats) es otro Durable Object; la lobby también va en vivo.
+- `worker/almacen.js` reemplaza a Redis con la misma interfaz: cada clave vive en el objeto que corresponde
+  (lo de una sala en su sala, el resto en el club), así los juegos no cambiaron.
+- En el navegador, `shared/public/conexion.js` abre el WebSocket solo si el servidor lo ofrece (header
+  `x-cadalado-ws`); si no (Vercel) o si se corta, se sigue consultando por HTTP como antes.
+
+Publicación: el proyecto `cadalado-com` de Cloudflare (Workers & Pages) está conectado a este repo y compila
+la rama **`main`** en cada push (build `npm run build`, deploy `npx wrangler deploy`). El nombre del Worker en
+`wrangler.json` tiene que ser el mismo que el del proyecto en Cloudflare.
+
+```
+npm run cf:dev       todo el sitio en el motor local de Cloudflare (http://localhost:8788)
+npm run cf:deploy    publicar (necesita estar logueado: npx wrangler login)
+node scripts/migrar-upstash.mjs   pasar cuentas, fichas, chats… de Upstash al club (ver el archivo)
+```
+
 ### Cómo funciona el multijugador
 
 Vercel no tiene WebSockets: cada navegador consulta su partida cerca de una vez por segundo y manda
@@ -58,6 +85,35 @@ mirá `games/memes/lib/memes.js`: es el ejemplo más corto.
 - **Carrera:** las posiciones viajan **directo entre navegadores** (WebRTC, ~15 por segundo); el servidor solo
   los presenta y ordena las llegadas con su reloj. Si una red bloquea la conexión directa, se usa el servidor
   como plan B. Los bots y los obstáculos salen de una "semilla", así que todos ven lo mismo sin mandarse nada.
+- **Piña Final:** pelea 2D con los modelos 3D del club (todos los del elenco con modelo de Meshy). Contra bots
+  (1v1 o 2v2), 2 jugadores en la misma compu (teclado o joysticks) y salas online 1v1 o 2v2 con bots que completan.
+  En cada ronda a cada luchador le toca un **elemento** (fuego, hielo, rayo, veneno, ninja, tierra, viento) y un
+  **arma** (katana, hacha, nunchaku, martillo) al azar; el elemento define su poder, su súper y el remate final.
+  El motor (`public/js/motor.js` y `combate.js`) es puro y lo comparten la compu, el anfitrión online y los tests.
+  Online funciona como el haxball: el anfitrión simula y manda la pelea por WebRTC, cada uno manda sus teclas.
+- **La Canchita:** fútbol 5 a fútbol 8 en 3D con los mismos personajes. Cancha cerrada (la pelota rebota en las
+  paredes), pase al compañero según para dónde apretás, remate con carga, barrida, volea y cabezazo, arqueros que se
+  estiran y cambio de jugador. Cámara de transmisión o en tercera persona (C). Contra bots, 2 jugadores en la misma
+  compu y salas online rojo contra azul (cada persona maneja un jugador; el arquero y los que faltan son bots).
+  Reutiliza de Piña Final las partículas y el barrio (`/pelea/js/calles.js`, `/pelea/js/objetos3d.js`).
+  Trucos con las teclas 1 a 8 (bicicleta, amague, caño, sombrero, ruleta, taco, elástica y pared; con joystick, LT +
+  botones). Cada persona elige su puesto (arquero, defensa, medio, delantero o aleatorio): `armarEquipo` en el motor
+  reparte los lugares, y online usa una semilla común para que todas las compus armen lo mismo. Seis canchas:
+  Barrio Chino, Terraza, Noche de lluvia, Estadio, Playa y Potrero.
+  Si se activa "Si empatan: penales", el empate se define en una tanda (5 por lado y muerte súbita; la persona
+  elige el palo y carga el tiro, o se tira con L si ataja). Cuando hay campeón, ceremonia con una copa propia:
+  el equipo se junta, el capitán la levanta, papelitos, fuegos artificiales y bailes.
+- **La Carrera de Elidiprimio:** karts en 3D por el Circuito del Colegio (una vuelta de casi 1 km con loma, rampa, cordones y
+  placas de turbo). Derrapás para cargar el mini-turbo (tres niveles), saltás la rampa (con pirueta en el aire, turbo
+  al caer) y agarrás las cajas del club: mate y fichas de Dobro (turbos), tiza de Marti (va derecho), medialuna de
+  Faur (queda atrás), resumen de Maica (persigue al de adelante), shofar de Teo (aturde a los de cerca) y WOOOP de
+  Volcho (cinco segundos imparable). Los bots son los NPC: los maneja un solo navegador (el anfitrión) y se los
+  pasa a los demás junto con su posición; van hablando todo el tiempo (cuando pasan, cuando les pegan, cuando
+  tiran algo). Hecho para las notebooks: sin sombras de verdad, árboles y público repetidos, y resolución automática.
+- **Bots que aprenden (Piña Final y La Canchita):** durante el partido anotan cómo jugás (en la pelea: qué hacés a
+  cada distancia, cuánto saltás o te cubrís; en el fútbol: a qué palo pateás, para qué lado gambeteás, qué trucos
+  repetís) y se acomodan: gancho al que salta, barrida al que se cubre, el arquero se tira a tu palo, te cortan la
+  gambeta y se comen menos el truco que repetís. Cuando te leen, aparece un aviso.
 - **Make it Meme:** las 100 plantillas son las más usadas de imgflip.com y se cargan desde ahí.
 
 ### Cuentas

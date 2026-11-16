@@ -360,7 +360,7 @@ a.novedad:hover { transform: translateY(-4px); }
   .pie .contenedor { grid-template-columns: 1fr 1fr; }
   .acceso { grid-template-columns: 1fr; }
   .acceso-arte { min-height: 280px; border-right: 0; border-bottom: 1px solid var(--borde); padding: 32px 24px; }
-  .acceso-arte .grande { width: 220px; right: -40px; top: 10px; }
+  .acceso-arte .grande { width: 190px; right: -46px; top: 6px; opacity: .22; }
   .dos-col { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
@@ -413,3 +413,27 @@ a.novedad:hover { transform: translateY(-4px); }
 .idea p { color: var(--blanco-2); font-size: 15.5px; }
 @media (max-width: 1000px) { .juegos { grid-template-columns: 1fr 1fr; } .juego-grande, .juego-chico { grid-column: span 1; } .ideas { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) { .juegos, .ideas { grid-template-columns: 1fr; } }
+
+/* código de recuperación de la contraseña (club) */
+.recup { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 12px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--carbon-2); box-shadow: inset 0 0 0 1px var(--borde); color: var(--blanco-2); font-size: 15px; }
+.recup span { flex: 1 1 280px; }
+.recup code { font: 700 26px var(--mono); letter-spacing: .12em; color: var(--lima); background: var(--carbon); padding: 6px 14px; border-radius: 10px; }
+
+/* dónde anda bien cada juego */
+.chip-rend-liviano { background: rgba(197,240,74,.16); color: #c5f04a; box-shadow: inset 0 0 0 1px rgba(197,240,74,.4); }
+.chip-rend-pesado { background: rgba(255,181,71,.16); color: #ffb547; box-shadow: inset 0 0 0 1px rgba(255,181,71,.4); }
+
+/* amigos: conectados y desconectados; chat con fotos y moderación */
+.amigos-sep{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 8px;font:800 12px/1 var(--texto, Barlow),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--gris)}
+.amigos-sep.on{color:var(--lima);margin-top:4px}
+.amigos-sep span{font:700 12px var(--mono);letter-spacing:0}
+.amigos-nadie{color:var(--gris);font-size:14px;margin:0 2px 8px}
+.fila.amigo.desconectado{opacity:.55}
+.fila.amigo.desconectado:hover{opacity:.95}
+.fila.amigo .foto{width:42px}
+.fila .foto{width:38px}
+.msg-fila{display:flex;align-items:flex-end;gap:8px;max-width:100%}
+.msg-fila.mio{justify-content:flex-end}
+.msg-fila .foto{width:30px}
+.msg-mod{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;opacity:.8}
+.msg-mod:hover{opacity:1}

@@ -4,6 +4,7 @@ import { POR_ID } from '/comun/npcs.js';
 import { limpiarLook, LOOK_BASE } from '/comun/look.js';
 import { pid } from '/comun/sala.js';
 import { iniciarPagina, api, yo, esc, toast } from './comun.js';
+import { montarCofre, cofreSvg } from './cofre-diario.js';
 
 iniciarPagina();
 const $ = (s) => document.querySelector(s);
@@ -63,7 +64,7 @@ setInterval(reloj, 1000);
 async function cargar() {
   try {
     datos = await api('/api/club/tienda?pid=' + encodeURIComponent(pid()));
-    pintar(); reloj();
+    pintar(); reloj(); cofre.pintarBoton();
     if (datos.regalos?.length) regaloRecibido(datos.regalos[0]);
   } catch (e) {
     $('[data-destacadas]').innerHTML = `<div class="vacio">${esc(e.message)}</div>`;
@@ -172,7 +173,7 @@ function acciones(id) {
 function listaAmigos(id) {
   if (!u) return `<p class="ti-falta" style="margin-top:16px">Para regalar tenés que <a href="/entrar?volver=/tienda">entrar con tu cuenta</a>.</p><p style="margin-top:10px"><button class="ti-boton quitar chico" data-no-regalar>Volver</button></p>`;
   if (!vista.amigos) return `<p class="ti-sub">Cargando amigos…</p>`;
-  if (!vista.amigos.length) return `<p class="ti-falta" style="margin-top:16px">Todavía no tenés amigos en el club. <a href="/club#amigos">Sumalos acá</a>.</p><p style="margin-top:10px"><button class="ti-boton quitar chico" data-no-regalar>Volver</button></p>`;
+  if (!vista.amigos.length) return `<p class="ti-falta" style="margin-top:16px">Todavía no tenés amigos en el club. <a href="/perfil#amigos">Sumalos acá</a>.</p><p style="margin-top:10px"><button class="ti-boton quitar chico" data-no-regalar>Volver</button></p>`;
   return `<p class="ti-sub">¿A quién se la regalás? (${fmt(skin(id).precio)} fichas)</p>
     <div class="ti-amigos">${vista.amigos.map((a) => `<button data-regalar-a="${esc(a.usuario)}" data-nombre="${esc(a.nombre)}"><span>${esc(a.nombre)}</span><small>@${esc(a.usuario)}</small></button>`).join('')}</div>
     <p style="margin-top:10px"><button class="ti-boton quitar chico" data-no-regalar>Volver</button></p>`;
@@ -227,6 +228,15 @@ async function usar(id) {
 }
 
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar(); });
+// skin secreta desbloqueada: pantalla negra, la portada y una sola frase
+function revelarSecreta(id, skin) {
+  const el = document.createElement('div');
+  el.className = 'ti-secreta';
+  el.innerHTML = `<div class="ti-secreta-caja"><small>Skin secreta desbloqueada</small><img src="/img/tienda/${esc(id)}.webp" alt=""><h2>${esc(nombre(id))}</h2><p>“${esc(skin?.frase || '')}”</p>${skin?.ciudad ? `<i>Su ciudad: ${esc(skin.ciudad)}</i>` : ''}<div><button class="btn btn-lima" data-poner>Ponérmela</button><button class="btn btn-borde" data-cerrar-sec>Cerrar</button></div></div>`;
+  document.body.append(el);
+  el.querySelector('[data-poner]').onclick = () => { usar(id); el.remove(); };
+  el.querySelector('[data-cerrar-sec]').onclick = () => el.remove();
+}
 // códigos de creador (cada uno se canjea una vez por cuenta)
 $('[data-codigo]').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -240,10 +250,21 @@ $('[data-codigo]').addEventListener('submit', async (e) => {
     if (r.mias) datos.mias = r.mias;
     pintar();
     input.value = ''; f.classList.remove('ok'); void f.offsetWidth; f.classList.add('ok');
+    if (r.secreta) { if (r.skin && !datos.skins.some((x) => x.id === r.secreta)) datos.skins.push(r.skin); revelarSecreta(r.secreta, r.skin); b.disabled = false; return; }
     toast(r.mias ? `¡Código canjeado! Ya tenés todas las skins (${r.skins} nuevas).` : `¡Código canjeado! +${fmt(r.monto)} fichas`);
   } catch (err) { toast(err.message, true); }
   b.disabled = false;
 });
+// cofre diario (una vez por día, una skin de un pool de 12)
+const cofre = montarCofre({
+  datos: () => datos, rarezas: () => datos.rarezas, api, pid, portada, nombre, toast,
+  frase: (id) => esc(datos.skins.find((s) => s.id === id)?.frase || ''),
+  usar: (id) => usar(id),
+  alActualizar: (r) => { datos.saldo = r.saldo; datos.mias = r.mias; datos.cofre = r.cofre; pintar(); cofre.pintarBoton(); },
+});
+$('[data-cofre-abrir]').insertAdjacentHTML('afterbegin', cofreSvg('mini'));
+$('[data-cofre-abrir]').addEventListener('click', () => cofre.mostrar());
+
 document.addEventListener('click', async (e) => {
   if (e.target.closest('[data-cerrar]') || e.target.matches('[data-modal]')) return cerrar();
   const v = e.target.closest('[data-ver]');

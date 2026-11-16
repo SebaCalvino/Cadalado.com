@@ -5,15 +5,16 @@ import { crearJuego, idPublico } from '../../../shared/salas.js';
 import { registrarPartida } from '../../../shared/cuenta.js';
 import { premiar, avisoPremios } from '../../../shared/premios.js';
 import { getStore } from '../../../shared/store.js';
-import { elegirNpcs, POR_ID } from '../../../shared/public/npcs.js';
+import { elegirNpcs, limpiarElegidos, botsPedidos, POR_ID } from '../../../shared/public/npcs.js';
 import { dicho } from '../../../shared/public/dichos.js';
 import { DURACION_MAX, LADO, TAM, T, BALDOSA, CAJAS, MATERIALES, generarMapa } from '../public/js/mundo.js';
 import { COSTO_PIEZA, VIDA_PIEZA, validarPieza } from '../public/js/construccion.js';
+import { cazarPaloma, vistaPalomas } from '../../../shared/palomas.js';
 
 const CUENTA_MS = 4000;
 const FIN_MS = 20_000;
 const MAX_JUGADORES = 24;
-const MAX_BOTS = 15;
+const MAX_BOTS = 20;
 
 const nombreBot = (r, i) => {
   const id = r.botNpc[i];
@@ -34,12 +35,15 @@ function baja(r, id, por, ctx) {
   if (por && por !== 'zona' && por !== id) r.kills[por] = (r.kills[por] || 0) + 1;
   const texto = por === 'zona' ? `${nombreDe(r, id)} se quedó en la zona` : por === 'afuera' ? `${nombreDe(r, id)} se desconectó` : `${nombreDe(r, por)} eliminó a ${nombreDe(r, id)}`;
   ctx.sistema(`${texto} · quedan ${r.vivos.length}`);
-  if (r.vivos.length <= 1) terminar(r, ctx);
+  // si ya no queda ninguna persona viva, no tiene sentido seguir (los bots solos no terminan nunca)
+  if (r.vivos.length <= 1 || !r.vivos.some((x) => !String(x).startsWith('bot'))) terminar(r, ctx);
 }
 
 function terminar(r, ctx) {
   r.fase = 'fin';
-  r.ganador = r.vivos[0] || null;
+  // si se terminó el tiempo y queda una sola persona (con bots trabados), gana la persona
+  const personas = r.vivos.filter((x) => !String(x).startsWith('bot'));
+  r.ganador = r.vivos.length === 1 ? r.vivos[0] : personas.length === 1 ? personas[0] : r.vivos[0] || null;
   r.fin = ctx.now + FIN_MS;
   if (r.ganador) ctx.sistema(`¡${nombreDe(r, r.ganador)} es el ganador de Battle Shmitz!`);
 }
@@ -53,6 +57,7 @@ export const royale = crearJuego({
       bots: Number.isInteger(n) && n >= 0 && n <= MAX_BOTS ? n : 9,
       semillaSala: crypto.getRandomValues(new Uint32Array(1))[0],
       botNpc: [],
+      npcElegidos: limpiarElegidos(opts.npcs, MAX_BOTS),
       semilla: 1,
       inicio: 0,
       fin: 0,
@@ -75,7 +80,8 @@ export const royale = crearJuego({
       chequeo: 0,
       partidas: 0,
     };
-    r.botNpc = elegirNpcs(r.bots, r.semillaSala);
+    if (r.npcElegidos.length > r.bots) r.bots = r.npcElegidos.length;
+    r.botNpc = elegirNpcs(r.bots, r.semillaSala, r.npcElegidos);
     return r;
   },
   accion(r, msg, ctx) {
@@ -86,8 +92,25 @@ export const royale = crearJuego({
         const n = Number(msg.n);
         if (ctx.esHost && r.fase === 'lobby' && Number.isInteger(n) && n >= 0 && n <= MAX_BOTS) {
           r.bots = n;
-          r.botNpc = elegirNpcs(n, r.semillaSala + r.partidas);
+          r.botNpc = elegirNpcs(n, r.semillaSala + r.partidas, r.npcElegidos);
         }
+        return {};
+      }
+      case 'npcs': {
+        // el anfitrión elige a mano qué personajes del club entran; los lugares que sobran se sortean
+        if (!ctx.esHost || r.fase !== 'lobby') return {};
+        const pedido = botsPedidos(msg, MAX_BOTS);
+        r.npcElegidos = pedido.elegidos;
+        r.bots = pedido.total ?? Math.max(r.bots, r.npcElegidos.length);
+        r.botNpc = elegirNpcs(r.bots, r.semillaSala + r.partidas, r.npcElegidos);
+        return {};
+      }
+      case 'reiniciar': {
+        // vuelve a la configuración de la partida (no larga directo)
+        if (!ctx.esHost || r.fase === 'lobby') return {};
+        r.fase = 'lobby';
+        r.botNpc = elegirNpcs(r.bots, r.semillaSala + r.partidas, r.npcElegidos);
+        ctx.sistema('La partida se reinició: volvemos a la configuración.');
         return {};
       }
       case 'empezar': {
@@ -95,7 +118,7 @@ export const royale = crearJuego({
         if (r.fase !== 'lobby' && r.fase !== 'fin') return {};
         r.participantes = Object.keys(r.jugadores).filter((p) => ctx.online.has(p) || p === pid).slice(0, MAX_JUGADORES);
         const nBots = Math.min(r.bots, MAX_JUGADORES - r.participantes.length);
-        if (r.botNpc.length < nBots) r.botNpc = elegirNpcs(nBots, r.semillaSala + r.partidas);
+        if (r.botNpc.length < nBots) r.botNpc = elegirNpcs(nBots, r.semillaSala + r.partidas, r.npcElegidos);
         r.botNpc = r.botNpc.slice(0, nBots);
         if (r.participantes.length + nBots < 2) return { error: 'Hacen falta al menos 2 (sumá bots)' };
         r.semilla = crypto.getRandomValues(new Uint32Array(1))[0];
@@ -108,6 +131,7 @@ export const royale = crearJuego({
         r.materiales = Object.fromEntries(r.vivos.map(id => [id, {madera: 0, piedra: 0, metal: 0}]));
         r.municion = Object.fromEntries(r.vivos.map(id => [id, {livianas: 48, medianas: 0, pesadas: 0, cartuchos: 0, cohetes: 0}]));
         r.bajas = [];
+        r.catalizador = null; // quién se llevó el arma secreta (una sola por partida)
         r.kills = {};
         r.ganador = null;
         r.habla = {};
@@ -121,6 +145,7 @@ export const royale = crearJuego({
         const id = typeof msg.id === 'string' && msg.id.startsWith('drop-') ? msg.id : Number(msg.id);
         const original = Number.isInteger(id) ? generarMapa(r.semilla).botin[id] : r.sueltos?.find(b => b.id === id);
         const dueno = msg.bot && ctx.esHost && r.vivos.includes(msg.bot) ? msg.bot : yo;
+        if (r.propietarios?.[id] === dueno) return {}; // el mismo pedido repetido (reintento): ya es suyo
         if (r.fase !== 'partida' || !r.vivos.includes(dueno) || !original || original.tipo === 'cofre' || (original.cofre !== undefined && !r.abiertos.includes(original.cofre)) || r.tomados.includes(id)) return {error:'Ese objeto ya no está disponible'};
         if (MATERIALES[original.tipo]) {
           r.materiales[dueno] ??= {madera:0,piedra:0,metal:0};
@@ -227,6 +252,16 @@ export const royale = crearJuego({
         r.sueltos??=[];if(!r.sueltos.some(s=>s.id===b.id)){r.sueltos.push({id:b.id,tipo:b.tipo,x:b.x,y:b.y,rareza:b.item.rareza||'comun',item:{tipo:b.tipo,id:b.item.id,rareza:b.item.rareza||'comun',cantidad:Math.max(1,Math.min(10,Number(b.item?.cantidad)||1)),bala:Math.max(0,Math.min(30,Number(b.item?.bala)||0))}});r.propietarios[b.item.id]='suelo';}
         return {};
       }
+      case 'catalizador': {
+        // El Catalizador de Wops: se lo lleva el primero que llega a la habitación secreta
+        if (r.fase !== 'partida' || !r.vivos.includes(yo)) return { error: 'Ahora no' };
+        if (r.catalizador && r.catalizador !== yo) return { error: 'Alguien llegó antes: el pedestal está vacío.' };
+        if (!r.catalizador) {
+          r.catalizador = yo;
+          ctx.sistema(`${ctx.jugador.nombre} encontró EL CATALIZADOR DE WOPS. Corran.`);
+        }
+        return {};
+      }
       case 'muerte': {
         if (r.fase !== 'partida') return {};
         const victima = String(msg.victima || '');
@@ -246,6 +281,7 @@ export const royale = crearJuego({
         ctx.evento({ k: 'chat', de: b, nombre: nombreBot(r, i), npc, bot: true, texto: dicho(npc, sit, ctx.jugador?.nombre || 'alguien') });
         return {};
       }
+      case 'paloma': return cazarPaloma(r, msg, ctx, `${r.partidas}`); // le dio a una paloma
       case 'mensaje': {
         // plan B de los mensajes directos (si no hay conexión entre navegadores)
         const destino = Object.keys(r.jugadores).find((p) => idPublico(p) === msg.para);
@@ -279,21 +315,29 @@ export const royale = crearJuego({
       r.chequeo = ctx.now;
       // los que se fueron quedan afuera
       for (const p of r.participantes) if (!ctx.online.has(p) && r.vivos.includes(idPublico(p))) baja(r, idPublico(p), 'afuera', ctx);
+      // red de seguridad: con la tormenta cerrada del todo (20 de daño por segundo) nadie aguanta 25 s;
+      // si algún bot figura vivo es porque nadie lo estaba simulando: queda afuera
+      if (r.fase === 'partida' && ctx.now >= r.inicio + (DURACION_MAX - 60 + 25) * 1000)
+        for (const b of r.vivos.filter((x) => String(x).startsWith('bot'))) if (r.fase === 'partida') baja(r, b, 'zona', ctx);
       if (r.fase === 'partida' && ctx.now >= r.inicio + DURACION_MAX * 1000) terminar(r, ctx);
     } else if (r.fase === 'fin' && ctx.now >= r.fin) {
       r.fase = 'lobby';
-      r.botNpc = elegirNpcs(r.bots, r.semillaSala + r.partidas);
+      r.botNpc = elegirNpcs(r.bots, r.semillaSala + r.partidas, r.npcElegidos);
     }
   },
   vista(r) {
     const id = idPublico;
     return {
       fase: r.fase,
+      palomas: vistaPalomas(r, `${r.partidas}`),
+      catalizador: r.catalizador || null,
       semilla: r.semilla,
       inicio: r.inicio,
       fin: r.fin,
       bots: r.bots,
       botNpc: r.botNpc,
+      npcElegidos: r.npcElegidos || [],
+      maxBots: MAX_BOTS,
       botNombres: r.botNpc.map((_, i) => nombreBot(r, i)),
       participantes: r.participantes.map(id),
       vivos: r.vivos,

@@ -1,4 +1,5 @@
 import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNombre } from '/comun/sala.js';
+import { abrirAgregarBots, textoBots, botonAgregarBots, botsDeSala } from '/comun/elegir-npcs.js';
 import { avatarSvg, lookDeId, lookDeNombre, lookDeJugador } from '/comun/avatar.js';
 import { PLANTILLAS } from './plantillas.js';
 import { fondoMenu } from '/comun/fondo-menu.js';
@@ -20,6 +21,17 @@ const colorDe = (id) => AV[parseInt(String(id).slice(0, 6), 36) % AV.length];
 const cuenta = await marco({ juego: 'Make it Meme', color: COLOR, volver: '/memes/' });
 let sala = null;
 let limpiar = [];
+
+// Fondo del menú: un mural de plantillas que se desliza despacio en filas inclinadas (no depende de ningún personaje).
+function muralDeMemes(fondo) {
+  if (!fondo) return;
+  const filas = [0, 1, 2, 3].map((f) => {
+    const lista = PLANTILLAS.filter((_, i) => i % 4 === f).slice(0, 9);
+    const fotos = [...lista, ...lista].map((p) => `<img src="${p.url}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`).join('');
+    return `<div class="mm-fila ${f % 2 ? 'al-reves' : ''}" style="--seg:${70 + f * 14}s">${fotos}</div>`;
+  }).join('');
+  fondo.insertAdjacentHTML('afterbegin', `<div class="mm-mural">${filas}</div>`);
+}
 
 function ir(ruta) {
   history.pushState(null, '', ruta);
@@ -66,7 +78,7 @@ function menu() {
       <form data-crear style="display:grid;gap:12px">
         ${cuenta ? '' : `<label><span class="etq">Tu nombre</span><input class="entrada" name="nombre" maxlength="20" required value="${esc(nombreGuardado())}" placeholder="¿Cómo te llaman?"></label>`}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <label><span class="etq">Bots</span><select class="entrada" name="bots"><option>0</option><option selected>2</option><option>3</option><option>4</option></select></label>
+          <label><span class="etq">Bots</span><button class="btn btn-borde" data-agregar-bots style="width:100%"></button></label>
           <label><span class="etq">Rondas</span><select class="entrada" name="rondas"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
         </div>
         <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="publica" checked style="accent-color:${COLOR};width:18px;height:18px"> Sala pública (aparece en la lista)</label>
@@ -80,13 +92,14 @@ function menu() {
       <div class="salas" data-salas><div class="vacio">Buscando…</div></div>
     </section>
   </div>`;
+  const botsMenu = botonAgregarBots(app.querySelector('[data-agregar-bots]'), { max: 8, azar: 2 });
   app.querySelector('[data-crear]').onsubmit = async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
     if (!cuenta) guardarNombre(f.get('nombre'));
     e.target.querySelector('button').disabled = true;
     try {
-      const { code } = await api('/api/memes/crear', { pid: pid(), nombre: f.get('nombre'), opciones: { bots: Number(f.get('bots')), rondas: f.get('rondas'), publica: f.get('publica') === 'on' } });
+      const { code } = await api('/api/memes/crear', { pid: pid(), nombre: f.get('nombre'), opciones: { bots: botsMenu.bots, npcs: botsMenu.npcs, rondas: f.get('rondas'), publica: f.get('publica') === 'on' } });
       ir(`/memes/sala/${code}`);
     } catch (err) {
       toast(err.message, true);
@@ -110,7 +123,8 @@ function menu() {
         : '<div class="vacio">No hay salas abiertas. ¡Armá la primera!</div>';
     } catch {}
   };
-  limpiar.push(fondoMenu(app.querySelector('.menu'), { imagen: '/img/memes-poster.webp' }));
+  limpiar.push(fondoMenu(app.querySelector('.menu'), { etiqueta: 'Make it Meme' }));
+  muralDeMemes(app.querySelector('.menu-fondo'));
   cargar();
   const t = setInterval(cargar, 5000);
   limpiar.push(() => clearInterval(t));
@@ -159,6 +173,9 @@ function abrirSala(code) {
   let faseKey = '';
   let ed = null; // editor: { plantilla, textos, sel, enviado, auto }
 
+  // Esc: el que armó la sala puede reiniciar la partida (vuelve a la configuración, no larga directo)
+  window.__reiniciar = { puede: () => !!est && est.host === est.yo && est.fase !== 'lobby', hacer: () => sala.enviar({ t: 'reiniciar' }) };
+  limpiar.push(() => { delete window.__reiniciar; });
   sala = new Sala('/api/memes', code, {
     intervalo: (e) => (e?.fase === 'votando' ? 700 : e?.fase === 'lobby' ? 1500 : 1000),
     onEstado: (e) => {
@@ -257,7 +274,7 @@ function abrirSala(code) {
         <h2>¿Quiénes juegan?</h2>
         <p>Mandá el link de la sala. Cuando estén todos, ${esHost ? 'tocá empezar' : 'el que armó la sala empieza'}.</p>
         <div class="fila-form" style="max-width:520px;margin:0 auto"><input class="entrada mono" readonly value="${esc(link)}"><button class="btn" data-copiar2>Copiar</button></div>
-        ${esHost ? `<div class="fila-bots"><span class="etq">Bots que memean</span>${[0, 1, 2, 3, 4].map((k) => `<button class="btn btn-chico ${k === (est.bots || []).length ? 'btn-lima' : ''}" data-bots="${k}">${k}</button>`).join('')}</div>` : ''}
+        ${esHost ? `<div class="fila-bots"><span class="etq">Bots que memean</span><button class="btn btn-chico btn-lima" data-npcs>${textoBots((est.bots || []).length)}</button></div>` : ''}
         <div style="margin-top:18px">${esHost ? `<button class="btn btn-lima btn-grande" data-empezar ${n < 2 ? 'disabled' : ''}>Empezar (${n} ${n === 1 ? 'jugador' : 'jugadores'})</button>` : `<span class="chip">${n} conectados · esperando que empiece</span>`}</div>
         <div class="reglas">
           <div><b>1 · Plantilla</b>Te toca una al azar. Si no te convence, pedí otra.</div>
@@ -266,7 +283,7 @@ function abrirSala(code) {
         </div></div>`;
       c.querySelector('[data-copiar2]').onclick = () => app.querySelector('[data-copiar]').click();
       c.querySelector('[data-empezar]')?.addEventListener('click', () => sala.enviar({ t: 'empezar' }));
-      c.querySelectorAll('[data-bots]').forEach((b) => (b.onclick = () => sala.enviar({ t: 'bots', n: Number(b.dataset.bots) })));
+      c.querySelector('[data-npcs]')?.addEventListener('click', () => abrirAgregarBots({ ids: est.npcElegidos || [], azar: Math.max(0, (est.bots || []).length - (est.npcElegidos || []).length), max: est.maxBots || 8, alGuardar: ({ ids, azar }) => sala.enviar({ t: 'npcs', ids, azar }) }));
       return;
     }
 

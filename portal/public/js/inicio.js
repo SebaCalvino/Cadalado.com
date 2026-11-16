@@ -1,4 +1,4 @@
-import { JUEGOS, EQUIPO, NOVEDADES, IDEAS } from './datos.js';
+import { JUEGOS, EQUIPO, NOVEDADES, IDEAS, RENDIMIENTO } from './datos.js';
 import { iniciarPagina, esc, revelar, hace, personas } from './comun.js';
 
 iniciarPagina();
@@ -15,6 +15,7 @@ function tarjeta(j, i) {
       <span class="juego-estados">
         ${disponible ? '<span class="chip chip-lima">Disponible</span>' : '<span class="chip chip-dev">En desarrollo</span>'}
         ${j.nuevo ? '<span class="chip">Nuevo</span>' : ''}
+        ${RENDIMIENTO[j.rendimiento] ? `<span class="chip chip-rend-${j.rendimiento}" title="${esc(RENDIMIENTO[j.rendimiento].titulo)}">${esc(RENDIMIENTO[j.rendimiento].texto)}</span>` : ''}
         <span class="chip chip-vivo hidden" data-vivo-chip="${j.id}"></span>
       </span>
       ${disponible ? '<span class="btn btn-lima juego-jugar">Jugar</span>' : ''}
@@ -38,13 +39,13 @@ const LECTORES = {
   ajedrez: ({ open = [], live = [] }) => ({
     abiertas: open.map((g) => ({
       titulo: g.white || g.black,
-      detalle: `Ajedrez · ${ritmo(g.tc)} · juega con ${g.white ? 'blancas' : 'negras'}`,
+      detalle: `Chessort · ${ritmo(g.tc)} · juega con ${g.white ? 'blancas' : 'negras'}`,
       url: `/ajedrez/game/${g.id}`,
       accion: 'Unirse',
     })),
     vivo: live.map((g) => ({
       titulo: `${g.white} vs ${g.black}`,
-      detalle: `Ajedrez · ${ritmo(g.tc)} · jugada ${Math.ceil((g.moves || 1) / 2)}`,
+      detalle: `Chessort · ${ritmo(g.tc)} · jugada ${Math.ceil((g.moves || 1) / 2)}`,
       url: `/ajedrez/game/${g.id}`,
       accion: 'Mirar',
     })),
