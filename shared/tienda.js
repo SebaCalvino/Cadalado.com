@@ -16,6 +16,8 @@ export const RAREZAS = {
 // Por ahora todas salen 500 fichas (la rareza queda para el color y lo exclusivo).
 // Cada una con su frase célebre, que sale en la portada.
 export const SKINS = [
+  { id: 'bigjeff', rareza: 'legendaria', precio: 500, frase: 'Toto dibujó el mapa del tesoro de la isla.', nuevo: true },
+  { id: 'charliekirk', rareza: 'legendaria', precio: 500, frase: 'Traje un cronómetro para el debate.', nuevo: true },
   { id: 'paloma', rareza: 'mitica', precio: 500, frase: 'Currucucú.' },
   { id: 'netanyahu', rareza: 'legendaria', precio: 500, frase: 'Israel es el mejor país del mundo. Esto no es una opinión.', nuevo: true },
   { id: 'trump', rareza: 'legendaria', precio: 500, frase: 'Sos un perdedor. Tremendo perdedor. Todos lo dicen.', nuevo: true },

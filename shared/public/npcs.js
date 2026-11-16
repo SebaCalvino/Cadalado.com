@@ -8,6 +8,34 @@
 
 export const NPCS = [
   {
+    id: 'bigjeff', nombre: 'Big Jeff',
+    // Personaje ficticio de la isla virtual del juego.
+    look: { modelo: 'bigjeff', clips: { corre: 'Running', camina: 'Walking' }, piel: '#e4c3a7', pelo: { estilo: 'corto', color: '#a19a8c' }, ojos: '#4e6480', cuerpo: 'normal', ropa: { remera: '#e9e4d8', pantalon: '#353b4b' }, genero: 'h' },
+    frases: [
+      'En mi isla virtual hay un torneo de ajedrez. Toto ya va primero.',
+      'Mi sobrino Toto me ganó tres partidas seguidas. ¡Tres!',
+      'Toto dibujó el mapa del tesoro de la isla. Yo perdí el mapa.',
+      'Las vacaciones con Toto siempre terminan en una revancha de truco.',
+      'Mi isla del juego tiene más palmeras que señal de wifi.',
+      'Toto eligió el nombre del barco. Le puso «Barco».',
+      'Tengo una isla virtual y aun así siempre llego tarde al muelle.',
+    ],
+  },
+  {
+    id: 'charliekirk', nombre: 'Charlie Kirk (ficción)',
+    // Representación satírica para el juego; sus diálogos son inventados.
+    look: { modelo: 'charliekirk', clips: { corre: 'Running', camina: 'Walking' }, piel: '#e9c5a7', pelo: { estilo: 'corto', color: '#543b2a' }, ojos: '#557392', cuerpo: 'normal', ropa: { remera: '#293e66', pantalon: '#252731' }, genero: 'h' },
+    frases: [
+      'Soy fan de Trump. Batata dice que antes tengo que ganarle esta ronda.',
+      'Con Batata debatí una hora. Terminamos discutiendo de fútbol.',
+      'Jorge y Glinsky me invitaron a debatir. Yo traje un cronómetro.',
+      'Sobre inmigración prefiero discutir ideas sin atacar a las personas.',
+      'Mi discurso de apertura duró más que la partida.',
+      'Trump tiene su gorra; yo tengo esta skin legendaria.',
+      'Glinsky dice que esto es exponencial. Yo digo que necesito practicar.',
+    ],
+  },
+  {
     id: 'trosman', nombre: 'Trosman',
     look: { modelo: 'trosman', piel: '#dcb69b', pelo: { estilo: 'corto', color: '#38291f' }, ropa: { remera: '#7045aa', pantalon: '#292434' } },
     frases: ['¿Dónde están el Volcho, Sacho y el Olcho?', 'Chicha, dejá de romper las pelotas.', 'Yo le arruiné la vida a Sandra.', 'En la historia del caso Bernstein, el culpable no fui yo ni Franba: fue Bruno Rot.', 'YA ESTÁ, Shmitz y Jávila.', 'Volcho y Olcho, vengan que Sacho ya está listo.'],
