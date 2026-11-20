@@ -31,7 +31,7 @@ export const futbol = crearJuego({
       dificultad: [0, 1, 2, 3].includes(Number(opts.dificultad)) ? Number(opts.dificultad) : 1,
       cancha: CANCHAS.includes(opts.cancha) ? opts.cancha : azar(CANCHAS),
       personajeInicial: ROSTER.includes(opts.personaje) ? opts.personaje : null,
-      equipos: {}, personaje: {}, rol: {}, participantes: [], bots: { rojo: [], azul: [] },
+      equipos: {}, personaje: {}, rol: {}, participantes: [], bots: { rojo: [], azul: [] }, elegidos: { rojo: [], azul: [] },
       partidoN: 0, marcador: [0, 0], ganador: null, goles: [], fin: 0, penales: opts.penales !== false, penalesRes: null,
     };
   },
@@ -58,6 +58,22 @@ export const futbol = crearJuego({
         if (!ROSTER.includes(msg.id)) return { error: 'Ese personaje no existe' };
         if (r.fase === 'partido' && r.participantes.includes(pid)) return { error: 'Esperá a que termine el partido' };
         r.personaje[pid] = msg.id;
+        return {};
+      }
+      case 'bots': {
+        // los bots que quiere cada equipo (en orden: el primero ataja si nadie va al arco); el resto sale al azar.
+        // Los elige cualquiera de ese equipo (o el anfitrión).
+        const eq = msg.eq;
+        if (!['rojo', 'azul'].includes(eq)) return {};
+        if (r.equipos[pid] !== eq && !ctx.esHost) return { error: 'Elegí los bots de tu equipo' };
+        if (r.fase === 'partido') return { error: 'Esperá a que termine el partido' };
+        if (!Array.isArray(msg.ids)) return {};
+        const ids = [...new Set(msg.ids.map(String))].filter((id) => ROSTER.includes(id)).slice(0, cupo(r));
+        r.elegidos ??= { rojo: [], azul: [] };
+        r.elegidos[eq] = ids;
+        // un personaje juega en un solo equipo
+        const otro = eq === 'rojo' ? 'azul' : 'rojo';
+        r.elegidos[otro] = (r.elegidos[otro] || []).filter((id) => !ids.includes(id));
         return {};
       }
       case 'rol': {
@@ -91,9 +107,18 @@ export const futbol = crearJuego({
         // bots: el arquero de cada equipo y los que faltan para completar
         const usados = new Set(r.participantes.map((p) => r.personaje[p]));
         const cand = elegirNpcs(ROSTER.length, crypto.getRandomValues(new Uint32Array(1))[0]).filter((id) => ROSTER.includes(id));
-        const libres = [...cand.filter((id) => !usados.has(id)), ...cand, ...cand];
         r.bots = { rojo: [], azul: [] };
-        for (const [eq, gente] of [['rojo', rojo], ['azul', azul]]) for (let i = 0; i < r.formato - gente.length; i++) r.bots[eq].push(libres.shift());
+        // primero los que eligió cada equipo (sin los que ya maneja una persona), después al azar
+        const pedidos = {};
+        for (const [eq, gente] of [['rojo', rojo], ['azul', azul]]) {
+          pedidos[eq] = (r.elegidos?.[eq] || []).filter((id) => ROSTER.includes(id) && !usados.has(id)).slice(0, r.formato - gente.length);
+          pedidos[eq].forEach((id) => usados.add(id));
+        }
+        const libres = [...cand.filter((id) => !usados.has(id)), ...cand, ...cand];
+        for (const [eq, gente] of [['rojo', rojo], ['azul', azul]]) {
+          r.bots[eq].push(...pedidos[eq]);
+          while (r.bots[eq].length < r.formato - gente.length) r.bots[eq].push(libres.shift());
+        }
         r.partidoN += 1; r.fase = 'partido'; r.marcador = [0, 0]; r.ganador = null; r.goles = [];
         ctx.sistema(`¡Arranca el partido! Fútbol ${r.formato}, ${r.minutos} minutos.`);
         return {};
@@ -145,7 +170,7 @@ export const futbol = crearJuego({
       equipos: Object.fromEntries(Object.entries(r.equipos).map(([p, e]) => [idPublico(p), e])),
       personaje: Object.fromEntries(Object.entries(r.personaje).map(([p, l]) => [idPublico(p), l])),
       rol: Object.fromEntries(Object.entries(r.rol || {}).map(([p, l]) => [idPublico(p), l])),
-      participantes: r.participantes.map(idPublico), bots: r.bots, partidoN: r.partidoN, marcador: r.marcador, ganador: r.ganador, penales: r.penales, penalesRes: r.penalesRes,
+      participantes: r.participantes.map(idPublico), bots: r.bots, elegidos: r.elegidos || { rojo: [], azul: [] }, partidoN: r.partidoN, marcador: r.marcador, ganador: r.ganador, penales: r.penales, penalesRes: r.penalesRes,
     };
   },
   lobby(r) {

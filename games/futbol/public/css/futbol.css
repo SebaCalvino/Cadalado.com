@@ -70,3 +70,23 @@ body.en-cancha { overflow: hidden; background: #000; }
 .fu-campeon b { display: block; font: 900 italic clamp(54px, 11vw, 130px)/.9 'Barlow Condensed', sans-serif; color: #ffe08a; -webkit-text-stroke: 3px #6a4a08; text-shadow: 0 8px 0 #000, 0 0 60px #ffcf4a, 0 0 30px var(--c); }
 .fu-campeon.on b { animation: pf-entra .5s cubic-bezier(.2,1.6,.4,1); }
 .fu-campeon small { display: inline-block; margin-top: 10px; padding: 5px 16px; border-radius: 100px; background: #000a; font: 800 clamp(16px, 2.6vw, 24px) 'Barlow Condensed', sans-serif; text-transform: uppercase; color: #fff; }
+
+/* armado: bots elegidos para cada equipo */
+.pf-cara.fu-b0 { border-color: #ff4a3a; box-shadow: 0 0 10px #ff4a3a88; }
+.pf-cara.fu-b1 { border-color: #3a8aff; box-shadow: 0 0 10px #3a8aff88; }
+.pf-cara .fu-orden { position: absolute; top: 3px; right: 3px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: #000c; font: 900 12px/18px 'Barlow Condensed', sans-serif; font-style: normal; color: #fff; }
+.fu-plantel { display: grid; gap: 6px; margin: 10px 0 4px; }
+.fu-plantel > div { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 6px 8px; border-radius: 10px; background: #0006; border-left: 4px solid var(--c); }
+.fu-plantel b { min-width: 76px; font: 900 14px 'Barlow Condensed', sans-serif; text-transform: uppercase; color: var(--c); }
+.fu-ficha { position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 2px; border-radius: 100px; border: 1px solid #ffffff2a; background: #ffffff10; color: #fff; font: 700 12px 'Barlow Condensed', sans-serif; text-transform: uppercase; cursor: pointer; }
+.fu-ficha:hover { border-color: #ff6a5a; text-decoration: line-through; }
+.fu-ficha img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; object-position: top; }
+.fu-ficha i { font-style: normal; font-size: 12px; }
+.fu-ficha.vacia { cursor: default; color: #8d9483; padding: 4px 10px; border-style: dashed; }
+.fu-ficha.vacia:hover { text-decoration: none; border-color: #ffffff2a; }
+.pf-mini .pf-cara.fu-b0, .pf-mini .pf-cara.fu-b1 { border-width: 3px; }
+/* arquero con la pelota en las manos */
+.fu-manos { position: absolute; left: 50%; bottom: 58px; transform: translate(-50%, 6px); z-index: 4; padding: 6px 14px; border-radius: 100px; background: #0b0d10d0; border: 1px solid #ffcf4a88; color: #ffe8a0; font: 700 12px Barlow, sans-serif; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .2s, transform .2s; }
+.fu-manos.on { opacity: 1; transform: translate(-50%, 0); }
+.fu-manos kbd { display: inline-block; padding: 0 5px; border-radius: 4px; background: #ffffff1a; border: 1px solid #ffffff33; font: 700 10px/1.5 'JetBrains Mono', monospace; color: #fff; }
+@media (max-width: 700px) { .fu-manos { white-space: normal; width: calc(100% - 32px); text-align: center; bottom: 170px; } }
