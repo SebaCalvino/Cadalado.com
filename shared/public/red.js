@@ -156,6 +156,9 @@ export class Red {
       vivo.enviarPos(this.ultimo);
       return;
     }
+    // por HTTP cada vuelta son 2 pedidos al servidor: como mucho una por segundo
+    if (Date.now() < (this.proximoRelevo || 0)) return;
+    this.proximoRelevo = Date.now() + 1000;
     this.ocupado = true;
     try {
       await fetch(this.ruta + '/pos', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: pid(), code: this.code, s: this.ultimo }) });

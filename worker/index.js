@@ -82,7 +82,8 @@ export default {
         }
       }
       console.error(ultimo);
-      return Response.json({ error: 'No se pudo completar la operación. Probá de nuevo.' }, { status: 503 });
+      // el detalle dice qué pasó (por ejemplo, un límite diario de Cloudflare) y se pide esperar antes de reintentar
+      return Response.json({ error: 'No se pudo completar la operación. Probá de nuevo.', detalle: String(ultimo?.message || ultimo || '').slice(0, 200) }, { status: 503, headers: { 'retry-after': '10' } });
     }
     if (REDIRIGIR[path]) return Response.redirect(new URL(REDIRIGIR[path], url), 302);
     const m = PAGINA_SALA.exec(path);
