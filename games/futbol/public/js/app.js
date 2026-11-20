@@ -5,7 +5,7 @@ import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNom
 import { NPCS, POR_ID, rngNpc } from '/comun/npcs.js';
 import { Red } from '/comun/red.js';
 import { crearEscena, CANCHAS, COLOR_EQ } from './escena.js';
-import { nuevoPartido, paso, PASO, codificar, decodificar, codificarEntrada, decodificarEntrada, armarEquipo, TRUCOS, ROLES } from './motor.js';
+import { nuevoPartido, paso, PASO, codificar, decodificar, codificarEntrada, decodificarEntrada, armarEquipo, TRUCOS, ROLES, MANOS_MAX } from './motor.js';
 import { sfx, tribuna, relator } from './sonido.js';
 
 const app = document.querySelector('#app');
@@ -200,13 +200,40 @@ function armado({ dos }) {
   document.title = (dos ? '2 jugadores' : 'Contra bots') + ' · La Canchita';
   const conf = { formato: Number(leer('futbol.formato', 5)), minutos: Number(leer('futbol.minutos', 4)), dif: Number(leer('futbol.dif', 1)), cancha: leer('futbol.cancha', 'barrio'), rol: leer('futbol.rol', 'aleatorio'), rol2: leer('futbol.rol2', 'aleatorio'), penales: leer('futbol.penales', 'si') };
   let p1 = ROSTER.includes(leer('futbol.personaje', '')) ? leer('futbol.personaje', '') : null, p2 = null;
+  // los bots de cada equipo que elegís vos (el resto se completa al azar). El primero que elegís ataja si nadie va al arco.
+  const elegidos = [0, 1].map((eq) => [...new Set(String(leer(`futbol.bots${eq}`, '')).split(',').filter((id) => ROSTER.includes(id)))]);
+  let elige = dos && p1 ? 'p2' : 'p1'; // a quién le toca la grilla: p1, p2, b0 (bots del rojo) o b1 (bots del azul)
+  const cupoBots = (eq) => conf.formato - (eq === 0 || dos ? 1 : 0);
+  const humanosSel = () => [p1, p2].filter(Boolean);
+  const guardarBots = () => elegidos.forEach((l, eq) => guardar(`futbol.bots${eq}`, l.join(',')));
+  const tocarBot = (eq, id) => {
+    const l = elegidos[eq];
+    if (humanosSel().includes(id)) return toast('Ese ya lo maneja una persona', true);
+    if (l.includes(id)) l.splice(l.indexOf(id), 1);
+    else {
+      if (l.length >= cupoBots(eq)) return toast(`Ya elegiste ${cupoBots(eq)}: sacá uno para cambiarlo`, true);
+      const otro = elegidos[1 - eq]; if (otro.includes(id)) otro.splice(otro.indexOf(id), 1); // no puede jugar en los dos equipos
+      l.push(id);
+    }
+    guardarBots();
+  };
+  const fichas = (eq) => {
+    const l = elegidos[eq].slice(0, cupoBots(eq)), faltan = cupoBots(eq) - l.length;
+    return `${l.map((id, i) => `<button type="button" class="fu-ficha" data-quitar="${eq}:${id}" title="Sacar"><img src="${foto(id)}" data-npc="${id}" alt="">${i === 0 && (eq === 0 ? conf.rol : dos ? conf.rol2 : '') !== 'arquero' ? '<i title="Ataja">🧤</i>' : ''}<span>${esc(nombreNpc(id))}</span></button>`).join('')}${faltan ? `<span class="fu-ficha vacia">+${faltan} al azar</span>` : ''}`;
+  };
   const pintar = () => {
-    const turno = dos && p1 && !p2 ? 2 : 1;
+    const titulo = { p1: dos ? 'Jugador 1: elegí tu crack' : 'Elegí tu crack', p2: 'Jugador 2: elegí tu crack', b0: dos ? 'Elegí los compañeros del Rojo' : 'Elegí tus compañeros', b1: dos ? 'Elegí los compañeros del Azul' : 'Elegí a los rivales' }[elige];
+    const quien = [['p1', dos ? 'J1' : 'Tu crack'], ...(dos ? [['p2', 'J2']] : []), ['b0', dos ? 'Bots Rojo' : 'Compañeros'], ['b1', dos ? 'Bots Azul' : 'Rivales']];
     app.innerHTML = `<div class="pf-sel fu-sel">
-      <h2>${dos ? (turno === 1 ? 'Jugador 1: elegí tu crack' : 'Jugador 2: elegí tu crack') : 'Elegí tu crack'}</h2>
+      <h2>${titulo}</h2>
       <div class="pf-lado p1"><img src="${foto(p1 || ROSTER[0])}" data-npc="${p1 || ROSTER[0]}" alt=""><b>${esc(nombreNpc(p1 || ROSTER[0]))}</b><small>${dos ? 'Jugador 1 · Rojo' : 'Vos · Rojo'}</small></div>
       <div class="pf-medio">
-        <div class="pf-grilla">${ROSTER.map((id) => `<button class="pf-cara ${p1 === id ? 'p1' : ''} ${p2 === id ? 'p2' : ''}" data-id="${id}"><img src="${foto(id)}" data-npc="${id}" alt="" loading="lazy"><span>${esc(nombreNpc(id))}</span></button>`).join('')}<button class="pf-cara azar" data-id="azar">?</button></div>
+        ${seg('Elegís', 'elige', elige, quien)}
+        <div class="pf-grilla">${ROSTER.map((id) => { const b = elegidos.findIndex((l) => l.includes(id)); return `<button class="pf-cara ${p1 === id ? 'p1' : ''} ${p2 === id ? 'p2' : ''} ${b >= 0 ? `fu-b${b}` : ''}" data-id="${id}"><img src="${foto(id)}" data-npc="${id}" alt="" loading="lazy"><span>${esc(nombreNpc(id))}</span>${b >= 0 ? `<em class="fu-orden">${elegidos[b].indexOf(id) + 1}</em>` : ''}</button>`; }).join('')}<button class="pf-cara azar" data-id="azar">?</button></div>
+        <div class="fu-plantel">
+          <div style="--c:${COLOR_EQ[0]}"><b>${dos ? 'Rojo' : 'Tu equipo'}</b>${fichas(0)}</div>
+          <div style="--c:${COLOR_EQ[1]}"><b>${dos ? 'Azul' : 'Rivales'}</b>${fichas(1)}</div>
+        </div>
         <div class="pf-opciones">
           ${seg('Formato', 'formato', conf.formato, [[5, 'Fútbol 5'], [6, 'F6'], [7, 'F7'], [8, 'Fútbol 8']])}
           ${seg('Minutos', 'minutos', conf.minutos, [[2, '2'], [4, '4'], [6, '6'], [8, '8']])}
@@ -216,27 +243,41 @@ function armado({ dos }) {
           ${seg(dos ? 'Puesto J1' : 'Tu puesto', 'rol', conf.rol, ROLES)}
           ${dos ? seg('Puesto J2', 'rol2', conf.rol2, ROLES) : ''}
         </div>
-        <p class="pf-ayuda">${dos ? 'Cada uno maneja su equipo y cambia de jugador con R (J1) o U (J2).' : 'Tu equipo y el rival se completan con personajes del club al azar.'}</p>
+        <p class="pf-ayuda">${dos ? 'Cada uno maneja su equipo y cambia de jugador con R (J1) o U (J2). ' : ''}En "Elegís" podés armar los equipos con los personajes que quieras; el primero que elegís va al arco (🧤) y los lugares que dejes libres salen al azar.</p>
         <div class="pf-listo"><a class="btn btn-borde" href="/futbol/" data-ir>Volver</a>${p1 && (!dos || p2) ? '<button class="btn btn-lima btn-grande" data-jugar>¡A la cancha!</button>' : ''}</div>
       </div>
-      <div class="pf-lado p2"><img src="${foto(p2 || ROSTER[1])}" data-npc="${p2 || ROSTER[1]}" alt="" style="${dos ? '' : 'filter:brightness(.25)'}"><b>${dos ? esc(nombreNpc(p2 || ROSTER[1])) : '???'}</b><small>${dos ? 'Jugador 2 · Azul' : 'El rival sale al azar'}</small></div>
+      ${(() => { const r = dos ? p2 || ROSTER[1] : elegidos[1][0] || ROSTER[1], visto = dos || elegidos[1].length; return `<div class="pf-lado p2"><img src="${foto(r)}" data-npc="${r}" alt="" style="${visto ? '' : 'filter:brightness(.25)'}"><b>${visto ? esc(nombreNpc(r)) : '???'}</b><small>${dos ? 'Jugador 2 · Azul' : elegidos[1].length ? 'Arquero rival' : 'El rival sale al azar'}</small></div>`; })()}
     </div>`;
     app.querySelectorAll('.pf-cara').forEach((b) => (b.onclick = () => {
-      const id = b.dataset.id === 'azar' ? azarDe(ROSTER) : b.dataset.id;
       sfx('elegir');
-      if (dos && p1 && !p2) p2 = id; else { p1 = id; guardar('futbol.personaje', id); if (dos) p2 = null; }
+      if (elige === 'b0' || elige === 'b1') {
+        const eq = Number(elige[1]);
+        const libres = ROSTER.filter((x) => !humanosSel().includes(x) && !elegidos.flat().includes(x));
+        const id = b.dataset.id === 'azar' ? azarDe(libres.length ? libres : ROSTER) : b.dataset.id;
+        tocarBot(eq, id);
+        return pintar();
+      }
+      const id = b.dataset.id === 'azar' ? azarDe(ROSTER) : b.dataset.id;
+      // la persona no puede ser también un bot elegido
+      elegidos.forEach((l) => { if (l.includes(id)) l.splice(l.indexOf(id), 1); }); guardarBots();
+      if (elige === 'p2') p2 = id;
+      else { p1 = id; guardar('futbol.personaje', id); if (dos && !p2) elige = 'p2'; }
       pintar();
     }));
+    app.querySelectorAll('[data-quitar]').forEach((b) => (b.onclick = () => { const [eq, id] = b.dataset.quitar.split(':'); tocarBot(Number(eq), id); sfx('cursor'); pintar(); }));
     app.querySelectorAll('[data-op]').forEach((s) => s.querySelectorAll('button').forEach((b) => (b.onclick = () => {
-      const op = s.dataset.op; conf[op] = ['cancha', 'rol', 'rol2', 'penales'].includes(op) ? b.dataset.v : Number(b.dataset.v);
+      const op = s.dataset.op;
+      if (op === 'elige') { elige = b.dataset.v; sfx('cursor'); return pintar(); }
+      conf[op] = ['cancha', 'rol', 'rol2', 'penales'].includes(op) ? b.dataset.v : Number(b.dataset.v);
       guardar('futbol.' + op, b.dataset.v); sfx('cursor'); pintar();
     })));
     app.querySelector('[data-jugar]')?.addEventListener('click', () => {
-      const usados = new Set([p1, p2].filter(Boolean));
-      const otro = () => { const libres = ROSTER.filter((x) => !usados.has(x)); const id = azarDe(libres.length ? libres : ROSTER); usados.add(id); return id; };
-      // cada equipo se arma con el puesto que eligió cada uno; el resto, al azar
       const personas = [[{ id: 'yo1', npc: p1, rol: conf.rol }], dos ? [{ id: 'yo2', npc: p2, rol: conf.rol2 }] : []];
-      const jugadores = [0, 1].flatMap((eq) => armarEquipo(conf.formato, eq, personas[eq], Array.from({ length: conf.formato - personas[eq].length }, otro)));
+      const elegidosEq = [0, 1].map((eq) => elegidos[eq].filter((x) => !humanosSel().includes(x)).slice(0, conf.formato - personas[eq].length));
+      const usados = new Set([...humanosSel(), ...elegidosEq.flat()]);
+      const otro = () => { const libres = ROSTER.filter((x) => !usados.has(x)); const id = azarDe(libres.length ? libres : ROSTER); usados.add(id); return id; };
+      // cada equipo se arma con el puesto que eligió cada uno y los bots elegidos (en orden: el primero ataja); el resto, al azar
+      const jugadores = [0, 1].flatMap((eq) => armarEquipo(conf.formato, eq, personas[eq], [...elegidosEq[eq], ...Array.from({ length: conf.formato - personas[eq].length - elegidosEq[eq].length }, otro)]));
       const humanos = [{ hid: 'p1', eq: 0, pid: 'yo1', cambia: true, perfil: dos ? 'j1' : 'solo', mando: 0 }];
       if (dos) humanos.push({ hid: 'p2', eq: 1, pid: 'yo2', cambia: true, perfil: 'j2', mando: 1 });
       limpiar.forEach((f) => f()); limpiar = [];
@@ -256,6 +297,7 @@ function htmlCancha() {
     <div class="fu-pen hidden" data-pen></div>
     <div class="fu-campeon" data-campeon></div>
     <div class="fu-trucos" data-trucos></div>
+    <div class="fu-manos" data-manos>Pelota en las manos: no podés salir del área · sacala antes de ${MANOS_MAX} s (<kbd>J</kbd> pase, <kbd>K</kbd> patear, <kbd>L</kbd> pase largo)</div>
     <div class="fu-yo" data-yo><b data-yo-nombre></b><div class="fu-barra aire"><i data-aire></i></div><div class="fu-barra carga"><i data-carga></i></div></div>
     <canvas class="fu-radar" data-radar width="200" height="112"></canvas>
     <button class="pf-boton-menu fu-boton" data-menu>Pausa · Esc</button>
@@ -283,16 +325,22 @@ function crearHud(raiz, jugadores) {
       $('[data-aire]').style.width = Math.round((yo.energia ?? 1) * 100) + '%';
       $('[data-carga]').style.width = Math.round((yo.carga || 0) * 100) + '%';
     }
-    $('[data-trucos]')?.classList.toggle('on', !!yo && v.pel.duenio === yo.id);
+    $('[data-trucos]')?.classList.toggle('on', !!yo && v.pel.duenio === yo.id && !yo.arquero);
+    // arquero con la pelota en las manos: no puede salir del área y tiene unos segundos para sacarla
+    const enManos = !!yo && yo.arquero && v.pel.duenio === yo.id && v.pel.y > .8 && v.fase === 'juego';
+    $('[data-manos]').classList.toggle('on', enManos);
     // radar
     const W = 200, H = 112, sx = W / (v.L + 2), sz = H / (v.A + 2);
     radar.clearRect(0, 0, W, H);
     radar.fillStyle = 'rgba(20,60,30,.75)'; radar.fillRect(0, 0, W, H);
     radar.strokeStyle = 'rgba(255,255,255,.5)'; radar.lineWidth = 1;
     radar.strokeRect(sx, sz, v.L * sx, v.A * sz); radar.beginPath(); radar.moveTo(W / 2, sz); radar.lineTo(W / 2, H - sz); radar.stroke();
+    const personas = new Set(Object.values(v.mando || {}));
     for (const j of v.jug) {
+      const x = (j.x + v.L / 2 + 1) * sx, y = (j.z + v.A / 2 + 1) * sz;
       radar.fillStyle = j.id === miId ? '#ffffff' : COLOR_EQ[j.eq];
-      radar.beginPath(); radar.arc((j.x + v.L / 2 + 1) * sx, (j.z + v.A / 2 + 1) * sz, j.id === miId ? 4 : 3, 0, 7); radar.fill();
+      radar.beginPath(); radar.arc(x, y, j.id === miId ? 4 : 3, 0, 7); radar.fill();
+      if (personas.has(j.id) && j.id !== miId) { radar.strokeStyle = '#ffffff'; radar.lineWidth = 1.5; radar.beginPath(); radar.arc(x, y, 4.5, 0, 7); radar.stroke(); }
     }
     radar.fillStyle = '#ffe14a'; radar.beginPath(); radar.arc((v.pel.x + v.L / 2 + 1) * sx, (v.pel.z + v.A / 2 + 1) * sz, 2.5, 0, 7); radar.fill();
     // gol y avisos
@@ -304,6 +352,8 @@ function crearHud(raiz, jugadores) {
         $('[data-gol]').innerHTML = `<b style="--c:${COLOR_EQ[e.eq]}">¡GOOOL!</b><small>${e.contra ? `En contra de ${esc(quien)}` : quien ? `de ${esc(quien)}` : ''}${e.asistencia ? ` · asistencia de ${esc(nombre(e.asistencia))}` : ''}</small><span>${e.marcador[0]} - ${e.marcador[1]}</span>`;
         $('[data-gol]').classList.add('on'); golT = performance.now();
         relator(e.contra ? `¡Gol en contra de ${quien}!` : `¡Gooool de ${quien}!`);
+      } else if (e.k === 'seis') {
+        const el = $('[data-aviso]'); el.textContent = '¡LA REVENTÓ!'; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); avisoT = performance.now();
       } else if (['palo', 'atajada', 'cabezazo', 'volea', 'esquiva'].includes(e.k) || (e.k === 'truco' && e.exito)) {
         const txt = e.k === 'truco' ? `¡${e.nombre.toUpperCase()}!` : { palo: '¡PALO!', atajada: e.rebote ? '¡DA REBOTE!' : '¡QUÉ ATAJADA!', cabezazo: '¡CABEZAZO!', volea: '¡DE VOLEA!', esquiva: '¡QUÉ RULETA!' }[e.k];
         $('[data-aviso]').textContent = txt; $('[data-aviso]').classList.remove('on'); void $('[data-aviso]').offsetWidth; $('[data-aviso]').classList.add('on'); avisoT = performance.now();
@@ -404,6 +454,8 @@ async function jugar({ conf, jugadores, humanos, dos, alVolver }) {
   };
   let acum = 0, antes = performance.now(), camAntes = false;
   const mios = humanos.map((h) => h.hid);
+  // con dos en la misma compu, cada uno ve su cartel arriba del jugador que maneja
+  const nombres = dos ? { p1: 'J1', p2: 'J2' } : {};
   const cuadro = (ms) => {
     raf = requestAnimationFrame(cuadro);
     const dt = Math.min(.1, (ms - antes) / 1000); antes = ms;
@@ -423,7 +475,7 @@ async function jugar({ conf, jugadores, humanos, dos, alVolver }) {
       }
       if (m.fase === 'fin' && m.faseT > (m.copa ? 12 : 4) && !finMostrado) { finMostrado = true; finPanel(); }
     }
-    escena.actualizar(m, pausa ? 0 : dt, { mios });
+    escena.actualizar(m, pausa ? 0 : dt, { mios, nombres });
     hud(m, mios);
   };
   raf = requestAnimationFrame(cuadro);
@@ -440,6 +492,7 @@ function abrirSala(code) {
   $('[data-cargando]').textContent = 'Entrando a la canchita…';
   $('[data-pie]').innerHTML = AYUDA;
   const tec = teclado(), toque = tactil($('.pf'));
+  let nombresCartel = {}, eligeBots = false;
   let est = null, escena = null, jugadores = [], m = null, vista = null, base = null, partidoN = -1, hud = null, avisado = false;
   const entradas = new Map();
   const idAnfitrion = () => {
@@ -499,6 +552,8 @@ function abrirSala(code) {
     partidoN = est.partidoN; avisado = false; vista = null;
     const { lista, humanos } = armarJugadores();
     jugadores = lista;
+    // el nombre de cada persona arriba del jugador que maneja (vos: "Vos")
+    nombresCartel = Object.fromEntries(humanos.map((h) => [h.hid, h.hid === est.yo ? 'Vos' : nombreDe(h.hid)]));
     m = nuevoPartido({ formato: est.formato, jugadores: lista, humanos, minutos: est.minutos, golesMax: est.golesMax, dificultad: est.dificultad, penales: est.penales !== false });
     base = m;
     escena?.destruir();
@@ -523,15 +578,30 @@ function abrirSala(code) {
     const de = (eq) => est.jugadores.filter((j) => j.online && est.equipos[j.id] === eq);
     const fila = (j) => `<li><img src="${foto(est.personaje[j.id] || ROSTER[0])}" data-npc="${est.personaje[j.id] || ROSTER[0]}" alt="">${esc(j.nombre)}${j.id === est.yo ? ' (vos)' : ''}${j.id === est.host ? ' ★' : ''}<em>${esc(rolDe(j.id))} · ${esc(nombreNpc(est.personaje[j.id]))}</em></li>`;
     const mio = est.personaje[est.yo], fin = est.fase === 'fin';
+    // bots elegidos por cada equipo (los que no entran por cupo se ignoran; el resto sale al azar)
+    const miEq = est.equipos[est.yo];
+    const usadosPorGente = new Set(est.jugadores.filter((j) => j.online && ['rojo', 'azul'].includes(est.equipos[j.id])).map((j) => est.personaje[j.id]));
+    const libresBots = (eq) => Math.max(0, cupo - de(eq).length);
+    const pedidos = (eq) => (est.elegidos?.[eq] || []).filter((id) => !usadosPorGente.has(id)).slice(0, libresBots(eq));
+    const lineaBots = (eq) => {
+      const n = libresBots(eq); if (!n) return '';
+      const p = pedidos(eq), arcoBot = !de(eq).some((j) => est.rol?.[j.id] === 'arquero');
+      return `<li><span style="color:#8d9483">+ ${n} bots${p.length ? `: ${p.map((id, i) => esc(nombreNpc(id)) + (i === 0 && arcoBot ? ' 🧤' : '')).join(', ')}${n > p.length ? ` y ${n - p.length} al azar` : ''}` : ` del club al azar${arcoBot ? ' (uno al arco)' : ''}`}</span></li>`;
+    };
+    if (!['rojo', 'azul'].includes(miEq)) eligeBots = false;
+    const pickerBots = eligeBots && libresBots(miEq) ? `<div class="pf-grupo" style="margin-top:12px"><span>Bots del ${NOMBRE_EQ[miEq === 'azul' ? 1 : 0]} (elegí hasta ${libresBots(miEq)}, en orden: el primero ataja si nadie va al arco)</span></div>
+      <div class="pf-mini">${ROSTER.map((id) => { const k = (est.elegidos?.[miEq] || []).indexOf(id), otro = (est.elegidos?.[miEq === 'rojo' ? 'azul' : 'rojo'] || []).includes(id), gente = usadosPorGente.has(id); return `<button class="pf-cara ${k >= 0 ? (miEq === 'azul' ? 'fu-b1' : 'fu-b0') : ''}" data-bot="${id}" ${gente ? 'disabled style="opacity:.35"' : otro ? 'style="opacity:.6"' : ''}><img src="${foto(id)}" data-npc="${id}" alt="" loading="lazy"><span>${esc(nombreNpc(id))}</span>${k >= 0 ? `<em class="fu-orden">${k + 1}</em>` : ''}</button>`; }).join('')}</div>
+      <div class="pf-listo" style="justify-content:flex-start;gap:8px"><button class="btn btn-chico btn-borde" data-bots-azar>Todos al azar</button><button class="btn btn-chico" data-bots-listo>Listo</button></div>` : '';
     const html = `<div class="pf-caja">
       ${fin ? `<div class="pf-festejo"><b>${est.ganador === null ? '¡Empate!' : `¡Campeón el ${NOMBRE_EQ[est.ganador]}!`}</b><span>${est.marcador[0]} a ${est.marcador[1]}${est.penalesRes ? ` (${est.penalesRes[0]} a ${est.penalesRes[1]} en penales)` : ''}</span></div>` : ''}
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin-right:auto">Canchita ${code}</h2><button class="btn btn-chico" data-copiar>Copiar link</button><a class="btn btn-chico btn-borde" href="/futbol/" data-ir>Salir</a></div>
-      <div class="pf-equipos">${['rojo', 'azul'].map((eq, k) => `<div class="pf-eq" style="--c:${COLOR_EQ[k]}"><h3>Equipo ${NOMBRE_EQ[k]} <small>${de(eq).length}/${cupo}</small></h3><ul>${de(eq).map(fila).join('')}${de(eq).length < cupo ? `<li><span style="color:#8d9483">+ ${cupo - de(eq).length} bots del club${de(eq).some((j) => est.rol?.[j.id] === 'arquero') ? '' : ' (uno al arco)'}</span></li>` : ''}</ul>${est.equipos[est.yo] === eq ? '<small style="color:#c5f04a;font-weight:700">Estás acá</small>' : `<button class="btn btn-chico" data-eq="${eq}">Pasarme acá</button>`}</div>`).join('')}</div>
+      <div class="pf-equipos">${['rojo', 'azul'].map((eq, k) => `<div class="pf-eq" style="--c:${COLOR_EQ[k]}"><h3>Equipo ${NOMBRE_EQ[k]} <small>${de(eq).length}/${cupo}</small></h3><ul>${de(eq).map(fila).join('')}${lineaBots(eq)}</ul>${est.equipos[est.yo] === eq ? `<small style="color:#c5f04a;font-weight:700">Estás acá</small>${libresBots(eq) && !eligeBots ? ' <button class="btn btn-chico btn-borde" data-elegir-bots>Elegir bots</button>' : ''}` : `<button class="btn btn-chico" data-eq="${eq}">Pasarme acá</button>`}</div>`).join('')}</div>
+      ${pickerBots}
       <p style="margin:0">Mirando: ${est.jugadores.filter((j) => j.online && est.equipos[j.id] === 'afuera').map((j) => esc(j.nombre)).join(', ') || 'nadie'} ${est.equipos[est.yo] !== 'afuera' ? '<button class="btn btn-chico btn-borde" data-eq="afuera">Solo mirar</button>' : ''}</p>
       <h3 style="margin:14px 0 0;font:900 18px 'Barlow Condensed',sans-serif;text-transform:uppercase">Tu jugador: <span style="color:${COLOR_JUEGO}">${esc(nombreNpc(mio))}</span></h3>
       <div class="pf-mini">${ROSTER.map((id) => `<button class="pf-cara ${mio === id ? 'p1' : ''}" data-pj="${id}"><img src="${foto(id)}" data-npc="${id}" alt="" loading="lazy"><span>${esc(nombreNpc(id))}</span></button>`).join('')}</div>
       <div class="pf-opciones">${seg('Tu puesto', 'rol', est.rol?.[est.yo] || 'aleatorio', ROLES)}</div>
-      <p class="pf-ayuda">Elegí tu puesto: si nadie va al arco, ataja un bot. Los lugares que quedan se completan al azar.</p>
+      <p class="pf-ayuda">Elegí tu puesto: si nadie va al arco, ataja un bot. Con "Elegir bots" armás a tus compañeros; los lugares que quedan se completan al azar.</p>
       <div class="pf-opciones">
         ${seg('Formato', 'formato', est.formato, [[5, 'F5'], [6, 'F6'], [7, 'F7'], [8, 'F8']], !host)}
         ${seg('Minutos', 'minutos', est.minutos, [[2, '2'], [4, '4'], [6, '6'], [8, '8']], !host)}
@@ -553,6 +623,16 @@ function abrirSala(code) {
       sala.enviar({ t: 'config', [op]: op === 'cancha' ? b.dataset.v : op === 'penales' ? b.dataset.v === 'si' : Number(b.dataset.v) });
     })));
     capa.querySelector('[data-empezar]')?.addEventListener('click', () => sala.enviar({ t: 'empezar' }));
+    capa.querySelector('[data-elegir-bots]')?.addEventListener('click', () => { eligeBots = true; pintarPanel(); });
+    capa.querySelector('[data-bots-listo]')?.addEventListener('click', () => { eligeBots = false; pintarPanel(); });
+    capa.querySelector('[data-bots-azar]')?.addEventListener('click', () => sala.enviar({ t: 'bots', eq: miEq, ids: [] }));
+    capa.querySelectorAll('[data-bot]').forEach((b) => (b.onclick = () => {
+      const l = [...(est.elegidos?.[miEq] || [])].filter((id) => !usadosPorGente.has(id)), id = b.dataset.bot;
+      if (l.includes(id)) l.splice(l.indexOf(id), 1);
+      else if (l.length >= libresBots(miEq)) return toast(`Ya elegiste ${libresBots(miEq)}: sacá uno para cambiarlo`, true);
+      else l.push(id);
+      sfx('elegir'); sala.enviar({ t: 'bots', eq: miEq, ids: l });
+    }));
   }
 
   let acum = 0, ultSim = performance.now(), envio = 0, enviado = 0;
@@ -585,7 +665,7 @@ function abrirSala(code) {
         if (participa() && ms - enviado > 33) { enviado = ms; red.actual?.enviar(codificarEntrada(miEntrada())); }
       }
     }
-    if (v) { escena.actualizar(v, dt, { mios: [est.yo] }); hud?.(v, [est.yo]); } else escena.actualizar(null, dt);
+    if (v) { escena.actualizar(v, dt, { mios: [est.yo], nombres: nombresCartel }); hud?.(v, [est.yo]); } else escena.actualizar(null, dt);
   }
   raf = requestAnimationFrame(cuadro);
   const tecla = (e) => {

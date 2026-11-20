@@ -546,13 +546,43 @@ export function crearEscena(lienzoCanvas, { cancha = 'barrio' } = {}) {
     }
   }
 
-  function actualizar(v, dt, { mios = [] } = {}) {
+  // Cartel con el nombre de la persona que maneja a cada jugador (sigue al jugador cuando cambia).
+  function cartel(texto, color, mio) {
+    const H = 112, fuente = "900 italic 76px 'Barlow Condensed', sans-serif", c = document.createElement('canvas');
+    const t = texto.toUpperCase().slice(0, 16);
+    let g = c.getContext('2d'); g.font = fuente;
+    const W = Math.ceil(Math.max(H * 1.3, g.measureText(t).width + 64));
+    c.width = W; c.height = H; g = c.getContext('2d'); g.font = fuente;
+    g.fillStyle = 'rgba(8,10,12,.85)'; g.beginPath(); g.roundRect(5, 8, W - 10, H - 16, 30); g.fill();
+    g.lineWidth = 8; g.strokeStyle = mio ? '#c5f04a' : color; g.stroke();
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, W / 2, H / 2 + 4);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+    const alto = .72; s.scale.set(alto * W / H, alto, 1); s.renderOrder = 10;
+    return s;
+  }
+  const carteles = new Map(); // hid → { s, clave }
+  function ponerCarteles(v, nombres, mios) {
+    for (const [hid, C] of carteles) if (!v.mando?.[hid] || !nombres[hid]) { escena.remove(C.s); C.s.material.map.dispose(); C.s.material.dispose(); carteles.delete(hid); }
+    for (const [hid, id] of Object.entries(v.mando || {})) {
+      const n = nombres[hid], L = jug.get(id);
+      if (!n || !L) continue;
+      const mio = mios.includes(hid), clave = `${n}|${L.j.eq}|${mio}`;
+      let C = carteles.get(hid);
+      if (C && C.clave !== clave) { escena.remove(C.s); C.s.material.map.dispose(); C.s.material.dispose(); C = null; }
+      if (!C) { C = { s: cartel(n, COLOR_EQ[L.j.eq], mio), clave }; escena.add(C.s); carteles.set(hid, C); }
+      C.s.position.set(L.pivote.position.x, 3.25 + (mio ? Math.sin(reloj * 6) * .08 : 0), L.pivote.position.z);
+    }
+  }
+
+  function actualizar(v, dt, { mios = [], nombres = {} } = {}) {
     reloj += dt;
     for (const fn of amb?.anim || []) fn(dt, reloj);
     part.actualizar(dt);
     if (!v || !pelota) return render(dt);
     for (const ev of v.ev || []) if (ev.n > ultimoEv) { ultimoEv = ev.n; alEvento(ev, v); }
     const manejados = new Set(Object.entries(v.mando || {}).filter(([hid]) => mios.includes(hid)).map(([, pid]) => pid));
+    const personas = new Set(Object.values(v.mando || {}));
     // charla: cada tanto alguien cerca de la pelota tira su frase
     if (v.fase === 'juego') {
       charlaT -= dt;
@@ -572,11 +602,13 @@ export function crearEscena(lienzoCanvas, { cancha = 'barrio' } = {}) {
       L.pivote.rotation.y += d * Math.min(1, dt * 16);
       if (j.est === 'vuela' && L.clave !== 'vuela') j.lado = Math.sign(j.vz || 1) * (j.eq ? -1 : 1);
       animar(L, j, dt);
-      const mio = manejados.has(j.id);
-      L.flecha.visible = mio; L.flecha.position.y = 2.55 + Math.sin(reloj * 6) * .08;
+      const mio = manejados.has(j.id), deOtro = !mio && personas.has(j.id);
+      L.flecha.visible = mio || deOtro; L.flecha.position.y = 2.55 + (mio ? Math.sin(reloj * 6) * .08 : 0);
+      L.flecha.scale.setScalar(mio ? 1 : .75);
       L.aro.material.opacity = mio ? 1 : .55;
       L.aro.scale.setScalar(mio ? 1.15 + Math.sin(reloj * 8) * .05 : 1);
     }
+    ponerCarteles(v, nombres, mios);
     // pelota (gira según cuánto anda)
     const p = v.pel;
     const vel = Math.hypot(p.vx, p.vz);

@@ -166,6 +166,11 @@ export function paso(m, entradas = new Map()) {
     if (j.sinAgarrar > 0) j.sinAgarrar -= PASO;
     if (j.pasa?.t > 0) j.pasa.t -= PASO;
     if (j.cdTruco > 0) j.cdTruco -= PASO;
+    // el arquero con la pelota en las manos tiene unos segundos para sacarla; si no, la revienta solo
+    if (j.arquero && m.pel.duenio === j.id && j.agarrada && m.fase === 'juego' && manejado.has(j.id)) {
+      j.manosT = (j.manosT || 0) + PASO;
+      if (j.manosT > MANOS_MAX) { pasar(m, j, j.s, 0, true); evento(m, { k: 'seis', a: j.id }); }
+    }
     let inp;
     if (manejado.has(j.id)) inp = manejado.get(j.id);
     else if (j.engano > 0) { j.engano -= PASO; inp = { x: j.enganoDir.x, z: j.enganoDir.z }; } // se comió el truco: va para el otro lado
@@ -224,7 +229,7 @@ function ceremonia(m, j) {
 // ---------------------------------------------------------------- tanda de penales
 // 5 por lado, alternados; si siguen iguales, muerte súbita. Se patea desde el punto penal: la persona elige el palo
 // (izquierda/derecha) y carga el tiro; el arquero se tira con la barrida. Los bots patean y atajan solos.
-const puntoPenal = (m, s) => s * (m.L / 2 - Math.min(6, m.A * .28) * .75);
+const puntoPenal = (m, s) => s * (m.L / 2 - radioArea(m) * .75);
 function empezarPenales(m) {
   m.fase = 'penales'; m.faseT = 0;
   m.pen = { turno: Math.random() < .5 ? 0 : 1, tiros: [[], []], goles: [0, 0], orden: [0, 0], estado: 'prepara', t: 0, pateador: null, arquero: null, mandoPartido: { ...m.mando } };
@@ -449,7 +454,19 @@ function integrar(m, j, dx, dz, sprint, freno = 9) {
 function limitar(m, j) {
   const mx = m.L / 2 - R_JUG + (j.arquero ? .4 : 0), mz = m.A / 2 - R_JUG;
   j.x = clamp(j.x, -mx, mx); j.z = clamp(j.z, -mz, mz);
+  if (j.arquero && m.pel.duenio === j.id && j.agarrada) dentroDelArea(m, j);
 }
+// El área es la "D" que está pintada en la cancha (la misma medida que el punto penal).
+export const radioArea = (m) => Math.min(6, m.A * .28);
+export const enSuArea = (m, j) => Math.hypot(j.x + j.s * m.L / 2, j.z) <= radioArea(m);
+// con la pelota en las manos el arquero no puede salir de su área: se frena en la línea
+function dentroDelArea(m, j) {
+  const gx = -j.s * m.L / 2, ra = radioArea(m) - .3;
+  const dx = j.x - gx, d = Math.hypot(dx, j.z);
+  if (d > ra) { j.x = gx + dx / d * ra; j.z = j.z / d * ra; }
+}
+// segundos que el arquero puede tener la pelota en las manos antes de que la saque solo
+export const MANOS_MAX = 6;
 
 function separar(m) {
   const js = m.jug.filter((j) => !['caido', 'vuela'].includes(j.est));
@@ -572,6 +589,7 @@ const OTRO_ARCO = (m, j) => ({ x: j.s * m.L / 2, z: 0 });
 
 function soltar(m, j) {
   const p = m.pel;
+  j.agarrada = false; j.manosT = 0;
   p.duenio = null; p.penultimo = p.ultimo; p.ultimo = j.id; p.libreDe = j.id; p.libreT = .3;
 }
 
@@ -780,7 +798,7 @@ function pelota(m) {
       const ataja = rel < 8 || Math.random() < clamp(.97 - Math.max(0, rel - 8) * .045 + extra - (punta ? .3 : 0) - (mejor.toqueVuela ? .08 : 0), .05, .97);
       if (rel > 9) evento(m, { k: 'atajada', a: mejor.id, rebote: !ataja });
       if (ataja) {
-        p.duenio = mejor.id; mejor.agarrada = rel > 6; mejor.est = mejor.agarrada ? 'ataja' : mejor.est; mejor.t = 0; mejor.paraSacar = .9;
+        p.duenio = mejor.id; mejor.agarrada = rel > 6 && enSuArea(m, mejor); mejor.manosT = 0; // afuera de la D, con los pies mejor.est = mejor.agarrada ? 'ataja' : mejor.est; mejor.t = 0; mejor.paraSacar = .9;
         p.vx = p.vy = p.vz = 0;
       } else {
         // rebote: siempre para afuera del arco (hacia la cancha) y abierto al costado, como un manotazo

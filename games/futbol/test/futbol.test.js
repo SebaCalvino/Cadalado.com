@@ -481,3 +481,69 @@ test('arquero: sale a achicar en el mano a mano', () => {
 test('arcos más grandes en todos los formatos', () => {
   for (const f of [5, 6, 7, 8]) assert.ok(FORMATOS[f].arco >= 4.2 && FORMATOS[f].altoArco >= 2.3);
 });
+
+// ---------------------------------------------------------------- arquero con la pelota en las manos
+import { radioArea, MANOS_MAX } from '../public/js/motor.js';
+function arqueroConLaPelota() {
+  const m = partido(5, { humanos: [{ hid: 'yo', eq: 0, pid: '0-0', cambia: false }] });
+  despejar(m, ['0-0']);
+  const arq = buscar(m, '0-0');
+  Object.assign(arq, { x: -m.L / 2 + 1.5, z: 0, est: 'quieto', t: 0, vx: 0, vz: 0, agarrada: true });
+  Object.assign(m.pel, { duenio: arq.id, ultimo: arq.id, vx: 0, vy: 0, vz: 0 });
+  return { m, arq };
+}
+test('arquero: con la pelota en las manos no puede salir del área', () => {
+  const { m, arq } = arqueroConLaPelota();
+  correr(m, 3, new Map([['yo', { x: 1, z: .3, sprint: true }]]));
+  assert.equal(m.pel.duenio, arq.id, 'sigue con la pelota');
+  assert.ok(Math.hypot(arq.x + m.L / 2, arq.z) <= radioArea(m) + .01, 'se queda en la D');
+  // la suelta (pase) y ahí sí puede salir
+  paso(m, new Map([['yo', { x: 1, z: 0, pase: true }]]));
+  assert.notEqual(m.pel.duenio, arq.id);
+  assert.equal(arq.agarrada, false);
+});
+test('arquero: si se queda con la pelota en las manos más de 6 segundos, la revienta solo', () => {
+  const { m, arq } = arqueroConLaPelota();
+  correr(m, MANOS_MAX + .3, new Map([['yo', { x: 0, z: 0 }]]));
+  assert.ok(m.ev.some((e) => e.k === 'seis' && e.a === arq.id) || m.pel.duenio !== arq.id);
+  assert.notEqual(m.pel.duenio, arq.id);
+});
+test('arquero: la que agarra afuera del área la tiene en los pies, no en las manos', () => {
+  const m = partido(5, { humanos: [] });
+  despejar(m, ['0-0']);
+  const arq = buscar(m, '0-0');
+  Object.assign(arq, { x: -m.L / 2 + radioArea(m) + 1.2, z: 0, est: 'quieto', t: 0, vx: 0, vz: 0 });
+  Object.assign(m.pel, { x: arq.x - .2, z: 0, y: 1, vx: -9, vy: 0, vz: 0, duenio: null, ultimo: '1-1', libreT: 0 });
+  for (let t = 0; t < 1 && m.pel.duenio !== arq.id; t += PASO) paso(m);
+  if (m.pel.duenio === arq.id) assert.ok(!arq.agarrada);
+});
+
+// ---------------------------------------------------------------- elegir los bots del equipo
+test('armarEquipo: el primer bot elegido ataja si nadie va al arco', () => {
+  const lista = armarEquipo(5, 0, [{ id: 'yo', npc: 'julo', rol: 'delantero' }], ['a', 'b', 'c', 'd']);
+  assert.equal(lista.find((j) => j.arquero).npc, 'a');
+  assert.deepEqual(lista.filter((j) => j.bot).map((j) => j.npc).sort(), ['a', 'b', 'c', 'd']);
+});
+test('sala online: cada equipo elige sus bots y el resto sale al azar', async () => {
+  const A = 'pidCanchaHost0003', B = 'pidCanchaInv00004';
+  const { code } = await req('POST', '/crear', { pid: A, nombre: 'Ana', opciones: { personaje: 'julo', formato: 5 } });
+  const accion = (pid, msg) => req('POST', `/salas/${code}`, { pid, ping: 1, msg });
+  const ver = async (pid) => (await req('GET', `/salas/${code}?pid=${pid}&ping=1`)).estado;
+  await accion(A, { t: 'join', nombre: 'Ana' });
+  await accion(B, { t: 'join', nombre: 'Beto' });
+  await accion(B, { t: 'equipo', e: 'azul' });
+  const e0 = await ver(A);
+  const roster = (await import('../../../shared/public/npcs.js')).NPCS.filter((n) => n.look?.modelo).map((n) => n.id).filter((id) => id !== 'julo' && id !== e0.personaje[Object.keys(e0.personaje).find((k) => k !== e0.yo)]);
+  const [x, y, z] = roster;
+  assert.ok((await accion(B, { t: 'bots', eq: 'rojo', ids: [x] })).error, 'no elige los bots del otro equipo');
+  await accion(A, { t: 'bots', eq: 'rojo', ids: [x, y, 'nadie'] });
+  await accion(B, { t: 'bots', eq: 'azul', ids: [z, x] }); // x pasa al azul: un personaje juega en un solo equipo
+  let e = await ver(A);
+  assert.deepEqual(e.elegidos.rojo, [y]);
+  assert.deepEqual(e.elegidos.azul, [z, x]);
+  await accion(A, { t: 'empezar' });
+  e = await ver(A);
+  assert.equal(e.bots.rojo[0], y);
+  assert.deepEqual(e.bots.azul.slice(0, 2), [z, x]);
+  for (const eq of ['rojo', 'azul']) assert.equal(e.bots[eq].length, 4);
+});
