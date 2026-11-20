@@ -194,12 +194,30 @@ export async function montarMuro(raiz) {
     $('[data-mas]').hidden = !(posts.length > visibles || hayMas);
   }
 
+  // venís de una notificación (/#post-ID): se muestra esa publicación, resaltada y con sus comentarios
+  function irAlPost() {
+    const m = /^#post-([a-z0-9]{6,24})$/.exec(location.hash);
+    if (!m) return;
+    const i = posts.findIndex((p) => p.id === m[1]);
+    if (i < 0) return;
+    if (i >= visibles) { visibles = i + 1; }
+    abiertos.add(m[1]);
+    pintar();
+    const art = $(`[data-id="${m[1]}"]`);
+    if (!art) return;
+    art.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    art.classList.add('mu-resaltado');
+    setTimeout(() => art.classList.remove('mu-resaltado'), 3500);
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  window.addEventListener('hashchange', irAlPost);
   async function cargar() {
     try {
       const d = await api('/api/club/muro');
       posts = d.posts;
       hayMas = d.mas;
       pintar();
+      irAlPost();
     } catch (err) {
       $('[data-lista]').innerHTML = `<p class="mu-vacio">No pudimos cargar el muro (${esc(err.message)}).</p>`;
     }
@@ -306,14 +324,35 @@ export async function montarMuro(raiz) {
       return;
     }
     if (e.target.closest('[data-editar]') && p) {
-      const texto = prompt('Editar la publicación:', p.texto || '');
-      if (texto == null) return;
-      try {
-        const d = await api('/api/club/muro/editar', { id, texto });
-        p.texto = d.texto;
-        p.editado = Date.now();
-        pintar();
-      } catch (err) { alert(err.message); }
+      // se edita ahí mismo, sobre el texto de la publicación
+      if (art.querySelector('.mu-editar')) return;
+      const form = document.createElement('form');
+      form.className = 'mu-editar';
+      form.innerHTML = `<textarea class="mu-input" maxlength="600" rows="3" aria-label="Editar la publicación"></textarea>
+        <div><small>Enter guarda · Esc cancela · Shift+Enter baja de renglón</small><button type="button" class="mu-borrar" data-cancelar>Cancelar</button><button class="button primary">Guardar</button></div>`;
+      const area = form.querySelector('textarea');
+      area.value = p.texto || '';
+      const texto = art.querySelector('.mu-texto');
+      if (texto) texto.replaceWith(form); else art.querySelector('header').after(form);
+      const ajustar = () => { area.style.height = 'auto'; area.style.height = area.scrollHeight + 'px'; };
+      ajustar(); area.addEventListener('input', ajustar);
+      area.focus(); area.setSelectionRange(area.value.length, area.value.length);
+      form.querySelector('[data-cancelar]').onclick = () => pintar();
+      area.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape') { ev.preventDefault(); pintar(); }
+        else if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); form.requestSubmit(); }
+      });
+      form.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const boton = form.querySelector('button.primary');
+        boton.disabled = true;
+        try {
+          const d = await api('/api/club/muro/editar', { id, texto: area.value });
+          p.texto = d.texto;
+          p.editado = Date.now();
+          pintar();
+        } catch (err) { boton.disabled = false; aviso($('[data-aviso]'), err.message); }
+      };
       return;
     }
     if (e.target.closest('[data-fijar]') && p) {

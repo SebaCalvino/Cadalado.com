@@ -116,8 +116,13 @@ export async function handle(request) {
     if (ruta === '/sugeridos' && metodo === 'GET') {
       return json(await c.sugeridos(await necesitaCuenta(request)));
     }
+    if (ruta === '/misiones' && metodo === 'GET') {
+      const u = await c.usuarioActual(request);
+      return json(await (await import('./misiones.js')).estado(u?.id));
+    }
     if (ruta === '/amigos' && metodo === 'GET') {
-      return json(await c.amigos(await necesitaCuenta(request)));
+      const u = await necesitaCuenta(request);
+      return json({ ...(await c.amigos(u)), muro: await muro.notisDe(u.id) });
     }
     if (ruta === '/amigos' && metodo === 'POST') {
       return json(await c.accionAmistad(await necesitaCuenta(request), body.accion, body.usuario));

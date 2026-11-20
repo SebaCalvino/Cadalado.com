@@ -3,6 +3,7 @@
 // partida): así dos jugadores no cobran la misma y una paloma muerta no se puede volver a matar.
 import { getStore } from './store.js';
 import { quien, mover } from '../games/casino/lib/fichas.js';
+import { sumar as sumarMision } from './misiones.js';
 
 export const N_PALOMAS = 4;
 export const PREMIO_PALOMA = 150;
@@ -41,6 +42,8 @@ export async function cazarPaloma(r, msg, ctx, partida) {
       }
     } catch {}
   }
+  // evento de la paloma: cuenta para las misiones (Battle Shmitz o la carrera)
+  if (j?.uid) await sumarMision(j.uid, r.juego === 'royale' ? 'bs' : r.juego === 'picada' ? 'kart' : '').catch(() => null);
   const frase = FRASES[(i + g) % FRASES.length];
   ctx.sistema?.(monto ? `${nombre} cazó una paloma: +${monto} fichas. ${frase}` : `${nombre} cazó una paloma. ${frase}`);
   return { monto };

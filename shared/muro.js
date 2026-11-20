@@ -2,9 +2,10 @@
 // cada publicación devuelve una "clave" que el navegador guarda para poder borrarla después.
 // Con cuenta, la publicación sale con tu nombre y tu personaje, y la podés borrar desde cualquier lado.
 import { getStore } from './store.js';
-import { ErrorCuenta, esAdmin, fichasDe } from './cuenta.js';
+import { ErrorCuenta, esAdmin, fichasDe, publico } from './cuenta.js';
 export { esAdmin };
 import { limpiarLook } from './public/look.js';
+import { sumar as sumarMision } from './misiones.js';
 
 const MAX_POSTS = 200;
 const MAX_SUG = 300;
@@ -96,7 +97,28 @@ export async function publicar(request, u, { nombre, texto, foto }) {
   if (f) await s.set(`muro:foto:${p.id}`, f);
   await Promise.all([s.hset('muro:posts', p.id, JSON.stringify(p)), s.hset('muro:claves', p.id, clave)]);
   await podar(s);
+  // misión del evento: publicar algo que diga "currucucú"
+  if (u && /currucuc[uú]/i.test(t)) await sumarMision(u.id, 'muro').catch(() => null);
+  // a sus amigos les llega el aviso de que publicó
+  if (u) {
+    const rel = await s.hgetall(`amigos:${u.id}`);
+    const amigos = Object.entries(rel).filter(([, e]) => e === 'amigo').map(([id]) => id);
+    if (amigos.length) await notificar(amigos, { tipo: 'post', ts: p.t, post: p.id, texto: (t || 'Subió una foto').slice(0, 90), ...quienSoy(u) });
+  }
   return { post: vista(p, u, { likes: 0, respuestas: 0 }), clave };
+}
+
+// ---------------------------------------------------------------- notificaciones del muro
+// Cada cuenta tiene su lista (las últimas 30): publicaciones de sus amigos y comentarios en lo suyo.
+const MAX_NOTIS = 30;
+async function notificar(uids, item) {
+  const s = getStore();
+  await Promise.all([...new Set(uids)].filter(Boolean).map((uid) => s.lpush(`notis:${uid}`, JSON.stringify(item), MAX_NOTIS)));
+}
+const quienSoy = (u) => { const p = publico(u); return { de: p.nombre, usuario: p.usuario, foto: p.foto || 0, look: p.look || null, admin: !!p.admin }; };
+// Las notificaciones del muro de una cuenta (las más nuevas primero).
+export async function notisDe(uid) {
+  return (await getStore().lrange(`notis:${uid}`, 0, MAX_NOTIS - 1)).map(parse).filter(Boolean);
 }
 
 // Deja solo las últimas MAX_POSTS publicaciones.
@@ -158,10 +180,17 @@ export async function responder(request, u, { id, nombre, texto }) {
   const t = limpiarTexto(texto, 300);
   if (!t) throw err('Escribí tu comentario.');
   const s = getStore();
-  await postDe(s, id);
+  const post = await postDe(s, id);
   await limitar(request, 'resp', 30);
   const r = { id: nuevoId(), ...autor(u, nombre), texto: t, t: Date.now() };
+  const antes = (await s.lrange(`muro:resp:${id}`, 0, 99)).map(parse).filter(Boolean);
   await s.lpush(`muro:resp:${id}`, JSON.stringify(r), 100);
+  // avisos: a quien publicó ("te comentaron") y a los que ya habían comentado ("te respondieron")
+  const de = u ? quienSoy(u) : { de: r.nombre, usuario: '', foto: 0, look: null, admin: false };
+  const yo = u?.id;
+  if (post.uid && post.uid !== yo) await notificar([post.uid], { tipo: 'resp', ts: r.t, post: id, texto: t.slice(0, 90), ...de });
+  const otros = antes.map((x) => x.uid).filter((x) => x && x !== yo && x !== post.uid);
+  if (otros.length) await notificar(otros, { tipo: 'hilo', ts: r.t, post: id, texto: t.slice(0, 90), ...de });
   const n = await s.incr(`muro:rc:${id}`);
   await s.hset('muro:cuentas', `r:${id}`, String(Math.min(n, 100)));
   return { respuesta: vista(r, u), respuestas: Math.min(n, 100) };

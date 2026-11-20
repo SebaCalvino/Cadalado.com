@@ -3,6 +3,7 @@
 import { scrypt, randomBytes, timingSafeEqual } from 'node:crypto';
 import { getStore } from './store.js';
 import { limpiarLook } from './public/look.js';
+import { sumar as sumarMision } from './misiones.js';
 
 const SESSION_DAYS = 60;
 const COOKIE = 'cl_ses';
@@ -313,6 +314,9 @@ export async function guardarLook(u, look) {
 export async function registrarPartida(uid, entrada) {
   if (!uid) return;
   await getStore().lpush(`hist:${uid}`, JSON.stringify({ ...entrada, fecha: Date.now() }), MAX_HIST);
+  // misiones del evento: partidas jugadas y victorias en Battle Shmitz o la carrera
+  if (entrada.resultado !== 'abortada') await sumarMision(uid, 'partidas').catch(() => null);
+  if (entrada.resultado === 'victoria' && (entrada.juego === 'royale' || entrada.juego === 'picada')) await sumarMision(uid, 'gana').catch(() => null);
 }
 
 export async function historial(uid, cuantos = 50) {

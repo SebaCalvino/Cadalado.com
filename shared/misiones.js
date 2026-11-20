@@ -1,0 +1,68 @@
+// Misiones de evento: una serie de pasos que se cumplen en orden y, al terminarlos, dan una skin.
+// Evento actual: "La Paloma" (una semana). Solo cuentan las cuentas (sin cuenta no se puede guardar el avance).
+import { getStore } from './store.js';
+
+const ARG = '-03:00';
+export const EVENTO = {
+  id: 'paloma',
+  nombre: 'Operativo Paloma',
+  premio: 'paloma',
+  desde: Date.parse(`2026-11-20T00:00:00${ARG}`),
+  hasta: Date.parse(`2026-11-28T00:00:00${ARG}`), // una semana (hasta el jueves 27 a la noche)
+  pasos: [
+    { id: 'bs', texto: 'Cazá 25 palomas en Battle Shmitz', meta: 25 },
+    { id: 'kart', texto: 'Atropellá 10 palomas en La Carrera de Elidiprimio', meta: 10 },
+    { id: 'partidas', texto: 'Jugá 5 partidas de cualquier juego', meta: 5 },
+    { id: 'gana', texto: 'Ganá una partida de Battle Shmitz o de La Carrera de Elidiprimio', meta: 1 },
+    { id: 'muro', texto: 'Publicá en el muro algo que diga “currucucú”', meta: 1 },
+  ],
+};
+const clave = (uid) => `mision:${EVENTO.id}:${uid}`;
+export const eventoActivo = (ahora = Date.now()) => ahora >= EVENTO.desde && ahora < EVENTO.hasta;
+
+async function leer(uid) {
+  try { return JSON.parse(await getStore().get(clave(uid))) || { paso: 0, progreso: 0, hecha: false }; } catch { return { paso: 0, progreso: 0, hecha: false }; }
+}
+
+// Suma avance a una cuenta. tipo: el id del paso ('bs', 'kart', 'partidas', 'gana', 'muro').
+// Solo cuenta para el paso en el que está (se cumplen en orden). Devuelve { paso, completo } si avanzó.
+export async function sumar(uid, tipo, n = 1, ahora = Date.now()) {
+  if (!uid || !eventoActivo(ahora)) return null;
+  const e = await leer(uid);
+  if (e.hecha) return null;
+  const paso = EVENTO.pasos[e.paso];
+  if (!paso || paso.id !== tipo) return null;
+  e.progreso = Math.min(paso.meta, e.progreso + n);
+  let completo = false;
+  if (e.progreso >= paso.meta) {
+    e.paso += 1;
+    e.progreso = 0;
+    completo = true;
+    if (e.paso >= EVENTO.pasos.length) {
+      e.hecha = true;
+      e.cuando = ahora;
+      await darPremio(uid);
+    }
+  }
+  await getStore().set(clave(uid), JSON.stringify(e), 60 * 86400);
+  return { paso: e.paso, completo, hecha: e.hecha };
+}
+
+// La skin queda en la cuenta para siempre (aunque termine el evento).
+async function darPremio(uid) {
+  const s = getStore();
+  const k = `skins:u:${uid}`;
+  const mias = JSON.parse((await s.get(k)) || '[]');
+  if (!mias.includes(EVENTO.premio)) await s.set(k, JSON.stringify([...mias, EVENTO.premio]));
+}
+
+// Lo que ve cada uno en la pantalla de misiones.
+export async function estado(uid, ahora = Date.now()) {
+  const e = uid ? await leer(uid) : { paso: 0, progreso: 0, hecha: false };
+  return {
+    evento: { id: EVENTO.id, nombre: EVENTO.nombre, premio: EVENTO.premio, desde: EVENTO.desde, hasta: EVENTO.hasta, activo: eventoActivo(ahora) },
+    cuenta: !!uid,
+    hecha: !!e.hecha,
+    pasos: EVENTO.pasos.map((p, i) => ({ texto: p.texto, meta: p.meta, progreso: e.hecha || i < e.paso ? p.meta : i === e.paso ? e.progreso : 0, estado: e.hecha || i < e.paso ? 'hecho' : i === e.paso ? 'actual' : 'bloqueado' })),
+  };
+}

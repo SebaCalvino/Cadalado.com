@@ -18,7 +18,6 @@ export const RAREZAS = {
 export const SKINS = [
   { id: 'bigjeff', rareza: 'legendaria', precio: 500, frase: 'Toto dibujó el mapa del tesoro de la isla.', nuevo: true },
   { id: 'charliekirk', rareza: 'legendaria', precio: 500, frase: 'Traje un cronómetro para el debate.', nuevo: true },
-  { id: 'paloma', rareza: 'mitica', precio: 500, frase: 'Currucucú.' },
   { id: 'netanyahu', rareza: 'legendaria', precio: 500, frase: 'Israel es el mejor país del mundo. Esto no es una opinión.', nuevo: true },
   { id: 'trump', rareza: 'legendaria', precio: 500, frase: 'Sos un perdedor. Tremendo perdedor. Todos lo dicen.', nuevo: true },
   { id: 'milei', rareza: 'legendaria', precio: 500, frase: '¡Viva la libertad, carajo!', nuevo: true },
@@ -54,6 +53,8 @@ export const SKINS = [
 export const SECRETAS = [{ id: 'asman', rareza: 'secreta', precio: 0, frase: 'Fuera de mi despacho.', ciudad: 'El despacho de Asman' }, { id: 'cyborg', rareza: 'secreta', precio: 0, frase: 'Sistema en línea.' }];
 // Skins de una sola cuenta: nadie más las puede tener, ni comprar, ni recibir de regalo.
 export const EXCLUSIVAS = { cyborg: ['elcreador'] };
+// Skins que no se venden: se ganan en un evento (y quedan para siempre). Se muestran solo si son tuyas.
+export const DE_EVENTO = [{ id: 'paloma', rareza: 'mitica', precio: 0, frase: 'Currucucú.', evento: 'Operativo Paloma' }];
 // Skins que alguna cuenta tiene de regalo (las demás las compran)
 const REGALADAS = { paloma: ['elcreador'] };
 export const esDeLaCuenta = (id, u) => !EXCLUSIVAS[id] || EXCLUSIVAS[id].includes(String(u?.usuario || '').toLowerCase());
@@ -104,7 +105,7 @@ export async function tienda(pid, u) {
   return {
     cofre: await estadoCofre(q),
     saldo: await saldo(q), mias: tengo, rarezas: RAREZAS, cuenta: !!u, regalos: u ? await regalosNuevos(u) : [],
-    skins: [...SKINS, ...SECRETAS.filter((x) => tengo.includes(x.id))],
+    skins: [...SKINS, ...DE_EVENTO.filter((x) => tengo.includes(x.id)), ...SECRETAS.filter((x) => tengo.includes(x.id))],
     ...rot,
     renueva: (dia + 1) * DIA_MS + ARG_MS,
   };
