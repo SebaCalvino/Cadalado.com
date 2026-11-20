@@ -119,3 +119,10 @@
 .mu-post footer{flex-wrap:wrap;row-gap:8px}.mu-mod{flex-basis:100%;justify-content:flex-end}
 
 .mu-quien{display:inline-flex;align-items:center;gap:5px;max-width:100%}.mu-quien .insignia{margin-left:0;width:16px;height:16px;flex:none}
+
+/* editar una publicación en el lugar */
+.mu-editar{display:flex;flex-direction:column;gap:8px}
+.mu-editar textarea{resize:none;min-height:64px;font-size:15px;line-height:1.55;border-color:#c5f04a88}
+.mu-editar>div{display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.mu-editar small{margin-right:auto;color:#8f9488;font-size:12px}
+.mu-post.mu-resaltado{border-color:#c5f04a;box-shadow:0 0 0 3px #c5f04a55,0 0 40px #c5f04a33;transition:box-shadow .4s,border-color .4s}

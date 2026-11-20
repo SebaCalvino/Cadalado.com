@@ -169,6 +169,14 @@ export function montarGrupo(opciones = {}) {
   const yo = () => ({ pid: pid(), nombre: usuario?.nombre || nombre(), look: usuario?.look || leer('cadalado.look', null) });
   const q = () => { const y = yo(); return `pid=${encodeURIComponent(y.pid)}&nombre=${encodeURIComponent(y.nombre)}${y.look ? '&look=' + encodeURIComponent(JSON.stringify(y.look)) : ''}`; };
   let grupo = null, listas = { abiertos: [], amigos: [] }, social = { amigos: [], recibidas: [], enviadas: [] };
+  // muro: publicaciones de amigos y comentarios en lo tuyo (las que ya viste quedan guardadas por fecha)
+  let notisMuro = [];
+  const MURO_VISTO = 'cadalado.muro.visto';
+  const muroVisto = () => { try { return Number(localStorage.getItem(MURO_VISTO)) || 0; } catch { return 0; } };
+  const marcarMuroVisto = () => { const t = notisMuro[0]?.ts || 0; if (t > muroVisto()) { try { localStorage.setItem(MURO_VISTO, String(t)); } catch {} } };
+  const irAlPost = (id) => { const destino = '/#post-' + id; if (location.pathname === '/') { location.hash = 'post-' + id; } else location.href = destino; };
+  const textoNotiMuro = (n) => n.tipo === 'post' ? `<b>${esc(n.de)}</b> publicó en el muro: “${esc(n.texto)}”` : n.tipo === 'resp' ? `<b>${esc(n.de)}</b> comentó tu publicación: “${esc(n.texto)}”` : `<b>${esc(n.de)}</b> respondió en una publicación donde comentaste: “${esc(n.texto)}”`;
+  const tituloNotiMuro = (n) => n.tipo === 'post' ? 'Nueva publicación' : n.tipo === 'resp' ? 'Te comentaron' : 'Te respondieron';
   // las invitaciones de los últimos 10 minutos (las que ya viste en esta pestaña no se repiten)
   let desde = Math.max(Date.now() - 10 * 60_000, Number(sessionStorage.getItem('cadalado.inv.desde')) || 0), irVisto = Number(sessionStorage.getItem('cadalado.grupo.ir')) || 0, abierto = false, pestana = 'amigos';
   const invitaciones = []; // { ts, de, grupo, ... } que todavía no contestaste
@@ -256,6 +264,15 @@ export function montarGrupo(opciones = {}) {
     try {
       const r = await pedirClub('/api/club/amigos', { q: {} });
       social = { amigos: r.amigos || [], recibidas: r.recibidas || [], enviadas: r.enviadas || [] };
+      const previas = new Set(notisMuro.map((n) => n.tipo + n.ts));
+      const primera = !notisMuro.length && conocidas == null;
+      notisMuro = r.muro || [];
+      // aviso grande por cada novedad del muro que no viste (la primera carga no avisa lo viejo)
+      if (!primera) for (const n of notisMuro.filter((x) => x.ts > muroVisto() && !previas.has(x.tipo + x.ts)).slice(0, 3).reverse()) avisoGrande({
+        clave: 'muro:' + n.tipo + n.ts, persona: { nombre: n.de, usuario: n.usuario, foto: n.foto, look: n.look }, titulo: tituloNotiMuro(n),
+        texto: textoNotiMuro(n),
+        botones: [['Ver', 'lima', () => { marcarMuroVisto(); irAlPost(n.post); }]],
+      });
       const claves = new Set([
         ...social.recibidas.map((p) => 'sol:' + p.usuario),
         ...social.amigos.filter((a) => a.sinLeer).map((a) => 'msg:' + a.usuario + ':' + a.ultimo?.ts),
@@ -311,7 +328,7 @@ export function montarGrupo(opciones = {}) {
       }, 900);
     }
   }
-  const pendientes = () => social.recibidas.length + invitaciones.length + social.amigos.filter((a) => a.sinLeer).length;
+  const pendientes = () => social.recibidas.length + invitaciones.length + social.amigos.filter((a) => a.sinLeer).length + notisMuro.filter((n) => n.ts > muroVisto()).length;
   function pintarBarra() {
     const n = document.querySelector('[data-social-n]'), b = document.querySelector('[data-social-badge]'), boton = document.querySelector('[data-social-abrir]');
     const enLinea = (listas.amigos || []).filter((a) => a.enLinea).length;
@@ -445,8 +462,9 @@ export function montarGrupo(opciones = {}) {
     for (const inv of invitaciones) items.push(`<div class="sc-noti nueva">${fotoDe({ nombre: inv.de, usuario: inv.usuario, foto: inv.foto, look: inv.look })}<div><p><b>${esc(inv.de)}</b> te invitó a su lobby.<small>${hace(inv.ts)}</small></p><div><button class="sc-btn lima" data-inv-si="${inv.ts}">Unirme</button><button class="sc-btn" data-inv-no="${inv.ts}">Ahora no</button></div></div></div>`);
     for (const p of social.recibidas) items.push(`<div class="sc-noti nueva">${fotoDe(p)}<div><p><b>${nombreCon(p)}</b> quiere ser tu amigo.<small>@${esc(p.usuario)}</small></p><div><button class="sc-btn lima" data-amigo="aceptar" data-u="${esc(p.usuario)}">Aceptar</button><button class="sc-btn" data-amigo="rechazar" data-u="${esc(p.usuario)}">Rechazar</button><a class="sc-btn" href="/perfil?u=${encodeURIComponent(p.usuario)}" style="text-decoration:none">Ver perfil</a></div></div></div>`);
     for (const a of social.amigos.filter((x) => x.sinLeer)) items.push(`<div class="sc-noti nueva">${fotoDe(a)}<div><p><b>${nombreCon(a)}</b> te escribió: ${esc(String(a.ultimo?.texto || '').slice(0, 80))}<small>${hace(a.ultimo?.ts || Date.now())}</small></p><div><a class="sc-btn lima" href="/perfil#chats:${encodeURIComponent(a.usuario)}" style="text-decoration:none">Responder</a></div></div></div>`);
+    for (const n of notisMuro.slice(0, 12)) items.push(`<div class="sc-noti ${n.ts > muroVisto() ? 'nueva' : ''}">${fotoDe({ nombre: n.de, usuario: n.usuario, foto: n.foto, look: n.look })}<div><p>${textoNotiMuro(n)}<small>${hace(n.ts)}</small></p><div><button class="sc-btn ${n.ts > muroVisto() ? 'lima' : ''}" data-muro-ver="${esc(n.post)}">Ver</button></div></div></div>`);
     for (const p of social.enviadas) items.push(`<div class="sc-noti">${fotoDe(p)}<div><p>Le mandaste una solicitud a <b>${nombreCon(p)}</b>.<small>Esperando que la acepte</small></p></div></div>`);
-    return items.length ? items.join('') : `<p class="sc-vacio" style="text-align:center;margin-top:40px">${usuario ? 'No tenés notificaciones.<br>Cuando te manden una solicitud o te inviten a una lobby, aparece acá y te avisamos fuerte.' : '<a href="/entrar">Entrá con tu cuenta</a> para recibir solicitudes e invitaciones.'}</p>`;
+    return items.length ? items.join('') : `<p class="sc-vacio" style="text-align:center;margin-top:40px">${usuario ? 'No tenés notificaciones.<br>Cuando te manden una solicitud, te inviten a una lobby o te comenten en el muro, aparece acá y te avisamos fuerte.' : '<a href="/entrar">Entrá con tu cuenta</a> para recibir solicitudes e invitaciones.'}</p>`;
   }
   function vistaLobbys() {
     const fila = (g) => `<div class="sc-fila"><div style="display:flex">${g.miembros.slice(0, 4).map((m) => fotoDe(m, { clase: 'apilada' })).join('')}</div>
@@ -482,6 +500,8 @@ export function montarGrupo(opciones = {}) {
       </div>
       <div class="sc-cuerpo">${pestana === 'notis' ? vistaNotis() : pestana === 'lobbys' ? vistaLobbys() : vistaAmigos()}</div>`;
     panel.querySelector('[data-cerrar]').onclick = () => mostrar(false);
+    // mirar las notificaciones las da por vistas (se siguen viendo resaltadas hasta la próxima vez)
+    if (abierto && pestana === 'notis' && notisMuro[0]?.ts > muroVisto()) setTimeout(() => { marcarMuroVisto(); pintarBarra(); }, 1500);
     panel.querySelectorAll('[data-pestana]').forEach((b) => (b.onclick = () => { pestana = b.dataset.pestana; pintar(); }));
     panel.querySelector('[data-agregar]')?.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -498,6 +518,7 @@ export function montarGrupo(opciones = {}) {
     panel.querySelector('[data-salir]')?.addEventListener('click', () => accion({ accion: 'salir' }));
     panel.querySelectorAll('[data-unirse]').forEach((b) => (b.onclick = async (e) => { e.stopPropagation(); if (await accion({ accion: 'unirse', id: b.dataset.unirse })) { toast('¡Entraste a la lobby!'); cargarListas(); } }));
     panel.querySelectorAll('[data-invitar]').forEach((b) => (b.onclick = async (e) => { e.stopPropagation(); if (await invitar(b.dataset.invitar)) { b.textContent = 'Enviado'; b.classList.add('enviado'); b.disabled = true; } }));
+    panel.querySelectorAll('[data-muro-ver]').forEach((b) => (b.onclick = () => { marcarMuroVisto(); pintarBarra(); irAlPost(b.dataset.muroVer); }));
     panel.querySelectorAll('[data-inv-si]').forEach((b) => (b.onclick = () => { const inv = invitaciones.find((i) => String(i.ts) === b.dataset.invSi); if (inv) unirse(inv); }));
     panel.querySelectorAll('[data-inv-no]').forEach((b) => (b.onclick = () => { const inv = invitaciones.find((i) => String(i.ts) === b.dataset.invNo); if (inv) descartarInvitacion(inv); }));
   }

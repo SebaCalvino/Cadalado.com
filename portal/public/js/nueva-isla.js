@@ -28,3 +28,5 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)cargar();}
 montarMuro($('[data-muro]'));
 montarBarra({ fija: false });
 montarLobby(document.querySelector('#lobby'));
+// Novedades a pantalla completa (se abren solas si hay algo nuevo) y la tarjeta del evento de la paloma
+import('./novedades.js').then((m) => m.montarNovedades());

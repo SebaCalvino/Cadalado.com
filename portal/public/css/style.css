@@ -437,3 +437,9 @@ a.novedad:hover { transform: translateY(-4px); }
 .msg-fila .foto{width:30px}
 .msg-mod{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;opacity:.8}
 .msg-mod:hover{opacity:1}
+
+/* editar un mensaje del chat en el lugar */
+.msg-editar{display:flex;flex-direction:column;gap:6px;min-width:min(320px,60vw)}
+.msg-editar textarea{resize:none;border:0;border-radius:8px;padding:7px 9px;font:inherit;background:rgba(255,255,255,.12);color:inherit;outline:2px solid rgba(0,0,0,.18)}
+.msg.mio .msg-editar textarea{background:rgba(255,255,255,.55);color:#16200a}
+.msg-editar>div{display:flex;justify-content:flex-end;gap:10px;font-size:12px}

@@ -258,11 +258,14 @@ function abrirChat(con) {
 // Los links a partidas se vuelven clickeables.
 const enlazar = (t) => esc(t).replace(/(\/(?:ajedrez\/game\/[a-z0-9]{4,16}|truco\/sala\/[A-Z0-9]{5}))/g, '<a href="$1">$1</a>');
 
+let textosChat = new Map(), editandoChat = false; // id → texto (para editar en el lugar)
 async function cargarChat() {
   const con = conversacion;
+  if (editandoChat) return; // no se redibuja mientras editás un mensaje
   try {
     const { mensajes } = await api('/api/club/chat?con=' + encodeURIComponent(con));
-    if (con !== conversacion) return;
+    if (con !== conversacion || editandoChat) return;
+    textosChat = new Map(mensajes.map((m) => [m.id, m.texto]));
     const firma = mensajes.map((m) => m.id + (m.editado || '')).join();
     if (firma === ultimoChat) return;
     ultimoChat = firma;
@@ -306,14 +309,36 @@ raiz.addEventListener('click', async (e) => {
   if (!b) return;
   const borrar = !!b.dataset.msgBorrar;
   const id = b.dataset.msgBorrar || b.dataset.msgEditar;
-  let texto = null;
-  if (borrar) { if (!confirm('¿Borrar este mensaje?')) return; }
-  else {
-    texto = prompt('Editar el mensaje:', b.closest('.msg')?.childNodes[b.closest('.msg').querySelector('small:first-child') ? 1 : 0]?.textContent || '');
-    if (texto == null) return;
+  if (!borrar) {
+    // se edita ahí mismo, adentro de la burbuja del mensaje
+    const burbuja = b.closest('.msg');
+    if (!burbuja || burbuja.querySelector('.msg-editar')) return;
+    editandoChat = true;
+    const form = document.createElement('form');
+    form.className = 'msg-editar';
+    form.innerHTML = '<textarea rows="1" maxlength="500" aria-label="Editar el mensaje"></textarea><div><button type="button" class="msg-mod" data-cancelar>cancelar</button><button class="msg-mod"><b>guardar</b></button></div>';
+    const area = form.querySelector('textarea');
+    area.value = textosChat.get(id) || '';
+    const terminar = () => { editandoChat = false; ultimoChat = ''; cargarChat(); };
+    burbuja.replaceChildren(form);
+    const ajustar = () => { area.style.height = 'auto'; area.style.height = area.scrollHeight + 'px'; };
+    ajustar(); area.addEventListener('input', ajustar);
+    area.focus(); area.setSelectionRange(area.value.length, area.value.length);
+    form.querySelector('[data-cancelar]').onclick = terminar;
+    area.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') { ev.preventDefault(); terminar(); }
+      else if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); form.requestSubmit(); }
+    });
+    form.onsubmit = async (ev) => {
+      ev.preventDefault();
+      try { await api('/api/club/chat', { accion: 'editar', con: conversacion, id, texto: area.value }); terminar(); }
+      catch (err) { toast(err.message, true); }
+    };
+    return;
   }
+  if (!confirm('¿Borrar este mensaje?')) return;
   try {
-    await api('/api/club/chat', { accion: borrar ? 'borrar' : 'editar', con: conversacion, id, texto });
+    await api('/api/club/chat', { accion: 'borrar', con: conversacion, id });
     ultimoChat = '';
     cargarChat();
   } catch (err) { toast(err.message, true); }
