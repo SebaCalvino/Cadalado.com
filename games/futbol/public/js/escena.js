@@ -457,7 +457,7 @@ export function crearEscena(lienzoCanvas, { cancha = 'barrio' } = {}) {
     // poses hechas a mano encima: barrida (acostado hacia atrás) y estirada del arquero (de costado)
     const g = L.p.grupo;
     const objX = j.est === 'barrida' ? 1.15 : 0;
-    const objZ = j.est === 'vuela' ? (j.lado || 1) * 1.35 : j.est === 'elastica' ? -(j.lado || 1) * .42 * Math.sin(Math.min(1, j.t / .3) * Math.PI) : 0;
+    const objZ = j.est === 'vuela' ? (L.ladoVis || 1) * 1.35 : j.est === 'elastica' ? -(j.lado || 1) * .42 * Math.sin(Math.min(1, j.t / .3) * Math.PI) : 0;
     // la ruleta es una vuelta entera; la bicicleta, las piernas pasando por arriba de la pelota (el cuerpo se mece)
     // ruleta: una vuelta entera con aceleración suave; bicicleta: dos vaivenes del cuerpo (la pierna pasa por arriba)
     const kr = Math.min(1, j.t / .5), suave = kr * kr * (3 - 2 * kr);
@@ -600,7 +600,9 @@ export function crearEscena(lienzoCanvas, { cancha = 'barrio' } = {}) {
       const obj = Math.atan2(-Math.cos(j.ang), -Math.sin(j.ang));
       let d = obj - L.pivote.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
       L.pivote.rotation.y += d * Math.min(1, dt * 16);
-      if (j.est === 'vuela' && L.clave !== 'vuela') j.lado = Math.sign(j.vz || 1) * (j.eq ? -1 : 1);
+      // para dónde se tira (en pantalla): se guarda en el dibujo, nunca en el partido (en local es el mismo objeto
+      // y pisar j.lado le daba vuelta la hitbox de las manos al arquero azul)
+      if (j.est === 'vuela' && L.clave !== 'vuela') L.ladoVis = Math.sign(j.vz || 1) * (j.eq ? -1 : 1);
       animar(L, j, dt);
       const mio = manejados.has(j.id), deOtro = !mio && personas.has(j.id);
       L.flecha.visible = mio || deOtro; L.flecha.position.y = 2.55 + (mio ? Math.sin(reloj * 6) * .08 : 0);

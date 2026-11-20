@@ -19,23 +19,24 @@ const FORMACIONES = {
 export const R_PEL = .11, R_JUG = .36, G = 20;
 export const ESTADOS = ['quieto', 'corre', 'patea', 'pase', 'barrida', 'caido', 'levanta', 'vuela', 'ataja', 'festeja', 'triste', 'cabezazo', 'bicicleta', 'amague', 'ruleta', 'taco', 'elastica', 'sombrero', 'cano', 'copa'];
 // Trucos con la pelota (teclas 1 a 8). Son fáciles: se aprietan y salen; si sirven o no depende de dónde estén los rivales.
+// Cada uno gasta aire (sin aire no sale) y tiene su espera; cansado, engañan menos.
 export const TRUCOS = [
-  { id: 'bicicleta', nombre: 'Bicicleta', desc: 'Engaña al que te marca y salís rápido' },
-  { id: 'amague', nombre: 'Amague de tiro', desc: 'El arquero se tira y los de cerca se frenan' },
-  { id: 'cano', nombre: 'Caño', desc: 'Entre las piernas del que tenés enfrente' },
-  { id: 'sombrero', nombre: 'Sombrero', desc: 'La pelota por arriba del rival' },
-  { id: 'ruleta', nombre: 'Ruleta', desc: 'Giro que esquiva quites y barridas' },
-  { id: 'taco', nombre: 'Taco', desc: 'Pase de taco al compañero de atrás' },
-  { id: 'elastica', nombre: 'Elástica', desc: 'Corte rápido para un costado' },
-  { id: 'pared', nombre: 'Pared', desc: 'Se la das a un compañero y te la devuelve' },
+  { id: 'bicicleta', aire: .14, espera: .9, nombre: 'Bicicleta', desc: 'Engaña al que te marca y salís rápido' },
+  { id: 'amague', aire: .1, espera: .8, nombre: 'Amague de tiro', desc: 'El arquero se tira y los de cerca se frenan' },
+  { id: 'cano', aire: .16, espera: 1.2, nombre: 'Caño', desc: 'Entre las piernas del que tenés enfrente' },
+  { id: 'sombrero', aire: .18, espera: 1.4, nombre: 'Sombrero', desc: 'La pelota por arriba del rival' },
+  { id: 'ruleta', aire: .32, espera: 3, nombre: 'Ruleta', desc: 'Giro que esquiva quites y barridas' },
+  { id: 'taco', aire: .06, espera: .7, nombre: 'Taco', desc: 'Pase de taco al compañero de atrás' },
+  { id: 'elastica', aire: .14, espera: .9, nombre: 'Elástica', desc: 'Corte rápido para un costado' },
+  { id: 'pared', aire: .06, espera: .8, nombre: 'Pared', desc: 'Se la das a un compañero y te la devuelve' },
 ];
 // Nivel de los bots: cada número cambia de verdad cómo juegan (velocidad, reacción, puntería, quites,
 // reflejos del arquero, presión, trucos y cuánto aprovechan lo que aprenden de vos).
 export const NIVELES = [
-  { nombre: 'Fácil', vel: .82, reaccion: .36, error: 1.7, quite: .16, barrida: .02, tiroDist: 11, tiroProb: .45, reflejo: .38, ataja: -.2, truco: 0, presion: .55, lee: .35, pase: .3 },
-  { nombre: 'Normal', vel: .94, reaccion: .2, error: 1.15, quite: .3, barrida: .05, tiroDist: 14, tiroProb: .66, reflejo: .58, ataja: 0, truco: .08, presion: 1, lee: .7, pase: .55 },
-  { nombre: 'Difícil', vel: 1.03, reaccion: .11, error: .78, quite: .44, barrida: .08, tiroDist: 17, tiroProb: .8, reflejo: .78, ataja: .1, truco: .16, presion: 1.3, lee: .9, pase: .72 },
-  { nombre: 'Leyenda', vel: 1.12, reaccion: .055, error: .45, quite: .58, barrida: .11, tiroDist: 19.5, tiroProb: .9, reflejo: .96, ataja: .2, truco: .26, presion: 1.6, lee: 1, pase: .85 },
+  { nombre: 'Fácil', vel: .82, reaccion: .36, error: 1.7, quite: .16, barrida: .02, tiroDist: 11, tiroProb: .45, reflejo: .38, ataja: -.2, truco: 0, presion: .55, lee: .35, pase: .3, cerca: 0 },
+  { nombre: 'Normal', vel: .94, reaccion: .2, error: 1.15, quite: .3, barrida: .05, tiroDist: 14, tiroProb: .66, reflejo: .58, ataja: 0, truco: .08, presion: 1, lee: .7, pase: .55, cerca: .3 },
+  { nombre: 'Difícil', vel: 1.03, reaccion: .11, error: .78, quite: .44, barrida: .08, tiroDist: 17, tiroProb: .8, reflejo: .78, ataja: .1, truco: .16, presion: 1.3, lee: .9, pase: .72, cerca: .65 },
+  { nombre: 'Leyenda', vel: 1.12, reaccion: .055, error: .45, quite: .58, barrida: .11, tiroDist: 19.5, tiroProb: .9, reflejo: .96, ataja: .2, truco: .26, presion: 1.6, lee: 1, pase: .85, cerca: .95 },
 ];
 // cada equipo puede tener su nivel (m.nivelEq), si no, el del partido
 const nivelDe = (m, j) => NIVELES[m.nivelEq?.[j.eq] ?? m.dificultad] || NIVELES[1];
@@ -95,6 +96,7 @@ export function nuevoPartido({ formato = 5, jugadores, humanos = [], minutos = 4
     m.jug.push({ id: j.id, eq: j.eq, s: j.eq ? -1 : 1, slot: j.slot ?? k - 1, rol: j.rol || (arquero ? 'arquero' : 'aleatorio'), arquero, x: 0, z: 0, vx: 0, vz: 0, ang: j.eq ? Math.PI : 0, est: 'quieto', t: 0, carga: 0, cargando: false, energia: 1, cd: 0, cdTruco: 0, turbo: 0, engano: 0, prev: {}, ia: null, goles: 0 });
   }
   // el que ataja no cambia de jugador
+  m.humanos = humanos.map((h) => ({ hid: h.hid, pid: h.pid }));
   for (const h of humanos) { m.mando[h.hid] = h.pid; m.cambia[h.hid] = !!h.cambia && !buscar(m, h.pid)?.arquero; }
   acomodar(m);
   return m;
@@ -238,11 +240,19 @@ function empezarPenales(m) {
 }
 function prepararPenal(m) {
   const P = m.pen, eq = P.turno;
-  // patean todos los de campo por turno (personas primero)
-  const humanosEq = new Set(Object.entries(P.mandoPartido).filter(([, pid]) => buscar(m, pid)?.eq === eq).map(([, pid]) => pid));
-  const pateadores = m.jug.filter((j) => j.eq === eq && !j.arquero).sort((a, b) => (humanosEq.has(b.id) ? 1 : 0) - (humanosEq.has(a.id) ? 1 : 0));
-  const pat = pateadores[P.orden[eq]++ % pateadores.length];
+  // patean TODOS los que juegan, uno por turno: primero los jugadores de las personas, después los bots y el arquero
+  // al final (si sigue empatado, vuelve a empezar la ronda)
+  const humanos = (m.humanos || []).filter((h) => h.hid in P.mandoPartido);
+  const duenioDe = new Map(humanos.map((h) => [h.pid, h.hid]));
+  const rango = (j) => (duenioDe.has(j.id) ? 0 : 2) + (j.arquero ? 1 : 0);
+  const tanda = m.jug.filter((j) => j.eq === eq).map((j, i) => [j, i]).sort((a, b) => rango(a[0]) - rango(b[0]) || a[1] - b[1]).map(([j]) => j);
+  const turno = P.orden[eq]++;
+  const pat = tanda[turno % tanda.length];
   const arq = m.jug.find((j) => j.eq !== eq && j.arquero);
+  // quién maneja: al pateador, su dueño (si es un bot, una persona de ese equipo, rotando); al arquero, su dueño o rotando
+  const deEq = (e) => humanos.filter((h) => buscar(m, h.pid)?.eq === e);
+  const hidPat = duenioDe.get(pat.id) ?? deEq(eq)[turno % Math.max(1, deEq(eq).length)]?.hid;
+  const hidArq = duenioDe.get(arq.id) ?? deEq(1 - eq)[P.tiros[eq].length % Math.max(1, deEq(1 - eq).length)]?.hid;
   Object.assign(P, { pateador: pat.id, arquero: arq.id, estado: 'prepara', t: 0, resuelto: false, pateo: false });
   const sx = puntoPenal(m, pat.s);
   // los demás miran desde la mitad de la cancha
@@ -255,9 +265,9 @@ function prepararPenal(m) {
   pat.x = sx - pat.s * .5; pat.z = 0; pat.ang = pat.s > 0 ? 0 : Math.PI;
   arq.x = pat.s * (m.L / 2 - .35); arq.z = 0; arq.ang = pat.s > 0 ? Math.PI : 0;
   Object.assign(m.pel, { x: sx, y: R_PEL, z: 0, vx: 0, vy: 0, vz: 0, duenio: pat.id, ultimo: pat.id, libreT: 0 });
-  // las personas: el que patea maneja al pateador; la del otro equipo, al arquero
   m.mando = {};
-  for (const [hid, pid] of Object.entries(P.mandoPartido)) { const j = buscar(m, pid); if (j) m.mando[hid] = j.eq === eq ? pat.id : arq.id; }
+  if (hidPat) m.mando[hidPat] = pat.id;
+  if (hidArq) m.mando[hidArq] = arq.id;
 }
 // el penal del bot: a un palo, con error según su nivel (los buenos casi no la tiran afuera)
 function patearPenal(m, j, lado) {
@@ -432,18 +442,20 @@ function controlar(m, j, inp) {
       j.altoVuelo = clamp((m.pel.y > .9 ? m.pel.y : .45) - .2, .15, 1.3);
       evento(m, { k: 'estirada', a: j.id, lado }); return;
     }
-    if (apreto('barrida') && j.cd <= 0 && !j.arquero) { j.est = 'barrida'; j.t = 0; j.cd = 1.2; j.barrio = false; evento(m, { k: 'barrida', a: j.id }); }
+    if (apreto('barrida') && j.cd <= 0 && !j.arquero && j.energia >= .08) { gastar(j, .1); j.est = 'barrida'; j.t = 0; j.cd = 1.2; j.barrio = false; evento(m, { k: 'barrida', a: j.id }); }
   }
 }
 
 function integrar(m, j, dx, dz, sprint, freno = 9) {
   const tengo = m.pel.duenio === j.id;
   const corre = sprint && j.energia > .05 && (dx || dz);
-  const vmax = (j.arquero ? 5.4 : 5.8) * (corre ? 1.38 : 1) * (j.turbo > 0 ? 1.3 : 1) * (tengo ? .9 : 1) * (j.cargando ? .7 : 1) * (j.humano ? 1 : nivelDe(m, j).vel);
+  const vmax = (j.arquero ? 5.4 : 5.8) * (corre ? 1.38 : 1) * (j.turbo > 0 ? 1.3 : 1) * (tengo ? .9 : 1) * (j.cargando ? .7 : 1) * (j.humano ? 1 : nivelDe(m, j).vel) * (j.energia < .2 ? .86 + j.energia * .7 : 1);
   const k = Math.min(1, PASO * (dx || dz ? 7 : freno));
   j.vx += (dx * vmax - j.vx) * k; j.vz += (dz * vmax - j.vz) * k;
   j.x += j.vx * PASO; j.z += j.vz * PASO;
-  j.energia = clamp(j.energia + (corre ? -PASO * .22 : PASO * .1), 0, 1);
+  const v0 = Math.hypot(j.vx, j.vz);
+  j.energia = clamp(j.energia + PASO * (corre ? -.22 : v0 < 2.5 ? .16 : .08), 0, 1 - (j.fatiga || 0));
+  if (corre) j.fatiga = Math.min(FATIGA_MAX, (j.fatiga || 0) + PASO * .22 * FATIGA);
   const v = Math.hypot(j.vx, j.vz);
   // cargando el remate se mantiene la mirada (apretar al costado elige el palo, no da vuelta al jugador)
   if (v > .4 && !j.cargando) j.ang += angDif(j.ang, Math.atan2(j.vz, j.vx)) * Math.min(1, PASO * (tengo ? 9 : 13));
@@ -451,9 +463,18 @@ function integrar(m, j, dx, dz, sprint, freno = 9) {
   j.velocidad = v;
   limitar(m, j);
 }
+// el aire: cada cosa que hacés gasta y un poco queda como cansancio para el resto del partido
+const FATIGA = .08, FATIGA_MAX = .3;
+function gastar(j, c) { j.energia = Math.max(0, (j.energia ?? 1) - c); j.fatiga = Math.min(FATIGA_MAX, (j.fatiga || 0) + c * FATIGA); }
 function limitar(m, j) {
-  const mx = m.L / 2 - R_JUG + (j.arquero ? .4 : 0), mz = m.A / 2 - R_JUG;
-  j.x = clamp(j.x, -mx, mx); j.z = clamp(j.z, -mz, mz);
+  const mx = m.L / 2 - R_JUG + (j.arquero ? .4 : 0), mz = m.A / 2 - R_JUG, boca = m.arco / 2 - R_JUG;
+  j.z = clamp(j.z, -mz, mz);
+  // adentro del arco solo se puede mover entre los palos; se entra por la boca, nunca atravesando la red
+  const dentro = j.enArco && Math.abs(j.x) > mx - .5; // ya estaba adentro del arco
+  if (dentro) j.z = clamp(j.z, -boca, boca);
+  const fondo = dentro || Math.abs(j.z) <= boca ? m.L / 2 + .8 : mx;
+  j.x = clamp(j.x, -fondo, fondo);
+  j.enArco = Math.abs(j.x) > mx;
   if (j.arquero && m.pel.duenio === j.id && j.agarrada) dentroDelArea(m, j);
 }
 // El área es la "D" que está pintada en la cancha (la misma medida que el punto penal).
@@ -511,7 +532,7 @@ function preferencia([a, b]) { const n = a + b; return n ? { lado: (b - a) / n, 
 function engañar(m, j, nTruco, radio, prob, cuanto = .7) {
   const hid = m.hidDe[j.id];
   const repetido = hid ? (lectura(m, hid).trucos[nTruco] || 0) : 0;
-  const k = Math.max(.3, 1 - repetido / 12);
+  const k = Math.max(.3, 1 - repetido / 12) * (j.fresco ?? 1);
   let alguno = false;
   for (const e of m.jug) {
     if (e.eq === j.eq || e.arquero || dist(e, j) > radio) continue;
@@ -529,9 +550,13 @@ function truco(m, j, n, dx, dz) {
   const T = TRUCOS[n - 1];
   if (!T) return;
   const p = m.pel;
+  // sin aire no sale (y avisa); cansado sale, pero engaña menos
+  if (j.energia < T.aire) { j.cdTruco = .4; evento(m, { k: 'sinAire', a: j.id, hid: m.hidDe[j.id] || null }); return; }
+  j.fresco = clamp(.45 + j.energia * .7, .45, 1);
+  gastar(j, T.aire);
   const lateral = -Math.sin(j.ang) * dx + Math.cos(j.ang) * dz;
   j.lado = Math.abs(lateral) > .2 ? Math.sign(lateral) : (Math.random() < .5 ? -1 : 1);
-  j.t = 0; j.cdTruco = .8;
+  j.t = 0; j.cdTruco = T.espera ?? .8;
   aprender(m, j, 'truco', n);
   const delante = m.jug.filter((e) => e.eq !== j.eq && !e.arquero && dist(e, j) < 2 && ((e.x - j.x) * Math.cos(j.ang) + (e.z - j.z) * Math.sin(j.ang)) > -.2).sort((a, b) => dist(a, j) - dist(b, j))[0];
   let exito = false;
@@ -563,7 +588,7 @@ function truco(m, j, n, dx, dz) {
     p.vx = Math.cos(j.ang) * 6.2; p.vz = Math.sin(j.ang) * 6.2; p.vy = 7.2;
     j.turbo = 1; j.esperaPase = 1.4; j.sinAgarrar = .45; // que suba antes de volver a agarrarla
     if (delante) j.pasa = { id: delante.id, t: .8 }; // lo pasa por al lado, no se lo lleva puesto
-  } else if (T.id === 'ruleta') { j.est = 'ruleta'; exito = !!delante; if (delante && Math.random() < .5) { delante.engano = .4; delante.enganoDir = { x: Math.cos(j.ang), z: Math.sin(j.ang) }; } }
+  } else if (T.id === 'ruleta') { j.est = 'ruleta'; exito = !!delante; if (delante && Math.random() < .5 * j.fresco) { delante.engano = .4; delante.enganoDir = { x: Math.cos(j.ang), z: Math.sin(j.ang) }; } }
   else if (T.id === 'elastica') { j.est = 'elastica'; exito = engañar(m, j, n, 2.4, .65, .55); if (exito) j.turbo = .6; }
   else if (T.id === 'taco') {
     // pase de taco al compañero que esté atrás
@@ -608,7 +633,9 @@ function rematar(m, j, carga, dx, dz) {
     if (j.humano) aprender(m, j, 'palo', objetivoZ * j.s);
     ang = Math.atan2(objetivoZ - j.z, arco.x - j.x);
   }
-  const vel = 12 + 17 * carga;
+  // cansado le pega más flojo
+  const vel = (12 + 17 * carga) * (j.energia < .3 ? .86 + j.energia * .47 : 1);
+  gastar(j, .02 + carga * .05);
   soltar(m, j);
   p.vx = Math.cos(ang) * vel; p.vz = Math.sin(ang) * vel;
   p.vy = 1 + carga * 4.2 + (carga > .9 ? Math.random() * 2.2 : 0);
@@ -672,7 +699,7 @@ function quitar(m, j) {
   const p = m.pel;
   const rival = p.duenio && buscar(m, p.duenio);
   if (!rival || rival.eq === j.eq || dist(j, rival) > 1.25) return;
-  if (rival.est === 'ruleta') { evento(m, { k: 'esquiva', a: rival.id, b: j.id }); return; } // la ruleta lo esquiva
+  if (rival.est === 'ruleta' && Math.random() < .35 + .6 * (rival.fresco ?? 1)) { evento(m, { k: 'esquiva', a: rival.id, b: j.id }); return; } // la ruleta lo esquiva (cansado, menos)
   const prob = (j.humano ? .52 : .2 + nivelDe(m, j).quite * .7) - (rival.arquero ? .3 : 0);
   if (Math.random() < prob) {
     soltar(m, rival); p.libreDe = rival.id; p.libreT = .5;
@@ -705,7 +732,7 @@ function barrer(m, j) {
   j.barrio = true;
   const rival = p.duenio && buscar(m, p.duenio);
   if (rival && rival.eq === j.eq) return;
-  if (rival && rival.est === 'ruleta') { evento(m, { k: 'esquiva', a: rival.id, b: j.id }); return; }
+  if (rival && rival.est === 'ruleta' && Math.random() < .35 + .6 * (rival.fresco ?? 1)) { evento(m, { k: 'esquiva', a: rival.id, b: j.id }); return; }
   if (rival) { rival.est = 'caido'; rival.t = 0; rival.vx = rival.vz = 0; evento(m, { k: 'cae', a: rival.id, por: j.id }); }
   soltar(m, j);
   p.vx = Math.cos(j.ang) * 6 + (Math.random() - .5) * 2; p.vz = Math.sin(j.ang) * 6 + (Math.random() - .5) * 2; p.vy = .8;
@@ -730,11 +757,18 @@ function pelota(m) {
     }
     // pegado a la pared la pelota no atraviesa el tablero
     p.z = clamp(p.z, -m.A / 2 + R_PEL, m.A / 2 - R_PEL);
-    if (Math.abs(p.z) > m.arco / 2) p.x = clamp(p.x, -m.L / 2 + R_PEL, m.L / 2 - R_PEL);
+    if (Math.abs(p.z) > m.arco / 2 - R_PEL) p.x = clamp(p.x, -m.L / 2 + R_PEL, m.L / 2 - R_PEL);
+    p.x = clamp(p.x, -m.L / 2 - 1, m.L / 2 + 1); // la red de atrás
+    // gol caminando: el que ataca entra con la pelota al arco (al propio no la mete llevándola: se frena en la línea)
+    if (Math.abs(p.x) > m.L / 2 + R_PEL && Math.abs(p.z) < m.arco / 2 - R_PEL) {
+      if (m.fase === 'juego' && Math.sign(p.x) === j.s) { soltar(m, j); gol(m, j.eq); return; }
+      p.x = Math.sign(p.x) * (m.L / 2 + R_PEL);
+    }
     p.vx = j.vx; p.vz = j.vz; p.vy = 0;
     return;
   }
   // vuelo y rebotes
+  const p0 = { x: p.x, y: p.y, z: p.z };
   p.vy -= G * PASO;
   p.x += p.vx * PASO; p.y += p.vy * PASO; p.z += p.vz * PASO;
   if (p.y < R_PEL) {
@@ -777,7 +811,9 @@ function pelota(m) {
     const arq = j.arquero && enArea(m, j, p);
     if (arq) {
       // el arquero: la pelota tiene que tocar su cuerpo (parado o estirado)
-      const c = cuerpoArquero(j), t = distPalo(p, c.a, c.b);
+      const c = cuerpoArquero(j);
+      let t = distPalo(p, c.a, c.b);
+      for (const k of [.2, .4, .6, .8]) { const q = distPalo({ x: p0.x + (p.x - p0.x) * k, y: p0.y + (p.y - p0.y) * k, z: p0.z + (p.z - p0.z) * k }, c.a, c.b); if (q.d < t.d) t = q; }
       if (t.d < c.r + R_PEL && t.d < md) { md = t.d; mejor = j; j.toque = t.u; j.toqueVuela = c.vuela; }
       continue;
     }
@@ -829,7 +865,8 @@ function cuerpoArquero(j) {
     const y = .3 + Math.sin(k * Math.PI) * h;
     return { a: { x: j.x, y: Math.max(.2, y - .15), z: j.z - lado * .3 }, b: { x: j.x, y: y + .2 + h * .35, z: j.z + lado * 1.2 }, r: .3, vuela: true };
   }
-  return { a: { x: j.x, y: .1, z: j.z }, b: { x: j.x, y: 2.15, z: j.z }, r: .46, vuela: false };
+  // parado: más ancho cuando se agranda para el mano a mano (los bots buenos tapan más)
+  return { a: { x: j.x, y: .1, z: j.z }, b: { x: j.x, y: 2.15, z: j.z }, r: .46 + .22 * (j.abre || 0), vuela: false };
 }
 // distancia de la pelota (en 3D) al palo a-b, y en qué parte del palo (0 = a, 1 = b)
 function distPalo(p, a, b) {
@@ -905,12 +942,16 @@ function pensarArquero(m, j) {
   }
   // ¿viene un remate? Reacciona (más rápido cuanto mejor es), calcula por dónde pasa y se estira a esa altura
   const N = nivelDe(m, j);
+  // ¿de qué tan cerca le pegan? 1 = de abajo del arco. De cerca el bot se agranda y reacciona por instinto.
+  const amenaza = (p.duenio && buscar(m, p.duenio)) || (p.ultimo && buscar(m, p.ultimo));
+  const cercaT = amenaza && amenaza.eq !== j.eq ? clamp(1 - (Math.hypot(amenaza.x - gx, amenaza.z) - 3) / 7, 0, 1) : 0;
+  j.abre = cercaT * N.cerca;
   const haciaMi = p.vx * -j.s;
   if (!p.duenio && haciaMi > 6 && j.est !== 'vuela') {
     j.vioTiro ??= m.t;
     const tK = (j.x - p.x) / (p.vx || 1e-6); // cuándo cruza la línea del arquero
-    if (m.t - j.vioTiro >= (1 - N.reflejo) * .22 && tK > 0 && tK < .75 && j.cd <= 0) {
-      const error = (Math.random() - .5) * (1 - N.reflejo) * 1.4;
+    if (m.t - j.vioTiro >= (1 - N.reflejo) * .22 * (1 - j.abre * .85) && tK > 0 && tK < .75 && j.cd <= 0) {
+      const error = (Math.random() - .5) * (1 - N.reflejo) * 1.4 * (1 - j.abre * .6);
       const zK = p.z + p.vz * tK + error, yK = Math.max(.12, p.y + p.vy * tK - G / 2 * tK * tK);
       const dz = zK - j.z;
       if (Math.abs(zK) < m.arco / 2 + .8) {
@@ -920,7 +961,7 @@ function pensarArquero(m, j) {
           if (pateo) { const pref = preferencia(lectura(m, pateo).palo); if (Math.sign(-pref.lado * j.s) === Math.sign(dz)) reflejo *= 1 + .3 * confianza(pref.n, m.dificultad); }
           const lado = Math.sign(dz) || 1;
           const destino = zK - lado * .8; // las manos llegan, no el cuerpo
-          const maxV = 6 + N.reflejo * 3.5;
+          const maxV = 6 + N.reflejo * 3.5 + j.abre * 7;
           j.est = 'vuela'; j.t = 0; j.cd = 1.3; j.lado = lado;
           j.vz = clamp((destino - j.z) / Math.max(.12, Math.min(tK, .55)), -maxV, maxV) * reflejo; j.vx = 0;
           j.altoVuelo = clamp(yK - .25, .12, 1.35);
@@ -1011,7 +1052,7 @@ export function pensarBot(m, j) {
       if (comp) { ia.inp = { x: 0, z: 0 }; return { x: comp.x - j.x, z: comp.z - j.z, pase: true }; }
     }
     // a veces un truco (más en difícil) si tiene a uno encima
-    if (presion < 1.8 && j.cdTruco <= 0 && Math.random() < N.truco) {
+    if (presion < 1.8 && j.cdTruco <= 0 && j.energia > .45 && Math.random() < N.truco) {
       const t = [1, 5, 7, 3][Math.floor(Math.random() * 4)];
       return { x: Math.cos(j.ang), z: Math.sin(j.ang) + (Math.random() - .5), truco: t };
     }
@@ -1072,7 +1113,7 @@ export function codificar(m) {
   const p = m.pel;
   return 'M' + JSON.stringify([
     FASES.indexOf(m.fase), r2(m.faseT), m.marcador, Number.isFinite(m.tiempo) ? r2(m.tiempo) : -1,
-    m.jug.map((j) => [r2(j.x), r2(j.z), r2(j.ang), ESTADOS.indexOf(j.est), r2(j.t), r2(j.vx), r2(j.vz), r2(j.carga), r2(j.energia)]),
+    m.jug.map((j) => [r2(j.x), r2(j.z), r2(j.ang), ESTADOS.indexOf(j.est), r2(j.t), r2(j.vx), r2(j.vz), r2(j.carga), r2(j.energia), r2(j.fatiga || 0)]),
     [r2(p.x), r2(p.y), r2(p.z), r2(p.vx), r2(p.vy), r2(p.vz), p.duenio ? m.jug.findIndex((j) => j.id === p.duenio) : -1],
     m.ev.slice(-8).map((e) => ({ ...e, t: undefined })), m.mando, m.ganador,
     m.pen ? [m.pen.turno, m.pen.estado, m.pen.tiros.map((t) => t.map((x) => (x ? 1 : 0)).join('')), m.pen.pateador, m.pen.arquero, r2(m.pen.t)] : 0,
@@ -1084,7 +1125,7 @@ export function decodificar(s, base) {
   try {
     const d = JSON.parse(s.slice(1));
     const v = { fase: FASES[d[0]], faseT: d[1], marcador: d[2], tiempo: d[3] < 0 ? Infinity : d[3], ev: d[6] || [], mando: d[7] || {}, ganador: d[8], formato: base.formato, L: base.L, A: base.A, arco: base.arco, altoArco: base.altoArco, goles: base.goles };
-    v.jug = base.jug.map((j, i) => { const f = d[4][i] || []; return { ...j, x: f[0], z: f[1], ang: f[2], est: ESTADOS[f[3]] || 'quieto', t: f[4], vx: f[5], vz: f[6], carga: f[7], energia: f[8], velocidad: Math.hypot(f[5], f[6]) }; });
+    v.jug = base.jug.map((j, i) => { const f = d[4][i] || []; return { ...j, x: f[0], z: f[1], ang: f[2], est: ESTADOS[f[3]] || 'quieto', t: f[4], vx: f[5], vz: f[6], carga: f[7], energia: f[8], fatiga: f[9] || 0, velocidad: Math.hypot(f[5], f[6]) }; });
     const b = d[5];
     v.pel = { x: b[0], y: b[1], z: b[2], vx: b[3], vy: b[4], vz: b[5], duenio: b[6] >= 0 ? base.jug[b[6]]?.id : null };
     if (d[9]) { const t = d[9][2].map((x) => [...x].map((c) => c === '1')); v.pen = { turno: d[9][0], estado: d[9][1], tiros: t, goles: t.map((x) => x.filter(Boolean).length), pateador: d[9][3], arquero: d[9][4], t: d[9][5] }; }

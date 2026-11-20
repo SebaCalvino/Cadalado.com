@@ -547,3 +547,106 @@ test('sala online: cada equipo elige sus bots y el resto sale al azar', async ()
   assert.deepEqual(e.bots.azul.slice(0, 2), [z, x]);
   for (const eq of ['rojo', 'azul']) assert.equal(e.bots[eq].length, 4);
 });
+
+// ---------------------------------------------------------------- gol caminando, ruleta, aire, penales y arqueros de cerca
+test('gol caminando: entrás con la pelota al arco y es gol tuyo', () => {
+  const m = partido();
+  const yo = buscar(m, '0-1');
+  despejar(m, ['0-1']);
+  Object.assign(yo, { x: m.L / 2 - 2, z: 0, ang: 0, est: 'quieto' });
+  Object.assign(m.pel, { x: yo.x + .45, z: 0, y: .11, vx: 0, vz: 0, duenio: yo.id, ultimo: yo.id, libreT: 0 });
+  correr(m, 2, new Map([['yo', { x: 1, z: 0 }]]));
+  assert.equal(m.marcador[0], 1);
+  assert.equal(m.goles[0].autor, yo.id);
+});
+test('gol de ruleta en la boca del arco: entra, y el arco sigue andando para el próximo remate', () => {
+  const m = partido();
+  const yo = buscar(m, '0-1');
+  despejar(m, ['0-1']);
+  Object.assign(yo, { x: m.L / 2 - 1, z: .3, ang: 0, est: 'quieto', energia: 1, cdTruco: 0 });
+  Object.assign(m.pel, { x: yo.x + .45, z: .3, y: .11, vx: 0, vz: 0, duenio: yo.id, ultimo: yo.id, libreT: 0 });
+  paso(m, new Map([['yo', { x: 1, z: 0, truco: 5 }]]));
+  correr(m, 1.5, new Map([['yo', { x: 1, z: 0 }]]));
+  assert.equal(m.marcador[0], 1);
+  correr(m, 5);
+  Object.assign(m.pel, { x: m.L / 2 - 6, y: .11, z: 0, vx: 20, vy: 1, vz: 0, duenio: null, ultimo: '0-1', libreT: 2, libreDe: null });
+  for (const j of m.jug) { j.sinAgarrar = 3; if (j.arquero) j.z = m.A / 2 - 1; }
+  correr(m, 1);
+  assert.equal(m.marcador[0], 2);
+});
+test('no se atraviesa la red: por el costado del arco no se entra', () => {
+  const m = partido();
+  const yo = buscar(m, '0-1');
+  despejar(m, ['0-1']);
+  Object.assign(yo, { x: m.L / 2 - 2, z: m.arco / 2 + 1, est: 'quieto' });
+  correr(m, 2, new Map([['yo', { x: 1, z: 0 }]]));
+  assert.ok(yo.x <= m.L / 2 - .3);
+});
+test('la ruleta gasta mucho aire, tiene espera larga y sin aire no sale', () => {
+  const m = partido();
+  const yo = buscar(m, '0-1');
+  despejar(m, ['0-1']);
+  Object.assign(yo, { x: 0, z: 0, ang: 0, energia: 1, cdTruco: 0 });
+  Object.assign(m.pel, { duenio: yo.id, x: .45, z: 0 });
+  paso(m, new Map([['yo', { x: 0, z: 0, truco: 5 }]]));
+  assert.equal(yo.est, 'ruleta');
+  assert.ok(yo.energia < .72, 'gasta aire');
+  correr(m, 1.2, new Map([['yo', { x: 0, z: 0 }]]));
+  paso(m, new Map([['yo', { x: 0, z: 0, truco: 5 }]]));
+  assert.notEqual(yo.est, 'ruleta', 'todavía en espera');
+  // sin aire
+  correr(m, 2.5, new Map([['yo', { x: 0, z: 0 }]]));
+  yo.energia = .1;
+  paso(m, new Map([['yo', { x: 0, z: 0, truco: 5 }]]));
+  assert.notEqual(yo.est, 'ruleta');
+  assert.ok(m.ev.some((e) => e.k === 'sinAire' && e.hid === 'yo'));
+});
+test('el aire: correr gasta y cansa (baja el tope), quieto se recupera más rápido', () => {
+  const m = partido();
+  const yo = buscar(m, '0-1');
+  despejar(m, ['0-1']);
+  Object.assign(yo, { x: -10, z: 0, energia: 1, fatiga: 0 });
+  correr(m, 3, new Map([['yo', { x: 1, z: 0, sprint: true }]]));
+  assert.ok(yo.energia < .4);
+  assert.ok(yo.fatiga > 0);
+  const e0 = yo.energia;
+  correr(m, 1, new Map([['yo', { x: 0, z: 0 }]]));
+  const quieto = yo.energia - e0;
+  // trotando (sin Shift) por el medio de la cancha, lejos de las paredes
+  Object.assign(yo, { x: -15, z: 0 }); yo.energia = e0;
+  correr(m, .4, new Map([['yo', { x: 1, z: 0 }]]));
+  const e1 = yo.energia; correr(m, 1, new Map([['yo', { x: 1, z: 0 }]]));
+  assert.ok(quieto > yo.energia - e1, 'quieto recupera más que trotando');
+  correr(m, 20, new Map([['yo', { x: 0, z: 0 }]]));
+  assert.ok(yo.energia <= 1 - yo.fatiga + 1e-9, 'no pasa del tope');
+});
+test('penales: patean todos los que juegan (personas primero) y cada persona maneja a su jugador', () => {
+  const jugadores = [];
+  for (let eq = 0; eq < 2; eq++) for (let k = 0; k < 5; k++) jugadores.push({ id: `${eq}-${k}`, eq });
+  const m = nuevoPartido({ formato: 5, jugadores, humanos: [{ hid: 'a', eq: 0, pid: '0-2', cambia: false }, { hid: 'b', eq: 0, pid: '0-3', cambia: false }, { hid: 'c', eq: 1, pid: '1-1', cambia: true }], minutos: 1, penales: true });
+  m.tiempo = .01;
+  const pateadores = [[], []], manejo = [];
+  // fuerza el empate hasta que pateen todos
+  for (let t = 0; t < 400 && m.fase !== 'fin'; t += PASO) {
+    paso(m);
+    if (m.fase === 'penales' && m.pen.estado === 'listo' && pateadores[m.pen.turno].at(-1) !== m.pen.pateador + m.pen.tiros[m.pen.turno].length) {
+      pateadores[m.pen.turno].push(m.pen.pateador + m.pen.tiros[m.pen.turno].length);
+      manejo.push({ pat: m.pen.pateador, mando: { ...m.mando } });
+      if (m.pen.tiros[0].length + m.pen.tiros[1].length < 10) m.pen.goles = [0, 0];
+    }
+  }
+  const quienes = (eq) => new Set(pateadores[eq].map((x) => x.slice(0, 3)));
+  assert.equal(quienes(0).size, 5, 'patearon los 5 del rojo');
+  assert.equal(quienes(1).size, 5, 'patearon los 5 del azul');
+  assert.deepEqual(pateadores[0].slice(0, 2).map((x) => x.slice(0, 3)), ['0-2', '0-3'], 'las personas primero');
+  const de02 = manejo.find((x) => x.pat === '0-2'), de03 = manejo.find((x) => x.pat === '0-3');
+  assert.equal(de02.mando.a, '0-2'); assert.equal(de03.mando.b, '0-3');
+  assert.ok(!('a' in de03.mando) || de03.mando.a !== '0-3', 'no lo manejan dos a la vez');
+});
+test('arquero: un remate muy fuerte no lo atraviesa entre un cuadro y otro', () => {
+  const { m, arq } = remateAlArco(0, { vel: 42, vy: 1.2, desde: 4 });
+  arq.cd = 99; // que no se tire: solo cuenta el cuerpo
+  const g = m.marcador[0];
+  correr(m, 1);
+  assert.equal(m.marcador[0], g);
+});
