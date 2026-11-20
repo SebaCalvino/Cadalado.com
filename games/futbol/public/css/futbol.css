@@ -96,3 +96,14 @@ body.en-cancha { overflow: hidden; background: #000; }
 .fu-barra.aire.poco { border-color: #ff4a3a; animation: fu-poco .5s ease-in-out infinite alternate; }
 @keyframes fu-poco { to { box-shadow: 0 0 10px #ff4a3a; } }
 .fu-trucos span.sin { opacity: .35; text-decoration: line-through; }
+/* pantalla completa: botón chico arriba a la derecha */
+.fu-pantalla { position: absolute; top: 12px; right: 16px; z-index: 6; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px 0 9px; border-radius: 8px; border: 1px solid #ffffff2e; background: #0b0d1099; backdrop-filter: blur(4px); color: #e8ece4; font: 600 12px Barlow, sans-serif; cursor: pointer; transition: background .15s, border-color .15s; }
+.fu-pantalla:hover { background: #0b0d10d0; border-color: #ffffff66; color: #fff; }
+.fu-pantalla:focus-visible { outline: 2px solid #c5f04a; outline-offset: 2px; }
+.fu-pantalla svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.fu .pf:fullscreen, .pf.fu:fullscreen { width: 100vw; height: 100vh; }
+@media (max-width: 520px) { .fu-pantalla span { display: none; } .fu-pantalla { padding: 0 8px; } }
+.fu-pen { top: 54px; }
+/* el tiro potente se destaca en la ayuda de abajo */
+.fu-potente { color: #ffdd4a; font-weight: 700; }
+.fu-potente kbd { border-color: #ffdd4a88; }

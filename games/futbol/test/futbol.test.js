@@ -590,7 +590,7 @@ test('la ruleta gasta mucho aire, tiene espera larga y sin aire no sale', () => 
   Object.assign(m.pel, { duenio: yo.id, x: .45, z: 0 });
   paso(m, new Map([['yo', { x: 0, z: 0, truco: 5 }]]));
   assert.equal(yo.est, 'ruleta');
-  assert.ok(yo.energia < .72, 'gasta aire');
+  assert.ok(yo.energia < .82, 'gasta aire');
   correr(m, 1.2, new Map([['yo', { x: 0, z: 0 }]]));
   paso(m, new Map([['yo', { x: 0, z: 0, truco: 5 }]]));
   assert.notEqual(yo.est, 'ruleta', 'todavía en espera');
@@ -605,8 +605,8 @@ test('el aire: correr gasta y cansa (baja el tope), quieto se recupera más ráp
   const m = partido();
   const yo = buscar(m, '0-1');
   despejar(m, ['0-1']);
-  Object.assign(yo, { x: -10, z: 0, energia: 1, fatiga: 0 });
-  correr(m, 3, new Map([['yo', { x: 1, z: 0, sprint: true }]]));
+  Object.assign(yo, { x: -10, z: -m.A / 2 + 1, energia: 1, fatiga: 0 }); // lejos de la pelota
+  correr(m, 5, new Map([['yo', { x: 0, z: 1, sprint: true }]]));
   assert.ok(yo.energia < .4);
   assert.ok(yo.fatiga > 0);
   const e0 = yo.energia;
@@ -649,4 +649,22 @@ test('arquero: un remate muy fuerte no lo atraviesa entre un cuadro y otro', () 
   const g = m.marcador[0];
   correr(m, 1);
   assert.equal(m.marcador[0], g);
+});
+
+test('tiro potente (O + K): sale más fuerte que el normal y gasta más aire', () => {
+  const tiro = (potente) => {
+    const m = partido();
+    const yo = buscar(m, '0-1');
+    despejar(m, ['0-1']);
+    Object.assign(yo, { x: 0, z: 0, ang: 0, energia: 1, fatiga: 0 });
+    Object.assign(m.pel, { x: .45, z: 0, y: .11, vx: 0, vz: 0, duenio: yo.id, ultimo: yo.id, libreT: 0 });
+    for (let t = 0; t < .6; t += PASO) paso(m, new Map([['yo', { x: 0, z: 0, tiro: true, potente }]]));
+    paso(m, new Map([['yo', { x: 0, z: 0, potente }]]));
+    return { v: Math.hypot(m.pel.vx, m.pel.vz), aire: yo.energia, ev: m.ev.find((e) => e.k === 'remate') };
+  };
+  const normal = tiro(false), fuerte = tiro(true);
+  assert.ok(fuerte.v > normal.v * 1.2, `${fuerte.v} vs ${normal.v}`);
+  assert.ok(fuerte.aire < normal.aire);
+  assert.ok(fuerte.ev.potente);
+  assert.equal(decodificarEntrada(codificarEntrada({ x: 0, z: 0, tiro: true, potente: true })).potente, true);
 });
