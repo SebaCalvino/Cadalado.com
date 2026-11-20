@@ -125,7 +125,7 @@ function aCancha(inp, escena, eq) {
   return out;
 }
 const AYUDA = '<kbd>WASD</kbd> moverse · <kbd>Shift</kbd> correr · <kbd>J</kbd> pase (sin pelota: quitar) · <kbd>K</kbd> tiro (mantené para cargar) · <kbd>L</kbd> barrida / pase largo · <kbd>Espacio</kbd> cambiar · <kbd>1</kbd>-<kbd>8</kbd> trucos · <kbd>H</kbd> lista de trucos · <kbd>C</kbd> cámara · <kbd>Esc</kbd> pausa';
-const listaTrucos = (perfil = 'solo') => TRUCOS.map((t, i) => `<span><kbd>${teclaTruco(perfil, i)}</kbd> <b>${t.nombre}</b><small>${t.desc}</small></span>`).join('');
+const listaTrucos = (perfil = 'solo') => TRUCOS.map((t, i) => `<span><kbd>${teclaTruco(perfil, i)}</kbd> <b>${t.nombre}</b><small>${t.desc} · gasta ${Math.round(t.aire * 100)}% de aire</small></span>`).join('');
 // tira chiquita abajo: aparece solo cuando tenés la pelota
 const CORTO = ['Bici', 'Amague', 'Caño', 'Sombrero', 'Ruleta', 'Taco', 'Elástica', 'Pared'];
 const tiraTrucos = (perfil = 'solo') => CORTO.map((n, i) => `<span><kbd>${teclaTruco(perfil, i)}</kbd>${n}</span>`).join('');
@@ -168,6 +168,7 @@ function menu() {
       <h2 style="margin-top:22px">Trucos</h2>
       <div class="fu-lista">${listaTrucos()}</div>
       <p class="pf-ayuda" style="text-align:left">Los rivales aprenden cómo jugás en el partido: si siempre pateás al mismo palo o repetís el mismo truco, se lo terminan comiendo menos.</p>
+      <p class="pf-ayuda" style="text-align:left"><b>El aire:</b> correr con <kbd>Shift</kbd>, los trucos, las barridas y los remates fuertes gastan; caminando o quieto lo recuperás. Sin aire los trucos no salen y cansado corrés y le pegás más flojo. Lo que gastás en el partido te cansa: el tope de la barra baja de a poco (la parte rayada).</p>
     </section>
   </div>`;
   const nombre = () => app.querySelector('[data-nombre]')?.value.trim();
@@ -298,7 +299,7 @@ function htmlCancha() {
     <div class="fu-campeon" data-campeon></div>
     <div class="fu-trucos" data-trucos></div>
     <div class="fu-manos" data-manos>Pelota en las manos: no podés salir del área · sacala antes de ${MANOS_MAX} s (<kbd>J</kbd> pase, <kbd>K</kbd> patear, <kbd>L</kbd> pase largo)</div>
-    <div class="fu-yo" data-yo><b data-yo-nombre></b><div class="fu-barra aire"><i data-aire></i></div><div class="fu-barra carga"><i data-carga></i></div></div>
+    <div class="fu-yo" data-yo><b data-yo-nombre></b><div class="fu-barra aire" data-barra-aire><i data-aire></i><u data-tope></u></div><div class="fu-barra carga"><i data-carga></i></div></div>
     <canvas class="fu-radar" data-radar width="200" height="112"></canvas>
     <button class="pf-boton-menu fu-boton" data-menu>Pausa · Esc</button>
     <div class="pf-pie" data-pie></div>
@@ -323,6 +324,10 @@ function crearHud(raiz, jugadores) {
       $('[data-yo-nombre]').textContent = `${nombre(yo.id)} · ${(ROLES.find(([r]) => r === yo.rol) || ['', ''])[1] || (yo.arquero ? 'Arquero' : '')}`;
       $('[data-yo-nombre]').style.color = COLOR_EQ[yo.eq];
       $('[data-aire]').style.width = Math.round((yo.energia ?? 1) * 100) + '%';
+      // lo rayado es el cansancio: aire que ya no recuperás en este partido
+      $('[data-tope]').style.width = Math.round((yo.fatiga || 0) * 100) + '%';
+      $('[data-barra-aire]').classList.toggle('poco', (yo.energia ?? 1) < .2);
+      raiz.querySelectorAll('[data-trucos] span').forEach((el, i) => el.classList.toggle('sin', (yo.energia ?? 1) < (TRUCOS[i]?.aire || 0)));
       $('[data-carga]').style.width = Math.round((yo.carga || 0) * 100) + '%';
     }
     $('[data-trucos]')?.classList.toggle('on', !!yo && v.pel.duenio === yo.id && !yo.arquero);
@@ -352,6 +357,8 @@ function crearHud(raiz, jugadores) {
         $('[data-gol]').innerHTML = `<b style="--c:${COLOR_EQ[e.eq]}">¡GOOOL!</b><small>${e.contra ? `En contra de ${esc(quien)}` : quien ? `de ${esc(quien)}` : ''}${e.asistencia ? ` · asistencia de ${esc(nombre(e.asistencia))}` : ''}</small><span>${e.marcador[0]} - ${e.marcador[1]}</span>`;
         $('[data-gol]').classList.add('on'); golT = performance.now();
         relator(e.contra ? `¡Gol en contra de ${quien}!` : `¡Gooool de ${quien}!`);
+      } else if (e.k === 'sinAire') {
+        if (e.hid && mios.includes(e.hid)) { const el = $('[data-aviso]'); el.textContent = '¡SIN AIRE!'; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); avisoT = performance.now(); }
       } else if (e.k === 'seis') {
         const el = $('[data-aviso]'); el.textContent = '¡LA REVENTÓ!'; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); avisoT = performance.now();
       } else if (['palo', 'atajada', 'cabezazo', 'volea', 'esquiva'].includes(e.k) || (e.k === 'truco' && e.exito)) {
