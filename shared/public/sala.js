@@ -189,7 +189,8 @@ export class Sala {
     } catch {
       if (++this.fallas === 2) this.o.onConexion?.(false);
     }
-    this.programar(this.intervalo());
+    // con el servidor caído se espera cada vez más (2, 4, 8… hasta 30 s): insistir cada segundo lo empeora
+    this.programar(this.fallas ? Math.min(30000, this.intervalo() * 2 ** Math.min(this.fallas, 5)) : this.intervalo());
   }
 
   // Manda una acción. Devuelve la respuesta (con el estado nuevo ya aplicado).

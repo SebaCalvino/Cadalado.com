@@ -532,12 +532,12 @@ export function montarGrupo(opciones = {}) {
     cargarListas();
     cargarSocial();
   })();
-  // Cada consulta cuesta: con amigos en la lobby, casi 1 por segundo; solo, cada 2,5 s.
+  // Cada consulta cuesta: con amigos en la lobby, cada 3 s; solo, cada 6 s.
   // En vivo (Cloudflare) el club avisa cuando la lobby cambia: alcanza con un "sigo acá" cada 15 s.
   let proxima = 0;
   setInterval(() => {
     if (document.hidden || Date.now() < proxima) return;
-    proxima = Date.now() + (clubEnVivo() ? 15000 : (grupo?.miembros?.length || 1) > 1 || abierto ? 900 : 2500);
+    proxima = Date.now() + (clubEnVivo() ? 15000 : (grupo?.miembros?.length || 1) > 1 || abierto ? 3000 : 6000);
     refrescar();
   }, 250);
   alCambiarLobby(() => { if (!document.hidden) refrescar(); });
