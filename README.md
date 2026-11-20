@@ -170,22 +170,20 @@ Cuando algo queda estable, se abre un Pull Request de `chessort` hacia `main` (o
 4. Usá el logo de cadalado y poné un link de vuelta a `/`.
 5. Sumalo al portal en [`portal/public/js/datos.js`](portal/public/js/datos.js), con una captura real en `portal/public/img/`.
 
-## Publicar (Vercel)
+## Publicar (Cloudflare)
 
-Un solo proyecto para todo el sitio:
+El sitio corre en **Cloudflare Workers** (proyecto `cadalado-com`, plan Workers Paid) con Durable Objects para
+las cuentas, las fichas y las salas. Dominio: `cadalado.com`; la dirección vieja `*.workers.dev` muestra el
+aviso de mudanza.
 
-1. **Add New → Project**, importá este repo. **Root Directory:** vacío (la raíz). **Framework Preset:** Other.
-   El resto lo toma de `vercel.json`.
-2. **Settings → Git → Production Branch:** `main`.
-3. Pestaña **Storage** → conectá una base **Redis** (Upstash, plan gratis). Crea sola la variable `REDIS_URL`
-   (o `KV_URL`), que es la que usan los juegos. Después: **Deployments → Redeploy**.
-4. **Settings → Domains:** `cadalado.com` y `www.cadalado.com`.
-
-El plan gratis de Upstash tiene un límite mensual de operaciones. Para un grupo de amigos alcanza; si se queda
-corto, se pasa al plan por uso desde su panel. Para revisar la conexión: `cadalado.com/ajedrez/api/estado`.
-
-Cada push a `main` publica el sitio. Cada push a `chessort` genera un **preview** con su propia dirección,
-para probar antes de pasar a `main`.
+- **Automático:** cada push a `main` dispara un build en Cloudflare (**Workers & Pages → cadalado-com →
+  Deployments**). El repo tiene que estar conectado en **Settings → Build → Git repository** y la app
+  **Cloudflare Workers and Pages** de GitHub tiene que tener acceso a este repo (si el repo se mueve de cuenta
+  o de organización, hay que volver a conectarlo).
+- **A mano** (desde una compu con Node 22): `npm install`, `npx wrangler login` y `npm run cf:deploy`
+  (arma `dist/` y lo publica). Las variables y secretos del Worker no se tocan (`keep_vars`).
+- **Límites:** con el plan gratis, al pasar el tope diario de Durable Objects todo lo que guarda datos responde
+  "No se pudo completar la operación". Los logs guardan 1 de cada 10 pedidos (`head_sampling_rate`).
 
 ## Probar en tu compu
 
