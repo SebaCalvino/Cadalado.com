@@ -45,13 +45,13 @@ function ruteo() {
 
 // ---------------------------------------------------------------- controles
 const TECLAS = {
-  solo: { izq: ['KeyA', 'ArrowLeft'], der: ['KeyD', 'ArrowRight'], arriba: ['KeyW', 'ArrowUp'], abajo: ['KeyS', 'ArrowDown'], pase: ['KeyJ', 'KeyZ'], tiro: ['KeyK', 'KeyX'], barrida: ['KeyL', 'KeyC'], cambiar: ['Space', 'KeyQ'], sprint: ['ShiftLeft', 'ShiftRight'], trucos: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`Digit${n}`, `Numpad${n}`]) },
-  j1: { izq: ['KeyA'], der: ['KeyD'], arriba: ['KeyW'], abajo: ['KeyS'], pase: ['KeyF'], tiro: ['KeyG'], barrida: ['KeyH'], cambiar: ['KeyR'], sprint: ['ShiftLeft'], trucos: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`Digit${n}`]) },
-  j2: { izq: ['ArrowLeft'], der: ['ArrowRight'], arriba: ['ArrowUp'], abajo: ['ArrowDown'], pase: ['KeyJ', 'Numpad1'], tiro: ['KeyK', 'Numpad2'], barrida: ['KeyL', 'Numpad3'], cambiar: ['KeyU', 'Numpad0'], sprint: ['ShiftRight', 'NumpadEnter'], trucos: ['Numpad4', 'Numpad5', 'Numpad6', 'Numpad7', 'Numpad8', 'Numpad9', 'NumpadDivide', 'NumpadMultiply'].map((k) => [k]) },
+  solo: { izq: ['KeyA', 'ArrowLeft'], der: ['KeyD', 'ArrowRight'], arriba: ['KeyW', 'ArrowUp'], abajo: ['KeyS', 'ArrowDown'], pase: ['KeyJ', 'KeyZ'], tiro: ['KeyK', 'KeyX'], barrida: ['KeyL', 'KeyC'], cambiar: ['Space', 'KeyQ'], sprint: ['ShiftLeft', 'ShiftRight'], potente: ['KeyO'], trucos: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`Digit${n}`, `Numpad${n}`]) },
+  j1: { izq: ['KeyA'], der: ['KeyD'], arriba: ['KeyW'], abajo: ['KeyS'], pase: ['KeyF'], tiro: ['KeyG'], barrida: ['KeyH'], cambiar: ['KeyR'], sprint: ['ShiftLeft'], potente: ['KeyT'], trucos: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`Digit${n}`]) },
+  j2: { izq: ['ArrowLeft'], der: ['ArrowRight'], arriba: ['ArrowUp'], abajo: ['ArrowDown'], pase: ['KeyJ', 'Numpad1'], tiro: ['KeyK', 'Numpad2'], barrida: ['KeyL', 'Numpad3'], cambiar: ['KeyU', 'Numpad0'], sprint: ['ShiftRight', 'NumpadEnter'], potente: ['KeyI'], trucos: ['Numpad4', 'Numpad5', 'Numpad6', 'Numpad7', 'Numpad8', 'Numpad9', 'NumpadDivide', 'NumpadMultiply'].map((k) => [k]) },
 };
 // en la ayuda: qué tecla es cada truco según el perfil
 const teclaTruco = (perfil, i) => ({ solo: String(i + 1), j1: String(i + 1), j2: ['Num4', 'Num5', 'Num6', 'Num7', 'Num8', 'Num9', 'Num/', 'Num*'][i] })[perfil];
-const ACCIONES = ['pase', 'tiro', 'barrida', 'cambiar', 'sprint'];
+const ACCIONES = ['pase', 'tiro', 'barrida', 'cambiar', 'sprint', 'potente'];
 function teclado() {
   const t = new Set();
   const abajo = (e) => {
@@ -82,7 +82,7 @@ function teclado() {
         }
         if (Math.abs(g.axes[0]) > .25) e.x = g.axes[0]; if (Math.abs(g.axes[1]) > .25) e.y = g.axes[1];
         e.x += (b(15) ? 1 : 0) - (b(14) ? 1 : 0); e.y += (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
-        e.pase ||= b(0); e.tiro ||= b(2); e.barrida ||= b(1); e.cambiar ||= b(4); e.sprint ||= b(7) || b(5); e.camara = b(3);
+        e.pase ||= b(0); e.tiro ||= b(2); e.barrida ||= b(1); e.cambiar ||= b(4); e.sprint ||= b(7); e.potente ||= b(5); e.camara = b(3);
       }
       return e;
     },
@@ -93,7 +93,7 @@ function tactil(raiz) {
   const e = { x: 0, y: 0 };
   raiz.insertAdjacentHTML('beforeend', `<div class="fu-tactil"><div class="fu-joy"><i></i></div><div class="fu-btns">
     <button data-b="cambiar">Cambio</button><button data-b="barrida">Barrida</button><button data-b="sprint">Correr</button>
-    <button data-b="pase">Pase</button><button data-b="tiro">Tiro</button><button data-truco>Truco</button></div></div>`);
+    <button data-b="pase">Pase</button><button data-b="tiro">Tiro</button><button data-truco>Truco</button><button data-b="potente">Potente</button></div></div>`);
   const joy = raiz.querySelector('.fu-joy');
   const mover = (ev) => {
     const r = joy.getBoundingClientRect();
@@ -124,7 +124,7 @@ function aCancha(inp, escena, eq) {
   if (inp.truco) out.truco = inp.truco;
   return out;
 }
-const AYUDA = '<kbd>WASD</kbd> moverse · <kbd>Shift</kbd> correr · <kbd>J</kbd> pase (sin pelota: quitar) · <kbd>K</kbd> tiro (mantené para cargar) · <kbd>L</kbd> barrida / pase largo · <kbd>Espacio</kbd> cambiar · <kbd>1</kbd>-<kbd>8</kbd> trucos · <kbd>H</kbd> lista de trucos · <kbd>C</kbd> cámara · <kbd>Esc</kbd> pausa';
+const AYUDA = '<kbd>WASD</kbd> moverse · <kbd>Shift</kbd> correr · <kbd>J</kbd> pase (sin pelota: quitar) · <kbd>K</kbd> tiro (mantené para cargar) · <b class="fu-potente"><kbd>O</kbd>+<kbd>K</kbd> tiro potente</b> · <kbd>L</kbd> barrida / pase largo · <kbd>Espacio</kbd> cambiar · <kbd>1</kbd>-<kbd>8</kbd> trucos · <kbd>H</kbd> lista de trucos · <kbd>C</kbd> cámara · <kbd>Esc</kbd> pausa';
 const listaTrucos = (perfil = 'solo') => TRUCOS.map((t, i) => `<span><kbd>${teclaTruco(perfil, i)}</kbd> <b>${t.nombre}</b><small>${t.desc} · gasta ${Math.round(t.aire * 100)}% de aire</small></span>`).join('');
 // tira chiquita abajo: aparece solo cuando tenés la pelota
 const CORTO = ['Bici', 'Amague', 'Caño', 'Sombrero', 'Ruleta', 'Taco', 'Elástica', 'Pared'];
@@ -160,6 +160,7 @@ function menu() {
         <span><kbd>WASD</kbd></span><span>Moverse (con <kbd>Shift</kbd> corrés, gasta aire)</span>
         <span><kbd>J</kbd></span><span>Pase al compañero que tengas para ese lado · sin la pelota, quitarla</span>
         <span><kbd>K</kbd></span><span>Tiro: mantené para cargar y soltá. Apretá para un costado y va a ese palo · sin pelota: volea o cabezazo</span>
+        <span><kbd>O</kbd>+<kbd>K</kbd></span><span>Tiro potente: mantené <kbd>O</kbd> mientras pateás. Sale un cañonazo, un poco menos preciso, y gasta más aire</span>
         <span><kbd>L</kbd></span><span>Barrida · con la pelota, pase largo por arriba</span>
         <span><kbd>Espacio</kbd></span><span>Cambiar al compañero más cerca de la pelota</span>
         <span><kbd>C</kbd></span><span>Cámara: transmisión o tercera persona</span>
@@ -302,10 +303,27 @@ function htmlCancha() {
     <div class="fu-yo" data-yo><b data-yo-nombre></b><div class="fu-barra aire" data-barra-aire><i data-aire></i><u data-tope></u></div><div class="fu-barra carga"><i data-carga></i></div></div>
     <canvas class="fu-radar" data-radar width="200" height="112"></canvas>
     <button class="pf-boton-menu fu-boton" data-menu>Pausa · Esc</button>
+    <button class="fu-pantalla" data-pantalla type="button" title="Pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Pantalla completa</span></button>
     <div class="pf-pie" data-pie></div>
     <div class="pf-cargando" data-cargando>Marcando la cancha…</div>
     <div class="pf-capa hidden" data-capa></div>
   </div>`;
+}
+
+// el botón de pantalla completa (lo usan el partido local y la sala)
+function botonPantalla(raiz) {
+  const b = raiz.querySelector('[data-pantalla]');
+  if (!b) return () => {};
+  if (!document.fullscreenEnabled) { b.remove(); return () => {}; }
+  const pintar = () => {
+    const en = !!document.fullscreenElement;
+    b.querySelector('span').textContent = en ? 'Salir' : 'Pantalla completa';
+    b.title = en ? 'Salir de pantalla completa' : 'Pantalla completa';
+    b.querySelector('path').setAttribute('d', en ? 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5' : 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5');
+  };
+  b.onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : (raiz.querySelector('.pf') || document.documentElement).requestFullscreen()).catch(() => {}); b.blur(); };
+  document.addEventListener('fullscreenchange', pintar); pintar();
+  return () => { document.removeEventListener('fullscreenchange', pintar); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
 }
 
 function crearHud(raiz, jugadores) {
@@ -357,6 +375,8 @@ function crearHud(raiz, jugadores) {
         $('[data-gol]').innerHTML = `<b style="--c:${COLOR_EQ[e.eq]}">¡GOOOL!</b><small>${e.contra ? `En contra de ${esc(quien)}` : quien ? `de ${esc(quien)}` : ''}${e.asistencia ? ` · asistencia de ${esc(nombre(e.asistencia))}` : ''}</small><span>${e.marcador[0]} - ${e.marcador[1]}</span>`;
         $('[data-gol]').classList.add('on'); golT = performance.now();
         relator(e.contra ? `¡Gol en contra de ${quien}!` : `¡Gooool de ${quien}!`);
+      } else if (e.k === 'remate' && e.potente) {
+        const el = $('[data-aviso]'); el.textContent = '¡CAÑONAZO!'; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); avisoT = performance.now();
       } else if (e.k === 'sinAire') {
         if (e.hid && mios.includes(e.hid)) { const el = $('[data-aviso]'); el.textContent = '¡SIN AIRE!'; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); avisoT = performance.now(); }
       } else if (e.k === 'seis') {
@@ -408,10 +428,11 @@ async function jugar({ conf, jugadores, humanos, dos, alVolver }) {
   if (dos) escena.ponerCamara('tv'); else escena.ponerCamara(leer('futbol.camara', 'tv'));
   escena.camaraArquero = !dos && leer('futbol.camArquero', 'si') !== 'no'; // con dos en la misma compu, la de la tele para los dos
   const tec = teclado(), toque = tactil($('.pf'));
+  limpiar.push(botonPantalla(app));
   const trucos = $('[data-trucos]');
   trucos.innerHTML = tiraTrucos(dos ? 'j1' : 'solo');
   trucos.classList.toggle('hidden', leer('futbol.verTrucos', 'si') === 'no');
-  $('[data-pie]').innerHTML = dos ? 'J1 (Rojo): <kbd>WASD</kbd> <kbd>F</kbd> pase <kbd>G</kbd> tiro <kbd>H</kbd> barrida <kbd>R</kbd> cambio <kbd>Shift izq</kbd> correr &nbsp;|&nbsp; J2 (Azul): flechas <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> <kbd>U</kbd> <kbd>Shift der</kbd>' : AYUDA;
+  $('[data-pie]').innerHTML = dos ? 'J1 (Rojo): <kbd>WASD</kbd> <kbd>F</kbd> pase <kbd>G</kbd> tiro <b class="fu-potente"><kbd>T</kbd>+<kbd>G</kbd> potente</b> <kbd>H</kbd> barrida <kbd>R</kbd> cambio <kbd>Shift izq</kbd> correr &nbsp;|&nbsp; J2 (Azul): flechas <kbd>J</kbd> <kbd>K</kbd> <b class="fu-potente"><kbd>I</kbd>+<kbd>K</kbd> potente</b> <kbd>L</kbd> <kbd>U</kbd> <kbd>Shift der</kbd>' : AYUDA;
   let m = null, pausa = false, raf = 0, viva = true, finMostrado = false;
   const nuevo = () => { m = nuevoPartido({ formato: conf.formato, jugadores, humanos, minutos: conf.minutos, dificultad: conf.dif ?? 1, penales: conf.penales !== 'no' }); finMostrado = false; };
   nuevo();
@@ -499,6 +520,7 @@ function abrirSala(code) {
   $('[data-cargando]').textContent = 'Entrando a la canchita…';
   $('[data-pie]').innerHTML = AYUDA;
   const tec = teclado(), toque = tactil($('.pf'));
+  limpiar.push(botonPantalla(app));
   let nombresCartel = {}, eligeBots = false;
   let est = null, escena = null, jugadores = [], m = null, vista = null, base = null, partidoN = -1, hud = null, avisado = false;
   const entradas = new Map();
@@ -559,8 +581,8 @@ function abrirSala(code) {
     partidoN = est.partidoN; avisado = false; vista = null;
     const { lista, humanos } = armarJugadores();
     jugadores = lista;
-    // el nombre de cada persona arriba del jugador que maneja (vos: "Vos")
-    nombresCartel = Object.fromEntries(humanos.map((h) => [h.hid, h.hid === est.yo ? 'Vos' : nombreDe(h.hid)]));
+    // el nombre de cada persona arriba del jugador que maneja (el tuyo no: ya lo marca la flecha)
+    nombresCartel = Object.fromEntries(humanos.filter((h) => h.hid !== est.yo).map((h) => [h.hid, nombreDe(h.hid)]));
     m = nuevoPartido({ formato: est.formato, jugadores: lista, humanos, minutos: est.minutos, golesMax: est.golesMax, dificultad: est.dificultad, penales: est.penales !== false });
     base = m;
     escena?.destruir();

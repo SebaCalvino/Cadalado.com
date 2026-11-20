@@ -21,14 +21,14 @@ export const ESTADOS = ['quieto', 'corre', 'patea', 'pase', 'barrida', 'caido', 
 // Trucos con la pelota (teclas 1 a 8). Son fáciles: se aprietan y salen; si sirven o no depende de dónde estén los rivales.
 // Cada uno gasta aire (sin aire no sale) y tiene su espera; cansado, engañan menos.
 export const TRUCOS = [
-  { id: 'bicicleta', aire: .14, espera: .9, nombre: 'Bicicleta', desc: 'Engaña al que te marca y salís rápido' },
-  { id: 'amague', aire: .1, espera: .8, nombre: 'Amague de tiro', desc: 'El arquero se tira y los de cerca se frenan' },
-  { id: 'cano', aire: .16, espera: 1.2, nombre: 'Caño', desc: 'Entre las piernas del que tenés enfrente' },
-  { id: 'sombrero', aire: .18, espera: 1.4, nombre: 'Sombrero', desc: 'La pelota por arriba del rival' },
-  { id: 'ruleta', aire: .32, espera: 3, nombre: 'Ruleta', desc: 'Giro que esquiva quites y barridas' },
-  { id: 'taco', aire: .06, espera: .7, nombre: 'Taco', desc: 'Pase de taco al compañero de atrás' },
-  { id: 'elastica', aire: .14, espera: .9, nombre: 'Elástica', desc: 'Corte rápido para un costado' },
-  { id: 'pared', aire: .06, espera: .8, nombre: 'Pared', desc: 'Se la das a un compañero y te la devuelve' },
+  { id: 'bicicleta', aire: .09, espera: .9, nombre: 'Bicicleta', desc: 'Engaña al que te marca y salís rápido' },
+  { id: 'amague', aire: .06, espera: .8, nombre: 'Amague de tiro', desc: 'El arquero se tira y los de cerca se frenan' },
+  { id: 'cano', aire: .1, espera: 1.2, nombre: 'Caño', desc: 'Entre las piernas del que tenés enfrente' },
+  { id: 'sombrero', aire: .12, espera: 1.4, nombre: 'Sombrero', desc: 'La pelota por arriba del rival' },
+  { id: 'ruleta', aire: .22, espera: 3, nombre: 'Ruleta', desc: 'Giro que esquiva quites y barridas' },
+  { id: 'taco', aire: .04, espera: .7, nombre: 'Taco', desc: 'Pase de taco al compañero de atrás' },
+  { id: 'elastica', aire: .09, espera: .9, nombre: 'Elástica', desc: 'Corte rápido para un costado' },
+  { id: 'pared', aire: .04, espera: .8, nombre: 'Pared', desc: 'Se la das a un compañero y te la devuelve' },
 ];
 // Nivel de los bots: cada número cambia de verdad cómo juegan (velocidad, reacción, puntería, quites,
 // reflejos del arquero, presión, trucos y cuánto aprovechan lo que aprenden de vos).
@@ -67,7 +67,7 @@ export function armarEquipo(formato, eq, personas, bots, r = Math.random) {
   robots.forEach(poner);
   return lista;
 }
-export const BOTONES = ['pase', 'tiro', 'barrida', 'cambiar', 'sprint'];
+export const BOTONES = ['pase', 'tiro', 'barrida', 'cambiar', 'sprint', 'potente'];
 const NADA = { x: 0, z: 0 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -427,7 +427,7 @@ function controlar(m, j, inp) {
   // patear: mantener para cargar, soltar para rematar
   if (tengo) {
     if (inp.tiro) { j.cargando = true; j.carga = Math.min(1, j.carga + PASO / .85); }
-    if ((solto('tiro') || (j.cargando && j.carga >= 1 && inp.tiro && j.carga === 1 && j.cargaLlena > .35)) && j.cargando) rematar(m, j, Math.max(.15, j.carga), dx, dz);
+    if ((solto('tiro') || (j.cargando && j.carga >= 1 && inp.tiro && j.carga === 1 && j.cargaLlena > .35)) && j.cargando) rematar(m, j, Math.max(.15, j.carga), dx, dz, !!(inp.potente || prev.potente));
     if (j.carga === 1) j.cargaLlena = (j.cargaLlena || 0) + PASO; else j.cargaLlena = 0;
     if (apreto('pase')) pasar(m, j, dx, dz, false);
     else if (apreto('barrida')) pasar(m, j, dx, dz, true); // con la pelota, la barrida es un pase largo por arriba
@@ -442,20 +442,20 @@ function controlar(m, j, inp) {
       j.altoVuelo = clamp((m.pel.y > .9 ? m.pel.y : .45) - .2, .15, 1.3);
       evento(m, { k: 'estirada', a: j.id, lado }); return;
     }
-    if (apreto('barrida') && j.cd <= 0 && !j.arquero && j.energia >= .08) { gastar(j, .1); j.est = 'barrida'; j.t = 0; j.cd = 1.2; j.barrio = false; evento(m, { k: 'barrida', a: j.id }); }
+    if (apreto('barrida') && j.cd <= 0 && !j.arquero && j.energia >= .05) { gastar(j, .06); j.est = 'barrida'; j.t = 0; j.cd = 1.2; j.barrio = false; evento(m, { k: 'barrida', a: j.id }); }
   }
 }
 
 function integrar(m, j, dx, dz, sprint, freno = 9) {
   const tengo = m.pel.duenio === j.id;
   const corre = sprint && j.energia > .05 && (dx || dz);
-  const vmax = (j.arquero ? 5.4 : 5.8) * (corre ? 1.38 : 1) * (j.turbo > 0 ? 1.3 : 1) * (tengo ? .9 : 1) * (j.cargando ? .7 : 1) * (j.humano ? 1 : nivelDe(m, j).vel) * (j.energia < .2 ? .86 + j.energia * .7 : 1);
+  const vmax = (j.arquero ? 5.4 : 5.8) * (corre ? 1.38 : 1) * (j.turbo > 0 ? 1.3 : 1) * (tengo ? .9 : 1) * (j.cargando ? .7 : 1) * (j.humano ? 1 : nivelDe(m, j).vel) * (j.energia < .12 ? .9 + j.energia * .83 : 1);
   const k = Math.min(1, PASO * (dx || dz ? 7 : freno));
   j.vx += (dx * vmax - j.vx) * k; j.vz += (dz * vmax - j.vz) * k;
   j.x += j.vx * PASO; j.z += j.vz * PASO;
   const v0 = Math.hypot(j.vx, j.vz);
-  j.energia = clamp(j.energia + PASO * (corre ? -.22 : v0 < 2.5 ? .16 : .08), 0, 1 - (j.fatiga || 0));
-  if (corre) j.fatiga = Math.min(FATIGA_MAX, (j.fatiga || 0) + PASO * .22 * FATIGA);
+  j.energia = clamp(j.energia + PASO * (corre ? -.15 : v0 < 2.5 ? .26 : .13), 0, 1 - (j.fatiga || 0));
+  if (corre) j.fatiga = Math.min(FATIGA_MAX, (j.fatiga || 0) + PASO * .15 * FATIGA);
   const v = Math.hypot(j.vx, j.vz);
   // cargando el remate se mantiene la mirada (apretar al costado elige el palo, no da vuelta al jugador)
   if (v > .4 && !j.cargando) j.ang += angDif(j.ang, Math.atan2(j.vz, j.vx)) * Math.min(1, PASO * (tengo ? 9 : 13));
@@ -464,7 +464,7 @@ function integrar(m, j, dx, dz, sprint, freno = 9) {
   limitar(m, j);
 }
 // el aire: cada cosa que hacés gasta y un poco queda como cansancio para el resto del partido
-const FATIGA = .08, FATIGA_MAX = .3;
+const FATIGA = .035, FATIGA_MAX = .15;
 function gastar(j, c) { j.energia = Math.max(0, (j.energia ?? 1) - c); j.fatiga = Math.min(FATIGA_MAX, (j.fatiga || 0) + c * FATIGA); }
 function limitar(m, j) {
   const mx = m.L / 2 - R_JUG + (j.arquero ? .4 : 0), mz = m.A / 2 - R_JUG, boca = m.arco / 2 - R_JUG;
@@ -552,7 +552,7 @@ function truco(m, j, n, dx, dz) {
   const p = m.pel;
   // sin aire no sale (y avisa); cansado sale, pero engaña menos
   if (j.energia < T.aire) { j.cdTruco = .4; evento(m, { k: 'sinAire', a: j.id, hid: m.hidDe[j.id] || null }); return; }
-  j.fresco = clamp(.45 + j.energia * .7, .45, 1);
+  j.fresco = clamp(.6 + j.energia * .8, .6, 1);
   gastar(j, T.aire);
   const lateral = -Math.sin(j.ang) * dx + Math.cos(j.ang) * dz;
   j.lado = Math.abs(lateral) > .2 ? Math.sign(lateral) : (Math.random() < .5 ? -1 : 1);
@@ -618,8 +618,9 @@ function soltar(m, j) {
   p.duenio = null; p.penultimo = p.ultimo; p.ultimo = j.id; p.libreDe = j.id; p.libreT = .3;
 }
 
-function rematar(m, j, carga, dx, dz) {
+function rematar(m, j, carga, dx, dz, potente = false) {
   const p = m.pel;
+  potente = potente && j.energia >= .1;
   const arco = OTRO_ARCO(m, j);
   const haciaArco = Math.atan2(arco.z - j.z, arco.x - j.x);
   // apunta al arco si está más o menos de frente; si no, sale para donde mira
@@ -628,20 +629,20 @@ function rematar(m, j, carga, dx, dz) {
     // a qué palo: según para dónde apretás (y un poco de error)
     const lado = Math.abs(dz) > .3 ? Math.sign(dz) : (Math.random() < .5 ? -1 : 1);
     // el humano apunta adentro de los palos (con poco error); los bots erran más según la dificultad
-    const err = (Math.random() - .5) * (j.humano ? .28 : nivelDe(m, j).error) * m.arco;
+    const err = (Math.random() - .5) * ((j.humano ? .28 : nivelDe(m, j).error) + (potente ? .22 : 0)) * m.arco;
     const objetivoZ = clamp(lado * m.arco * (j.humano ? .32 : .41) + err, -m.arco, m.arco);
     if (j.humano) aprender(m, j, 'palo', objetivoZ * j.s);
     ang = Math.atan2(objetivoZ - j.z, arco.x - j.x);
   }
-  // cansado le pega más flojo
-  const vel = (12 + 17 * carga) * (j.energia < .3 ? .86 + j.energia * .47 : 1);
-  gastar(j, .02 + carga * .05);
+  // cansado le pega más flojo; el potente sale como un cañonazo
+  const vel = (12 + 17 * carga) * (j.energia < .15 ? .88 + j.energia * .8 : 1) * (potente ? 1.3 : 1);
+  gastar(j, .01 + carga * .03 + (potente ? .1 : 0));
   soltar(m, j);
   p.vx = Math.cos(ang) * vel; p.vz = Math.sin(ang) * vel;
   p.vy = 1 + carga * 4.2 + (carga > .9 ? Math.random() * 2.2 : 0);
   p.x = j.x + Math.cos(j.ang) * .55; p.z = j.z + Math.sin(j.ang) * .55;
   j.est = 'patea'; j.t = 0; j.cargando = false; j.carga = 0;
-  evento(m, { k: 'remate', a: j.id, fuerza: carga });
+  evento(m, { k: 'remate', a: j.id, fuerza: carga * (potente ? 1.3 : 1), potente: potente && carga > .5 });
 }
 
 // pase al compañero que mejor quede para donde apretás (o para donde mira)
@@ -1135,7 +1136,7 @@ export function decodificar(s, base) {
     return null;
   }
 }
-export const BITS = ['pase', 'tiro', 'barrida', 'cambiar', 'sprint'];
+export const BITS = ['pase', 'tiro', 'barrida', 'cambiar', 'sprint', 'potente'];
 export function codificarEntrada(e) {
   let b = 0;
   BITS.forEach((k, i) => { if (e[k]) b |= 1 << i; });
