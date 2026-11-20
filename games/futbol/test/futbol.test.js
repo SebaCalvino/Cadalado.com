@@ -668,3 +668,20 @@ test('tiro potente (O + K): sale más fuerte que el normal y gasta más aire', (
   assert.ok(fuerte.ev.potente);
   assert.equal(decodificarEntrada(codificarEntrada({ x: 0, z: 0, tiro: true, potente: true })).potente, true);
 });
+
+test('el gol guarda quién manejaba al que la metió (persona o bot)', () => {
+  const m = partido();
+  const yo = buscar(m, '0-1');
+  despejar(m, ['0-1']);
+  Object.assign(yo, { x: m.L / 2 - 2, z: 0, ang: 0, est: 'quieto' });
+  Object.assign(m.pel, { x: yo.x + .45, z: 0, y: .11, vx: 0, vz: 0, duenio: yo.id, ultimo: yo.id, libreT: 0 });
+  correr(m, 2, new Map([['yo', { x: 1, z: 0 }]]));
+  assert.equal(m.goles[0].autorHid, 'yo');
+  const m2 = partido(5, { humanos: [] });
+  const bot = buscar(m2, '0-2');
+  despejar(m2, ['0-2']);
+  Object.assign(bot, { x: m2.L / 2 - 2, z: 0, ang: 0, est: 'quieto' });
+  Object.assign(m2.pel, { x: bot.x + .45, z: 0, y: .11, vx: 0, vz: 0, duenio: bot.id, ultimo: bot.id, libreT: 0 });
+  correr(m2, 3);
+  if (m2.goles.length) assert.equal(m2.goles[0].autorHid, null);
+});

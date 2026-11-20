@@ -58,10 +58,14 @@ export function cookieSesion(request, token) {
 // Admins del club: los usuarios que figuran en CLUB_ADMINS (separados por coma). Tienen insignia y pueden moderar.
 const admins = () => (globalThis.process?.env?.CLUB_ADMINS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 export const esAdmin = (u) => !!u && admins().includes(String(u.usuario).toLowerCase());
+// Verificados: llevan el tilde azul como los admins, pero sin poderes de moderación ni fichas extra.
+export const VERIFICADOS = ['eminenciadelrapretro'];
+// ¿Lleva el tilde? (el campo "admin" de lo que se muestra es solo la insignia; los permisos usan esAdmin)
+export const tieneInsignia = (u) => esAdmin(u) || (!!u && VERIFICADOS.includes(String(u.usuario).toLowerCase()));
 
-export const publico = (u) => u && { id: u.id, usuario: u.usuario, nombre: u.nombre, creado: u.creado, look: u.look || null, perfil: limpiarPerfil(u.perfil), foto: limpiarPerfil(u.perfil).foto || 0, admin: esAdmin(u) };
+export const publico = (u) => u && { id: u.id, usuario: u.usuario, nombre: u.nombre, creado: u.creado, look: u.look || null, perfil: limpiarPerfil(u.perfil), foto: limpiarPerfil(u.perfil).foto || 0, admin: tieneInsignia(u) };
 // Lo mínimo para mostrar a alguien en chiquito (nombre actual, foto e insignia).
-export const fichaChica = (u) => u && { usuario: u.usuario, nombre: u.nombre, foto: limpiarPerfil(u.perfil).foto || 0, admin: esAdmin(u), look: u.look || null };
+export const fichaChica = (u) => u && { usuario: u.usuario, nombre: u.nombre, foto: limpiarPerfil(u.perfil).foto || 0, admin: tieneInsignia(u), look: u.look || null };
 // Las fichas de varias cuentas de una (para poner al día nombres y fotos de publicaciones y mensajes viejos).
 export async function fichasDe(uids) {
   const unicos = [...new Set(uids.filter(Boolean))];

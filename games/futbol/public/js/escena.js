@@ -306,48 +306,39 @@ function potrero(raiz, anim, L, A, r) {
 // Se ve más grande que la de la física (así se lee bien desde lejos) y con paneles de verdad:
 // 12 pentágonos oscuros y 20 hexágonos blancos con costuras, dibujados sobre la esfera.
 export const ESCALA_PELOTA = 1.9;
-let texPelota = null;
-function texturaPelota() {
-  if (texPelota) return texPelota;
-  const W = 1024, H = 512;
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d');
-  const img = g.createImageData(W, H);
-  // centros de los paneles: vértices de un icosaedro (pentágonos) y centros de sus caras (hexágonos)
+// La pelota: 12 pentágonos negros y 20 hexágonos blancos (como una de verdad), calculados en la propia esfera
+// píxel por píxel (sin textura). Con una textura rectangular los paneles se apretaban en los polos y al girar
+// la pelota parecía deformarse; así es igual en todos lados.
+const CENTROS_PELOTA = (() => {
   const t = (1 + Math.sqrt(5)) / 2;
   const v = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(([x, y, z]) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; });
   const caras = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
-  const hex = caras.map(([a, b, cc]) => { const x = v[a][0] + v[b][0] + v[cc][0], y = v[a][1] + v[b][1] + v[cc][1], z = v[a][2] + v[b][2] + v[cc][2]; const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; });
-  const centros = [...v.map((p) => ({ p, pent: true })), ...hex.map((p) => ({ p, pent: false }))];
-  for (let py = 0; py < H; py++) {
-    const lat = (py / H) * Math.PI;
-    for (let px = 0; px < W; px++) {
-      const lon = (px / W) * Math.PI * 2;
-      const d = [Math.sin(lat) * Math.cos(lon), Math.cos(lat), Math.sin(lat) * Math.sin(lon)];
-      // el panel más cercano y el segundo (la costura va donde están casi iguales)
-      let m1 = -2, m2 = -2, pent = false;
-      for (const k of centros) {
-        // los pentágonos "pesan" un poco menos, así quedan más chicos que los hexágonos
-        const dot = d[0] * k.p[0] + d[1] * k.p[1] + d[2] * k.p[2] - (k.pent ? .045 : 0);
-        if (dot > m1) { m2 = m1; m1 = dot; pent = k.pent; } else if (dot > m2) m2 = dot;
-      }
-      const costura = m1 - m2 < .012;
-      let r, gg, bb;
-      if (costura) { r = 120; gg = 125; bb = 132; }
-      else if (pent) { r = 22; gg = 24; bb = 30; }
-      else { const sombra = Math.min(1, (m1 - m2) * 9); r = 236 + sombra * 16; gg = 238 + sombra * 14; bb = 232 + sombra * 14; }
-      const i = (py * W + px) * 4;
-      img.data[i] = r; img.data[i + 1] = gg; img.data[i + 2] = bb; img.data[i + 3] = 255;
-    }
-  }
-  g.putImageData(img, 0, 0);
-  texPelota = new THREE.CanvasTexture(c);
-  texPelota.colorSpace = THREE.SRGBColorSpace;
-  texPelota.anisotropy = 16;
-  return texPelota;
-}
+  const hex = caras.map(([a, b, c]) => { const x = v[a][0] + v[b][0] + v[c][0], y = v[a][1] + v[b][1] + v[c][1], z = v[a][2] + v[b][2] + v[c][2]; const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; });
+  return [...v, ...hex].map((p) => new THREE.Vector3(...p)); // los 12 primeros son los pentágonos
+})();
 function crearPelota() {
-  const mat = new THREE.MeshPhysicalMaterial({ map: texturaPelota(), roughness: .32, clearcoat: .8, clearcoatRoughness: .25 });
+  const mat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .32, clearcoat: .8, clearcoatRoughness: .25 });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uCentros = { value: CENTROS_PELOTA };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDirPelota;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDirPelota = normalize(position);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vDirPelota;
+uniform vec3 uCentros[32];`).replace('#include <map_fragment>', `#include <map_fragment>
+{
+  vec3 d = normalize(vDirPelota);
+  float m1 = -2.0, m2 = -2.0; bool pent = false;
+  for (int i = 0; i < 32; i++) {
+    float k = dot(d, uCentros[i]) - (i < 12 ? 0.045 : 0.0); // los pentágonos un poco más chicos
+    if (k > m1) { m2 = m1; m1 = k; pent = i < 12; } else if (k > m2) { m2 = k; }
+  }
+  float borde = m1 - m2;
+  float aa = fwidth(borde) * 1.2 + 1e-4;
+  vec3 panel = pent ? vec3(0.085, 0.09, 0.11) : vec3(0.93, 0.94, 0.91) + 0.06 * clamp(borde * 9.0, 0.0, 1.0);
+  vec3 costura = vec3(0.47, 0.49, 0.52);
+  diffuseColor.rgb *= mix(costura, panel, smoothstep(0.012 - aa, 0.012 + aa, borde));
+}`);
+  };
   const m = new THREE.Mesh(new THREE.SphereGeometry(R_PEL, 96, 64), mat); // muchas caras: el borde queda redondo aunque esté grande
   m.scale.setScalar(ESCALA_PELOTA);
   m.castShadow = true;
@@ -631,7 +622,7 @@ export function crearEscena(lienzoCanvas, { cancha = 'barrio' } = {}) {
     pelota.position.y += (p.y + R_PEL * (ESCALA_PELOTA - 1) - pelota.position.y) * Math.min(1, dt * 30);
     pelota.position.z += (p.z - pelota.position.z) * Math.min(1, dt * 30);
     const mov = pelota.position.clone().sub(prev);
-    if (mov.lengthSq() > 1e-6) { const eje = new THREE.Vector3(mov.z, 0, -mov.x).normalize(); pelota.rotateOnWorldAxis(eje, mov.length() / (R_PEL * ESCALA_PELOTA)); }
+    if (mov.lengthSq() > 1e-6) { const eje = new THREE.Vector3(mov.z, 0, -mov.x).normalize(); pelota.rotateOnWorldAxis(eje, mov.length() / (R_PEL * ESCALA_PELOTA)); pelota.quaternion.normalize(); } // sin normalizar, el error se acumula y la pelota se estira
     sombraPel.position.set(pelota.position.x, .02, pelota.position.z);
     sombraPel.scale.setScalar(Math.max(.5, 1.7 - p.y * .2)); sombraPel.material.opacity = Math.max(.08, .35 - p.y * .05);
     if (vel > 16 && !p.duenio) part.emitir({ x: pelota.position.x, y: pelota.position.y, z: pelota.position.z, color: '#ffffff', tam: .25, vida: .25, crece: -.5, opacidad: .5 });
@@ -724,7 +715,36 @@ export function crearEscena(lienzoCanvas, { cancha = 'barrio' } = {}) {
     const dir = camPos.clone().sub(camMira).multiplyScalar(angosto - 1);
     camara.position.copy(camPos).add(dir).add(new THREE.Vector3((Math.random() - .5) * sacudida, (Math.random() - .5) * sacudida, 0));
     camara.lookAt(camMira);
+    redondear(camara);
     renderer.render(escena, camara);
+  }
+
+  // La pelota siempre redonda en pantalla. Con la perspectiva, una esfera lejos del centro de la imagen se ve
+  // como un óvalo estirado hacia afuera (1/cos del ángulo con el centro: en pantallas anchas pasa el 25%).
+  // Se compensa aplastándola en 3D justo eso, en la dirección en que se estira (solo cambia cómo se ve).
+  const rv = new THREE.Vector3(), fv = new THREE.Vector3(), av = new THREE.Vector3(), cero = new THREE.Vector3();
+  const mT = new THREE.Matrix4(), mA = new THREE.Matrix4(), mR = new THREE.Matrix4(), esc = new THREE.Vector3();
+  function redondear(cam) {
+    if (!pelota) return;
+    pelota.matrixAutoUpdate = false;
+    esc.setScalar(ESCALA_PELOTA);
+    mR.compose(cero, pelota.quaternion, esc);
+    mT.makeTranslation(pelota.position.x, pelota.position.y, pelota.position.z);
+    rv.copy(pelota.position).sub(cam.position).normalize();
+    cam.getWorldDirection(fv);
+    const c = Math.min(1, Math.max(.3, rv.dot(fv)));
+    av.copy(fv).addScaledVector(rv, -rv.dot(fv));
+    const la = av.length();
+    if (la > 1e-5) {
+      av.divideScalar(la);
+      const k = c - 1; // escala c en la dirección av: I + (c - 1)·a·aᵀ
+      mA.set(1 + k * av.x * av.x, k * av.x * av.y, k * av.x * av.z, 0,
+        k * av.y * av.x, 1 + k * av.y * av.y, k * av.y * av.z, 0,
+        k * av.z * av.x, k * av.z * av.y, 1 + k * av.z * av.z, 0,
+        0, 0, 0, 1);
+      pelota.matrix.copy(mT).multiply(mA).multiply(mR);
+    } else pelota.matrix.copy(mT).multiply(mR);
+    pelota.matrixWorldNeedsUpdate = true;
   }
 
   return {

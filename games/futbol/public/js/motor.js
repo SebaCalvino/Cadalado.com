@@ -615,6 +615,8 @@ const OTRO_ARCO = (m, j) => ({ x: j.s * m.L / 2, z: 0 });
 function soltar(m, j) {
   const p = m.pel;
   j.agarrada = false; j.manosT = 0;
+  // quién lo manejaba cuando la soltó (una persona o nadie = bot): para decir de quién fue el gol
+  (m.ultHid ??= {})[j.id] = m.hidDe?.[j.id] || null;
   p.duenio = null; p.penultimo = p.ultimo; p.ultimo = j.id; p.libreDe = j.id; p.libreT = .3;
 }
 
@@ -884,7 +886,10 @@ function gol(m, eq) {
   const contra = !!autorJ && autorJ.eq !== eq;
   const asist = !contra && p.penultimo && buscar(m, p.penultimo);
   if (autorJ && !contra) autorJ.goles += 1;
-  const g = { eq, autor: autorJ?.id || null, contra, asistencia: asist && asist.eq === eq && asist.id !== autorJ?.id ? asist.id : null, t: m.t, marcador: [...m.marcador] };
+  const asistencia = asist && asist.eq === eq && asist.id !== autorJ?.id ? asist.id : null;
+  const quien = (id) => (id ? (m.ultHid?.[id] !== undefined ? m.ultHid[id] : m.hidDe?.[id]) || null : null);
+  // autorHid / asistHid: la persona que manejaba a ese jugador (null = lo manejaba un bot)
+  const g = { eq, autor: autorJ?.id || null, autorHid: quien(autorJ?.id), contra, asistencia, asistHid: quien(asistencia), t: m.t, marcador: [...m.marcador] };
   m.goles.push(g);
   m.fase = 'gol'; m.faseT = 0; m.saca = 1 - eq;
   for (const j of m.jug) { j.cargando = false; j.carga = 0; }

@@ -64,15 +64,25 @@ export default {
     }
     if (path.startsWith('/api/') || path.startsWith('/ajedrez/api/')) {
       const nombre = await objetoPara(request, path);
-      const stub = env.OBJETOS.get(env.OBJETOS.idFromName(nombre));
-      const pedido = new Request(request);
-      pedido.headers.set('x-objeto', nombre);
-      try {
-        return await stub.fetch(pedido);
-      } catch (e) {
-        console.error(e);
-        return Response.json({ error: 'No se pudo completar la operación. Probá de nuevo.' }, { status: 503 });
+      // El cuerpo se lee una vez: así el pedido se puede repetir si el objeto se reinició en el medio
+      // (pasa en cada deploy: Cloudflare reinicia los Durable Objects y corta lo que estaba en curso).
+      const cuerpo = request.method === 'GET' || request.method === 'HEAD' || request.headers.get('upgrade') === 'websocket' ? null : await request.arrayBuffer();
+      let ultimo;
+      for (let intento = 0; intento < 3; intento++) {
+        const stub = env.OBJETOS.get(env.OBJETOS.idFromName(nombre)); // un stub nuevo por intento (el viejo puede quedar roto)
+        const pedido = new Request(request, cuerpo === null ? {} : { body: cuerpo });
+        pedido.headers.set('x-objeto', nombre);
+        try {
+          return await stub.fetch(pedido);
+        } catch (e) {
+          ultimo = e;
+          // solo se repite lo que Cloudflare marca como seguro de repetir (y no si el objeto está sobrecargado)
+          if (!e?.retryable || e?.overloaded) break;
+          await new Promise((r) => setTimeout(r, 120 * (intento + 1)));
+        }
       }
+      console.error(ultimo);
+      return Response.json({ error: 'No se pudo completar la operación. Probá de nuevo.' }, { status: 503 });
     }
     if (REDIRIGIR[path]) return Response.redirect(new URL(REDIRIGIR[path], url), 302);
     const m = PAGINA_SALA.exec(path);

@@ -13,6 +13,11 @@ export function destinoDe(clave) {
 }
 // Candados, presencia y posiciones duran segundos: viven solo en memoria (no gastan escrituras).
 const SOLO_MEMORIA = /^(lock|pres|pos):/;
+// Tope de memoria del caché: lo grande (fotos, listas largas) no se guarda en memoria y, si lo guardado
+// pasa el tope, se vacía. Un objeto tiene 128 MB: si el caché crece sin control, Cloudflare lo reinicia
+// y los pedidos en curso fallan ("No se pudo completar la operación").
+const GRANDE = 64 * 1024, TOPE_MEMORIA = 24 * 1024 * 1024;
+const pesoDe = (e) => (e ? (typeof e.v === 'string' ? e.v.length : JSON.stringify(e.v).length) * 2 + 64 : 16);
 
 // ---------------------------------------------------------------- almacén local (en el propio objeto)
 // Memoria + la base del Durable Object (SQLite). Lo que se lee se trae una vez y queda en memoria;
@@ -21,24 +26,40 @@ export class AlmacenLocal {
   constructor(storage) {
     this.storage = storage;
     this.mem = new Map(); // clave → { v, exp } | null (no existe)
+    this.pesos = new Map(); // clave → bytes aproximados de lo que hay en memoria
+    this.bytes = 0;
+  }
+  recordar(k, e) {
+    this.olvidar(k);
+    const p = pesoDe(e);
+    if (p > GRANDE && !SOLO_MEMORIA.test(k)) return; // lo grande se lee de la base cada vez
+    if (this.mem.size > 20000 || this.bytes + p > TOPE_MEMORIA) {
+      // se vacía lo que está en la base (se vuelve a leer); candados, presencia y posiciones viven solo acá y se quedan
+      for (const c of [...this.mem.keys()]) if (!SOLO_MEMORIA.test(c)) this.olvidar(c);
+    }
+    this.mem.set(k, e); this.pesos.set(k, p); this.bytes += p;
+  }
+  olvidar(k) {
+    const p = this.pesos.get(k);
+    if (p !== undefined) { this.bytes -= p; this.pesos.delete(k); }
+    this.mem.delete(k);
   }
 
   async entrada(k) {
     let e = this.mem.get(k);
     if (e === undefined) {
       e = SOLO_MEMORIA.test(k) ? null : (await this.storage.get(k)) ?? null;
-      if (this.mem.size > 20000) this.mem.clear(); // por las dudas (el club guarda mucho)
-      this.mem.set(k, e);
+      this.recordar(k, e);
     }
     if (e && e.exp && e.exp < Date.now()) {
-      this.mem.set(k, null);
+      this.recordar(k, null);
       if (!SOLO_MEMORIA.test(k)) await this.storage.delete(k);
       return null;
     }
     return e;
   }
   async guardar(k, e) {
-    this.mem.set(k, e);
+    this.recordar(k, e);
     if (SOLO_MEMORIA.test(k)) return;
     if (e) await this.storage.put(k, e);
     else await this.storage.delete(k);
@@ -59,7 +80,7 @@ export class AlmacenLocal {
     return true;
   }
   async del(k) {
-    this.mem.set(k, null);
+    this.recordar(k, null);
     if (!SOLO_MEMORIA.test(k)) await this.storage.delete(k);
   }
   async hset(k, campo, valor, ttlSec) {
