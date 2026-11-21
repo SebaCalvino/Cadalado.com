@@ -175,7 +175,7 @@ export function montarGrupo(opciones = {}) {
   const muroVisto = () => { try { return Number(localStorage.getItem(MURO_VISTO)) || 0; } catch { return 0; } };
   const marcarMuroVisto = () => { const t = notisMuro[0]?.ts || 0; if (t > muroVisto()) { try { localStorage.setItem(MURO_VISTO, String(t)); } catch {} } };
   const irAlPost = (id) => { const destino = '/#post-' + id; if (location.pathname === '/') { location.hash = 'post-' + id; } else location.href = destino; };
-  const textoNotiMuro = (n) => n.tipo === 'post' ? `<b>${esc(n.de)}</b> publicó en el muro: “${esc(n.texto)}”` : n.tipo === 'resp' ? `<b>${esc(n.de)}</b> comentó tu publicación: “${esc(n.texto)}”` : `<b>${esc(n.de)}</b> respondió en una publicación donde comentaste: “${esc(n.texto)}”`;
+  const textoNotiMuro = (n) => n.tipo === 'post' ? `<b>${esc(n.de)}</b> hizo una publicación: “${esc(n.texto)}”` : n.tipo === 'resp' ? `<b>${esc(n.de)}</b> comentó tu publicación: “${esc(n.texto)}”` : `<b>${esc(n.de)}</b> respondió en una publicación donde comentaste: “${esc(n.texto)}”`;
   const tituloNotiMuro = (n) => n.tipo === 'post' ? 'Nueva publicación' : n.tipo === 'resp' ? 'Te comentaron' : 'Te respondieron';
   // las invitaciones de los últimos 10 minutos (las que ya viste en esta pestaña no se repiten)
   let desde = Math.max(Date.now() - 10 * 60_000, Number(sessionStorage.getItem('cadalado.inv.desde')) || 0), irVisto = Number(sessionStorage.getItem('cadalado.grupo.ir')) || 0, abierto = false, pestana = 'amigos';
@@ -464,7 +464,7 @@ export function montarGrupo(opciones = {}) {
     for (const a of social.amigos.filter((x) => x.sinLeer)) items.push(`<div class="sc-noti nueva">${fotoDe(a)}<div><p><b>${nombreCon(a)}</b> te escribió: ${esc(String(a.ultimo?.texto || '').slice(0, 80))}<small>${hace(a.ultimo?.ts || Date.now())}</small></p><div><a class="sc-btn lima" href="/perfil#chats:${encodeURIComponent(a.usuario)}" style="text-decoration:none">Responder</a></div></div></div>`);
     for (const n of notisMuro.slice(0, 12)) items.push(`<div class="sc-noti ${n.ts > muroVisto() ? 'nueva' : ''}">${fotoDe({ nombre: n.de, usuario: n.usuario, foto: n.foto, look: n.look })}<div><p>${textoNotiMuro(n)}<small>${hace(n.ts)}</small></p><div><button class="sc-btn ${n.ts > muroVisto() ? 'lima' : ''}" data-muro-ver="${esc(n.post)}">Ver</button></div></div></div>`);
     for (const p of social.enviadas) items.push(`<div class="sc-noti">${fotoDe(p)}<div><p>Le mandaste una solicitud a <b>${nombreCon(p)}</b>.<small>Esperando que la acepte</small></p></div></div>`);
-    return items.length ? items.join('') : `<p class="sc-vacio" style="text-align:center;margin-top:40px">${usuario ? 'No tenés notificaciones.<br>Cuando te manden una solicitud, te inviten a una lobby o te comenten en el muro, aparece acá y te avisamos fuerte.' : '<a href="/entrar">Entrá con tu cuenta</a> para recibir solicitudes e invitaciones.'}</p>`;
+    return items.length ? items.join('') : `<p class="sc-vacio" style="text-align:center;margin-top:40px">${usuario ? 'No tenés notificaciones.<br>Cuando te manden una solicitud, te inviten a una lobby o te comenten una publicación, aparece acá y te avisamos fuerte.' : '<a href="/entrar">Entrá con tu cuenta</a> para recibir solicitudes e invitaciones.'}</p>`;
   }
   function vistaLobbys() {
     const fila = (g) => `<div class="sc-fila"><div style="display:flex">${g.miembros.slice(0, 4).map((m) => fotoDe(m, { clase: 'apilada' })).join('')}</div>

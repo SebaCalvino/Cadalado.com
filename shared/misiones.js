@@ -11,20 +11,27 @@ export const EVENTO = {
   hasta: Date.parse(`2026-11-28T00:00:00${ARG}`), // una semana (hasta el jueves 27 a la noche)
   pasos: [
     { id: 'bs', texto: 'Cazá 25 palomas en Battle Shmitz', meta: 25 },
-    { id: 'kart', texto: 'Atropellá 10 palomas en La Carrera de Elidiprimio', meta: 10 },
-    { id: 'partidas', texto: 'Jugá 5 partidas de cualquier juego', meta: 5 },
-    { id: 'gana', texto: 'Ganá una partida de Battle Shmitz o de La Carrera de Elidiprimio', meta: 1 },
-    { id: 'muro', texto: 'Publicá en el muro algo que diga “currucucú”', meta: 1 },
+    { id: 'foto', texto: 'Hacé una publicación con una foto y un texto', meta: 1 },
+    { id: 'amigos', texto: 'Jugá 5 partidas con amigos', meta: 5 },
+    { id: 'gana', texto: 'Ganá una partida de Battle Shmitz', meta: 1 },
   ],
 };
 const clave = (uid) => `mision:${EVENTO.id}:${uid}`;
 export const eventoActivo = (ahora = Date.now()) => ahora >= EVENTO.desde && ahora < EVENTO.hasta;
 
 async function leer(uid) {
-  try { return JSON.parse(await getStore().get(clave(uid))) || { paso: 0, progreso: 0, hecha: false }; } catch { return { paso: 0, progreso: 0, hecha: false }; }
+  let e;
+  try { e = JSON.parse(await getStore().get(clave(uid))) || { paso: 0, progreso: 0, hecha: false }; } catch { e = { paso: 0, progreso: 0, hecha: false }; }
+  // si la lista de misiones se achicó y ya había pasado todas, queda completa (y con su premio)
+  if (!e.hecha && e.paso >= EVENTO.pasos.length) {
+    e.hecha = true;
+    await darPremio(uid);
+    await getStore().set(clave(uid), JSON.stringify(e), 60 * 86400);
+  }
+  return e;
 }
 
-// Suma avance a una cuenta. tipo: el id del paso ('bs', 'kart', 'partidas', 'gana', 'muro').
+// Suma avance a una cuenta. tipo: el id del paso ('bs', 'foto', 'amigos', 'gana').
 // Solo cuenta para el paso en el que está (se cumplen en orden). Devuelve { paso, completo } si avanzó.
 export async function sumar(uid, tipo, n = 1, ahora = Date.now()) {
   if (!uid || !eventoActivo(ahora)) return null;

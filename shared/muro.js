@@ -97,8 +97,8 @@ export async function publicar(request, u, { nombre, texto, foto }) {
   if (f) await s.set(`muro:foto:${p.id}`, f);
   await Promise.all([s.hset('muro:posts', p.id, JSON.stringify(p)), s.hset('muro:claves', p.id, clave)]);
   await podar(s);
-  // misión del evento: publicar algo que diga "currucucú"
-  if (u && /currucuc[uú]/i.test(t)) await sumarMision(u.id, 'muro').catch(() => null);
+  // misión del evento: hacer una publicación con foto y texto
+  if (u && f && t) await sumarMision(u.id, 'foto').catch(() => null);
   // a sus amigos les llega el aviso de que publicó
   if (u) {
     const rel = await s.hgetall(`amigos:${u.id}`);
