@@ -133,7 +133,8 @@ export async function publicar(request, u, { nombre, texto, foto }) {
 // ---------------------------------------------------------------- notificaciones del muro
 // Cada cuenta tiene su lista (las últimas 30): publicaciones de sus amigos y comentarios en lo suyo.
 const MAX_NOTIS = 30;
-async function notificar(uids, item) {
+// También lo usan otros (por ejemplo, cuando un amigo te regala fichas).
+export async function notificar(uids, item) {
   const s = getStore();
   await Promise.all([...new Set(uids)].filter(Boolean).map((uid) => s.lpush(`notis:${uid}`, JSON.stringify(item), MAX_NOTIS)));
 }
@@ -144,7 +145,7 @@ export async function notisDe(uid) {
   const todas = (await getStore().lrange(`notis:${uid}`, 0, MAX_NOTIS - 1)).map(parse).filter(Boolean);
   const vistas = new Map(), salida = [];
   for (const n of todas) {
-    const k = `${n.tipo}|${n.usuario}|${n.post}`;
+    const k = n.tipo === 'fichas' ? `${n.tipo}|${n.ts}` : `${n.tipo}|${n.usuario}|${n.post}`;
     if (vistas.has(k)) { vistas.get(k).veces = (vistas.get(k).veces || 1) + 1; continue; }
     const item = { ...n };
     vistas.set(k, item);

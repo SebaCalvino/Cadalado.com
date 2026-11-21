@@ -526,6 +526,34 @@ export const NPCS = [
     ],
   },
   {
+    id: 'brunorot',
+    nombre: 'Bruno Rot',
+    // Mítico. Repartidor de PedidosYa (y, según él, el creador de la compañía). Ludópata como Dobro, a quien le
+    // debe un palo en apuestas; muy judío, cita la Torá; amigo de Turquie; dice que el caso Bernstein lo empezó él.
+    // Todo inventado para el show. Modelo de Meshy: modelos/brunorot.glb.
+    look: { modelo: 'brunorot', clips: { habla: 'Talk_Passionately', festeja: 'Cheer_with_Both_Hands', baila: 'Shake_It_Off_Dance' }, travesuras: { quieto: ['habla', 'habla', 'festeja', 'baila'], corre: ['festeja'] }, piel: '#e8c4a8', pelo: { estilo: 'rulos', color: '#5a3a22' }, ojos: '#4a3020', cuerpo: 'normal', ropa: { remera: '#e0262f', pantalon: '#1c1c22', zapatillas: '#e0262f' }, genero: 'h' },
+    frases: [
+      'Le debo un palo a Dobro. Un palo. No le digan que estoy acá.',
+      'Dobro, te pago la semana que viene. Te lo juro por la Torá.',
+      'Perdí 300 lucas en la ruleta. Ya las recupero, tranqui.',
+      'Una más y lo recupero todo. Una más.',
+      'Doble o nada, {jugador}. Dale, doble o nada.',
+      'Todo al rojo. Siempre todo al rojo.',
+      'Tu pedido está en camino, {jugador}. Bueno, lo aposté. Pero está en camino.',
+      'Soy repartidor de PedidosYa. Y el creador de la compañía, ojo.',
+      'Yo fundé PedidosYa. Nadie me cree, pero la fundé yo.',
+      'El caso Bernstein lo empecé yo. El original soy yo.',
+      'La contraseña de Sandra Bernstein la saqué en dos minutos. No pregunten cómo.',
+      'Turquie es mi amigo. Si pregunta alguien, estuve con él toda la noche.',
+      'Como dice la Torá: no apostarás. Mentira, no dice eso. Apuesto.',
+      'Shabat shalom, {jugador}. ¿Apostamos algo?',
+      'Leí la parashá de la semana mientras esperaba el pedido.',
+      'Hashem me ilumina en el blackjack. A veces.',
+      'Dobro, ¿me fiás una ficha? Una sola.',
+      'Si gano esta, le pago a Dobro. Si pierdo, también. Algún día.',
+    ],
+  },
+  {
     id: 'alfred',
     nombre: 'Alfred',
     // Trabaja en Kiwi con Vane. Hace ensaladas de sushi y pokes, y siempre te pregunta cómo le transferís. Es venezolano.

@@ -16,7 +16,7 @@ const CLAVE = 'cadalado.look';
 const u = await yo();
 const leerLocal = () => { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch { return null; } };
 let look = limpiarLook(u?.look || leerLocal() || LOOK_BASE);
-let tienda = { mias: [], skins: [], rarezas: {}, deEvento: ['paloma'] };
+let tienda = { mias: [], skins: [], rarezas: {}, deEvento: ['paloma'], retiradas: ['capitan', 'chapa', 'claude'] };
 let vista = { panel: 'casillas', lugar: 0 }; // 'casillas' | 'skins' | 'gestos'
 const COMUN = '#9aa4ad';
 
@@ -81,12 +81,11 @@ function pintarAnims() {
 }
 function probar(id) { prueba = { id, hasta: performance.now() + Math.max(2.5, (POR_GESTO[id]?.dur || 3)) * 1000 }; pintarAnims(); }
 
-// ---------------------------------------------------------------- miniaturas de los gestos (con tu skin)
-const minis = new Map(); // `${skin}|${gesto}` -> dataURL
+// ---------------------------------------------------------------- miniaturas de los gestos: silueta blanca (igual para todas las skins)
+const minis = new Map(); // gesto -> dataURL
 let motorMini = null, colaMini = Promise.resolve();
-const claveSkin = () => look.npc || 'yo:' + JSON.stringify(lookParaDibujo(look)).length;
 function miniatura(id) {
-  const k = claveSkin() + '|' + id;
+  const k = id;
   if (!minis.has(k)) minis.set(k, (colaMini = colaMini.then(async () => {
     if (!motorMini) {
       const c = document.createElement('canvas'); c.width = 200; c.height = 200;
@@ -97,10 +96,12 @@ function miniatura(id) {
       motorMini = { r, e, c, cam: new THREE.PerspectiveCamera(32, 1, 0.1, 40), p: null, skin: null };
     }
     const m = motorMini;
-    if (m.skin !== claveSkin()) {
-      if (m.p) { m.e.remove(m.p.grupo); m.p.dispose?.(); }
-      m.p = crearPersona(THREE, { ...lookParaDibujo(look), travesuras: {} }, { sombras: false }); await m.p.listo;
-      m.e.add(m.p.grupo); m.skin = claveSkin(); m.p.grupo.rotation.y = -0.4;
+    if (!m.p) {
+      // un cuerpo cualquiera, todo blanco: solo se ve la pose (como los íconos de emotes)
+      m.p = crearPersona(THREE, { ...POR_ID.julo.look, travesuras: {} }, { sombras: false }); await m.p.listo;
+      const blanco = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#aebfdc' });
+      m.p.grupo.traverse((o) => { if (o.isMesh) o.material = blanco; });
+      m.e.add(m.p.grupo); m.p.grupo.rotation.y = -0.4;
     }
     m.p.grupo.traverse((o) => { if (o.isSprite) o.visible = false; });
     for (let i = 0; i < 20; i++) m.p.animar('g-quieto', 1 / 30);
@@ -118,7 +119,7 @@ function llenarMinis() {
 }
 
 // ---------------------------------------------------------------- datos de cada skin
-const tuya = (id) => !id || tienda.mias.includes(id) || (!tienda.skins.find((s) => s.id === id) && !(tienda.deEvento || []).includes(id));
+const tuya = (id) => !id || tienda.mias.includes(id) || (!tienda.skins.find((s) => s.id === id) && ![...(tienda.deEvento || []), ...(tienda.retiradas || [])].includes(id));
 function infoSkin(id) {
   if (!id) return { nombre: u?.nombre || 'Tu personaje', rareza: 'Tu personaje', color: '#c5f04a', frase: 'El que armaste vos.' };
   const s = tienda.skins.find((x) => x.id === id), r = tienda.rarezas[s?.rareza];
@@ -138,7 +139,7 @@ function pintar() {
   if (vista.panel === 'skins') {
     const orden = ['secreta', 'mitica', 'legendaria', 'epica', 'rara', 'comun'];
     // las secretas solo aparecen si son tuyas (si no, nadie sabe que existen)
-    const delElenco = [...NPCS.map((n) => n.id), ...SECRETOS.map((n) => n.id).filter((id) => tienda.mias.includes(id))].sort((a, b) => {
+    const delElenco = [...NPCS.map((n) => n.id).filter((id) => !(tienda.retiradas || []).includes(id) || tienda.mias.includes(id)), ...SECRETOS.map((n) => n.id).filter((id) => tienda.mias.includes(id))].sort((a, b) => {
       const sa = tienda.skins.find((s) => s.id === a), sb = tienda.skins.find((s) => s.id === b);
       return (tuya(b) - tuya(a)) || orden.indexOf(sa?.rareza) - orden.indexOf(sb?.rareza);
     });

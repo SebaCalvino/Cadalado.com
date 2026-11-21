@@ -16,36 +16,41 @@ export const RAREZAS = {
 // Por ahora todas salen 500 fichas (la rareza queda para el color y lo exclusivo).
 // Cada una con su frase célebre, que sale en la portada.
 export const SKINS = [
+  { id: 'brunorot', rareza: 'mitica', precio: 500, frase: 'Le debo un palo a Dobro. Ya se lo pago.', nuevo: true },
   { id: 'bigjeff', rareza: 'legendaria', precio: 500, frase: 'Toto dibujó el mapa del tesoro de la isla.', nuevo: true },
   { id: 'charliekirk', rareza: 'legendaria', precio: 500, frase: 'Traje un cronómetro para el debate.', nuevo: true },
   { id: 'netanyahu', rareza: 'legendaria', precio: 500, frase: 'Israel es el mejor país del mundo. Esto no es una opinión.', nuevo: true },
-  { id: 'trump', rareza: 'legendaria', precio: 500, frase: 'Sos un perdedor. Tremendo perdedor. Todos lo dicen.', nuevo: true },
-  { id: 'milei', rareza: 'legendaria', precio: 500, frase: '¡Viva la libertad, carajo!', nuevo: true },
+  { id: 'trump', rareza: 'epica', precio: 500, frase: 'Sos un perdedor. Tremendo perdedor. Todos lo dicen.', nuevo: true },
+  { id: 'milei', rareza: 'epica', precio: 500, frase: '¡Viva la libertad, carajo!', nuevo: true },
   { id: 'alfred', rareza: 'epica', precio: 500, frase: '¿Y cómo me vas a transferir, pana?' },
   { id: 'teo', rareza: 'mitica', precio: 500, frase: 'T-t-todo bien, Ma-Maica?' },
   { id: 'ferchus', rareza: 'legendaria', precio: 500, frase: '¿Querés panini, medialunas, café?' },
-  { id: 'vicky', rareza: 'legendaria', precio: 500, frase: 'Solo tarjeta o efectivo.' },
-  { id: 'dorin', rareza: 'epica', precio: 500, frase: 'No me estoy quedando pelado. Es la luz.' },
+  { id: 'vicky', rareza: 'epica', precio: 500, frase: 'Solo tarjeta o efectivo.' },
+  { id: 'dorin', rareza: 'rara', precio: 500, frase: 'No me estoy quedando pelado. Es la luz.' },
   { id: 'suti', rareza: 'epica', precio: 500, frase: 'La Torá dice que hay que estar alegre. Jajajaja.' },
-  { id: 'marti', rareza: 'legendaria', precio: 500, frase: 'Una vez Asman entró a mi clase. Le enseñé quién manda.' },
-  { id: 'maica', rareza: 'epica', precio: 500, frase: '¿Alguien tiene el resumen de química?' },
-  { id: 'trosman', rareza: 'epica', precio: 500, frase: 'YA ESTÁ, Shmitz y Jávila.' },
+  { id: 'marti', rareza: 'epica', precio: 500, frase: 'Una vez Asman entró a mi clase. Le enseñé quién manda.' },
+  { id: 'maica', rareza: 'rara', precio: 500, frase: '¿Alguien tiene el resumen de química?' },
+  { id: 'trosman', rareza: 'rara', precio: 500, frase: 'YA ESTÁ, Shmitz y Jávila.' },
   { id: 'batata', rareza: 'mitica', precio: 500, frase: '¡Fe, gloria y aguante el Gasolero!' },
-  { id: 'capitan', rareza: 'comun', precio: 500, frase: '¡Ningún pibe se queda sin mate!' },
-  { id: 'chapa', rareza: 'comun', precio: 500, frase: 'Mi batería está al 3%. Igual corro.' },
-  { id: 'claude', rareza: 'comun', precio: 500, frase: 'Si encuentran un bug, era una función.' },
   { id: 'angie', rareza: 'rara', precio: 500, frase: '¿Vieron a Nacho? Qué lindo que es Nacho.' },
   { id: 'olcho', rareza: 'rara', precio: 500, frase: 'Hola, soy la rata. Jaja.' },
   { id: 'sandra', rareza: 'rara', precio: 500, frase: 'Desde el caso Bernstein no volví a ser la misma.' },
-  { id: 'franba', rareza: 'legendaria', precio: 500, frase: 'No me estoy quedando pelado. Es la luz.' },
+  { id: 'franba', rareza: 'epica', precio: 500, frase: 'No me estoy quedando pelado. Es la luz.' },
   { id: 'elidiprimio', rareza: 'epica', precio: 500, frase: '¿Qué hacen, manga de wops?' },
   { id: 'julo', rareza: 'epica', precio: 500, frase: 'Hice un deploy en la heladera. Anda.' },
   { id: 'faur', rareza: 'epica', precio: 500, frase: 'Uno más y me voy. Mentira, me quedo.' },
-  { id: 'volcho', rareza: 'epica', precio: 500, frase: '¿Quién? El volcho.' },
+  { id: 'volcho', rareza: 'rara', precio: 500, frase: '¿Quién? El volcho.' },
   { id: 'glinsky', rareza: 'epica', precio: 500, frase: 'Esto es una tecnología exponencial, ¿se dan cuenta?' },
   { id: 'angeles', rareza: 'legendaria', precio: 500, frase: 'Mi stack: HTML, CSS y danza contemporánea.' },
   { id: 'dobro', rareza: 'mitica', precio: 500, frase: 'La casa siempre gana. La casa soy yo.' },
-  { id: 'mati', rareza: 'mitica', precio: 500, frase: 'Queque.' },
+  { id: 'mati', rareza: 'legendaria', precio: 500, frase: 'Queque.' },
+];
+
+// Skins que ya no se venden (las comunes de antes): el que la tenía la sigue teniendo, nadie más la consigue.
+export const RETIRADAS = [
+  { id: 'capitan', rareza: 'comun', precio: 500, frase: '¡Ningún pibe se queda sin mate!' },
+  { id: 'chapa', rareza: 'comun', precio: 500, frase: 'Mi batería está al 3%. Igual corro.' },
+  { id: 'claude', rareza: 'comun', precio: 500, frase: 'Si encuentran un bug, era una función.' },
 ];
 
 // Skins secretas: no se venden, no salen en el cofre ni en ningún listado. Se desbloquean siguiendo pistas
@@ -67,8 +72,8 @@ async function huella(t) {
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
-// La tienda rota todos los días a la medianoche de Argentina: no está todo en venta, solo un par.
-// 3 destacadas (una mítica o legendaria, la nueva y una épica) y 4 diarias (comunes y raras, alguna épica).
+// La tienda rota todos los días a la medianoche de Argentina: no está todo en venta, pero sí más de la mitad.
+// Destacadas: las nuevas, 2 míticas o legendarias y 2 épicas. Diarias: 2 míticas o legendarias, 3 épicas y 3 raras.
 const DIA_MS = 86_400_000, ARG_MS = 3 * 3_600_000;
 export const diaDeHoy = (ahora = Date.now()) => Math.floor((ahora - ARG_MS) / DIA_MS);
 function mezclar(lista, semilla) {
@@ -79,14 +84,14 @@ function mezclar(lista, semilla) {
   return a;
 }
 export function rotacion(dia = diaDeHoy()) {
-  const top = mezclar(SKINS.filter((s) => (s.rareza === 'mitica' || s.rareza === 'legendaria') && !s.nuevo), dia);
-  const fijas = SKINS.filter((s) => s.nuevo);
-  const epicas = mezclar(SKINS.filter((s) => s.rareza === 'epica' && !s.nuevo), dia * 31 + 7);
-  const destacadas = [...fijas, ...top, ...epicas].slice(0, Math.max(3, fijas.length));
-  const resto = mezclar(SKINS.filter((s) => !destacadas.includes(s) && (s.rareza === 'comun' || s.rareza === 'rara')), dia * 37 + 13);
-  const sobra = mezclar(SKINS.filter((s) => !destacadas.includes(s) && s.rareza === 'epica'), dia * 41 + 29);
-  const diarias = [...resto.slice(0, 3), dia % 2 ? sobra[0] : resto[3]].filter(Boolean);
-  return { destacadas: destacadas.map((s) => s.id), diarias: diarias.map((s) => s.id) };
+  const altas = (x) => x.rareza === 'mitica' || x.rareza === 'legendaria';
+  const fijas = SKINS.filter((x) => x.nuevo);
+  const top = mezclar(SKINS.filter((x) => altas(x) && !x.nuevo), dia);
+  const epicas = mezclar(SKINS.filter((x) => x.rareza === 'epica' && !x.nuevo), dia * 31 + 7);
+  const raras = mezclar(SKINS.filter((x) => x.rareza === 'rara' && !x.nuevo), dia * 37 + 13);
+  const destacadas = [...fijas, ...top.slice(0, 2), ...epicas.slice(0, 2)];
+  const diarias = [...top.slice(2, 4), ...epicas.slice(2, 5), ...raras.slice(0, 3)];
+  return { destacadas: destacadas.map((x) => x.id), diarias: diarias.map((x) => x.id) };
 }
 export const enVenta = (dia = diaDeHoy()) => { const r = rotacion(dia); return [...r.destacadas, ...r.diarias]; };
 const clave = (q) => `skins:${q}`;
@@ -105,8 +110,9 @@ export async function tienda(pid, u) {
   return {
     cofre: await estadoCofre(q),
     saldo: await saldo(q), mias: tengo, rarezas: RAREZAS, cuenta: !!u, regalos: u ? await regalosNuevos(u) : [],
-    skins: [...SKINS, ...DE_EVENTO.filter((x) => tengo.includes(x.id)), ...SECRETAS.filter((x) => tengo.includes(x.id))],
+    skins: [...SKINS, ...DE_EVENTO.filter((x) => tengo.includes(x.id)), ...RETIRADAS.filter((x) => tengo.includes(x.id)), ...SECRETAS.filter((x) => tengo.includes(x.id))],
     deEvento: DE_EVENTO.map((x) => x.id), // las de evento: solo si te la ganaste
+    retiradas: RETIRADAS.map((x) => x.id), // las que ya no se venden: solo si ya eran tuyas
     ...rot,
     renueva: (dia + 1) * DIA_MS + ARG_MS,
   };
@@ -143,6 +149,31 @@ export async function regalar(pid, u, id, para) {
   await getStore().lpush(`regalos:${otro.id}`, JSON.stringify({ de: u.nombre, usuario: u.usuario, skin: id, ts: Date.now() }), 50, 365 * 86400);
   return { saldo: restan, mias: await mias(q), para: otro.nombre };
 }
+// Regalar fichas a un amigo: sale de tu saldo y entra al suyo. Con tope por regalo y por día (así nadie
+// vacía cuentas ajenas por error ni se arma una fábrica de fichas con cuentas truchas).
+export const REGALO_FICHAS = { min: 100, max: 50_000, porDia: 100_000 };
+export async function regalarFichas(pid, u, para, monto) {
+  if (!u) throw err('Para regalar tenés que entrar con tu cuenta.', 401);
+  const n = Math.floor(Number(monto));
+  if (!Number.isFinite(n) || n < REGALO_FICHAS.min) throw err(`El mínimo es ${REGALO_FICHAS.min} fichas.`);
+  if (n > REGALO_FICHAS.max) throw err(`El máximo por regalo es ${REGALO_FICHAS.max.toLocaleString('es-AR')} fichas.`);
+  const otro = await usuarioPorNombre(String(para || ''));
+  if (!otro || otro.id === u.id) throw err('Elegí a un amigo.', 404);
+  const store = getStore();
+  if ((await store.hget(`amigos:${u.id}`, otro.id)) !== 'amigo') throw err('Solo se le regala a tus amigos.', 403);
+  const kDia = `regalo-fichas:${u.id}:${diaDeHoy()}`;
+  const ya = Number(await store.get(kDia)) || 0;
+  if (ya + n > REGALO_FICHAS.porDia) throw err(`Hoy ya regalaste ${ya.toLocaleString('es-AR')}. El tope es ${REGALO_FICHAS.porDia.toLocaleString('es-AR')} por día.`);
+  const restan = await mover(quien(pid, u.id), -n); // si no te alcanza, corta acá
+  await store.set(kDia, String(ya + n), 2 * 86400);
+  await mover(quien(null, otro.id), n);
+  await store.lpush(`regalos:${otro.id}`, JSON.stringify({ de: u.nombre, usuario: u.usuario, fichas: n, ts: Date.now() }), 50, 365 * 86400);
+  const { notificar } = await import('./muro.js');
+  const p = (await import('./cuenta.js')).publico(u);
+  await notificar([otro.id], { tipo: 'fichas', de: p.nombre, usuario: p.usuario, foto: p.foto || 0, look: p.look || null, admin: false, monto: n, texto: `${n.toLocaleString('es-AR')} fichas`, ts: Date.now() });
+  return { saldo: restan, para: otro.nombre, monto: n };
+}
+
 async function regalosNuevos(u) {
   const store = getStore();
   const visto = Number(await store.get(`regalos-visto:${u.id}`)) || 0;
@@ -194,11 +225,12 @@ export const PROB_COFRE = { mitica: 0.025, legendaria: 0.09, epica: 0.2, rara: 0
 export const GARANTIA = 7;
 export const FICHAS_REPETIDA = 250;
 const ORDEN_RAREZAS = ['mitica', 'legendaria', 'epica', 'rara', 'comun'];
-const rarezaDe = (id) => SKINS.find((x) => x.id === id)?.rareza;
+const rarezaDe = (id) => [...SKINS, ...RETIRADAS].find((x) => x.id === id)?.rareza;
 export function poolCofre(dia = diaDeHoy()) {
   // cambia todos los días (y no se le cuenta a nadie qué hay adentro hasta que lo abre)
   const de = (rareza, n, k) => mezclar(SKINS.filter((x) => x.rareza === rareza), dia * 53 + k).slice(0, n);
-  return [...de('mitica', 1, 1), ...de('legendaria', 2, 2), ...de('epica', 3, 3), ...de('rara', 3, 4), ...de('comun', 3, 5)].map((x) => x.id);
+  const comunes = de('comun', 3, 5);
+  return [...de('mitica', 1, 1), ...de('legendaria', 2, 2), ...de('epica', 3, 3), ...de('rara', 6 - comunes.length, 4), ...comunes].map((x) => x.id);
 }
 export function sortearCofre(pool, r = Math.random, garantizada = false) {
   const por = {};

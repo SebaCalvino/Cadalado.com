@@ -67,8 +67,8 @@ test('tienda: se compra una skin en venta con las fichas del casino y no se pued
   let r = await a('GET', `/tienda?pid=${pid}`);
   assert.equal(r.data.saldo, 8_000);
   assert.ok(r.data.skins.every((s) => s.precio === 500), 'todas a 500');
-  assert.equal(r.data.destacadas.length, Math.max(3, r.data.skins.filter((s) => s.nuevo).length));
-  assert.equal(r.data.diarias.length, 4);
+  assert.equal(r.data.destacadas.length, r.data.skins.filter((s) => s.nuevo).length + 4);
+  assert.equal(r.data.diarias.length, 8);
   assert.ok(r.data.skins.every((s) => s.frase), 'todas tienen su frase');
   const venta = [...r.data.destacadas, ...r.data.diarias];
   const barata = r.data.skins.filter((s) => r.data.diarias.includes(s.id)).sort((x, y) => x.precio - y.precio)[0];
@@ -77,7 +77,8 @@ test('tienda: se compra una skin en venta con las fichas del casino y no se pued
   assert.deepEqual(r.data.mias, [barata.id]);
   r = await a('POST', '/tienda/comprar', { pid, skin: barata.id });
   assert.equal(r.data.saldo, 8_000 - barata.precio, 'comprarla otra vez no cobra');
-  const fuera = ['capitan', 'chapa', 'claude', 'angie', 'olcho', 'sandra'].find((id) => !venta.includes(id));
+  const { SKINS } = await import('../tienda.js');
+  const fuera = SKINS.map((x) => x.id).find((id) => !venta.includes(id));
   r = await a('POST', '/tienda/comprar', { pid, skin: fuera });
   assert.equal(r.status, 400, 'lo que no está en venta hoy no se compra');
   assert.equal((await a('GET', `/tienda?pid=${pid}`)).data.saldo, 8_000 - barata.precio);
@@ -85,14 +86,14 @@ test('tienda: se compra una skin en venta con las fichas del casino y no se pued
 
 test('tienda: la rotación es fija por día, cambia entre días y vende solo una selección', async () => {
   const { rotacion, enVenta, SKINS } = await import('../tienda.js');
-  const cantidad = Math.max(3, SKINS.filter((s) => s.nuevo).length) + 4;
+  const cantidad = SKINS.filter((s) => s.nuevo).length + 4 + 8;
   assert.deepEqual(rotacion(20800), rotacion(20800));
   const distintas = new Set(Array.from({ length: 10 }, (_, i) => enVenta(20800 + i).join()));
   assert.ok(distintas.size >= 8);
   for (let d = 20800; d < 20900; d++) {
     const v = enVenta(d);
     assert.equal(new Set(v).size, cantidad);
-    assert.ok(v.length < SKINS.length / 2);
+    assert.ok(v.length < SKINS.length * 0.7 + 1); // más de la mitad, pero no todo
   }
 });
 
@@ -261,4 +262,36 @@ test('tienda: la skin secreta no aparece en ningún lado hasta que se escribe la
   assert.equal((await a('POST', '/tienda/codigo', { pid, codigo: 'fuera de mi despacho' })).status, 400, 'una sola vez');
   // sin cuenta no
   assert.equal((await cliente('11.0.9.2')('POST', '/tienda/codigo', { pid: 'pidsec' + rnd(), codigo: 'fuera de mi despacho' })).status, 401);
+});
+
+test('tienda: las comunes de antes ya no se venden y Bruno Rot es mítico', async () => {
+  const { SKINS, RETIRADAS, poolCofre } = await import('../tienda.js');
+  for (const id of ['capitan', 'chapa', 'claude']) {
+    assert.ok(!SKINS.some((x) => x.id === id), id + ' no está en venta');
+    assert.ok(RETIRADAS.some((x) => x.id === id));
+  }
+  assert.equal(SKINS.find((x) => x.id === 'brunorot').rareza, 'mitica');
+  assert.equal(SKINS.find((x) => x.id === 'mati').rareza, 'legendaria');
+  assert.equal(poolCofre(20800).length, 12);
+});
+
+test('fichas: se regalan solo a amigos, con mínimo, máximo y tope por día', async () => {
+  const a = cliente('11.0.0.31'), b = cliente('11.0.0.32');
+  const ua = 'fica' + rnd(), ub = 'ficb' + rnd();
+  await a('POST', '/registro', { usuario: ua, nombre: 'Ana', clave: 'clave123' });
+  await b('POST', '/registro', { usuario: ub, nombre: 'Beto', clave: 'clave123' });
+  const pa = 'pidfichasA' + rnd(), pb = 'pidfichasB' + rnd();
+  assert.equal((await a('POST', '/fichas/regalar', { pid: pa, para: ub, monto: 1000 })).status, 403, 'solo a amigos');
+  await a('POST', '/amigos', { accion: 'pedir', usuario: ub });
+  await b('POST', '/amigos', { accion: 'aceptar', usuario: ua });
+  assert.equal((await a('POST', '/fichas/regalar', { pid: pa, para: ub, monto: 50 })).status, 400, 'mínimo');
+  assert.equal((await a('POST', '/fichas/regalar', { pid: pa, para: ub, monto: 60_000 })).status, 400, 'máximo');
+  assert.equal((await a('POST', '/fichas/regalar', { pid: pa, para: ub, monto: 9_000 })).status, 400, 'no le alcanza');
+  let r = await a('POST', '/fichas/regalar', { pid: pa, para: ub, monto: 3_000 });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(r.data.saldo, 5_000);
+  r = await b('GET', `/fichas?pid=${pb}`);
+  assert.equal(r.data.saldo, 11_000);
+  r = await b('GET', '/amigos');
+  assert.ok(r.data.muro.some((n) => n.tipo === 'fichas' && n.monto === 3_000));
 });
