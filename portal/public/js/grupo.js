@@ -71,6 +71,81 @@ const CSS = `
 .sc-evento .bar i{display:block;height:100%;background:#5ae07a}
 .sc-evento .sc-btn{margin-left:auto;padding:11px 14px}
 .sc-evento.visto{border-color:#3a4a38;box-shadow:none}
+/* casillero rápido */
+.sc-cas-top{display:flex;gap:16px;align-items:stretch;margin-bottom:6px}
+.sc-cas-foto{flex:none;width:150px;aspect-ratio:3/4;border-radius:16px;overflow:hidden;border:2px solid var(--r,#c5f04a);background:#10120e;display:grid;place-items:center}
+.sc-cas-foto img{width:100%;height:100%;object-fit:cover}
+.sc-cas-foto .av{width:80%}
+.sc-cas-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.sc-cas-info span{font:800 12px 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--r,#c5f04a)}
+.sc-cas-info b{font:800 34px/.95 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.sc-cas-info p{margin:0;color:#b9bfae;font-size:14px;font-style:italic}
+.sc-skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.sc-skin{position:relative;padding:0;border-radius:12px;overflow:hidden;border:2px solid #2f352b;background:#10120e;cursor:pointer;aspect-ratio:3/4;color:#f4f1ea}
+.sc-skin img,.sc-skin .av{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sc-skin .av{display:grid;place-items:center;padding:12%}
+.sc-skin b{position:absolute;left:0;right:0;bottom:0;padding:16px 5px 5px;background:linear-gradient(transparent,rgba(0,0,0,.85));font:800 12.5px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-skin:hover{border-color:var(--r,#c5f04a);transform:translateY(-2px)}
+.sc-skin.on{border-color:var(--r,#c5f04a);box-shadow:0 0 0 2px var(--r,#c5f04a),0 0 22px color-mix(in srgb,var(--r,#c5f04a) 45%,transparent)}
+.sc-gestos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sc-gesto{position:relative;display:grid;place-items:center;gap:4px;min-height:62px;padding:10px 6px;border-radius:12px;border:1px solid #2f352b;background:#1a1e17;color:#f4f1ea;font:700 13.5px Barlow,sans-serif;text-align:center;cursor:pointer}
+.sc-gesto i{position:absolute;top:5px;left:7px;font:800 11px 'JetBrains Mono',monospace;font-style:normal;color:#7d8573}
+.sc-gesto:hover{border-color:#6b7a4c}
+.sc-gesto.on{border-color:#c5f04a;background:linear-gradient(180deg,rgba(197,240,74,.16),#1a1e17)}
+.sc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding:12px;border-radius:14px;border:1px dashed #3a4234}
+.sc-chips p{width:100%;margin:0 0 4px;color:#9aa18d;font-size:13px}
+.sc-chip{padding:7px 11px;border-radius:99px;border:1px solid #3a4234;background:#12140f;color:#d6dacb;font:600 13px Barlow,sans-serif;cursor:pointer}
+.sc-chip:hover{border-color:#c5f04a;color:#c5f04a}
+.sc-chip.usado{opacity:.55}
+.sc-chip.on{background:#c5f04a;border-color:#c5f04a;color:#141413}
+/* chats */
+.sc-chat{display:grid;grid-template-columns:200px 1fr;gap:12px;height:100%;min-height:0}
+.sc-cuerpo.lleno{display:flex;flex-direction:column;overflow:hidden;padding-bottom:16px}
+.sc-convs{overflow:auto;display:flex;flex-direction:column;gap:5px;min-height:0;scrollbar-width:thin}
+.sc-conv{display:flex;align-items:center;gap:9px;padding:8px;border-radius:12px;border:1px solid transparent;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.sc-conv .foto{width:38px;flex:none}
+.sc-conv > span:not(.sc-gen){min-width:0;flex:1;display:grid;gap:2px}
+.sc-conv b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-conv small{font-size:12px;color:#9aa18d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-conv em{flex:none;width:9px;height:9px;border-radius:50%;background:#ff3b5c}
+.sc-conv:hover{background:#1d211b}
+.sc-conv.on{background:#22281d;border-color:#4d5a2c}
+.sc-gen{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#c5f04a;color:#141413}
+.sc-gen svg{width:20px;height:20px}
+.sc-conversa{display:flex;flex-direction:column;min-height:0;border-radius:16px;border:1px solid #2f352b;background:#12140f}
+.sc-conversa header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #2a3026;font:800 19px 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.sc-conversa header .foto{width:32px}
+.sc-msgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:12px;min-height:0;scrollbar-width:thin}
+.sc-msg{max-width:80%;align-self:flex-start;display:flex;gap:7px;align-items:flex-end}
+.sc-msg .foto{width:26px;flex:none}
+.sc-msg div{padding:8px 11px;border-radius:14px 14px 14px 4px;background:#23281f;font-size:14.5px;line-height:1.35;overflow-wrap:anywhere}
+.sc-msg div small{display:block;font:700 11.5px Barlow,sans-serif;color:#c5f04a;margin-bottom:2px}
+.sc-msg.mio{align-self:flex-end}
+.sc-msg.mio div{background:#c5f04a;color:#141413;border-radius:14px 14px 4px 14px}
+.sc-msg time{font:600 10.5px 'JetBrains Mono',monospace;color:#7d8573;flex:none}
+.sc-escribir{display:flex;gap:8px;padding:10px;border-top:1px solid #2a3026}
+.sc-escribir input{flex:1;min-width:0;padding:11px 13px;border-radius:11px;border:1px solid #3a4234;background:#0d0f0b;color:#f4f1ea;font:500 15px Barlow,sans-serif}
+.sc-escribir input:focus{outline:2px solid #c5f04a;outline-offset:1px}
+/* perfil */
+.sc-perfil{position:relative;border-radius:18px;overflow:hidden;border:1px solid #2f352b;background:#1a1e17}
+.sc-perfil .portada{height:120px;background:linear-gradient(135deg,var(--c,#c5f04a),#1a1e17);background-size:cover;background-position:center}
+.sc-perfil .cab{display:flex;align-items:flex-end;gap:14px;padding:0 16px 14px;margin-top:-44px}
+.sc-perfil .cab .foto{width:96px;box-shadow:0 0 0 4px #1a1e17}
+.sc-perfil .cab div{flex:1;min-width:0;padding-bottom:4px}
+.sc-perfil .cab b{display:block;font:800 32px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.sc-perfil .cab small{color:#9aa18d;font:600 12.5px 'JetBrains Mono',monospace}
+.sc-perfil .bio{margin:0;padding:0 16px 16px;color:#d6dacb;font-size:14.5px;line-height:1.45;white-space:pre-line}
+.sc-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.sc-stat{padding:12px 8px;border-radius:14px;border:1px solid #2f352b;background:#1a1e17;text-align:center}
+.sc-stat b{display:block;font:800 30px/1 'Barlow Condensed',sans-serif;color:#c5f04a}
+.sc-stat small{font:700 10.5px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#9aa18d}
+.sc-partida{display:flex;align-items:center;gap:10px;padding:9px 12px;margin-bottom:6px;border-radius:12px;background:#1a1e17;border:1px solid #2a3026;font-size:14px}
+.sc-partida b{flex:1}
+.sc-partida em{font:800 11px 'JetBrains Mono',monospace;font-style:normal;padding:3px 7px;border-radius:5px;background:#2a3026;color:#c9cebf;text-transform:uppercase}
+.sc-partida em.victoria{background:#c5f04a;color:#141413}
+.sc-partida em.derrota{background:rgba(255,80,100,.15);color:#ff8b9c}
+.sc-partida small{color:#7d8573;font:600 11.5px 'JetBrains Mono',monospace}
+@media (max-width:620px){.sc-chat{grid-template-columns:1fr}.sc-chat.con-otro .sc-convs{display:none}.sc-chat:not(.con-otro) .sc-conversa{display:none}.sc-cas-foto{width:110px}.sc-gestos{grid-template-columns:repeat(2,1fr)}.sc-stats{grid-template-columns:repeat(2,1fr)}}
 .sc-ajuste{display:flex;align-items:center;gap:14px;margin-bottom:8px;padding:14px;border-radius:14px;border:1px solid #2f352b;background:#1a1e17}
 .sc-ajuste div{flex:1;min-width:0}
 .sc-ajuste b{display:block;font-size:15.5px}
@@ -276,7 +351,7 @@ export function montarGrupo(opciones = {}) {
     abierto = v === true || (v !== false && !abierto);
     if (cual) pestana = cual;
     panel.hidden = fondo.hidden = !abierto;
-    if (abierto) { cargarListas(); cargarSocial(); cargarEvento(); pintar(); }
+    if (abierto) { cargarListas(); cargarSocial(); cargarEvento(); if (pestana === 'casillero') cargarCasillero(); if (pestana === 'perfil') cargarPerfil(); if (pestana === 'chats' && chatCon) abrirChat(chatCon); pintar(); }
   }
   // Esc abre y cierra el panel. No lo abre si estás escribiendo o si hay otra ventana encima (tienda, novedades,
   // una foto…): esa se cierra primero con su propio Esc. Se mira antes que nadie (captura) para saber qué había abierto.
@@ -577,6 +652,150 @@ export function montarGrupo(opciones = {}) {
     for (const p of social.enviadas) items.push(`<div class="sc-noti">${fotoDe(p)}<div><p>Le mandaste una solicitud a <b>${nombreCon(p)}</b>.<small>Esperando que la acepte</small></p></div></div>`);
     return items.length ? items.join('') : `<p class="sc-vacio" style="text-align:center;margin-top:40px">${usuario ? 'No tenés notificaciones.<br>Cuando te manden una solicitud, te inviten a una lobby o te comenten una publicación, aparece acá y te avisamos fuerte.' : '<a href="/entrar">Entrá con tu cuenta</a> para recibir solicitudes e invitaciones.'}</p>`;
   }
+  // ---------- casillero rápido: la skin y los 8 gestos de la rueda, sin salir del panel
+  const cas = { listo: false, cargando: false, look: null, tienda: null, m: null };
+  let casLugar = null;
+  async function cargarCasillero() {
+    if (cas.cargando) return;
+    cas.cargando = true;
+    try {
+      const [npcs, gestos, lookM, avatar, t] = await Promise.all([import('/comun/npcs.js'), import('/comun/gestos.js'), import('/comun/look.js'), import('/comun/avatar.js'), api('/api/club/tienda?pid=' + encodeURIComponent(pid())).catch(() => ({ mias: [], skins: [], rarezas: {}, deEvento: ['paloma'] }))]);
+      cas.m = { ...npcs, ...gestos, ...lookM, ...avatar };
+      cas.tienda = t;
+      cas.look = lookM.limpiarLook(usuario?.look || leer('cadalado.look', null) || lookM.LOOK_BASE);
+      cas.listo = true;
+    } catch {} finally { cas.cargando = false; }
+    if (abierto && pestana === 'casillero') pintar();
+  }
+  const casTuya = (id) => !id || cas.tienda.mias.includes(id) || (!cas.tienda.skins.find((x) => x.id === id) && !(cas.tienda.deEvento || []).includes(id));
+  function casInfo(id) {
+    if (!id) return { nombre: usuario?.nombre || 'Tu personaje', rareza: 'Tu personaje', color: '#c5f04a', frase: 'El que armaste vos.' };
+    const x = cas.tienda.skins.find((k) => k.id === id), r = cas.tienda.rarezas?.[x?.rareza];
+    return { nombre: cas.m.POR_ID[id]?.nombre || id, rareza: r?.nombre || 'Del elenco', color: r?.color || '#9aa4ad', frase: x?.frase || '', orden: ['secreta', 'mitica', 'legendaria', 'epica', 'rara', 'comun'].indexOf(x?.rareza) };
+  }
+  const casFoto = (id) => (id ? `<img src="/img/tienda/${esc(id)}.webp" alt="" loading="lazy">` : `<span class="av">${cas.m.avatarSvg(cas.m.lookParaDibujo({ ...cas.look, npc: '' }))}</span>`);
+  function vistaCasillero() {
+    if (!cas.listo) { cargarCasillero(); return '<p class="sc-vacio" style="text-align:center;margin-top:40px">Abriendo el casillero…</p>'; }
+    const L = cas.look, i = casInfo(L.npc);
+    const ids = [...cas.m.NPCS.map((n) => n.id), ...cas.m.SECRETOS.map((n) => n.id)].filter((id) => cas.tienda.mias.includes(id) || (casTuya(id) && !cas.m.SECRETOS.some((n) => n.id === id)));
+    ids.sort((a, b) => casInfo(a).orden - casInfo(b).orden);
+    const gesto = (id) => cas.m.POR_GESTO[id]?.nombre || id;
+    return `
+      <div class="sc-cas-top" style="--r:${i.color}"><div class="sc-cas-foto">${casFoto(L.npc)}</div>
+        <div class="sc-cas-info"><span>${esc(i.rareza)}</span><b>${esc(i.nombre)}</b>${i.frase ? `<p>“${esc(i.frase)}”</p>` : ''}<a class="sc-btn" href="/personaje" style="align-self:flex-start;text-decoration:none;margin-top:6px">Casillero completo en 3D</a></div></div>
+      <div class="sc-h">Personaje <span>${ids.length + 1} tuyos</span></div>
+      <div class="sc-skins">
+        <button class="sc-skin ${!L.npc ? 'on' : ''}" style="--r:#c5f04a" data-cas-skin="">${casFoto('')}<b>${esc(usuario?.nombre || 'Tu personaje')}</b></button>
+        ${ids.map((id) => { const k = casInfo(id); return `<button class="sc-skin ${L.npc === id ? 'on' : ''}" style="--r:${k.color}" data-cas-skin="${esc(id)}" title="${esc(k.rareza)}">${casFoto(id)}<b>${esc(k.nombre)}</b></button>`; }).join('')}
+      </div>
+      <div class="sc-h">Gestos <span>rueda de la B · 1 a 8</span></div>
+      <div class="sc-gestos">${L.gestos.map((id, k) => `<button class="sc-gesto ${casLugar === k ? 'on' : ''}" data-cas-lugar="${k}"><i>${k + 1}</i>${esc(gesto(id))}</button>`).join('')}</div>
+      ${casLugar != null ? `<div class="sc-chips"><p>Elegí el gesto para el lugar ${casLugar + 1}. Si ya está en otro lugar, se intercambian.</p>${cas.m.GESTOS.map((g) => `<button class="sc-chip ${L.gestos[casLugar] === g.id ? 'on' : L.gestos.includes(g.id) ? 'usado' : ''}" data-cas-gesto="${esc(g.id)}">${esc(g.nombre)}</button>`).join('')}</div>` : '<p class="sc-vacio">Tocá un lugar para cambiar el gesto.</p>'}
+      <p class="sc-vacio" style="font-size:13px">${usuario ? 'Se guarda solo en tu cuenta y tu lobby te ve con el cambio.' : 'Se guarda en este navegador. <a href="/entrar">Entrá</a> para tenerlo en todos lados.'}</p>`;
+  }
+  let tLook = 0;
+  function cambiarLook(cambio) {
+    if (cambio.npc !== undefined && !casTuya(cambio.npc)) return toast('Esa skin no es tuya todavía.', true);
+    const antes = cas.look.npc;
+    cas.look = cas.m.limpiarLook({ ...cas.look, ...cambio });
+    try { localStorage.setItem('cadalado.look', JSON.stringify(cas.look)); } catch {}
+    if (usuario) usuario.look = cas.look;
+    if (cambio.npc !== undefined && cambio.npc !== antes) toast(`Ahora jugás como ${casInfo(cas.look.npc).nombre}`);
+    pintar();
+    clearTimeout(tLook);
+    tLook = setTimeout(async () => {
+      if (usuario) await api('/api/club/look', { look: cas.look }).catch((e) => toast(e.message, true));
+      refrescar(); // la lobby te ve con el cambio
+      dispatchEvent(new CustomEvent('cadalado:look', { detail: cas.look }));
+    }, 350);
+  }
+
+  // ---------- chats: con tus amigos y el general, sin salir del panel
+  let chatCon = null, chatMsgs = [], borrador = '', tChat = 0, mandando = false;
+  const IC_GEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.600 3 2.600 15 0 18M12 3c-2.600 3-2.600 15 0 18"/></svg>';
+  const horaMsg = (ts) => new Date(ts).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  async function abrirChat(con) {
+    if (chatCon !== con) { chatMsgs = []; borrador = ''; }
+    chatCon = con;
+    pintar();
+    await leerMsgs();
+    clearInterval(tChat);
+    tChat = setInterval(() => { if (!abierto || pestana !== 'chats' || !chatCon || document.hidden) return clearInterval(tChat); leerMsgs(); }, 4000);
+  }
+  async function leerMsgs() {
+    const con = chatCon;
+    try {
+      const { mensajes } = await api('/api/club/chat?con=' + encodeURIComponent(con));
+      if (con !== chatCon) return;
+      const antes = JSON.stringify(chatMsgs);
+      chatMsgs = mensajes || [];
+      const a = social.amigos.find((x) => x.usuario === con);
+      if (a?.sinLeer) { a.sinLeer = false; pintarBarra(); }
+      if (antes !== JSON.stringify(chatMsgs) && abierto && pestana === 'chats') pintar();
+    } catch (e) { toast(e.message, true); }
+  }
+  async function mandarChat() {
+    const texto = borrador.trim();
+    if (!texto || mandando || !chatCon) return;
+    mandando = true;
+    try {
+      const { mensaje } = await api('/api/club/chat', { con: chatCon, texto });
+      borrador = '';
+      if (mensaje) chatMsgs = [...chatMsgs, { ...mensaje, mio: true }];
+      const t = panel.querySelector('[data-chat-texto]');
+      if (t) t.value = '';
+      pintar();
+      panel.querySelector('[data-chat-texto]')?.focus();
+      leerMsgs();
+    } catch (e) { toast(e.message, true); } finally { mandando = false; }
+  }
+  function vistaChats() {
+    const amigos = [...social.amigos].sort((a, b) => !!b.sinLeer - !!a.sinLeer || (b.ultimo?.ts || 0) - (a.ultimo?.ts || 0) || (b.enLinea ? 1 : 0) - (a.enLinea ? 1 : 0));
+    const lista = `<div class="sc-convs">
+      <button class="sc-conv ${chatCon === 'general' ? 'on' : ''}" data-conv="general"><span class="sc-gen">${IC_GEN}</span><span><b>Chat general</b><small>Todo el club</small></span></button>
+      ${amigos.map((a) => `<button class="sc-conv ${chatCon === a.usuario ? 'on' : ''}" data-conv="${esc(a.usuario)}">${fotoDe(a, { estado: !!a.enLinea })}<span><b>${nombreCon(a)}</b><small>${a.ultimo ? esc(String(a.ultimo.texto || '').slice(0, 40)) : a.enLinea ? 'En línea' : 'Sin mensajes'}</small></span>${a.sinLeer ? '<em></em>' : ''}</button>`).join('')}
+      ${amigos.length ? '' : '<p class="sc-vacio">Sumá amigos para chatear con ellos.</p>'}</div>`;
+    if (!chatCon) return `<div class="sc-chat">${lista}<div class="sc-conversa"><p class="sc-vacio" style="margin:auto;text-align:center">Elegí una conversación.</p></div></div>`;
+    const otro = social.amigos.find((a) => a.usuario === chatCon);
+    const general = chatCon === 'general';
+    return `<div class="sc-chat con-otro">${lista}
+      <div class="sc-conversa">
+        <header><button class="sc-btn" data-chat-volver style="padding:6px 9px">‹</button>${general ? `<span class="sc-gen" style="width:32px;height:32px">${IC_GEN}</span>Chat general` : `${fotoDe(otro || { usuario: chatCon, nombre: chatCon })}${nombreCon(otro || { nombre: chatCon })}`}</header>
+        <div class="sc-msgs">${chatMsgs.length ? chatMsgs.map((m) => `<div class="sc-msg ${m.mio ? 'mio' : ''}">${m.mio ? `<time>${horaMsg(m.ts)}</time>` : fotoDe(m)}<div>${!m.mio && general ? `<small>${nombreCon(m)}</small>` : ''}${esc(m.texto)}</div>${m.mio ? '' : `<time>${horaMsg(m.ts)}</time>`}</div>`).join('') : '<p class="sc-vacio" style="margin:auto">Todavía no hay mensajes. Escribí el primero.</p>'}</div>
+        <form class="sc-escribir" data-chat-form><input data-chat-texto maxlength="500" placeholder="Escribí un mensaje…" autocomplete="off" value="${esc(borrador)}"><button class="sc-btn lima">Enviar</button></form>
+      </div></div>`;
+  }
+
+  // ---------- tu perfil, en chiquito
+  let perfilDatos = null, perfilTs = 0;
+  async function cargarPerfil() {
+    if (!usuario || Date.now() - perfilTs < 30_000) return;
+    perfilTs = Date.now();
+    try { perfilDatos = await api('/api/club/perfil?usuario=' + encodeURIComponent(usuario.usuario)); if (abierto && pestana === 'perfil') pintar(); } catch {}
+  }
+  function vistaPerfil() {
+    if (!usuario) return '<p class="sc-vacio"><a href="/entrar">Entrá con tu cuenta</a> para tener perfil.</p>';
+    if (!perfilDatos) { cargarPerfil(); return '<p class="sc-vacio" style="text-align:center;margin-top:40px">Cargando tu perfil…</p>'; }
+    const u = perfilDatos.usuario, p = u.perfil || {}, r = perfilDatos.resumen || {};
+    const nombreJuego = (id) => JUEGOS.find((j) => j.id === id)?.nombre || id;
+    const favorito = Object.entries(r.porJuego || {}).sort((a, b) => b[1] - a[1])[0];
+    const portada = p.portada ? `background-image:url('/api/club/perfil/imagen?usuario=${encodeURIComponent(u.usuario)}&tipo=portada&v=${p.portada}')` : '';
+    return `
+      <div class="sc-perfil" style="--c:${esc(p.color || '#c5f04a')}"><div class="portada" style="${portada}"></div>
+        <div class="cab">${fotoDe(u)}<div><b>${nombreCon({ ...u, admin: usuario.admin })}</b><small>@${esc(u.usuario)} · ${perfilDatos.amigos} ${perfilDatos.amigos === 1 ? 'amigo' : 'amigos'}</small></div></div>
+        ${p.frase || p.bio ? `<p class="bio">${p.frase ? `<b>“${esc(p.frase)}”</b>\n` : ''}${esc(p.bio || '')}</p>` : ''}
+      </div>
+      <div class="sc-stats">
+        <div class="sc-stat"><b>${r.jugadas || 0}</b><small>Partidas</small></div>
+        <div class="sc-stat"><b>${r.victorias || 0}</b><small>Victorias</small></div>
+        <div class="sc-stat"><b>${r.jugadas ? Math.round(((r.victorias || 0) / r.jugadas) * 100) : 0}%</b><small>Ganadas</small></div>
+        <div class="sc-stat"><b style="font-size:19px;line-height:1.6">${favorito ? esc(nombreJuego(favorito[0])) : '—'}</b><small>Más jugado</small></div>
+      </div>
+      <div class="sc-h">Últimas partidas</div>
+      ${(perfilDatos.ultimas || []).length ? perfilDatos.ultimas.slice(0, 6).map((h) => `<div class="sc-partida"><b>${esc(nombreJuego(h.juego))}</b><em class="${esc(h.resultado)}">${esc(h.resultado || '')}</em><small>${hace(h.fecha || Date.now())}</small></div>`).join('') : '<p class="sc-vacio">Todavía no jugaste partidas con tu cuenta.</p>'}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><a class="sc-btn lima" href="/perfil#cuenta" style="text-decoration:none">Editar perfil</a><a class="sc-btn" href="/perfil" style="text-decoration:none">Ver perfil completo</a></div>`;
+  }
+
   function vistaAjustes() {
     const llave = (clave, on, titulo, detalle) => `<div class="sc-ajuste"><div><b>${titulo}</b><small>${detalle}</small></div><button class="sc-llave" role="switch" aria-checked="${on}" aria-label="${titulo}" data-llave="${clave}"></button></div>`;
     return `
@@ -623,9 +842,12 @@ export function montarGrupo(opciones = {}) {
     const n = pendientes();
     const amigos = listas.amigos || [], enLinea = amigos.filter((a) => a.enLinea).length;
     // si estabas escribiendo en el buscador, se mantiene el foco al redibujar
-    const foco = document.activeElement?.matches?.('[data-buscar-amigo]') ? document.activeElement.selectionStart : null;
+const foco = document.activeElement?.matches?.('[data-buscar-amigo]') ? document.activeElement.selectionStart : null;
+    const focoChat = document.activeElement?.matches?.('[data-chat-texto]') ? document.activeElement.selectionStart : null;
+    const msgs = panel.querySelector('.sc-msgs'), alFondo = !msgs || msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 40, scrollMsgs = msgs?.scrollTop || 0;
     const scroll = panel.querySelector('.sc-cuerpo')?.scrollTop || 0;
-    const titulos = { ajustes: ['Ajustes', usuario ? '@' + esc(usuario.usuario) : 'Jugando sin cuenta'], amigos: ['Amigos', usuario ? `<b>${enLinea}</b> en línea · ${amigos.length} en total` : 'Tu lobby'], notis: ['Notificaciones', n ? `<b>${n}</b> sin ver` : 'Estás al día'], lobbys: ['Lobbys', 'Sumate a una o armá la próxima partida'] };
+    const sinLeer = social.amigos.filter((a) => a.sinLeer).length;
+    const titulos = { casillero: ['Casillero', 'Cambiá tu personaje y tus gestos al toque'], chats: ['Chats', chatCon ? (chatCon === 'general' ? 'Chat general del club' : 'Con ' + esc(social.amigos.find((a) => a.usuario === chatCon)?.nombre || chatCon)) : 'Tus conversaciones'], perfil: ['Perfil', usuario ? '@' + esc(usuario.usuario) : ''], ajustes: ['Ajustes', usuario ? '@' + esc(usuario.usuario) : 'Jugando sin cuenta'], amigos: ['Amigos', usuario ? `<b>${enLinea}</b> en línea · ${amigos.length} en total` : 'Tu lobby'], notis: ['Notificaciones', n ? `<b>${n}</b> sin ver` : 'Estás al día'], lobbys: ['Lobbys', 'Sumate a una o armá la próxima partida'] };
     const [titulo, sub] = titulos[pestana] || titulos.amigos;
     const boton = (id, icono, texto, badge) => `<button role="tab" aria-selected="${pestana === id}" data-pestana="${id}" class="${pestana === id ? 'on' : ''}">${icono}${texto}${badge || ''}</button>`;
     panel.innerHTML = `
@@ -635,19 +857,36 @@ export function montarGrupo(opciones = {}) {
         ${boton('lobbys', IC.lobbys, 'Lobbys')}
         <hr>
         ${evento && evento.evento.activo ? `<button class="ir" data-ir-evento title="${esc(evento.evento.nombre)}">${IC.evento}Evento${eventoNuevo() ? '<i>1</i>' : ''}</button>` : ''}
-        <button class="ir" data-ir="/tienda">${IC.tienda}Tienda</button>
-        <button class="ir" data-ir="/personaje">${IC.casillero}Casillero</button>
-        ${usuario ? `<button class="ir" data-ir="/perfil#chats">${IC.chat}Chats</button><button class="ir" data-ir="/perfil">${IC.perfil}Perfil</button>` : ''}
+        ${boton('casillero', IC.casillero, 'Casillero')}
+        ${usuario ? `${boton('chats', IC.chat, 'Chats', sinLeer ? `<i>${sinLeer > 9 ? '9+' : sinLeer}</i>` : '')}${boton('perfil', IC.perfil, 'Perfil')}` : ''}
         <div class="abajo"></div>
         ${boton('ajustes', IC.ajustes, 'Ajustes')}
         ${usuario ? `<button class="ir rojo" data-salir-cuenta title="Cerrar sesión">${IC.salir}Salir</button>` : `<button class="ir" data-ir="/entrar?volver=${encodeURIComponent(location.pathname)}">${IC.perfil}Entrar</button>`}
       </nav>
       <div class="sc-main">
         <div class="sc-cabeza"><div><h2>${titulo}</h2><small>${sub}</small></div><button class="sc-x" data-cerrar aria-label="Cerrar (Esc)"><kbd>Esc</kbd><span>Cerrar</span></button></div>
-        <div class="sc-cuerpo">${pestana === 'ajustes' ? vistaAjustes() : pestana === 'notis' ? vistaNotis() : pestana === 'lobbys' ? vistaLobbys() : vistaAmigos()}</div>
+        <div class="sc-cuerpo ${pestana === 'chats' ? 'lleno' : ''}">${pestana === 'casillero' ? vistaCasillero() : pestana === 'chats' ? vistaChats() : pestana === 'perfil' ? vistaPerfil() : pestana === 'ajustes' ? vistaAjustes() : pestana === 'notis' ? vistaNotis() : pestana === 'lobbys' ? vistaLobbys() : vistaAmigos()}</div>
       </div>`;
     panel.querySelector('.sc-cuerpo').scrollTop = scroll;
     filtrar();
+    const caja = panel.querySelector('.sc-msgs');
+    if (caja) caja.scrollTop = alFondo ? caja.scrollHeight : scrollMsgs;
+    const txt = panel.querySelector('[data-chat-texto]');
+    if (txt) {
+      txt.oninput = () => (borrador = txt.value);
+      if (focoChat != null) { txt.focus(); txt.setSelectionRange(focoChat, focoChat); }
+    }
+    panel.querySelector('[data-chat-form]')?.addEventListener('submit', (e) => { e.preventDefault(); mandarChat(); });
+    panel.querySelectorAll('[data-conv]').forEach((b) => (b.onclick = () => abrirChat(b.dataset.conv)));
+    panel.querySelector('[data-chat-volver]')?.addEventListener('click', () => { chatCon = null; pintar(); });
+    panel.querySelectorAll('[data-cas-skin]').forEach((b) => (b.onclick = () => cambiarLook({ npc: b.dataset.casSkin })));
+    panel.querySelectorAll('[data-cas-lugar]').forEach((b) => (b.onclick = () => { casLugar = casLugar === +b.dataset.casLugar ? null : +b.dataset.casLugar; pintar(); }));
+    panel.querySelectorAll('[data-cas-gesto]').forEach((b) => (b.onclick = () => {
+      const gestos = [...cas.look.gestos], id = b.dataset.casGesto, otro = gestos.indexOf(id);
+      if (otro >= 0 && otro !== casLugar) gestos[otro] = gestos[casLugar]; // si ya estaba en otro lugar, se intercambian
+      gestos[casLugar] = id;
+      cambiarLook({ gestos });
+    }));
     const buscador = panel.querySelector('[data-buscar-amigo]');
     if (buscador) {
       buscador.oninput = () => { filtro = buscador.value; filtrar(); };
@@ -671,7 +910,7 @@ export function montarGrupo(opciones = {}) {
     }));
     // mirar las notificaciones las da por vistas (se siguen viendo resaltadas hasta la próxima vez)
     if (abierto && pestana === 'notis' && notisMuro[0]?.ts > muroVisto()) setTimeout(() => { marcarMuroVisto(); pintarBarra(); }, 1500);
-    panel.querySelectorAll('[data-pestana]').forEach((b) => (b.onclick = () => { if (pestana !== b.dataset.pestana) { pestana = b.dataset.pestana; panel.querySelector('.sc-cuerpo').scrollTop = 0; } pintar(); panel.querySelector('.sc-cuerpo').scrollTop = 0; }));
+    panel.querySelectorAll('[data-pestana]').forEach((b) => (b.onclick = () => { if (b.dataset.pestana === 'casillero') cargarCasillero(); if (b.dataset.pestana === 'perfil') cargarPerfil(); if (b.dataset.pestana === 'chats' && chatCon) abrirChat(chatCon); if (pestana !== b.dataset.pestana) { pestana = b.dataset.pestana; panel.querySelector('.sc-cuerpo').scrollTop = 0; } pintar(); panel.querySelector('.sc-cuerpo').scrollTop = 0; }));
     panel.querySelector('[data-agregar]')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const v = e.currentTarget.usuario.value.trim().replace(/^@/, '');

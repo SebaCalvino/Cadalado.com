@@ -9,9 +9,9 @@ const VERSION = '2026-11-21';
 const CLAVE = 'cadalado.novedades.vistas';
 const NOVEDADES = [
   {
-    id: 'paloma', etiqueta: 'Evento · 7 días', color: '#5ae07a',
-    titulo: 'Operativo Paloma',
-    texto: 'Cuatro misiones, una semana y un premio: la skin mítica de La Paloma. Cazá palomas en Battle Shmitz, jugá con tus amigos y demostrá quién manda en la plaza.',
+    id: 'paloma', etiqueta: 'Evento · 12 días', color: '#5ae07a',
+    titulo: 'Operativo Paloma Grinfeld',
+    texto: 'Cinco misiones, 12 días y un premio: la skin mítica de La Paloma del Urito. Cazá palomas en Battle Shmitz, jugá con tus amigos y demostrá quién manda en la plaza.',
     // la skin en 3D, girable (como en la tienda), sobre su fondo
     modelo: 'paloma', fondo: '/img/tienda/paloma.webp', mini: '/img/personajes/paloma.webp',
     imagenes: ['/img/tienda/paloma.webp'], accion: { texto: 'Ver misiones', misiones: true },
@@ -160,11 +160,11 @@ export async function abrirMisiones() {
   try { localStorage.setItem('cadalado.evento.visto', d.evento.id); } catch {} // ya no cuenta como aviso nuevo
   const hechas = d.pasos.filter((p) => p.estado === 'hecho').length;
   caja.innerHTML = `<button class="mis-x" data-cerrar aria-label="Cerrar">×</button>
-    <div class="mis-premio" data-premio><img src="/img/tienda/paloma.webp" alt="La Paloma"><span class="nv-girar">Arrastrá para girarla</span><span class="mis-rareza">Mítica · Premio del evento</span></div>
+    <div class="mis-premio" data-premio><img src="/img/tienda/paloma.webp" alt="La Paloma del Urito"><span class="nv-girar">Arrastrá para girarla</span><span class="mis-rareza">Mítica · Premio del evento</span></div>
     <div class="mis-info">
       <span class="nv-tag" style="--c:#5ae07a">Evento · ${esc(falta(d.evento.hasta - Date.now()))}</span>
       <h2>${esc(d.evento.nombre)}</h2>
-      <p class="mis-sub">${d.hecha ? '¡Completaste el operativo! <b>La Paloma ya es tuya</b>: ponétela en el casillero.' : `Completá las ${d.pasos.length} misiones, en orden, y ganás la skin mítica de <b>La Paloma</b>. ${hechas}/${d.pasos.length} completas.`}</p>
+      <p class="mis-sub">${d.hecha ? '¡Completaste el operativo! <b>La Paloma del Urito ya es tuya</b>: ponétela en el casillero.' : `Completá las ${d.pasos.length} misiones, en orden, y ganás la skin mítica de <b>La Paloma del Urito</b>. ${hechas}/${d.pasos.length} completas.`}</p>
       ${d.cuenta ? '' : '<p class="mis-aviso"><a href="/entrar">Entrá con tu cuenta</a> para sumar avance: sin cuenta no se puede guardar.</p>'}
       ${d.evento.activo ? '' : '<p class="mis-aviso">El evento no está activo en este momento.</p>'}
       <ol class="mis-lista">${d.pasos.map((p, k) => `<li class="${p.estado}"><span class="mis-n">${p.estado === 'hecho' ? '✓' : k + 1}</span><div><b>${esc(p.texto)}</b><i class="mis-barra"><i style="width:${(p.progreso / p.meta) * 100}%"></i></i></div><span class="mis-cuenta">${p.estado === 'bloqueado' ? 'Bloqueada' : `${p.progreso}/${p.meta}`}</span></li>`).join('')}</ol>
@@ -186,7 +186,7 @@ export async function montarNovedades() {
     if (d) {
       const hechas = d.pasos.filter((p) => p.estado === 'hecho').length;
       tarjeta.hidden = !d.evento.activo && !d.hecha;
-      tarjeta.querySelector('[data-evento-estado]').textContent = d.hecha ? '¡La Paloma es tuya!' : `${hechas}/${d.pasos.length} misiones · ${falta(d.evento.hasta - Date.now())}`;
+      tarjeta.querySelector('[data-evento-estado]').textContent = d.hecha ? '¡La Paloma del Urito es tuya!' : `${hechas}/${d.pasos.length} misiones · ${falta(d.evento.hasta - Date.now())}`;
       tarjeta.querySelector('[data-evento-barra]').style.width = (hechas / d.pasos.length) * 100 + '%';
     }
   }

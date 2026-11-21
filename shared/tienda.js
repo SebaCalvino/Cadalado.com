@@ -54,7 +54,7 @@ export const SECRETAS = [{ id: 'asman', rareza: 'secreta', precio: 0, frase: 'Fu
 // Skins de una sola cuenta: nadie más las puede tener, ni comprar, ni recibir de regalo.
 export const EXCLUSIVAS = { cyborg: ['elcreador'] };
 // Skins que no se venden: se ganan en un evento (y quedan para siempre). Se muestran solo si son tuyas.
-export const DE_EVENTO = [{ id: 'paloma', rareza: 'mitica', precio: 0, frase: 'Currucucú.', evento: 'Operativo Paloma' }];
+export const DE_EVENTO = [{ id: 'paloma', rareza: 'mitica', precio: 0, frase: 'Currucucú.', evento: 'Operativo Paloma Grinfeld' }];
 // Skins que alguna cuenta tiene de regalo (las demás las compran)
 const REGALADAS = { paloma: ['elcreador'] };
 export const esDeLaCuenta = (id, u) => !EXCLUSIVAS[id] || EXCLUSIVAS[id].includes(String(u?.usuario || '').toLowerCase());
@@ -106,6 +106,7 @@ export async function tienda(pid, u) {
     cofre: await estadoCofre(q),
     saldo: await saldo(q), mias: tengo, rarezas: RAREZAS, cuenta: !!u, regalos: u ? await regalosNuevos(u) : [],
     skins: [...SKINS, ...DE_EVENTO.filter((x) => tengo.includes(x.id)), ...SECRETAS.filter((x) => tengo.includes(x.id))],
+    deEvento: DE_EVENTO.map((x) => x.id), // las de evento: solo si te la ganaste
     ...rot,
     renueva: (dia + 1) * DIA_MS + ARG_MS,
   };

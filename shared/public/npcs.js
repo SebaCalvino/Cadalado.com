@@ -547,10 +547,10 @@ export const NPCS = [
       'Salió un poke para {jugador}. ¿Transferencia o Mercado Pago?',
     ],
   },
-  // La Paloma (mítica): su modelo (modelos/paloma.glb) tiene la cara de un amigo de Seba.
+  // La Paloma del Urito (mítica): su modelo (modelos/paloma.glb) tiene la cara de un amigo de Seba.
   {
     id: 'paloma',
-    nombre: 'La Paloma',
+    nombre: 'La Paloma del Urito',
     look: { modelo: 'paloma', piel: '#8d96a6', pelo: { estilo: 'calvo', color: '#8d96a6' }, ojos: '#ff8a1f', cuerpo: 'normal', ropa: { remera: '#4f8a6e', pantalon: '#8d96a6', bolso: false, zapatillas: '#e07a8a' }, genero: 'h' },
     frases: ['Currucucú.', 'Currucucú, {jugador}.', '¿Tenés miguitas?', 'Me cagué en tu auto. Perdón. Mentira, no perdón.', 'Yo vivo en la plaza. La plaza es mía.', 'Rrrrrucucú.', 'No soy una rata con alas. Soy una paloma.'],
   },

@@ -16,7 +16,7 @@ const CLAVE = 'cadalado.look';
 const u = await yo();
 const leerLocal = () => { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch { return null; } };
 let look = limpiarLook(u?.look || leerLocal() || LOOK_BASE);
-let tienda = { mias: [], skins: [], rarezas: {} };
+let tienda = { mias: [], skins: [], rarezas: {}, deEvento: ['paloma'] };
 let vista = { panel: 'casillas', lugar: 0 }; // 'casillas' | 'skins' | 'gestos'
 const COMUN = '#9aa4ad';
 
@@ -118,7 +118,7 @@ function llenarMinis() {
 }
 
 // ---------------------------------------------------------------- datos de cada skin
-const tuya = (id) => !id || !tienda.skins.find((s) => s.id === id) || tienda.mias.includes(id);
+const tuya = (id) => !id || tienda.mias.includes(id) || (!tienda.skins.find((s) => s.id === id) && !(tienda.deEvento || []).includes(id));
 function infoSkin(id) {
   if (!id) return { nombre: u?.nombre || 'Tu personaje', rareza: 'Tu personaje', color: '#c5f04a', frase: 'El que armaste vos.' };
   const s = tienda.skins.find((x) => x.id === id), r = tienda.rarezas[s?.rareza];
@@ -147,6 +147,7 @@ function pintar() {
         <button class="cs-slot ${!look.npc ? 'on' : ''}" style="--r:#c5f04a" data-skin="">${fotoSkin('')}<b>${esc(u?.nombre || 'Tu personaje')}</b></button>
         ${delElenco.map((id) => { const i = infoSkin(id), mia = tuya(id);
           return mia ? `<button class="cs-slot ${look.npc === id ? 'on' : ''}" style="--r:${i.color}" data-skin="${id}" title="${esc(i.rareza)}">${fotoSkin(id)}<b>${esc(i.nombre)}</b></button>`
+            : (tienda.deEvento || []).includes(id) ? `<span class="cs-slot bloqueada" style="--r:${i.color}" title="Se gana completando las misiones del evento">${fotoSkin(id)}<span class="cs-candado">Evento</span><b>${esc(i.nombre)}</b></span>`
             : `<a class="cs-slot bloqueada" style="--r:${i.color}" href="/tienda" title="Comprala en la tienda">${fotoSkin(id)}<span class="cs-candado">Tienda</span><b>${esc(i.nombre)}</b></a>`; }).join('')}
       </div>
       <p class="cs-nota">Las grises se consiguen en la <a href="/tienda">tienda</a> con las fichas que ganás jugando.</p>`;

@@ -43,7 +43,11 @@ export async function cazarPaloma(r, msg, ctx, partida) {
     } catch {}
   }
   // evento de la paloma: las de Battle Shmitz cuentan para las misiones
-  if (j?.uid && r.juego === 'royale') await sumarMision(j.uid, 'bs').catch(() => null);
+  if (j?.uid && r.juego === 'royale') {
+    await sumarMision(j.uid, 'bs').catch(() => null);
+    // misión final: 5 en una misma partida
+    if (P.cazadas[ctx.pid] === 5) await sumarMision(j.uid, 'racha').catch(() => null);
+  }
   const frase = FRASES[(i + g) % FRASES.length];
   ctx.sistema?.(monto ? `${nombre} cazó una paloma: +${monto} fichas. ${frase}` : `${nombre} cazó una paloma. ${frase}`);
   return { monto };
