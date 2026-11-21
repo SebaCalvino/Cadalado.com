@@ -157,6 +157,7 @@ export async function abrirMisiones() {
   const d = await estadoMisiones();
   const caja = capa.querySelector('.mis-caja');
   if (!d) { caja.innerHTML = '<p class="mis-cargando">No pudimos cargar las misiones. Probá de nuevo en un rato.</p><button class="nv-seguir" data-cerrar>Cerrar</button>'; caja.querySelector('[data-cerrar]').onclick = cerrar; return; }
+  try { localStorage.setItem('cadalado.evento.visto', d.evento.id); } catch {} // ya no cuenta como aviso nuevo
   const hechas = d.pasos.filter((p) => p.estado === 'hecho').length;
   caja.innerHTML = `<button class="mis-x" data-cerrar aria-label="Cerrar">×</button>
     <div class="mis-premio" data-premio><img src="/img/tienda/paloma.webp" alt="La Paloma"><span class="nv-girar">Arrastrá para girarla</span><span class="mis-rareza">Mítica · Premio del evento</span></div>
@@ -189,5 +190,7 @@ export async function montarNovedades() {
       tarjeta.querySelector('[data-evento-barra]').style.width = (hechas / d.pasos.length) * 100 + '%';
     }
   }
-  if (hayNovedades()) setTimeout(abrirNovedades, 700);
+  let auto = true;
+  try { auto = localStorage.getItem('cadalado.novedades.auto') !== 'no'; } catch {}
+  if (auto && hayNovedades()) setTimeout(abrirNovedades, 700);
 }
