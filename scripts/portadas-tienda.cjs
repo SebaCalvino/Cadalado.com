@@ -38,7 +38,7 @@ const P = [
   ['brunorot', 'Bruno', 'ROT', 'g-habla', 1.1, 0.2, 'casino', ['#3a0620', '#c21d5a', '#ffd23f']],
   ['milei', 'Viva la libertad', 'CARAJO', 'g-habla', 1.1, -0.2, 'rayos', ['#1d0636', '#8a3cf0', '#e3c2ff']],
   ['alfred', '¿Cómo me transferís?', 'ALFRED', 'g-baila', 1.2, 0.25, 'confeti', ['#1d0636', '#8a3cf0', '#e3c2ff']],
-  ['cyborg', 'Sistema en línea', 'CYBORG', 'g-musculos', 1.1, 0.25, 'codigo', ['#06121c', '#0f6d8a', '#7ff3ff']],
+  ['cyborg', 'Sistema hackeado', 'CYBORG', 'g-musculos', 1.1, 0.25, 'hackeo', ['#0d0203', '#4a070c', '#ff2a3a']],
 ];
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -85,6 +85,20 @@ const P = [
       if (estilo === 'estrellas') { rayos(12, .09); for (let i = 0; i < 70; i++) { g.fillStyle = 'rgba(234,242,255,' + (.25 + rr() * .6) + ')'; const x = rr() * W, y = rr() * H, s = 1 + rr() * 3; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); } }
       if (estilo === 'corazones') { rayos(16, .1); g.fillStyle = 'rgba(255,224,240,.35)'; for (let i = 0; i < 26; i++) { const x = rr() * W, y = rr() * H, s = 8 + rr() * 16; g.beginPath(); g.moveTo(x, y + s * .9); g.bezierCurveTo(x - s * 1.6, y - s * .3, x - s * .6, y - s * 1.3, x, y - s * .3); g.bezierCurveTo(x + s * .6, y - s * 1.3, x + s * 1.6, y - s * .3, x, y + s * .9); g.fill(); } }
       if (estilo === 'mar') { for (let k = 0; k < 9; k++) { g.strokeStyle = 'rgba(255,255,255,' + (.06 + k * .01) + ')'; g.lineWidth = 5; g.beginPath(); for (let x = 0; x <= W; x += 10) { const y = H * .45 + k * 45 + Math.sin(x / 40 + k) * 10; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } }
+      if (estilo === 'hackeo') {
+        // rojo turbio, como una pantalla hackeada: código cayendo, líneas de escaneo, cortes de glitch y alertas
+        const vi = g.createRadialGradient(cx, cy, 60, cx, cy, H * .75); vi.addColorStop(0, 'rgba(120,8,16,.35)'); vi.addColorStop(1, 'rgba(0,0,0,.75)'); g.fillStyle = vi; g.fillRect(0, 0, W, H);
+        g.font = '700 15px monospace';
+        for (let x = 4; x < W; x += 17) { const n = 8 + Math.floor(rr() * 34), y0 = rr() * H * .5; for (let k = 0; k < n; k++) { g.fillStyle = 'rgba(255,40,60,' + (k / n * .55) + ')'; g.fillText(rr() < .5 ? (rr() < .5 ? '0' : '1') : '0123456789ABCDEF'[Math.floor(rr() * 16)], x, y0 + k * 17); } }
+        g.fillStyle = 'rgba(0,0,0,.28)'; for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
+        for (let i = 0; i < 14; i++) { const y = rr() * H, h = 4 + rr() * 22, dx = (rr() - .5) * 60; g.fillStyle = i % 3 ? 'rgba(255,30,50,.22)' : 'rgba(80,255,255,.12)'; g.fillRect(dx, y, W, h); }
+        g.save(); g.font = '900 22px monospace'; g.textAlign = 'center';
+        for (const [t, x, y, r] of [['ACCESO DENEGADO', .3, .16, -.08], ['SYSTEM BREACH', .72, .9, .06], ['ERROR 0x00FF', .2, .78, .04], ['ROOT', .82, .2, -.05]]) {
+          g.save(); g.translate(W * x, H * y); g.rotate(r); g.fillStyle = 'rgba(255,40,60,.16)'; g.fillRect(-120, -22, 240, 32); g.strokeStyle = 'rgba(255,60,80,.6)'; g.lineWidth = 2; g.strokeRect(-120, -22, 240, 32); g.fillStyle = 'rgba(255,90,100,.85)'; g.fillText(t, 0, 2); g.restore(); }
+        g.restore();
+        g.strokeStyle = 'rgba(255,40,60,.5)'; g.lineWidth = 3; g.strokeRect(16, 16, W - 32, H - 32);
+        g.fillStyle = 'rgba(255,40,60,.8)'; for (const [x, y] of [[16, 16], [W - 46, 16], [16, H - 46], [W - 46, H - 46]]) g.fillRect(x, y, 30, 30);
+      }
       if (estilo === 'kiosco') {
         rayos(16, .1, '#fff3c4');
         // medialunas, tazas de café y corazoncitos de TikTok flotando

@@ -756,7 +756,7 @@ export class Isla3D {
     for (let i = k; i < this.bombas.length; i++) this.bombas[i].visible = false;
   }
   // El faro da una vuelta entera y se queda unos segundos quieto apuntando hacia la punta del mapa donde está
-  // la entrada del Catalizador de Wops (más fuerte mientras apunta). Así se sabe más o menos para dónde ir.
+  // la entrada del Catalizador de Wops, con un haz corto y tenue: da una idea de la dirección, no el lugar.
   apuntarFaro(destino) { this.faroDestino = destino || null; }
   girarFaro(u, ms) {
     const d = this.faroDestino;
@@ -774,10 +774,11 @@ export class Isla3D {
       // quieto: la luz se pone fuerte y sale un haz largo de colores que cruza medio mapa hacia esa punta
       const q = (t - VUELTA) / QUIETO, entra = Math.min(1, q * 5), sale = Math.min(1, (1 - q) * 6);
       u.faro.rotation.y = meta;
-      u.luz.material.opacity = 0.3 + Math.sin(ms / 120) * 0.08;
-      const largo = Math.hypot(dx, dz) * 0.7 * entra;
+      u.luz.material.opacity = 0.18 + Math.sin(ms / 120) * 0.04;
+      // disimulado: un haz corto que solo insinúa la dirección (no llega hasta el lugar)
+      const largo = Math.min(90, Math.hypot(dx, dz) * 0.3) * entra;
       u.haz.visible = largo > 5;
-      u.hazCapas.forEach((m, i) => { m.scale.set(1, largo, 1); m.position.x = largo / 2; m.material.color.setHSL((ms / 1600 + i * 0.15) % 1, 1, 0.6); m.material.opacity = [0.35, 0.8][i] * sale * (0.8 + Math.sin(ms / 90) * 0.2); });
+      u.hazCapas.forEach((m, i) => { m.scale.set(1, largo, 1); m.position.x = largo / 2; m.material.color.setHSL((ms / 1600 + i * 0.15) % 1, 1, 0.6); m.material.opacity = [0.16, 0.38][i] * sale * (0.8 + Math.sin(ms / 90) * 0.2); });
     }
   }
 

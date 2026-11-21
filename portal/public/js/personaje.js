@@ -16,7 +16,8 @@ const CLAVE = 'cadalado.look';
 const u = await yo();
 const leerLocal = () => { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch { return null; } };
 let look = limpiarLook(u?.look || leerLocal() || LOOK_BASE);
-let tienda = { mias: [], skins: [], rarezas: {}, deEvento: ['paloma'], retiradas: ['capitan', 'chapa', 'claude'] };
+if (!look.npc) look = { ...look, npc: 'chapa' }; // sin skin elegida sos Chapa Max
+let tienda = { mias: ['chapa'], skins: [], rarezas: {}, deEvento: ['paloma'], retiradas: ['capitan', 'chapa', 'claude'] };
 let vista = { panel: 'casillas', lugar: 0 }; // 'casillas' | 'skins' | 'gestos'
 const COMUN = '#9aa4ad';
 
@@ -145,7 +146,6 @@ function pintar() {
     });
     p.innerHTML = `<div class="cs-lista-cab"><button class="cs-volver" data-volver>‹ Volver</button><h2>Personaje</h2></div>
       <div class="cs-lista">
-        <button class="cs-slot ${!look.npc ? 'on' : ''}" style="--r:#c5f04a" data-skin="">${fotoSkin('')}<b>${esc(u?.nombre || 'Tu personaje')}</b></button>
         ${delElenco.map((id) => { const i = infoSkin(id), mia = tuya(id);
           return mia ? `<button class="cs-slot ${look.npc === id ? 'on' : ''}" style="--r:${i.color}" data-skin="${id}" title="${esc(i.rareza)}">${fotoSkin(id)}<b>${esc(i.nombre)}</b></button>`
             : (tienda.deEvento || []).includes(id) ? `<span class="cs-slot bloqueada" style="--r:${i.color}" title="Se gana completando las misiones del evento">${fotoSkin(id)}<span class="cs-candado">Evento</span><b>${esc(i.nombre)}</b></span>`

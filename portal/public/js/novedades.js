@@ -11,7 +11,7 @@ const NOVEDADES = [
   {
     id: 'paloma', etiqueta: 'Evento · 12 días', color: '#5ae07a',
     titulo: 'Operativo Paloma Grinfeld',
-    texto: 'Cinco misiones, 12 días y un premio: la skin mítica de La Paloma del Urito. Cazá palomas en Battle Shmitz, jugá con tus amigos y demostrá quién manda en la plaza.',
+    texto: 'Cinco misiones, 12 días y un premio: la skin mítica de La Paloma del Urito. Cazá palomas en Battle Shmitz, jugá con tus amigos, meté goles en La Canchita y demostrá quién manda en la plaza.',
     // la skin en 3D, girable (como en la tienda), sobre su fondo
     modelo: 'paloma', fondo: '/img/tienda/paloma.webp', mini: '/img/personajes/paloma.webp',
     imagenes: ['/img/tienda/paloma.webp'], accion: { texto: 'Ver misiones', misiones: true },

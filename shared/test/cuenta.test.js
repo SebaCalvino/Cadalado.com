@@ -99,7 +99,9 @@ test('personaje: se limpia lo que llega y se guarda en la cuenta', async () => {
   assert.equal(l.pelo.color, '#2b1d14');
   assert.equal(l.ropa.remera, '#7aa2ff');
   assert.equal(l.script, undefined);
-  const d = lookParaDibujo(l);
+  assert.equal(lookParaDibujo(l).robot, true, 'sin skin elegida sos Chapa Max');
+  const { lookArmado } = await import('../public/look.js');
+  const d = lookArmado(l);
   assert.equal(d.mangasLargas, true);
   assert.equal(d.capucha, '#1f2a4d');
   for (const v of VESTIMENTAS) assert.ok(limpiarLook(aplicarVestimenta(l, v.id)), v.id);

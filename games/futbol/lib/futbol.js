@@ -189,7 +189,7 @@ export const futbol = crearJuego({
       pagos.push({ nombre: j.nombre, monto: await premiar(pid, j.uid, resultado, goles * 150) });
       if (!j.uid) continue;
       await registrarPartida(j.uid, {
-        juego: 'futbol', sala: r.code, url: `/futbol/sala/${r.code}`, resultado,
+        juego: 'futbol', sala: r.code, url: `/futbol/sala/${r.code}`, resultado, goles,
         detalle: `${goles} goles con ${POR_ID[r.personaje[pid]]?.nombre || 'su jugador'}`,
         marcador: `${r.marcador[eq]} - ${r.marcador[1 - eq]}${r.penalesRes ? ` (${r.penalesRes[eq]}-${r.penalesRes[1 - eq]} pen.)` : ''}`,
         rivales: r.participantes.filter((p) => (r.equipos[p] === 'azul' ? 1 : 0) !== eq).map((p) => r.jugadores[p]?.nombre).filter(Boolean).slice(0, 6),

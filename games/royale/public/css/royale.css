@@ -433,9 +433,15 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .bs-fin.con-campeon .bs-victoria strong { position: relative; margin-top: 14px; font: italic 900 clamp(30px, 5vw, 60px)/1 'Barlow Condensed', sans-serif; text-transform: uppercase; color: #fff; text-shadow: 0 5px 0 rgba(0, 0, 0, .5); animation: v-texto .5s .9s both; }
 .bs-fin.con-campeon .bs-victoria small { position: relative; margin-top: 4px; font: 800 14px var(--mono, monospace); letter-spacing: 4px; text-transform: uppercase; color: #fff3c4; text-shadow: 0 2px 6px #000; animation: v-texto .5s 1.1s both; }
 @keyframes v-texto { from { transform: translateY(26px); opacity: 0; } }
-.bs-confeti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.bs-confeti i { position: absolute; top: -24px; left: var(--x); width: 10px; height: 18px; background: var(--c); animation: v-cae var(--t) var(--d) linear infinite; }
-@keyframes v-cae { to { transform: translateY(112vh) rotate(var(--g)); } }
+.bs-confeti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 30; perspective: 600px; }
+/* cada papelito: cae con vaivén (i) y da vueltas en 3D como papel (i::before); antes de su turno no se ve */
+.bs-confeti i { position: absolute; top: -30px; left: var(--x); width: 11px; height: 16px; opacity: 0; animation: v-cae var(--t) var(--d) cubic-bezier(.35, .1, .6, 1) 4 both, v-vaiven calc(var(--t) / 2.5) var(--d) ease-in-out infinite alternate; }
+.bs-confeti i::before { content: ''; position: absolute; inset: 0; border-radius: 2px; background: var(--c); animation: v-gira calc(var(--t) / 3) linear infinite; transform-origin: 50% 30%; }
+.bs-confeti i:nth-child(3n)::before { border-radius: 50%; inset: 2px 0; }
+.bs-confeti i:nth-child(4n)::before { inset: 4px 0; }
+@keyframes v-cae { 0% { opacity: 1; transform: translateY(0); } 92% { opacity: 1; } 100% { opacity: 0; transform: translateY(108vh); } }
+@keyframes v-vaiven { from { margin-left: -22px; } to { margin-left: 22px; } }
+@keyframes v-gira { from { transform: rotateX(0) rotateY(0) rotateZ(var(--g)); } to { transform: rotateX(720deg) rotateY(360deg) rotateZ(var(--g)); } }
 .bs-fin.con-campeon .bs-fin-caja, .bs-fin.gano.con-campeon .bs-fin-caja { animation: caja-entra .6s 4.6s cubic-bezier(.2, 1.3, .4, 1) both; }
 @media (max-width: 700px) { .bs-fin.con-campeon .bs-victoria { top: 24%; } @keyframes v-sube { to { top: 9%; transform: translate(-50%, -50%) scale(.42); } } }
 /* en la sala de espera el chat va a la derecha (tapaba el botón de arrancar) */
