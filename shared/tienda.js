@@ -72,8 +72,9 @@ async function huella(t) {
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
-// La tienda rota todos los días a la medianoche de Argentina: no está todo en venta, pero sí más de la mitad.
-// Destacadas: las nuevas, 2 míticas o legendarias y 2 épicas. Diarias: 2 míticas o legendarias, 3 épicas y 3 raras.
+// La tienda rota todos los días a la medianoche de Argentina: 12 skins por día.
+// Destacadas (7): la mítica del día, 2 legendarias, 3 épicas y 1 rara. Diarias (5): 2 épicas y 3 raras.
+// Lo nuevo tiene prioridad: si hay una mítica nueva, es la del día; de las legendarias y épicas nuevas entra una.
 const DIA_MS = 86_400_000, ARG_MS = 3 * 3_600_000;
 export const diaDeHoy = (ahora = Date.now()) => Math.floor((ahora - ARG_MS) / DIA_MS);
 function mezclar(lista, semilla) {
@@ -83,14 +84,17 @@ function mezclar(lista, semilla) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
+export const CUPOS = { mitica: 1, legendaria: 2, epica: 5, rara: 4 };
 export function rotacion(dia = diaDeHoy()) {
-  const altas = (x) => x.rareza === 'mitica' || x.rareza === 'legendaria';
-  const fijas = SKINS.filter((x) => x.nuevo);
-  const top = mezclar(SKINS.filter((x) => altas(x) && !x.nuevo), dia);
-  const epicas = mezclar(SKINS.filter((x) => x.rareza === 'epica' && !x.nuevo), dia * 31 + 7);
-  const raras = mezclar(SKINS.filter((x) => x.rareza === 'rara' && !x.nuevo), dia * 37 + 13);
-  const destacadas = [...fijas, ...top.slice(0, 2), ...epicas.slice(0, 2)];
-  const diarias = [...top.slice(2, 4), ...epicas.slice(2, 5), ...raras.slice(0, 3)];
+  const elegir = (rareza, n, k) => {
+    const nuevas = mezclar(SKINS.filter((x) => x.rareza === rareza && x.nuevo), dia * 17 + k);
+    const viejas = mezclar(SKINS.filter((x) => x.rareza === rareza && !x.nuevo), dia * 31 + k);
+    const primero = rareza === 'mitica' ? nuevas : nuevas.slice(0, 1); // una nueva por rareza (la mítica nueva siempre)
+    return [...primero, ...viejas, ...nuevas.slice(primero.length)].slice(0, n);
+  };
+  const [mitica] = elegir('mitica', 1, 1), leg = elegir('legendaria', 2, 2), ep = elegir('epica', 5, 3), ra = elegir('rara', 4, 4);
+  const destacadas = [mitica, ...leg, ...ep.slice(0, 3), ra[0]].filter(Boolean);
+  const diarias = [...ep.slice(3), ...ra.slice(1)].filter(Boolean);
   return { destacadas: destacadas.map((x) => x.id), diarias: diarias.map((x) => x.id) };
 }
 export const enVenta = (dia = diaDeHoy()) => { const r = rotacion(dia); return [...r.destacadas, ...r.diarias]; };

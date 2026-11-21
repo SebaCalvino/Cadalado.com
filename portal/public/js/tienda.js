@@ -20,16 +20,17 @@ const nombre = (id) => POR_ID[id]?.nombre || id;
 const portada = (id) => `/img/tienda/${id}.webp`;
 const enVenta = (id) => datos.destacadas.includes(id) || datos.diarias.includes(id);
 
-function carta(id, donde) {
+function carta(id, donde, tam = '') {
   const s = skin(id); if (!s) return '';
   const r = datos.rarezas[s.rareza];
   const mia = datos.mias.includes(id), uso = usando === id;
   const precio = mia
     ? `<div class="ti-precio tuya"><span>${uso ? 'La estás usando' : 'Es tuya'}</span></div>`
     : `<div class="ti-precio ${datos.saldo >= s.precio ? '' : 'falta'}"><span><i class="moneda"></i>${fmt(s.precio)}</span></div>`;
-  return `<button class="ti-carta r-${s.rareza} ${uso ? 'usando' : ''}" style="--r:${r.color}" data-ver="${id}" aria-label="${esc(nombre(id))}">
+  return `<button class="ti-carta r-${s.rareza} ${tam} ${uso ? 'usando' : ''}" style="--r:${r.color}" data-ver="${id}" aria-label="${esc(nombre(id))}">
     <img class="ti-img" src="${portada(id)}" alt="" ${donde === 'dest' ? '' : 'loading="lazy"'}>
     <span class="ti-brillo"></span>
+    ${tam === 'heroe' ? `<span class="ti-cinta">${s.rareza === 'mitica' ? 'Mítica del día' : 'Destacada del día'}</span><span class="ti-chispas"><i></i><i></i><i></i><i></i><i></i><i></i></span>` : ''}
     ${s.nuevo && !mia ? '<span class="ti-nuevo">¡Nuevo!</span>' : ''}
     ${mia ? '<span class="ti-sello">Es tuya</span>' : ''}
     <div class="ti-info">
@@ -43,7 +44,12 @@ function carta(id, donde) {
 
 function pintar() {
   $('[data-saldo]').textContent = fmt(datos.saldo);
-  $('[data-destacadas]').innerHTML = datos.destacadas.map((id) => carta(id, 'dest')).join('');
+  // la primera es la mítica del día (grande), después las legendarias (altas) y el resto chicas, de a dos
+  $('[data-destacadas]').innerHTML = datos.destacadas.map((id, i) => carta(id, 'dest', i === 0 ? 'heroe' : i < 3 ? 'alta' : 'chica')).join('');
+  const linea = datos.destacadas.slice(0, 3).map((id) => `<b>${esc(nombre(id))}</b><em>${esc(datos.rarezas[skin(id)?.rareza]?.nombre || '')}</em>`).join('<i>✦</i>');
+  const nuevas = datos.skins.filter((x) => x.nuevo && enVenta(x.id)).map((x) => `<b>¡Nuevo! ${esc(nombre(x.id))}</b>`).join('<i>✦</i>');
+  const tira = `<span>Tienda del día</span><i>✦</i>${linea}<i>✦</i>${nuevas ? nuevas + '<i>✦</i>' : ''}<span>Se renueva a la medianoche</span><i>✦</i>`;
+  $('[data-marquesina]').innerHTML = tira.repeat(4);
   $('[data-diarias]').innerHTML = datos.diarias.map((id) => carta(id, 'diario')).join('');
   $('[data-nota]').innerHTML = datos.cuenta
     ? 'Ganás fichas jugando cualquier juego. Las skins quedan en tu cuenta.'
