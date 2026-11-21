@@ -314,9 +314,24 @@ export async function guardarLook(u, look) {
 export async function registrarPartida(uid, entrada) {
   if (!uid) return;
   await getStore().lpush(`hist:${uid}`, JSON.stringify({ ...entrada, fecha: Date.now() }), MAX_HIST);
-  // misiones del evento: partidas jugadas y victorias en Battle Shmitz o la carrera
-  if (entrada.resultado !== 'abortada') await sumarMision(uid, 'partidas').catch(() => null);
-  if (entrada.resultado === 'victoria' && (entrada.juego === 'royale' || entrada.juego === 'picada')) await sumarMision(uid, 'gana').catch(() => null);
+  // misiones del evento: partidas con amigos y ganar una de Battle Shmitz
+  if (entrada.resultado !== 'abortada' && (await jugoConAmigo(uid, entrada).catch(() => false))) await sumarMision(uid, 'amigos').catch(() => null);
+  if (entrada.resultado === 'victoria' && entrada.juego === 'royale') await sumarMision(uid, 'gana').catch(() => null);
+}
+
+// ¿La partida fue con un amigo? Un amigo que estuvo en la misma sala o lobby hace poco (se anota al entrar)
+// y, si la partida trae la lista de rivales o compañeros, que esté ahí.
+async function jugoConAmigo(uid, entrada) {
+  const s = getStore();
+  const [rel, rec] = await Promise.all([s.hgetall(amigosKey(uid)), s.hgetall(recientesKey(uid))]);
+  const nombres = [...(entrada.rivales || []), ...(entrada.companeros || [])].map((n) => String(n).toLowerCase());
+  for (const [id, estado] of Object.entries(rel)) {
+    if (estado !== 'amigo' || !(Date.now() - Number(rec[id] || 0) < 6 * 3600_000)) continue;
+    if (!nombres.length) return true;
+    const otro = await usuarioPorId(id);
+    if (otro && (nombres.includes(String(otro.nombre).toLowerCase()) || nombres.includes(String(otro.usuario).toLowerCase()))) return true;
+  }
+  return false;
 }
 
 export async function historial(uid, cuantos = 50) {

@@ -2,15 +2,18 @@
 // un póster gigante que va rotando solo, la lista al costado y "Continuar". Se muestra sola una vez por
 // versión (si ya la viste, se abre desde el botón de la lobby). También la pantalla de misiones del evento.
 import { api, esc } from './comun.js';
+import { visorSkin } from './visor-skin.js';
 
 // La primera es la más nueva. Cambiar VERSION cuando se agreguen novedades (así se vuelve a mostrar).
-const VERSION = '2026-11-20';
+const VERSION = '2026-11-21';
 const CLAVE = 'cadalado.novedades.vistas';
 const NOVEDADES = [
   {
     id: 'paloma', etiqueta: 'Evento · 7 días', color: '#5ae07a',
     titulo: 'Operativo Paloma',
-    texto: 'Cinco misiones, una semana y un premio: la skin mítica de La Paloma. Cazá palomas en Battle Shmitz, atropellalas en la carrera y demostrá quién manda en la plaza.',
+    texto: 'Cuatro misiones, una semana y un premio: la skin mítica de La Paloma. Cazá palomas en Battle Shmitz, jugá con tus amigos y demostrá quién manda en la plaza.',
+    // la skin en 3D, girable (como en la tienda), sobre su fondo
+    modelo: 'paloma', fondo: '/img/tienda/paloma.webp', mini: '/img/personajes/paloma.webp',
     imagenes: ['/img/tienda/paloma.webp'], accion: { texto: 'Ver misiones', misiones: true },
   },
   {
@@ -32,10 +35,11 @@ const NOVEDADES = [
     imagenes: ['/img/picada-poster.jpg'], accion: { texto: 'Correr', href: '/picada/' },
   },
   {
-    id: 'muro', etiqueta: 'El club', color: '#7aa2ff',
-    titulo: 'El muro te avisa',
-    texto: 'Ahora te llega una notificación cuando un amigo publica o cuando te comentan, y editás tus publicaciones ahí mismo, sin ventanitas.',
-    imagenes: ['/img/tienda/cyborg.webp'], accion: { texto: 'Ver el muro', href: '/#muro' },
+    id: 'publicaciones', etiqueta: 'El club', color: '#7aa2ff',
+    titulo: 'Publicaciones: te avisamos',
+    texto: 'Ahora te llega un aviso cuando un amigo hace una publicación o cuando te comentan, y editás lo tuyo ahí mismo, sin ventanitas.',
+    avisos: [['marti', 'Marti', 'hizo una publicación: “¿Quién se suma a una de Battle Shmitz?”'], ['teo', 'Teo Perles', 'comentó tu publicación: “T-t-todo bien, me sumo”'], ['suti', 'Suti', 'respondió en una publicación: “Jajaja, yo también”']],
+    mini: '/img/personajes/marti.webp', imagenes: [], accion: { texto: 'Ver publicaciones', href: '/#muro' },
   },
 ];
 
@@ -43,7 +47,14 @@ const visto = () => { try { return localStorage.getItem(CLAVE) === VERSION; } ca
 const marcarVisto = () => { try { localStorage.setItem(CLAVE, VERSION); } catch {} };
 export const hayNovedades = () => !visto();
 
-const arte = (n) => n.imagenes.length > 1
+// el arte de cada novedad: collage, imagen, la skin en 3D (se monta aparte) o avisos de ejemplo
+const arte = (n, chico = false) => chico && n.mini
+  ? `<img class="nv-img" src="${n.mini}" alt="" loading="lazy">`
+  : n.modelo
+  ? `<img class="nv-img nv-fondo-img" src="${n.fondo}" alt=""><div class="nv-3d" data-3d><span class="nv-girar">Arrastrá para girarla</span></div>`
+  : n.avisos
+  ? `<div class="nv-avisos">${n.avisos.map(([id, nombre, txt], k) => `<div class="nv-aviso" style="--k:${k}"><img src="/img/personajes/${id}.webp" alt=""><div><small>${k ? k === 1 ? 'Te comentaron' : 'Te respondieron' : 'Nueva publicación'}</small><p><b>${esc(nombre)}</b> ${esc(txt)}</p></div></div>`).join('')}</div>`
+  : n.imagenes.length > 1
   ? `<div class="nv-collage">${n.imagenes.map((src) => `<img src="${src}" alt="" loading="lazy">`).join('')}</div>`
   : `<img class="nv-img" src="${n.imagenes[0]}" alt="" loading="lazy">`;
 
@@ -63,17 +74,22 @@ export function abrirNovedades() {
     <header class="nv-cab"><h1>Novedades</h1><span>Lo nuevo en cadalado</span></header>
     <div class="nv-cuerpo">
       <article class="nv-grande" data-grande></article>
-      <nav class="nv-lista" aria-label="Todas las novedades">${NOVEDADES.map((n, k) => `<button class="nv-item" data-ir="${k}" style="--c:${n.color}"><span class="nv-mini">${arte(n)}</span><span class="nv-item-t"><small>${esc(n.etiqueta)}</small><b>${esc(n.titulo)}</b></span><i class="nv-barra"><i></i></i></button>`).join('')}</nav>
+      <nav class="nv-lista" aria-label="Todas las novedades">${NOVEDADES.map((n, k) => `<button class="nv-item" data-ir="${k}" style="--c:${n.color}"><span class="nv-mini">${arte(n, true)}</span><span class="nv-item-t"><small>${esc(n.etiqueta)}</small><b>${esc(n.titulo)}</b></span><i class="nv-barra"><i></i></i></button>`).join('')}</nav>
     </div>
     <footer class="nv-pie"><span><kbd>Esc</kbd> para seguir</span><button class="nv-seguir" data-seguir>Continuar</button></footer>`;
   const grande = capa.querySelector('[data-grande]');
+  let visor = null, turno = 0;
+  const soltarVisor = () => { turno++; visor?.destruir(); visor = null; };
   const pintar = () => {
     const n = NOVEDADES[i];
+    soltarVisor();
     grande.style.setProperty('--c', n.color);
     grande.innerHTML = `<div class="nv-arte">${arte(n)}</div><div class="nv-sombra"></div>
       <div class="nv-texto"><span class="nv-tag">${esc(n.etiqueta)}</span><h2>${esc(n.titulo)}</h2><p>${esc(n.texto)}</p>
       ${n.accion ? `<button class="nv-accion" data-accion>${esc(n.accion.texto)}</button>` : ''}</div>`;
     grande.classList.remove('entra'); void grande.offsetWidth; grande.classList.add('entra');
+    const lugar3d = grande.querySelector('[data-3d]');
+    if (lugar3d) { const mio = turno; visorSkin(lugar3d, n.modelo, { zoom: 1.5 }).then((v) => { if (mio === turno && abierta) visor = v; else v.destruir(); }).catch(() => {}); }
     capa.querySelectorAll('[data-ir]').forEach((b, k) => b.classList.toggle('on', k === i));
     grande.querySelector('[data-accion]')?.addEventListener('click', () => {
       if (n.accion.misiones) { cerrar(); abrirMisiones(); } else if (n.accion.href) { cerrar(); location.href = n.accion.href; }
@@ -100,6 +116,7 @@ export function abrirNovedades() {
     if (!abierta) return;
     abierta = null;
     cancelAnimationFrame(raf);
+    soltarVisor();
     removeEventListener('keydown', tecla);
     capa.classList.add('sale');
     setTimeout(() => capa.remove(), 260);
@@ -132,7 +149,8 @@ export async function abrirMisiones() {
   capa.setAttribute('aria-modal', 'true');
   capa.setAttribute('aria-label', 'Misiones del evento');
   capa.innerHTML = '<div class="nv-fondo"></div><div class="mis-caja"><p class="mis-cargando">Cargando misiones…</p></div>';
-  const cerrar = () => { removeEventListener('keydown', tecla); capa.classList.add('sale'); setTimeout(() => capa.remove(), 260); };
+  let visor = null, cerrada = false;
+  const cerrar = () => { cerrada = true; visor?.destruir(); removeEventListener('keydown', tecla); capa.classList.add('sale'); setTimeout(() => capa.remove(), 260); };
   const tecla = (e) => { if (e.key === 'Escape') cerrar(); };
   addEventListener('keydown', tecla);
   document.body.append(capa);
@@ -141,17 +159,20 @@ export async function abrirMisiones() {
   if (!d) { caja.innerHTML = '<p class="mis-cargando">No pudimos cargar las misiones. Probá de nuevo en un rato.</p><button class="nv-seguir" data-cerrar>Cerrar</button>'; caja.querySelector('[data-cerrar]').onclick = cerrar; return; }
   const hechas = d.pasos.filter((p) => p.estado === 'hecho').length;
   caja.innerHTML = `<button class="mis-x" data-cerrar aria-label="Cerrar">×</button>
-    <div class="mis-premio"><img src="/img/tienda/paloma.webp" alt="La Paloma"><span class="mis-rareza">Mítica · Premio del evento</span></div>
+    <div class="mis-premio" data-premio><img src="/img/tienda/paloma.webp" alt="La Paloma"><span class="nv-girar">Arrastrá para girarla</span><span class="mis-rareza">Mítica · Premio del evento</span></div>
     <div class="mis-info">
       <span class="nv-tag" style="--c:#5ae07a">Evento · ${esc(falta(d.evento.hasta - Date.now()))}</span>
       <h2>${esc(d.evento.nombre)}</h2>
-      <p class="mis-sub">${d.hecha ? '¡Completaste el operativo! <b>La Paloma ya es tuya</b>: ponétela en el casillero.' : `Completá las 5 misiones, en orden, y ganás la skin mítica de <b>La Paloma</b>. ${hechas}/5 completas.`}</p>
+      <p class="mis-sub">${d.hecha ? '¡Completaste el operativo! <b>La Paloma ya es tuya</b>: ponétela en el casillero.' : `Completá las ${d.pasos.length} misiones, en orden, y ganás la skin mítica de <b>La Paloma</b>. ${hechas}/${d.pasos.length} completas.`}</p>
       ${d.cuenta ? '' : '<p class="mis-aviso"><a href="/entrar">Entrá con tu cuenta</a> para sumar avance: sin cuenta no se puede guardar.</p>'}
       ${d.evento.activo ? '' : '<p class="mis-aviso">El evento no está activo en este momento.</p>'}
       <ol class="mis-lista">${d.pasos.map((p, k) => `<li class="${p.estado}"><span class="mis-n">${p.estado === 'hecho' ? '✓' : k + 1}</span><div><b>${esc(p.texto)}</b><i class="mis-barra"><i style="width:${(p.progreso / p.meta) * 100}%"></i></i></div><span class="mis-cuenta">${p.estado === 'bloqueado' ? 'Bloqueada' : `${p.progreso}/${p.meta}`}</span></li>`).join('')}</ol>
       <div class="mis-botones">${d.hecha ? '<a class="nv-seguir" href="/personaje">Ir al casillero</a>' : '<a class="nv-seguir" href="/royale/">Jugar Battle Shmitz</a>'}<button class="nv-accion" data-cerrar>Cerrar</button></div>
     </div>`;
   caja.querySelectorAll('[data-cerrar]').forEach((b) => (b.onclick = cerrar));
+  // la skin del premio en 3D, girable
+  const premio = caja.querySelector('[data-premio]');
+  visorSkin(premio, d.evento.premio, { zoom: 1.3 }).then((v) => { if (cerrada) v.destruir(); else { visor = v; premio.classList.add('en-3d'); } }).catch(() => {});
 }
 
 // En la lobby: se abre sola si hay novedades sin ver; botones para volver a verlas y para las misiones.
@@ -164,8 +185,8 @@ export async function montarNovedades() {
     if (d) {
       const hechas = d.pasos.filter((p) => p.estado === 'hecho').length;
       tarjeta.hidden = !d.evento.activo && !d.hecha;
-      tarjeta.querySelector('[data-evento-estado]').textContent = d.hecha ? '¡La Paloma es tuya!' : `${hechas}/5 misiones · ${falta(d.evento.hasta - Date.now())}`;
-      tarjeta.querySelector('[data-evento-barra]').style.width = (hechas / 5) * 100 + '%';
+      tarjeta.querySelector('[data-evento-estado]').textContent = d.hecha ? '¡La Paloma es tuya!' : `${hechas}/${d.pasos.length} misiones · ${falta(d.evento.hasta - Date.now())}`;
+      tarjeta.querySelector('[data-evento-barra]').style.width = (hechas / d.pasos.length) * 100 + '%';
     }
   }
   if (hayNovedades()) setTimeout(abrirNovedades, 700);

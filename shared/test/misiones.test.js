@@ -15,29 +15,55 @@ function cliente(ip) {
 }
 const rnd = () => Math.random().toString(36).slice(2, 8);
 const EN_EVENTO = EVENTO.desde + 3600_000;
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 test('misiones: se cumplen en orden y al final dan la skin de La Paloma', async () => {
   const uid = 'mis-' + rnd();
   // fuera de orden no cuenta
-  assert.equal(await sumar(uid, 'kart', 1, EN_EVENTO), null);
+  assert.equal(await sumar(uid, 'foto', 1, EN_EVENTO), null);
   for (let k = 0; k < 24; k++) await sumar(uid, 'bs', 1, EN_EVENTO);
   let e = await estado(uid, EN_EVENTO);
+  assert.equal(e.pasos.length, 4);
   assert.equal(e.pasos[0].progreso, 24);
   assert.equal(e.pasos[1].estado, 'bloqueado');
   await sumar(uid, 'bs', 1, EN_EVENTO);
   e = await estado(uid, EN_EVENTO);
   assert.equal(e.pasos[0].estado, 'hecho');
   assert.equal(e.pasos[1].estado, 'actual');
-  for (let k = 0; k < 10; k++) await sumar(uid, 'kart', 1, EN_EVENTO);
-  for (let k = 0; k < 5; k++) await sumar(uid, 'partidas', 1, EN_EVENTO);
-  await sumar(uid, 'gana', 1, EN_EVENTO);
+  await sumar(uid, 'foto', 1, EN_EVENTO);
+  for (let k = 0; k < 5; k++) await sumar(uid, 'amigos', 1, EN_EVENTO);
   assert.equal(JSON.parse((await getStore().get(`skins:u:${uid}`)) || '[]').includes('paloma'), false);
-  const fin = await sumar(uid, 'muro', 1, EN_EVENTO);
+  const fin = await sumar(uid, 'gana', 1, EN_EVENTO);
   assert.equal(fin.hecha, true);
   assert.ok(JSON.parse(await getStore().get(`skins:u:${uid}`)).includes('paloma'));
   e = await estado(uid, EN_EVENTO);
   assert.equal(e.hecha, true);
   assert.ok(e.pasos.every((p) => p.estado === 'hecho'));
+});
+
+test('misiones: publicar con foto y texto, y partidas que cuentan solo si son con un amigo', async () => {
+  const a = cliente('7.7.8.1'), b = cliente('7.7.8.2');
+  const ua = 'ma' + rnd(), ub = 'mb' + rnd();
+  const ra = (await a('POST', '/registro', { usuario: ua, clave: 'clave123', nombre: 'Ana' + rnd() })).data;
+  const rb = (await b('POST', '/registro', { usuario: ub, clave: 'clave123', nombre: 'Beto' + rnd() })).data;
+  const ida = ra.usuario.id, idb = rb.usuario.id;
+  await getStore().set(`mision:paloma:${ida}`, JSON.stringify({ paso: 1, progreso: 0, hecha: false }));
+  if (Date.now() < EVENTO.desde || Date.now() >= EVENTO.hasta) return; // fuera de la semana del evento no hay nada que probar acá
+  // solo texto no alcanza; con foto y texto, sí
+  await a('POST', '/muro', { texto: 'sin foto' });
+  assert.equal((await estado(ida)).pasos[1].estado, 'actual');
+  await a('POST', '/muro', { texto: 'con foto', foto: PNG });
+  assert.equal((await estado(ida)).pasos[1].estado, 'hecho');
+  const { registrarPartida, anotarJuntos } = await import('../cuenta.js');
+  // una partida sin amigos no cuenta
+  await registrarPartida(ida, { juego: 'royale', resultado: 'derrota', rivales: ['Bot'] });
+  assert.equal((await estado(ida)).pasos[2].progreso, 0);
+  // con un amigo en la misma sala, sí
+  await a('POST', '/amigos', { accion: 'pedir', usuario: ub });
+  await b('POST', '/amigos', { accion: 'aceptar', usuario: ua });
+  await anotarJuntos([ida, idb]);
+  await registrarPartida(ida, { juego: 'royale', resultado: 'derrota', rivales: [rb.usuario.nombre, 'Bot'] });
+  assert.equal((await estado(ida)).pasos[2].progreso, 1);
 });
 
 test('misiones: fuera de la semana del evento no suma', async () => {

@@ -95,3 +95,32 @@
 .lb-evento i i{margin:0;width:0;height:100%;background:#5ae07a}
 
 .lb-modo .lb-nov,.lb-modo .lb-evento{pointer-events:auto}
+
+/* la skin en 3D adentro del póster: fondo apagado y el personaje a la derecha, girable */
+.nv-arte .nv-fondo-img{filter:blur(3px) brightness(.55) saturate(1.2);transform:scale(1.06)}
+.nv-3d{position:absolute;top:0;bottom:0;right:0;width:58%;cursor:grab;z-index:2}
+.nv-3d:active{cursor:grabbing}
+.nv-3d .visor-skin{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:none}
+.nv-girar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;padding:5px 11px;border-radius:99px;background:#0009;color:#fff;font:800 12px 'Barlow Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
+.nv-grande:has(.nv-3d) .nv-texto{z-index:3;pointer-events:none}
+.nv-grande:has(.nv-3d) .nv-texto .nv-accion{pointer-events:auto}
+.nv-grande:has(.nv-3d) .nv-sombra{z-index:1;pointer-events:none}
+@media (max-width:820px){.nv-3d{width:100%;bottom:38%}}
+
+/* póster de Publicaciones: avisos de ejemplo flotando */
+.nv-avisos{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:16px;padding:6% 3% 6% 60%;background:radial-gradient(ellipse at 80% 30%,#2b3f86,#121626 70%)}
+.nv-avisos::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 40px,#ffffff08 40px 42px)}
+.nv-aviso{position:relative;display:flex;gap:14px;align-items:center;width:100%;max-width:440px;padding:14px 16px;border-radius:16px;background:#141713f2;box-shadow:inset 0 0 0 2px #c5f04a,0 18px 40px #0009;transform:translateX(calc(var(--k) * 12px)) rotate(calc(-2deg + var(--k) * 1.6deg));animation:nv-flota 4s ease-in-out infinite;animation-delay:calc(var(--k) * .7s)}
+.nv-aviso img{width:58px;height:58px;border-radius:50%;object-fit:cover;object-position:center 18%;background:#2a3040;box-shadow:0 0 0 3px #c5f04a}
+.nv-aviso small{display:block;font:900 12px 'Barlow Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#c5f04a}
+.nv-aviso p{margin:3px 0 0;font-size:15px;line-height:1.35;color:#e8e5db}
+@keyframes nv-flota{50%{translate:0 -8px}}
+@media (max-width:820px){.nv-avisos{align-items:center;justify-content:flex-start;padding-top:8%}.nv-aviso{width:88%}}
+
+/* premio de las misiones en 3D */
+.mis-premio{min-height:360px;background:radial-gradient(ellipse at 50% 35%,#2f8f9a,#0b2e3a 75%)}
+.mis-premio .visor-skin{position:absolute;inset:0;width:100%!important;height:100%!important;cursor:grab;touch-action:none}
+.mis-premio.en-3d img{opacity:0}
+.mis-premio .nv-girar{bottom:46px}
+.mis-premio:not(.en-3d) .nv-girar{display:none}
+.mis-rareza{z-index:2}

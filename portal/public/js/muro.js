@@ -105,7 +105,7 @@ export async function montarMuro(raiz) {
         <p class="mu-aviso" data-aviso hidden></p>
       </div>
     </form>
-    <div class="mu-lista" data-lista><p class="muted">Cargando el muro…</p></div>
+    <div class="mu-lista" data-lista><p class="muted">Cargando las publicaciones…</p></div>
     <div class="mu-mas"><button class="button" data-mas hidden>Ver más publicaciones</button></div>`;
   const $ = (s) => raiz.querySelector(s);
   const form = $('[data-nuevo]');
@@ -219,7 +219,7 @@ export async function montarMuro(raiz) {
       pintar();
       irAlPost();
     } catch (err) {
-      $('[data-lista]').innerHTML = `<p class="mu-vacio">No pudimos cargar el muro (${esc(err.message)}).</p>`;
+      $('[data-lista]').innerHTML = `<p class="mu-vacio">No pudimos cargar las publicaciones (${esc(err.message)}).</p>`;
     }
   }
   // Cada tanto trae lo nuevo sin desarmar lo que estás mirando.
