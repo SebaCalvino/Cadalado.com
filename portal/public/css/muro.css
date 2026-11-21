@@ -126,3 +126,8 @@
 .mu-editar>div{display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .mu-editar small{margin-right:auto;color:#8f9488;font-size:12px}
 .mu-post.mu-resaltado{border-color:#c5f04a;box-shadow:0 0 0 3px #c5f04a55,0 0 40px #c5f04a33;transition:box-shadow .4s,border-color .4s}
+
+/* los primeros comentarios, a la vista sin abrir la publicación */
+.mu-previa{display:flex;flex-direction:column;gap:10px;padding-top:4px;border-top:1px solid var(--line)}
+.mu-ver-com{align-self:flex-start;border:0;background:none;padding:2px 0;color:#c5f04a;font:700 14px Barlow,sans-serif;cursor:pointer}
+.mu-ver-com:hover{text-decoration:underline}

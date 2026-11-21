@@ -116,3 +116,31 @@ test('sugerencias: proponer, votar, ordenar y borrar', async () => {
   assert.equal((await a('POST', '/sugerencias/estado', { id: s1.id, estado: 'hecho' })).status, 403);
   assert.equal((await a('POST', '/sugerencias/borrar', { id: s1.id })).status, 403);
 });
+
+test('muro: 2 comentarios a la vista, el verificado primero, tope por minuto y un solo aviso por persona', async () => {
+  process.env.CLUB_ADMINS = [process.env.CLUB_ADMINS, 'verif' + 'x'].filter(Boolean).join(',');
+  const ip = () => '10.9.' + Math.floor(Math.random() * 200) + '.' + Math.floor(Math.random() * 200);
+  const autor = cliente(ip()), otro = cliente(ip()), admin = cliente(ip());
+  const ua = 'au' + rnd(), uo = 'ot' + rnd();
+  assert.equal((await autor('POST', '/registro', { usuario: ua, nombre: 'Autor', clave: 'clave12345' })).status, 200);
+  assert.equal((await otro('POST', '/registro', { usuario: uo, nombre: 'Otro', clave: 'clave12345' })).status, 200);
+  let r = await admin('POST', '/registro', { usuario: 'verifx', nombre: 'Verif', clave: 'clave12345' });
+  if (r.status !== 200) r = await admin('POST', '/entrar', { usuario: 'verifx', clave: 'clave12345' });
+  const { post } = (await autor('POST', '/muro', { nombre: 'Autor', texto: 'Publicación de prueba' })).data;
+  const codigos = [];
+  for (let i = 0; i < 7; i++) codigos.push((await otro('POST', '/muro/responder', { id: post.id, nombre: 'Otro', texto: 'hola ' + i })).status);
+  assert.deepEqual(codigos, [200, 200, 200, 200, 200, 429, 429]);
+  assert.equal((await admin('POST', '/muro/responder', { id: post.id, nombre: 'Verif', texto: 'llegué último' })).status, 200);
+  r = await autor('GET', '/muro');
+  const p = r.data.posts.find((x) => x.id === post.id);
+  assert.equal(p.respuestas, 6);
+  assert.equal(p.primeras.length, 2);
+  assert.equal(p.primeras[0].texto, 'llegué último');
+  assert.equal(r.data.mas, false);
+  r = await autor('GET', '/muro/respuestas?id=' + post.id);
+  assert.equal(r.data.respuestas[0].texto, 'llegué último');
+  r = await autor('GET', '/amigos');
+  const deOtro = r.data.muro.filter((n) => n.usuario === uo);
+  assert.equal(deOtro.length, 1);
+  assert.equal(deOtro[0].veces, 5);
+});

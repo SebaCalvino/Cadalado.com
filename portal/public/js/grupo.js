@@ -30,24 +30,61 @@ const IC = {
   mas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M2.500 21c.7-4 3.500-6 7.500-6 1.200 0 2.300.2 3.300.6M18 14v6M15 17h6"/></svg>',
   invitar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h13M12 6l6 6-6 6"/></svg>',
   echar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>',
+  gente: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.600"/><path d="M2.500 20c.6-3.600 3.200-5.600 6.500-5.600s5.900 2 6.500 5.600"/><circle cx="17" cy="9" r="2.800"/><path d="M16.500 14.300c2.600.2 4.400 1.900 5 4.700"/></svg>',
+  lobbys: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2.500"/><path d="M8 21h8M12 17v4"/><path d="M10 8.500v5l4-2.500z" fill="currentColor"/></svg>',
+  lupa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/></svg>',
   campana: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>',
 };
 
 const CSS = `
-.sc-fondo{position:fixed;inset:0;z-index:70;background:rgba(6,8,6,.6);backdrop-filter:blur(3px)}
-.sc-panel{position:fixed;top:0;right:0;bottom:0;z-index:71;width:min(440px,100vw);display:flex;flex-direction:column;background:linear-gradient(180deg,#171a16,#12140f);border-left:1px solid #3a4234;color:#f4f1ea;font-family:Barlow,system-ui,sans-serif;box-shadow:-24px 0 70px rgba(0,0,0,.6);animation:sc-entra .22s cubic-bezier(.2,.9,.3,1)}
+.sc-fondo{position:fixed;inset:0;z-index:70;background:linear-gradient(90deg,rgba(6,8,6,.55),rgba(6,8,6,.25) 70%);backdrop-filter:blur(2px)}
+.sc-panel{position:fixed;top:0;left:0;bottom:0;z-index:71;width:min(780px,100vw);display:flex;background:linear-gradient(160deg,rgba(28,33,24,.97),rgba(15,17,13,.98) 55%);border-right:1px solid #3a4234;color:#f4f1ea;font-family:Barlow,system-ui,sans-serif;box-shadow:30px 0 90px rgba(0,0,0,.65);animation:sc-entra .24s cubic-bezier(.2,.9,.3,1)}
 .sc-panel[hidden],.sc-fondo[hidden]{display:none}
-@keyframes sc-entra{from{transform:translateX(40px);opacity:0}}
-.sc-cabeza{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 12px}
-.sc-cabeza h2{margin:0;font:800 34px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.02em}
-.sc-x{width:40px;height:40px;border-radius:12px;border:1px solid #3a4234;background:#20241d;color:#f4f1ea;font-size:22px;cursor:pointer}
-.sc-x:hover{border-color:#c5f04a}
-.sc-tabs{display:flex;gap:4px;padding:0 16px;border-bottom:1px solid #2f352b}
-.sc-tabs button{position:relative;flex:1;padding:12px 6px 13px;border:0;background:none;color:#9aa18d;font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;border-bottom:3px solid transparent}
-.sc-tabs button.on{color:#c5f04a;border-bottom-color:#c5f04a}
-.sc-tabs button i{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;margin-left:6px;border-radius:10px;background:#ff3b5c;color:#fff;font:800 11px/1 'JetBrains Mono',monospace;font-style:normal;vertical-align:1px}
-.sc-cuerpo{flex:1;overflow:auto;padding:14px 16px 26px;scrollbar-width:thin;scrollbar-color:#3a4034 transparent}
-.sc-h{display:flex;align-items:center;justify-content:space-between;margin:20px 4px 9px;font:800 12px/1 Barlow,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#c5f04a}
+@keyframes sc-entra{from{transform:translateX(-60px);opacity:0}}
+.sc-rail{flex:none;width:84px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 0;background:rgba(0,0,0,.28);border-right:1px solid #2a3026}
+.sc-rail button{position:relative;width:66px;padding:11px 0 9px;border:0;border-radius:14px;background:none;color:#8d9482;display:grid;justify-items:center;gap:6px;font:800 10.5px/1 Barlow,sans-serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:background .15s,color .15s}
+.sc-rail button svg{width:27px;height:27px}
+.sc-rail button:hover{background:#20251c;color:#f4f1ea}
+.sc-rail button.on{background:#c5f04a;color:#141413}
+.sc-rail button i{position:absolute;top:4px;right:6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#ff3b5c;color:#fff;font:800 11px/19px 'JetBrains Mono',monospace;font-style:normal}
+.sc-rail button i.verde{background:#4be36a;color:#0d1a10}
+.sc-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.sc-cabeza{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:22px 26px 14px;border-bottom:1px solid #2a3026}
+.sc-cabeza h2{margin:0;font:800 44px/.9 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.sc-cabeza small{display:block;margin-top:7px;font:700 12px 'JetBrains Mono',monospace;letter-spacing:.08em;color:#9aa18d;text-transform:uppercase}
+.sc-cabeza small b{color:#4be36a}
+.sc-x{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:11px;border:1px solid #3a4234;background:#1b1f18;color:#d6dacb;font:800 13px/1 'Barlow Condensed',sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.sc-x:hover{border-color:#c5f04a;color:#c5f04a}
+.sc-x kbd{padding:3px 6px;border-radius:5px;border:1px solid #4a5143;border-bottom-width:2px;font:700 11px 'JetBrains Mono',monospace;color:#f4f1ea}
+.sc-buscar{position:relative;margin:4px 0 4px}
+.sc-buscar svg{position:absolute;left:13px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:#7d8573}
+.sc-buscar input{width:100%;padding:12px 14px 12px 40px;border-radius:12px;border:1px solid #333a2e;background:#10120e;color:#f4f1ea;font:500 15px Barlow,sans-serif}
+.sc-buscar input:focus{outline:2px solid #c5f04a;outline-offset:1px}
+.sc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:9px}
+.sc-card{position:relative;display:flex;align-items:center;gap:13px;min-width:0;padding:11px 12px;border-radius:15px;border:1px solid #2f352b;background:linear-gradient(135deg,#21261d,#1a1d17);cursor:pointer;transition:border-color .15s,transform .15s,background .15s}
+.sc-card[hidden]{display:none}
+.sc-card:hover{border-color:#6b7a4c;transform:translateY(-2px)}
+.sc-card .foto{width:62px;flex:none}
+.sc-card.en-mi{border-color:#4d5a2c;background:linear-gradient(135deg,rgba(197,240,74,.16),rgba(197,240,74,.03))}
+.sc-card.off{background:#171a15}
+.sc-card.off .foto{filter:grayscale(.85) brightness(.75)}
+.sc-card.off .sc-txt b{color:#b9bfae}
+.sc-card .sc-txt b{font:800 19px/1.05 'Barlow Condensed',sans-serif;letter-spacing:.02em}
+.sc-card .acc{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.sc-fiesta{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:9px;margin-bottom:11px}
+.sc-slot{display:grid;justify-items:center;align-content:start;gap:7px;padding:13px 6px 11px;border-radius:15px;border:1px solid #3a4234;background:#1a1e17;color:inherit;font:inherit;cursor:pointer;text-align:center;min-width:0}
+.sc-slot .foto{width:70px}
+.sc-slot b{max-width:100%;font:800 16px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-slot em{font:800 10px 'JetBrains Mono',monospace;font-style:normal;color:#141413;background:#c5f04a;border-radius:4px;padding:2px 6px}
+.sc-slot small{font:700 10.5px 'JetBrains Mono',monospace;color:#9aa18d;letter-spacing:.08em;text-transform:uppercase}
+.sc-slot.yo{border-color:#c5f04a;background:linear-gradient(180deg,rgba(197,240,74,.14),#1a1e17)}
+.sc-slot.vacio{border-style:dashed;border-color:#3d4536;background:none;color:#7d8573;align-content:center;min-height:132px}
+.sc-slot.vacio span{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:2px dashed #4a5143;font:300 30px/1 Barlow,sans-serif}
+.sc-slot.vacio:hover{border-color:#c5f04a;color:#c5f04a}
+.sc-slot.vacio:hover span{border-color:#c5f04a}
+@media (max-width:620px){.sc-rail{width:64px}.sc-rail button{width:54px;font-size:9px}.sc-cabeza{padding:16px 14px 12px}.sc-cabeza h2{font-size:34px}.sc-x span{display:none}.sc-grid{grid-template-columns:1fr}.sc-fiesta{grid-template-columns:repeat(4,1fr);gap:6px}.sc-slot{padding:9px 3px}.sc-slot .foto{width:46px}.sc-slot b{font-size:13px}.sc-slot.vacio{min-height:96px}.sc-slot.vacio span{width:38px;height:38px;font-size:22px}.sc-card .foto{width:52px}}
+.sc-cuerpo{flex:1;overflow:auto;padding:16px 26px 30px;scrollbar-width:thin;scrollbar-color:#3a4034 transparent}
+.sc-h{display:flex;align-items:center;justify-content:space-between;margin:24px 2px 10px;font:800 13px/1 Barlow,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#c5f04a}
 .sc-h:first-child{margin-top:4px}
 .sc-h.gris{color:#8d9482}
 .sc-h span{font:700 12px 'JetBrains Mono',monospace;letter-spacing:.06em;color:#b9bfae}
@@ -175,7 +212,8 @@ export function montarGrupo(opciones = {}) {
   const muroVisto = () => { try { return Number(localStorage.getItem(MURO_VISTO)) || 0; } catch { return 0; } };
   const marcarMuroVisto = () => { const t = notisMuro[0]?.ts || 0; if (t > muroVisto()) { try { localStorage.setItem(MURO_VISTO, String(t)); } catch {} } };
   const irAlPost = (id) => { const destino = '/#post-' + id; if (location.pathname === '/') { location.hash = 'post-' + id; } else location.href = destino; };
-  const textoNotiMuro = (n) => n.tipo === 'post' ? `<b>${esc(n.de)}</b> hizo una publicación: “${esc(n.texto)}”` : n.tipo === 'resp' ? `<b>${esc(n.de)}</b> comentó tu publicación: “${esc(n.texto)}”` : `<b>${esc(n.de)}</b> respondió en una publicación donde comentaste: “${esc(n.texto)}”`;
+  const veces = (n) => (n.veces > 1 ? ` ${n.veces} veces` : '');
+  const textoNotiMuro = (n) => n.tipo === 'post' ? `<b>${esc(n.de)}</b> hizo una publicación: “${esc(n.texto)}”` : n.tipo === 'resp' ? `<b>${esc(n.de)}</b> comentó${veces(n)} tu publicación: “${esc(n.texto)}”` : `<b>${esc(n.de)}</b> respondió${veces(n)} en una publicación donde comentaste: “${esc(n.texto)}”`;
   const tituloNotiMuro = (n) => n.tipo === 'post' ? 'Nueva publicación' : n.tipo === 'resp' ? 'Te comentaron' : 'Te respondieron';
   // las invitaciones de los últimos 10 minutos (las que ya viste en esta pestaña no se repiten)
   let desde = Math.max(Date.now() - 10 * 60_000, Number(sessionStorage.getItem('cadalado.inv.desde')) || 0), irVisto = Number(sessionStorage.getItem('cadalado.grupo.ir')) || 0, abierto = false, pestana = 'amigos';
@@ -202,7 +240,27 @@ export function montarGrupo(opciones = {}) {
     panel.hidden = fondo.hidden = !abierto;
     if (abierto) { cargarListas(); cargarSocial(); pintar(); }
   }
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && abierto) mostrar(false); });
+  // Esc abre y cierra el panel. No lo abre si estás escribiendo o si hay otra ventana encima (tienda, novedades,
+  // una foto…): esa se cierra primero con su propio Esc. Se mira antes que nadie (captura) para saber qué había abierto.
+  const editando = (el) => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+  function otraCapa() {
+    if (document.querySelector('dialog[open]')) return true;
+    const el = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+      if (n.classList?.contains('sc-avisos')) return false;
+      const cs = getComputedStyle(n);
+      if (cs.position === 'fixed' && (Number(cs.zIndex) || 0) >= 20) return true;
+    }
+    return false;
+  }
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.repeat || e.defaultPrevented) return;
+    if (menu) { cerrarMenu(); e.stopImmediatePropagation(); return; }
+    if (abierto) { e.preventDefault(); e.stopImmediatePropagation(); mostrar(false); return; }
+    if (editando(document.activeElement) || otraCapa()) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    mostrar(true, pendientes() ? 'notis' : null);
+  }, true);
 
   async function accion(datos) {
     revision++; accionesPendientes++;
@@ -269,7 +327,7 @@ export function montarGrupo(opciones = {}) {
       notisMuro = r.muro || [];
       // aviso grande por cada novedad del muro que no viste (la primera carga no avisa lo viejo)
       if (!primera) for (const n of notisMuro.filter((x) => x.ts > muroVisto() && !previas.has(x.tipo + x.ts)).slice(0, 3).reverse()) avisoGrande({
-        clave: 'muro:' + n.tipo + n.ts, persona: { nombre: n.de, usuario: n.usuario, foto: n.foto, look: n.look }, titulo: tituloNotiMuro(n),
+        clave: 'muro:' + n.tipo + n.usuario + n.post, persona: { nombre: n.de, usuario: n.usuario, foto: n.foto, look: n.look }, titulo: tituloNotiMuro(n),
         texto: textoNotiMuro(n),
         botones: [['Ver', 'lima', () => { marcarMuroVisto(); irAlPost(n.post); }]],
       });
@@ -334,7 +392,7 @@ export function montarGrupo(opciones = {}) {
     const enLinea = (listas.amigos || []).filter((a) => a.enLinea).length;
     const enLobby = grupo?.miembros.length || 1;
     if (n) n.textContent = enLobby > 1 ? enLobby : enLinea;
-    if (boton) { boton.classList.toggle('con-gente', enLobby > 1); boton.title = enLobby > 1 ? `Tu lobby: ${enLobby} personas` : `${enLinea} ${enLinea === 1 ? 'amigo conectado' : 'amigos conectados'}`; }
+    if (boton) { boton.classList.toggle('con-gente', enLobby > 1); boton.title = (enLobby > 1 ? `Tu lobby: ${enLobby} personas` : `${enLinea} ${enLinea === 1 ? 'amigo conectado' : 'amigos conectados'}`) + ' (Esc)'; }
     if (b) { const p = pendientes(); b.hidden = !p; b.textContent = p > 9 ? '9+' : p; }
   }
 
@@ -417,13 +475,15 @@ export function montarGrupo(opciones = {}) {
 
   // ---------- panel
   const hace = (ts) => { const m = Math.round((Date.now() - ts) / 60000); return m < 60 ? `hace ${Math.max(1, m)} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
+  const vistoHace = (ts) => { if (!ts) return 'Desconectado'; const m = Math.round((Date.now() - ts) / 60000); return m < 60 ? `Visto hace ${Math.max(1, m)} min` : m < 1440 ? `Visto hace ${Math.round(m / 60)} h` : m < 43200 ? `Visto hace ${Math.round(m / 1440)} d` : 'Desconectado'; };
   function filaAmigo(a) {
     const enMi = a.grupo && a.grupo.id === grupo.id;
-    const donde = a.grupo ? (enMi ? 'En tu lobby' : `En una lobby de ${a.grupo.miembros.length}`) : a.enLinea ? 'En línea' : 'Desconectado';
-    return `<div class="sc-fila ${a.enLinea ? '' : 'off'}" ${dato(a)}>${fotoDe(a, { estado: !!a.enLinea })}
+    const donde = a.grupo ? (enMi ? 'En tu lobby' : `En una lobby de ${a.grupo.miembros.length}${a.grupo.juego ? ' · ' + esc(JUEGOS.find((j) => j.id === a.grupo.juego)?.nombre || '') : ''}`) : a.enLinea ? 'En línea' : vistoHace(a.visto);
+    const enviado = Date.now() - (invitados.get(a.usuario) || 0) < 120000;
+    return `<div class="sc-card ${a.enLinea ? '' : 'off'} ${enMi ? 'en-mi' : ''}" data-buscar="${esc((a.nombre + ' ' + (a.usuario || '')).toLowerCase())}" ${dato(a)}>${fotoDe(a, { estado: !!a.enLinea })}
       <div class="sc-txt"><b>${nombreCon(a)}</b><small class="${a.enLinea ? 'verde' : ''}">${donde}</small></div>
-      ${a.grupo && !enMi ? `<button class="sc-ir" data-unirse="${a.grupo.id}" ${a.grupo.lleno ? 'disabled' : ''} title="Meterme a su lobby" aria-label="Meterme a la lobby de ${esc(a.nombre)}">${flecha}</button>` : ''}
-      ${!enMi && a.enLinea ? (Date.now() - (invitados.get(a.usuario) || 0) < 120000 ? '<button class="sc-btn enviado" disabled>Enviado</button>' : `<button class="sc-btn" data-invitar="${esc(a.usuario)}">Invitar</button>`) : ''}</div>`;
+      <div class="acc">${a.grupo && !enMi ? `<button class="sc-ir" data-unirse="${a.grupo.id}" ${a.grupo.lleno ? 'disabled' : ''} title="Meterme a su lobby" aria-label="Meterme a la lobby de ${esc(a.nombre)}">${flecha}</button>` : ''}
+      ${!enMi && a.enLinea ? (enviado ? '<button class="sc-btn enviado" disabled>Enviado</button>' : `<button class="sc-btn" data-invitar="${esc(a.usuario)}">Invitar</button>`) : ''}</div></div>`;
   }
   const botonAmigo = (p) => p.estado === 'enviada' ? '<button class="sc-btn enviado" disabled>Enviada</button>'
     : p.estado === 'recibida' ? `<button class="sc-btn lima" data-amigo="aceptar" data-u="${esc(p.usuario)}">Aceptar</button>`
@@ -436,9 +496,10 @@ export function montarGrupo(opciones = {}) {
     const sug = { recientes: [], conocidos: [], enLinea: [], ...(listas.sugeridos || {}) };
     const link = `${location.origin}/?lobby=${grupo.id}`;
     return `
-      <div class="sc-h">Tu lobby <span>${grupo.id}</span></div>
+      <div class="sc-h" style="margin-top:2px">Tu lobby <span>${grupo.id} · ${grupo.miembros.length}/16</span></div>
       <div class="sc-lobby">
-        <div class="sc-lobby-m">${grupo.miembros.map((m) => `<button class="sc-miembro" ${dato(m)}>${fotoDe(m)}${nombreCon(m)}${m.yo ? ' (vos)' : ''}${m.lider ? '<em>LÍDER</em>' : ''}</button>`).join('')}</div>
+        <div class="sc-fiesta">${grupo.miembros.map((m) => `<button class="sc-slot ${m.yo ? 'yo' : ''}" ${dato(m)}>${fotoDe(m)}<b>${nombreCon(m)}</b>${m.lider ? '<em>LÍDER</em>' : m.yo ? '<small>Vos</small>' : '<small>En la lobby</small>'}</button>`).join('')}
+          ${Array.from({ length: Math.max(1, 4 - grupo.miembros.length) }, () => `<button class="sc-slot vacio" data-hueco title="${usuario ? 'Invitá a un amigo de la lista' : 'Copiá la invitación y mandala'}"><span>+</span><small>Invitar</small></button>`).join('')}</div>
         <div class="sc-lobby-a">
           ${grupo.soyLider ? `<label class="sc-switch"><input type="checkbox" data-abierto ${grupo.abierto ? 'checked' : ''}>Abierta a cualquiera</label>` : ''}
           <button class="sc-btn" data-link data-url="${esc(link)}">Copiar invitación</button>
@@ -446,10 +507,11 @@ export function montarGrupo(opciones = {}) {
         </div>
       </div>
       ${usuario ? `
-      <div class="sc-h">Conectados <span>${on.length}</span></div>
-      ${on.length ? on.map(filaAmigo).join('') : '<p class="sc-vacio">Ahora no hay amigos conectados.</p>'}
+      ${amigos.length > 3 ? `<div class="sc-buscar" style="margin-top:20px">${IC.lupa}<input data-buscar-amigo placeholder="Buscar entre tus ${amigos.length} amigos" autocomplete="off" spellcheck="false" value="${esc(filtro)}"></div>` : ''}
+      <div class="sc-h" data-amigos-on>En línea <span>${on.length}</span></div>
+      ${on.length ? `<div class="sc-grid">${on.map(filaAmigo).join('')}</div>` : '<p class="sc-vacio">Ahora no hay amigos conectados.</p>'}
       <div class="sc-h gris">Desconectados <span>${off.length}</span></div>
-      ${off.length ? off.map(filaAmigo).join('') : `<p class="sc-vacio">${amigos.length ? 'Están todos conectados.' : 'Todavía no sumaste amigos. Agregalos acá abajo.'}</p>`}
+      ${off.length ? `<div class="sc-grid">${off.map(filaAmigo).join('')}</div>` : `<p class="sc-vacio">${amigos.length ? 'Están todos conectados.' : 'Todavía no sumaste amigos. Agregalos acá abajo.'}</p>`}
       <div class="sc-h">Agregar amigos</div>
       <form class="sc-agregar" data-agregar><input name="usuario" placeholder="Usuario de tu amigo" autocomplete="off" maxlength="24" spellcheck="false"><button class="sc-btn lima">Agregar</button></form>
       ${sug.recientes.length ? `<div class="sc-h gris">Jugaste hace poco</div>${sug.recientes.map((p) => filaSugerido(p, hace(p.cuando))).join('')}` : ''}
@@ -488,21 +550,47 @@ export function montarGrupo(opciones = {}) {
       ${abiertos.length ? abiertos.map(fila).join('') : '<p class="sc-vacio">No hay lobbys abiertas ahora. Abrí la tuya (en Amigos) y que se sume gente.</p>'}`;
   }
 
+  let filtro = '';
+  const filtrar = () => {
+    const q = filtro.trim().toLowerCase();
+    panel.querySelectorAll('.sc-card[data-buscar]').forEach((c) => (c.hidden = !!q && !c.dataset.buscar.includes(q)));
+  };
   function pintar() {
     if (!abierto || !grupo) return;
     const n = pendientes();
+    const amigos = listas.amigos || [], enLinea = amigos.filter((a) => a.enLinea).length;
+    // si estabas escribiendo en el buscador, se mantiene el foco al redibujar
+    const foco = document.activeElement?.matches?.('[data-buscar-amigo]') ? document.activeElement.selectionStart : null;
+    const scroll = panel.querySelector('.sc-cuerpo')?.scrollTop || 0;
+    const titulos = { amigos: ['Amigos', usuario ? `<b>${enLinea}</b> en línea · ${amigos.length} en total` : 'Tu lobby'], notis: ['Notificaciones', n ? `<b>${n}</b> sin ver` : 'Estás al día'], lobbys: ['Lobbys', 'Sumate a una o armá la próxima partida'] };
+    const [titulo, sub] = titulos[pestana] || titulos.amigos;
+    const boton = (id, icono, texto, badge) => `<button role="tab" aria-selected="${pestana === id}" data-pestana="${id}" class="${pestana === id ? 'on' : ''}">${icono}${texto}${badge || ''}</button>`;
     panel.innerHTML = `
-      <div class="sc-cabeza"><h2>Social</h2><button class="sc-x" data-cerrar aria-label="Cerrar">×</button></div>
-      <div class="sc-tabs" role="tablist">
-        <button role="tab" data-pestana="amigos" class="${pestana === 'amigos' ? 'on' : ''}">Amigos</button>
-        <button role="tab" data-pestana="notis" class="${pestana === 'notis' ? 'on' : ''}">Notificaciones${n ? `<i>${n}</i>` : ''}</button>
-        <button role="tab" data-pestana="lobbys" class="${pestana === 'lobbys' ? 'on' : ''}">Lobbys</button>
-      </div>
-      <div class="sc-cuerpo">${pestana === 'notis' ? vistaNotis() : pestana === 'lobbys' ? vistaLobbys() : vistaAmigos()}</div>`;
+      <nav class="sc-rail" role="tablist" aria-label="Secciones">
+        ${boton('amigos', IC.gente, 'Amigos', usuario && enLinea ? `<i class="verde">${enLinea}</i>` : '')}
+        ${boton('notis', IC.campana, 'Avisos', n ? `<i>${n > 9 ? '9+' : n}</i>` : '')}
+        ${boton('lobbys', IC.lobbys, 'Lobbys')}
+      </nav>
+      <div class="sc-main">
+        <div class="sc-cabeza"><div><h2>${titulo}</h2><small>${sub}</small></div><button class="sc-x" data-cerrar aria-label="Cerrar (Esc)"><kbd>Esc</kbd><span>Cerrar</span></button></div>
+        <div class="sc-cuerpo">${pestana === 'notis' ? vistaNotis() : pestana === 'lobbys' ? vistaLobbys() : vistaAmigos()}</div>
+      </div>`;
+    panel.querySelector('.sc-cuerpo').scrollTop = scroll;
+    filtrar();
+    const buscador = panel.querySelector('[data-buscar-amigo]');
+    if (buscador) {
+      buscador.oninput = () => { filtro = buscador.value; filtrar(); };
+      if (foco != null) { buscador.focus(); buscador.setSelectionRange(foco, foco); }
+    }
+    panel.querySelectorAll('[data-hueco]').forEach((b) => (b.onclick = () => {
+      if (!usuario || !(listas.amigos || []).length) return panel.querySelector('[data-link]')?.click();
+      (buscador || panel.querySelector('[data-amigos-on]'))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      buscador?.focus({ preventScroll: true });
+    }));
     panel.querySelector('[data-cerrar]').onclick = () => mostrar(false);
     // mirar las notificaciones las da por vistas (se siguen viendo resaltadas hasta la próxima vez)
     if (abierto && pestana === 'notis' && notisMuro[0]?.ts > muroVisto()) setTimeout(() => { marcarMuroVisto(); pintarBarra(); }, 1500);
-    panel.querySelectorAll('[data-pestana]').forEach((b) => (b.onclick = () => { pestana = b.dataset.pestana; pintar(); }));
+    panel.querySelectorAll('[data-pestana]').forEach((b) => (b.onclick = () => { if (pestana !== b.dataset.pestana) { pestana = b.dataset.pestana; panel.querySelector('.sc-cuerpo').scrollTop = 0; } pintar(); panel.querySelector('.sc-cuerpo').scrollTop = 0; }));
     panel.querySelector('[data-agregar]')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const v = e.currentTarget.usuario.value.trim().replace(/^@/, '');
