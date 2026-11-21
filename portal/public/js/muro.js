@@ -106,7 +106,7 @@ export async function montarMuro(raiz) {
       </div>
     </form>
     <div class="mu-lista" data-lista><p class="muted">Cargando las publicaciones…</p></div>
-    <div class="mu-mas"><button class="button" data-mas hidden>Ver más publicaciones</button></div>`;
+`;
   const $ = (s) => raiz.querySelector(s);
   const form = $('[data-nuevo]');
   const pintarYo = () => {
@@ -170,9 +170,11 @@ export async function montarMuro(raiz) {
 
   let posts = [];
   let hayMas = false;
-  let visibles = 6;
+  let visibles = Infinity; // se muestran todas (el servidor manda las últimas 100)
   const abiertos = new Set();
 
+  // un comentario (el mismo dibujo en la vista previa y en el hilo completo)
+  const respHtml = (r) => `<div class="mu-resp">${cara(r, 'mu-av-chico')}<div><p>${firma(r)} <span class="mu-meta">${fecha(r.t)}${r.puedeBorrar ? ` · <button class="mu-borrar" data-borrar-resp="${r.id}">Borrar</button>` : ''}</span></p><p class="mu-resp-texto">${esc(r.texto)}</p></div></div>`;
   const tarjeta = (p) => `<article class="mu-post ${p.fijado ? 'fijado' : ''}" data-id="${p.id}">
       ${p.fijado ? '<span class="mu-fijado">Fijado por un admin</span>' : ''}
       <header>${cara(p)}<div>${firma(p)}<span class="mu-meta">${fecha(p.t)}${p.editado ? ' · editado' : ''}</span></div></header>
@@ -183,6 +185,7 @@ export async function montarMuro(raiz) {
         <button class="mu-accion" data-resp aria-expanded="${abiertos.has(p.id)}">${ICONO.globo}<span>${p.respuestas ? p.respuestas : 'Comentar'}</span></button>
         <span class="mu-mod">${p.puedeFijar ? `<button class="mu-borrar" data-fijar>${p.fijado ? 'Desfijar' : 'Fijar'}</button>` : ''}${p.puedeEditar ? '<button class="mu-borrar" data-editar>Editar</button>' : ''}${claves[p.id] || p.puedeBorrar ? '<button class="mu-borrar" data-borrar>Borrar</button>' : ''}</span>
       </footer>
+      ${!abiertos.has(p.id) && p.primeras?.length ? `<div class="mu-previa">${p.primeras.map(respHtml).join('')}${p.respuestas > p.primeras.length ? `<button class="mu-ver-com" data-resp>Ver los ${p.respuestas} comentarios</button>` : ''}</div>` : ''}
       <div class="mu-hilo" data-hilo ${abiertos.has(p.id) ? '' : 'hidden'}></div>
     </article>`;
 
@@ -191,7 +194,6 @@ export async function montarMuro(raiz) {
     const ver = posts.slice(0, visibles);
     lista.innerHTML = ver.length ? ver.map(tarjeta).join('') : '<p class="mu-vacio">Todavía no publicó nadie. ¡Estrenalo vos!</p>';
     for (const id of abiertos) abrirHilo(id, false);
-    $('[data-mas]').hidden = !(posts.length > visibles || hayMas);
   }
 
   // venís de una notificación (/#post-ID): se muestra esa publicación, resaltada y con sus comentarios
@@ -230,7 +232,7 @@ export async function montarMuro(raiz) {
       const ids = new Set(posts.map((p) => p.id));
       const nuevos = d.posts.filter((p) => !ids.has(p.id));
       const porId = Object.fromEntries(d.posts.map((p) => [p.id, p]));
-      posts = posts.filter((p) => porId[p.id] || p.t < d.posts.at(-1)?.t).map((p) => (porId[p.id] ? { ...p, likes: porId[p.id].likes, respuestas: porId[p.id].respuestas } : p));
+      posts = posts.filter((p) => porId[p.id] || p.t < d.posts.at(-1)?.t).map((p) => (porId[p.id] ? { ...p, likes: porId[p.id].likes, respuestas: porId[p.id].respuestas, primeras: porId[p.id].primeras } : p));
       posts.unshift(...nuevos);
       visibles += nuevos.length;
       pintar();
@@ -269,7 +271,7 @@ export async function montarMuro(raiz) {
     try {
       const { respuestas } = await api('/api/club/muro/respuestas?id=' + id);
       hilo.querySelector('.mu-resps').innerHTML = respuestas.length
-        ? respuestas.map((r) => `<div class="mu-resp">${cara(r, 'mu-av-chico')}<div><p>${firma(r)} <span class="mu-meta">${fecha(r.t)}${r.puedeBorrar ? ` · <button class="mu-borrar" data-borrar-resp="${r.id}">Borrar</button>` : ''}</span></p><p class="mu-resp-texto">${esc(r.texto)}</p></div></div>`).join('')
+        ? respuestas.map(respHtml).join('')
         : '<p class="mu-meta">Sin comentarios todavía.</p>';
     } catch (err) {
       hilo.querySelector('.mu-resps').innerHTML = `<p class="mu-meta">${esc(err.message)}</p>`;
@@ -304,8 +306,10 @@ export async function montarMuro(raiz) {
       if (abiertos.has(id)) {
         abiertos.delete(id);
         art.querySelector('[data-hilo]').hidden = true;
+        pintar(); // vuelve la vista previa con los primeros comentarios
       } else {
         abiertos.add(id);
+        art.querySelector('.mu-previa')?.remove(); // el hilo completo reemplaza a la vista previa
         abrirHilo(id);
         art.querySelector('[data-hilo] input[name=texto]')?.focus();
       }
@@ -319,7 +323,8 @@ export async function montarMuro(raiz) {
         const d = await api('/api/club/muro/respuestas/borrar', { id, rid: br.dataset.borrarResp });
         if (p) p.respuestas = d.respuestas;
         art.querySelector('[data-resp] span').textContent = d.respuestas || 'Comentar';
-        cargarResps(id, art.querySelector('[data-hilo]'));
+        if (abiertos.has(id)) cargarResps(id, art.querySelector('[data-hilo]'));
+        else cargar(); // se borró desde la vista previa
       } catch (err) { alert(err.message); }
       return;
     }
@@ -375,17 +380,6 @@ export async function montarMuro(raiz) {
       }
     }
   });
-  $('[data-mas]').onclick = async () => {
-    visibles += 9;
-    if (posts.length < visibles && hayMas) {
-      try {
-        const d = await api('/api/club/muro?antes=' + posts.at(-1).t);
-        posts.push(...d.posts);
-        hayMas = d.mas;
-      } catch {}
-    }
-    pintar();
-  };
 
   await cargar();
   setInterval(refrescar, 30000);

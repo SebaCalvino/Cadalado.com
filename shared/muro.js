@@ -9,7 +9,6 @@ import { sumar as sumarMision } from './misiones.js';
 
 const MAX_POSTS = 200;
 const MAX_SUG = 300;
-const POR_PAGINA = 20;
 const MAX_FOTO = 900_000; // largo del data URL (~650 KB de imagen)
 const FOTO_OK = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
 export const TIPOS_SUG = { juego: 'Juego nuevo', cambio: 'Cambio en la página', otro: 'Otra idea' };
@@ -47,6 +46,21 @@ async function limitar(request, accion, max) {
   const n = await getStore().incr(`rl:${accion}:${ipDe(request)}:${Math.floor(Date.now() / 600_000)}`, 900);
   if (n > max) throw err('Pará un poquito: probá de nuevo en unos minutos.', 429);
 }
+// Topes por persona (la cuenta o, sin cuenta, la IP): por minuto y cada 10 minutos. Frena al que quiere
+// mandar 70 comentarios en un minuto aunque en el colegio muchos compartan la misma IP.
+async function frenar(request, u, accion, porMinuto, por10) {
+  const s = getStore(), quien = u?.id ? 'u' + u.id : 'ip' + ipDe(request), ahora = Date.now();
+  const [m, d] = await Promise.all([
+    s.incr(`rl1:${accion}:${quien}:${Math.floor(ahora / 60_000)}`, 120),
+    s.incr(`rl10:${accion}:${quien}:${Math.floor(ahora / 600_000)}`, 900),
+  ]);
+  if (m > porMinuto) throw err('Más despacio: esperá un minuto antes de seguir.', 429);
+  if (d > por10) throw err('Pará un poquito: probá de nuevo en unos minutos.', 429);
+}
+// Comentarios en orden: primero los de cuentas verificadas, después del más viejo al más nuevo.
+const ordenar = (rs) => rs.sort((a, b) => !!b.admin - !!a.admin || a.t - b.t);
+const PRIMERAS = 2; // comentarios que se ven sin abrir la publicación
+const MAX_VISTA = 100; // publicaciones que se muestran (todas de una, sin "ver más")
 // Autores al día: aunque la publicación sea vieja, se muestra el nombre, la foto y la insignia de HOY.
 async function alDia(lista) {
   const fichas = await fichasDe(lista.map((p) => p.uid));
@@ -74,9 +88,16 @@ export async function leerMuro(u, { antes } = {}) {
   const tope = Number(antes) || Infinity;
   // las fijadas por un admin van primero
   const lista = Object.values(todos).map(parse).filter((p) => p && p.t < tope).sort((a, b) => !!b.fijado - !!a.fijado || b.t - a.t);
+  const ver = lista.slice(0, MAX_VISTA);
+  // los primeros comentarios de cada una (los de verificados adelante), con los autores al día
+  const conResp = ver.filter((p) => Number(cuentas[`r:${p.id}`] || 0) > 0);
+  const resps = await Promise.all(conResp.map(async (p) => (await s.lrange(`muro:resp:${p.id}`, 0, 99)).map(parse).filter(Boolean)));
+  const todas = await alDia(resps.flat());
+  let k = 0;
+  const primeras = new Map(conResp.map((p, i) => { const r = todas.slice(k, k + resps[i].length); k += resps[i].length; return [p.id, ordenar(r).slice(0, PRIMERAS).map((x) => vista(x, u))]; }));
   return {
-    posts: (await alDia(lista.slice(0, POR_PAGINA))).map((p) => vista(p, u, { likes: Number(cuentas[`l:${p.id}`] || 0), respuestas: Number(cuentas[`r:${p.id}`] || 0) })),
-    mas: lista.length > POR_PAGINA,
+    posts: (await alDia(ver)).map((p) => vista(p, u, { likes: Number(cuentas[`l:${p.id}`] || 0), respuestas: Number(cuentas[`r:${p.id}`] || 0), primeras: primeras.get(p.id) || [] })),
+    mas: false,
     admin: esAdmin(u),
   };
 }
@@ -90,7 +111,8 @@ export async function publicar(request, u, { nombre, texto, foto }) {
     f = foto;
   }
   if (!t && !f) throw err('Escribí algo o subí una foto.');
-  await limitar(request, 'muro', 8);
+  await limitar(request, 'muro', 20);
+  await frenar(request, u, 'muro', 2, 8);
   const s = getStore();
   const p = { id: nuevoId(), ...autor(u, nombre), texto: t, foto: !!f, t: Date.now() };
   const clave = nuevaClave();
@@ -117,8 +139,18 @@ async function notificar(uids, item) {
 }
 const quienSoy = (u) => { const p = publico(u); return { de: p.nombre, usuario: p.usuario, foto: p.foto || 0, look: p.look || null, admin: !!p.admin }; };
 // Las notificaciones del muro de una cuenta (las más nuevas primero).
+// Si la misma persona comentó varias veces la misma publicación, queda un solo aviso (el último) con las veces.
 export async function notisDe(uid) {
-  return (await getStore().lrange(`notis:${uid}`, 0, MAX_NOTIS - 1)).map(parse).filter(Boolean);
+  const todas = (await getStore().lrange(`notis:${uid}`, 0, MAX_NOTIS - 1)).map(parse).filter(Boolean);
+  const vistas = new Map(), salida = [];
+  for (const n of todas) {
+    const k = `${n.tipo}|${n.usuario}|${n.post}`;
+    if (vistas.has(k)) { vistas.get(k).veces = (vistas.get(k).veces || 1) + 1; continue; }
+    const item = { ...n };
+    vistas.set(k, item);
+    salida.push(item);
+  }
+  return salida;
 }
 
 // Deja solo las últimas MAX_POSTS publicaciones.
@@ -160,7 +192,8 @@ export async function likear(request, { id, dispositivo }) {
   if (!dispOk(dispositivo)) throw err('Falta el dispositivo.');
   const s = getStore();
   await postDe(s, id);
-  await limitar(request, 'like', 200);
+  await limitar(request, 'like', 300);
+  await frenar(request, null, 'like', 40, 200);
   const marca = `muro:dio:${id}:${dispositivo}`;
   let diste;
   let n;
@@ -181,7 +214,8 @@ export async function responder(request, u, { id, nombre, texto }) {
   if (!t) throw err('Escribí tu comentario.');
   const s = getStore();
   const post = await postDe(s, id);
-  await limitar(request, 'resp', 30);
+  await limitar(request, 'resp', 80);
+  await frenar(request, u, 'resp', 5, 30);
   const r = { id: nuevoId(), ...autor(u, nombre), texto: t, t: Date.now() };
   const antes = (await s.lrange(`muro:resp:${id}`, 0, 99)).map(parse).filter(Boolean);
   await s.lpush(`muro:resp:${id}`, JSON.stringify(r), 100);
@@ -199,7 +233,7 @@ export async function responder(request, u, { id, nombre, texto }) {
 export async function respuestas(u, id) {
   if (!idOk(id)) throw err('No existe esa publicación.', 404);
   const raw = await getStore().lrange(`muro:resp:${id}`, 0, 99);
-  return { respuestas: (await alDia(raw.map(parse).filter(Boolean).reverse())).map((r) => vista(r, u)) };
+  return { respuestas: ordenar(await alDia(raw.map(parse).filter(Boolean))).map((r) => vista(r, u)) };
 }
 
 export async function borrar(u, { id, clave }) {
