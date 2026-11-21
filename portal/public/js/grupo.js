@@ -40,6 +40,7 @@ const IC = {
   casillero: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8.500 3.500 4 6l1.500 4.500L7.500 10v10.500h9V10l2 .5L20 6l-4.500-2.500c-.6 1.600-1.900 2.500-3.500 2.500S9.100 5.100 8.500 3.500z"/></svg>',
   ajustes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.700 1.700 0 0 0 .3 1.800l.1.1a2 2 0 1 1-2.800 2.800l-.1-.1a1.700 1.700 0 0 0-1.800-.3 1.700 1.700 0 0 0-1 1.500V21a2 2 0 1 1-4 0v-.1a1.700 1.700 0 0 0-1.100-1.500 1.700 1.700 0 0 0-1.800.3l-.1.1a2 2 0 1 1-2.800-2.800l.1-.1a1.700 1.700 0 0 0 .3-1.800 1.700 1.700 0 0 0-1.500-1H3a2 2 0 1 1 0-4h.1a1.700 1.700 0 0 0 1.500-1.100 1.700 1.700 0 0 0-.3-1.800l-.1-.1a2 2 0 1 1 2.800-2.800l.1.1a1.700 1.700 0 0 0 1.800.3H9a1.700 1.700 0 0 0 1-1.500V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 1 1.500 1.700 1.700 0 0 0 1.800-.3l.1-.1a2 2 0 1 1 2.800 2.800l-.1.1a1.700 1.700 0 0 0-.3 1.800V9a1.700 1.700 0 0 0 1.500 1H21a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"/></svg>',
   salir: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4.500A1.500 1.500 0 0 1 20 5.500v13a1.500 1.500 0 0 1-1.500 1.500H14"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg>',
+  ficha: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><path d="M12 3.500v3M12 17.500v3M3.500 12h3M17.500 12h3" stroke-linecap="round"/></svg>',
   campana: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>',
 };
 
@@ -268,6 +269,13 @@ const CSS = `
 .sc-menu button,.sc-menu a{display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;border:0;border-radius:10px;background:none;color:#f4f1ea;font:600 15px Barlow,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
 .sc-menu button:hover,.sc-menu a:hover{background:#262b22;color:#c5f04a}
 .sc-menu button:disabled{opacity:.5;cursor:default}
+.sc-fichas{display:grid;gap:8px;padding:4px 6px 6px}
+.sc-fichas-rapido{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.sc-menu .sc-fichas-rapido button{justify-content:center;padding:8px 2px;border:1px solid #3a4234;border-radius:8px;font:700 13px 'JetBrains Mono',monospace}
+.sc-fichas input{padding:10px 12px;border-radius:10px;border:1px solid #3a4234;background:#0d0f0b;color:#f4f1ea;font:600 15px Barlow,sans-serif}
+.sc-fichas input:focus{outline:2px solid #c5f04a;outline-offset:1px}
+.sc-fichas small{color:#9aa18d;font-size:12px}
+.sc-menu .sc-fichas .sc-btn{justify-content:center}
 .sc-menu button.rojo{color:#ff8b9c}
 .sc-menu button.rojo:hover{background:#3a1c22;color:#ffb3bf}
 .sc-menu svg{width:19px;height:19px;flex:none}
@@ -326,8 +334,8 @@ export function montarGrupo(opciones = {}) {
   const marcarMuroVisto = () => { const t = notisMuro[0]?.ts || 0; if (t > muroVisto()) { try { localStorage.setItem(MURO_VISTO, String(t)); } catch {} } };
   const irAlPost = (id) => { const destino = '/#post-' + id; if (location.pathname === '/') { location.hash = 'post-' + id; } else location.href = destino; };
   const veces = (n) => (n.veces > 1 ? ` ${n.veces} veces` : '');
-  const textoNotiMuro = (n) => n.tipo === 'post' ? `<b>${esc(n.de)}</b> hizo una publicación: “${esc(n.texto)}”` : n.tipo === 'resp' ? `<b>${esc(n.de)}</b> comentó${veces(n)} tu publicación: “${esc(n.texto)}”` : `<b>${esc(n.de)}</b> respondió${veces(n)} en una publicación donde comentaste: “${esc(n.texto)}”`;
-  const tituloNotiMuro = (n) => n.tipo === 'post' ? 'Nueva publicación' : n.tipo === 'resp' ? 'Te comentaron' : 'Te respondieron';
+  const textoNotiMuro = (n) => n.tipo === 'fichas' ? `<b>${esc(n.de)}</b> te regaló <b>${Number(n.monto || 0).toLocaleString('es-AR')} fichas</b>.` : n.tipo === 'post' ? `<b>${esc(n.de)}</b> hizo una publicación: “${esc(n.texto)}”` : n.tipo === 'resp' ? `<b>${esc(n.de)}</b> comentó${veces(n)} tu publicación: “${esc(n.texto)}”` : `<b>${esc(n.de)}</b> respondió${veces(n)} en una publicación donde comentaste: “${esc(n.texto)}”`;
+  const tituloNotiMuro = (n) => n.tipo === 'fichas' ? 'Te regalaron fichas' : n.tipo === 'post' ? 'Nueva publicación' : n.tipo === 'resp' ? 'Te comentaron' : 'Te respondieron';
   // las invitaciones de los últimos 10 minutos (las que ya viste en esta pestaña no se repiten)
   let desde = Math.max(Date.now() - 10 * 60_000, Number(sessionStorage.getItem('cadalado.inv.desde')) || 0), irVisto = Number(sessionStorage.getItem('cadalado.grupo.ir')) || 0, abierto = false, pestana = 'amigos';
   const invitaciones = []; // { ts, de, grupo, ... } que todavía no contestaste
@@ -442,7 +450,7 @@ export function montarGrupo(opciones = {}) {
       if (!primera) for (const n of notisMuro.filter((x) => x.ts > muroVisto() && !previas.has(x.tipo + x.ts)).slice(0, 3).reverse()) avisoGrande({
         clave: 'muro:' + n.tipo + n.usuario + n.post, persona: { nombre: n.de, usuario: n.usuario, foto: n.foto, look: n.look }, titulo: tituloNotiMuro(n),
         texto: textoNotiMuro(n),
-        botones: [['Ver', 'lima', () => { marcarMuroVisto(); irAlPost(n.post); }]],
+        botones: n.tipo === 'fichas' ? [['Genial', 'lima', () => { marcarMuroVisto(); dispatchEvent(new Event('focus')); }], ['Devolverle el favor', '', () => menuPersona({ usuario: n.usuario, nombre: n.de, foto: n.foto, look: n.look }, null, 'fichas')]] : [['Ver', 'lima', () => { marcarMuroVisto(); irAlPost(n.post); }]],
       });
       const claves = new Set([
         ...social.recibidas.map((p) => 'sol:' + p.usuario),
@@ -532,7 +540,7 @@ export function montarGrupo(opciones = {}) {
   const cerrarMenu = () => { menu?.remove(); menu = null; };
   document.addEventListener('pointerdown', (e) => { if (menu && !e.target.closest('.sc-menu')) cerrarMenu(); }, true);
   addEventListener('scroll', cerrarMenu, true);
-  function menuPersona(p, ev) {
+  function menuPersona(p, ev, modo = null) {
     cerrarMenu();
     if (!p || (!p.usuario && !p.nombre)) return;
     const esYo = usuario && p.usuario && p.usuario === usuario.usuario;
@@ -549,6 +557,7 @@ export function montarGrupo(opciones = {}) {
     else if (p.usuario && usuario) {
       if (amigo) op.push(`<a href="/perfil#chats:${encodeURIComponent(p.usuario)}">${IC.chat}Chatear</a>`);
       if (amigo && !enMiLobby) op.push(`<button data-op="invitar">${IC.invitar}Invitar a mi lobby</button>`);
+      if (amigo) op.push(`<button data-op="fichas">${IC.ficha}Regalar fichas</button>`);
       if (suLobby) op.push(`<button data-op="unirse">${IC.invitar}Unirme a su lobby</button>`);
       if (recibida) op.push(`<button data-op="aceptar">${IC.mas}Aceptar solicitud</button>`);
       else if (enviada) op.push(`<button disabled>${IC.mas}Solicitud enviada</button>`);
@@ -565,8 +574,10 @@ export function montarGrupo(opciones = {}) {
     const r = menu.getBoundingClientRect();
     menu.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, x - 20)) + 'px';
     menu.style.top = Math.max(8, Math.min(innerHeight - r.height - 8, y + 10)) + 'px';
+    if (modo === 'fichas') { formFichas(p); }
     menu.querySelectorAll('[data-op]').forEach((b) => (b.onclick = async () => {
       const que = b.dataset.op;
+      if (que === 'fichas') return formFichas(p);
       cerrarMenu();
       if (que === 'invitar') invitar(p.usuario);
       else if (que === 'unirse') { if (await accion({ accion: 'unirse', id: suLobby.id })) toast('¡Entraste a la lobby!'); }
@@ -574,6 +585,30 @@ export function montarGrupo(opciones = {}) {
       else if (que === 'eliminar') { if (confirm(`¿Eliminar a ${p.nombre} de tus amigos?`)) amistad('eliminar', p.usuario); }
       else amistad(que, p.usuario);
     }));
+  }
+  // regalar fichas a un amigo, en el mismo menú
+  async function formFichas(p) {
+    if (!menu) return;
+    menu.innerHTML = `<header>${fotoDe(p)}<div><b>Regalar fichas</b><small>a ${nombreCon(p)}</small></div></header>
+      <form class="sc-fichas" data-fichas-form>
+        <div class="sc-fichas-rapido">${[500, 1000, 5000, 10000].map((n) => `<button type="button" data-monto="${n}">${n.toLocaleString('es-AR')}</button>`).join('')}</div>
+        <input name="monto" type="number" min="100" max="50000" step="100" placeholder="Cuántas fichas" required>
+        <small>Entre 100 y 50.000 por regalo, hasta 100.000 por día.</small>
+        <button class="sc-btn lima" style="width:100%;padding:11px">Regalar</button>
+      </form>`;
+    const f = menu.querySelector('[data-fichas-form]');
+    f.querySelectorAll('[data-monto]').forEach((b) => (b.onclick = () => { f.monto.value = b.dataset.monto; f.monto.focus(); }));
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const boton = f.querySelector('.sc-btn'); boton.disabled = true;
+      try {
+        const r = await api('/api/club/fichas/regalar', { pid: pid(), para: p.usuario, monto: Number(f.monto.value) });
+        cerrarMenu();
+        toast(`Le regalaste ${r.monto.toLocaleString('es-AR')} fichas a ${r.para}. Te quedan ${r.saldo.toLocaleString('es-AR')}.`);
+        dispatchEvent(new Event('focus')); // la barra actualiza tus fichas
+      } catch (err) { toast(err.message, true); boton.disabled = false; }
+    };
+    setTimeout(() => f.monto.focus(), 30);
   }
   // cualquier cosa marcada con data-persona='{"usuario":…,"nombre":…}' abre el menú al tocarla
   document.addEventListener('click', (e) => {
@@ -648,7 +683,7 @@ export function montarGrupo(opciones = {}) {
     for (const inv of invitaciones) items.push(`<div class="sc-noti nueva">${fotoDe({ nombre: inv.de, usuario: inv.usuario, foto: inv.foto, look: inv.look })}<div><p><b>${esc(inv.de)}</b> te invitó a su lobby.<small>${hace(inv.ts)}</small></p><div><button class="sc-btn lima" data-inv-si="${inv.ts}">Unirme</button><button class="sc-btn" data-inv-no="${inv.ts}">Ahora no</button></div></div></div>`);
     for (const p of social.recibidas) items.push(`<div class="sc-noti nueva">${fotoDe(p)}<div><p><b>${nombreCon(p)}</b> quiere ser tu amigo.<small>@${esc(p.usuario)}</small></p><div><button class="sc-btn lima" data-amigo="aceptar" data-u="${esc(p.usuario)}">Aceptar</button><button class="sc-btn" data-amigo="rechazar" data-u="${esc(p.usuario)}">Rechazar</button><a class="sc-btn" href="/perfil?u=${encodeURIComponent(p.usuario)}" style="text-decoration:none">Ver perfil</a></div></div></div>`);
     for (const a of social.amigos.filter((x) => x.sinLeer)) items.push(`<div class="sc-noti nueva">${fotoDe(a)}<div><p><b>${nombreCon(a)}</b> te escribió: ${esc(String(a.ultimo?.texto || '').slice(0, 80))}<small>${hace(a.ultimo?.ts || Date.now())}</small></p><div><a class="sc-btn lima" href="/perfil#chats:${encodeURIComponent(a.usuario)}" style="text-decoration:none">Responder</a></div></div></div>`);
-    for (const n of notisMuro.slice(0, 12)) items.push(`<div class="sc-noti ${n.ts > muroVisto() ? 'nueva' : ''}">${fotoDe({ nombre: n.de, usuario: n.usuario, foto: n.foto, look: n.look })}<div><p>${textoNotiMuro(n)}<small>${hace(n.ts)}</small></p><div><button class="sc-btn ${n.ts > muroVisto() ? 'lima' : ''}" data-muro-ver="${esc(n.post)}">Ver</button></div></div></div>`);
+    for (const n of notisMuro.slice(0, 12)) items.push(`<div class="sc-noti ${n.ts > muroVisto() ? 'nueva' : ''}">${fotoDe({ nombre: n.de, usuario: n.usuario, foto: n.foto, look: n.look })}<div><p>${textoNotiMuro(n)}<small>${hace(n.ts)}</small></p>${n.tipo === 'fichas' ? '' : `<div><button class="sc-btn ${n.ts > muroVisto() ? 'lima' : ''}" data-muro-ver="${esc(n.post)}">Ver</button></div>`}</div></div>`);
     for (const p of social.enviadas) items.push(`<div class="sc-noti">${fotoDe(p)}<div><p>Le mandaste una solicitud a <b>${nombreCon(p)}</b>.<small>Esperando que la acepte</small></p></div></div>`);
     return items.length ? items.join('') : `<p class="sc-vacio" style="text-align:center;margin-top:40px">${usuario ? 'No tenés notificaciones.<br>Cuando te manden una solicitud, te inviten a una lobby o te comenten una publicación, aparece acá y te avisamos fuerte.' : '<a href="/entrar">Entrá con tu cuenta</a> para recibir solicitudes e invitaciones.'}</p>`;
   }
@@ -667,7 +702,7 @@ export function montarGrupo(opciones = {}) {
     } catch {} finally { cas.cargando = false; }
     if (abierto && pestana === 'casillero') pintar();
   }
-  const casTuya = (id) => !id || cas.tienda.mias.includes(id) || (!cas.tienda.skins.find((x) => x.id === id) && !(cas.tienda.deEvento || []).includes(id));
+  const casTuya = (id) => !id || cas.tienda.mias.includes(id) || (!cas.tienda.skins.find((x) => x.id === id) && ![...(cas.tienda.deEvento || []), ...(cas.tienda.retiradas || ['capitan', 'chapa', 'claude'])].includes(id));
   function casInfo(id) {
     if (!id) return { nombre: usuario?.nombre || 'Tu personaje', rareza: 'Tu personaje', color: '#c5f04a', frase: 'El que armaste vos.' };
     const x = cas.tienda.skins.find((k) => k.id === id), r = cas.tienda.rarezas?.[x?.rareza];

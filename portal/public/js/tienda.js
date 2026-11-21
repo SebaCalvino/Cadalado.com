@@ -65,7 +65,8 @@ async function cargar() {
   try {
     datos = await api('/api/club/tienda?pid=' + encodeURIComponent(pid()));
     pintar(); reloj(); cofre.pintarBoton();
-    if (datos.regalos?.length) regaloRecibido(datos.regalos[0]);
+    const deSkin = datos.regalos?.find((g) => g.skin);
+    if (deSkin) regaloRecibido(deSkin);
   } catch (e) {
     $('[data-destacadas]').innerHTML = `<div class="vacio">${esc(e.message)}</div>`;
     $('[data-diarias]').innerHTML = '';
