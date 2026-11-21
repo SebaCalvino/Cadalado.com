@@ -580,7 +580,7 @@ function abrirSala(code) {
       const total = orden.length;
       fin.classList.toggle('gano', gane);
       fin.classList.toggle('con-campeon', !!e.ganador);
-      const confeti = Array.from({ length: 80 }, (_, i) => `<i style="--x:${(Math.random() * 100).toFixed(1)}%;--d:${(Math.random() * 3).toFixed(2)}s;--t:${(2.6 + Math.random() * 2.4).toFixed(2)}s;--c:${['#ffd23f', '#ff5fa8', '#4fd1ff', '#c5f04a', '#ffffff', '#ff9a3b'][i % 6]};--g:${Math.round(Math.random() * 900 - 450)}deg"></i>`).join('');
+      const confeti = Array.from({ length: 90 }, (_, i) => `<i style="--x:${(Math.random() * 100).toFixed(1)}%;--d:${(Math.random() * 2.4).toFixed(2)}s;--t:${(3.2 + Math.random() * 2.2).toFixed(2)}s;--c:${['#ffd23f', '#ff5fa8', '#4fd1ff', '#c5f04a', '#ffffff', '#ff9a3b'][i % 6]};--g:${Math.round(Math.random() * 900 - 450)}deg"></i>`).join('');
       fin.innerHTML = `${e.ganador ? `<div class="bs-flash"></div><div class="bs-confeti">${confeti}</div>
         <div class="bs-victoria ${gane ? 'mia' : ''}"><i class="rayos"></i><i class="onda"></i><i class="onda dos"></i>
           <div class="bs-v-num">#1</div>

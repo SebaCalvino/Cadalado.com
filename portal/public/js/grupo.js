@@ -698,6 +698,7 @@ export function montarGrupo(opciones = {}) {
       cas.m = { ...npcs, ...gestos, ...lookM, ...avatar };
       cas.tienda = t;
       cas.look = lookM.limpiarLook(usuario?.look || leer('cadalado.look', null) || lookM.LOOK_BASE);
+      if (!cas.look.npc) cas.look = { ...cas.look, npc: 'chapa' }; // sin skin elegida sos Chapa Max
       cas.listo = true;
     } catch {} finally { cas.cargando = false; }
     if (abierto && pestana === 'casillero') pintar();
@@ -718,9 +719,8 @@ export function montarGrupo(opciones = {}) {
     return `
       <div class="sc-cas-top" style="--r:${i.color}"><div class="sc-cas-foto">${casFoto(L.npc)}</div>
         <div class="sc-cas-info"><span>${esc(i.rareza)}</span><b>${esc(i.nombre)}</b>${i.frase ? `<p>“${esc(i.frase)}”</p>` : ''}<a class="sc-btn" href="/personaje" style="align-self:flex-start;text-decoration:none;margin-top:6px">Casillero completo en 3D</a></div></div>
-      <div class="sc-h">Personaje <span>${ids.length + 1} tuyos</span></div>
+      <div class="sc-h">Personaje <span>${ids.length} tuyos</span></div>
       <div class="sc-skins">
-        <button class="sc-skin ${!L.npc ? 'on' : ''}" style="--r:#c5f04a" data-cas-skin="">${casFoto('')}<b>${esc(usuario?.nombre || 'Tu personaje')}</b></button>
         ${ids.map((id) => { const k = casInfo(id); return `<button class="sc-skin ${L.npc === id ? 'on' : ''}" style="--r:${k.color}" data-cas-skin="${esc(id)}" title="${esc(k.rareza)}">${casFoto(id)}<b>${esc(k.nombre)}</b></button>`; }).join('')}
       </div>
       <div class="sc-h">Gestos <span>rueda de la B · 1 a 8</span></div>

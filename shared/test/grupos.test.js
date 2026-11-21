@@ -77,7 +77,7 @@ test('tienda: se compra una skin en venta con las fichas del casino y no se pued
   const barata = r.data.skins.filter((s) => r.data.diarias.includes(s.id)).sort((x, y) => x.precio - y.precio)[0];
   r = await a('POST', '/tienda/comprar', { pid, skin: barata.id });
   assert.equal(r.data.saldo, 8_000 - barata.precio);
-  assert.deepEqual(r.data.mias, [barata.id]);
+  assert.deepEqual(r.data.mias, ['chapa', barata.id]); // Chapa Max la tiene todo el mundo
   r = await a('POST', '/tienda/comprar', { pid, skin: barata.id });
   assert.equal(r.data.saldo, 8_000 - barata.precio, 'comprarla otra vez no cobra');
   const { SKINS } = await import('../tienda.js');
@@ -147,11 +147,11 @@ test('tienda: códigos de creador, una sola vez por cuenta', async () => {
   r = await a('POST', '/tienda/codigo', { pid, codigo: ' QuienesChapaMax ' });
   const { SKINS } = await import('../tienda.js');
   assert.equal(r.status, 200);
-  assert.deepEqual(new Set(r.data.mias), new Set(SKINS.map((s) => s.id)));
+  assert.deepEqual(new Set(r.data.mias), new Set(['chapa', ...SKINS.map((s) => s.id)]));
   assert.equal(r.data.skins, SKINS.length);
   assert.equal(r.data.saldo, 148_000, 'el código de skins no altera las fichas');
   const guardadas = await a('GET', `/tienda?pid=${pid}`);
-  assert.deepEqual(new Set(guardadas.data.mias), new Set(SKINS.map((s) => s.id)), 'las skins persisten al recargar');
+  assert.deepEqual(new Set(guardadas.data.mias), new Set(['chapa', ...SKINS.map((s) => s.id)]), 'las skins persisten al recargar');
   assert.equal((await a('POST', '/tienda/codigo', { pid, codigo: 'quieneschapamax' })).status, 400);
   assert.equal((await a('POST', '/tienda/codigo', { pid, codigo: 'cualquiera' })).status, 404);
 });

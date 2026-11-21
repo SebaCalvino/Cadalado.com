@@ -21,10 +21,10 @@ test('misiones: se cumplen en orden y al final dan la skin de La Paloma', async 
   const uid = 'mis-' + rnd();
   // fuera de orden no cuenta
   assert.equal(await sumar(uid, 'foto', 1, EN_EVENTO), null);
-  for (let k = 0; k < 24; k++) await sumar(uid, 'bs', 1, EN_EVENTO);
+  for (let k = 0; k < 6; k++) await sumar(uid, 'bs', 1, EN_EVENTO);
   let e = await estado(uid, EN_EVENTO);
   assert.equal(e.pasos.length, 5);
-  assert.equal(e.pasos[0].progreso, 24);
+  assert.equal(e.pasos[0].progreso, 6);
   assert.equal(e.pasos[1].estado, 'bloqueado');
   await sumar(uid, 'bs', 1, EN_EVENTO);
   e = await estado(uid, EN_EVENTO);
@@ -35,7 +35,9 @@ test('misiones: se cumplen en orden y al final dan la skin de La Paloma', async 
   assert.equal(JSON.parse((await getStore().get(`skins:u:${uid}`)) || '[]').includes('paloma'), false);
   await sumar(uid, 'gana', 1, EN_EVENTO);
   assert.equal(JSON.parse((await getStore().get(`skins:u:${uid}`)) || '[]').includes('paloma'), false);
-  const fin = await sumar(uid, 'racha', 1, EN_EVENTO);
+  await sumar(uid, 'goles', 3, EN_EVENTO);
+  assert.equal(JSON.parse((await getStore().get(`skins:u:${uid}`)) || '[]').includes('paloma'), false);
+  const fin = await sumar(uid, 'goles', 2, EN_EVENTO);
   assert.equal(fin.hecha, true);
   assert.ok(JSON.parse(await getStore().get(`skins:u:${uid}`)).includes('paloma'));
   e = await estado(uid, EN_EVENTO);

@@ -173,8 +173,8 @@ export class Catalizador {
       g.add(c); chispas.push(c);
     }
     // columna de luz que sube del agua (se ve de más lejos)
-    const columna = new THREE.Mesh(new THREE.CylinderGeometry(6, 9, 140, 20, 1, true), new THREE.MeshBasicMaterial({ color: '#c5f04a', transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
-    columna.position.y = 70;
+    const columna = new THREE.Mesh(new THREE.CylinderGeometry(4, 7, 70, 20, 1, true), new THREE.MeshBasicMaterial({ color: '#c5f04a', transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    columna.position.y = 35;
     g.add(columna);
     g.position.set(x, 1.4, y);
     g.visible = false;
@@ -388,17 +388,17 @@ export class Catalizador {
       if (k >= 1) { this.scene.remove(e.m); this.efectos.splice(i, 1); }
     }
     if (this.brillo) {
-      this.brillo.visible = cerca < 170 && !enSala;
+      this.brillo.visible = cerca < 110 && !enSala; // disimulado: solo se nota de cerca
       if (this.brillo.visible) {
         const { anillo, chispas, columna } = this.brillo.userData;
-        const fuerza = Math.max(0, 1 - cerca / 170);
-        columna.material.opacity = 0.08 + fuerza * 0.3;
+        const fuerza = Math.max(0, 1 - cerca / 110);
+        columna.material.opacity = 0.03 + fuerza * 0.12;
         columna.material.color.copy(hsl(t * 0.25 + 0.2));
         columna.scale.set(1 + Math.sin(t * 2) * 0.08, 1, 1 + Math.sin(t * 2) * 0.08);
-        anillo.material.opacity = 0.12 + fuerza * 0.6;
+        anillo.material.opacity = 0.05 + fuerza * 0.32;
         anillo.material.color.copy(hsl(t * 0.3));
         anillo.scale.setScalar(1 + Math.sin(t * 3) * 0.12);
-        chispas.forEach((c, i) => { const a = t * 1.6 + i * 0.63; c.position.set(Math.cos(a) * 9, 2 + ((t * 9 + i * 3) % 14), Math.sin(a) * 9); c.material.opacity = fuerza; c.rotation.y = t * 4; });
+        chispas.forEach((c, i) => { const a = t * 1.6 + i * 0.63; c.position.set(Math.cos(a) * 9, 2 + ((t * 9 + i * 3) % 14), Math.sin(a) * 9); c.material.opacity = fuerza * 0.55; c.rotation.y = t * 4; });
       }
     }
     const s = this.sala;

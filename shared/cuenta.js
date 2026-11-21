@@ -316,7 +316,10 @@ export async function registrarPartida(uid, entrada) {
   await getStore().lpush(`hist:${uid}`, JSON.stringify({ ...entrada, fecha: Date.now() }), MAX_HIST);
   // misiones del evento: partidas con amigos y ganar una de Battle Shmitz
   if (entrada.resultado !== 'abortada' && (await jugoConAmigo(uid, entrada).catch(() => false))) await sumarMision(uid, 'amigos').catch(() => null);
-  if (entrada.resultado === 'victoria' && entrada.juego === 'royale') await sumarMision(uid, 'gana').catch(() => null);
+  // ganar cuenta en Battle Shmitz y en las carreras (Full Gays y La Carrera de Elidiprimio)
+  if (entrada.resultado === 'victoria' && ['royale', 'carrera', 'picada'].includes(entrada.juego)) await sumarMision(uid, 'gana').catch(() => null);
+  // goles en La Canchita (misión final)
+  if (entrada.juego === 'futbol' && entrada.goles > 0) await sumarMision(uid, 'goles', entrada.goles).catch(() => null);
 }
 
 // ¿La partida fue con un amigo? Un amigo que estuvo en la misma sala o lobby hace poco (se anota al entrar)

@@ -94,10 +94,19 @@ export function limpiarLook(x) {
   };
 }
 
+// La skin con la que arranca todo el mundo (si no eligió otra en el casillero).
+export const SKIN_DEFECTO = 'chapa';
+
 // Lo que entiende el dibujo 3D (persona3d) y los avatares, a partir del look editable.
+// El personaje armado a mano ya no se usa: sin skin elegida, sos Chapa Max.
 export function lookParaDibujo(x) {
   const l = limpiarLook(x);
-  if (l.npc) return { ...POR_ID[l.npc].look }; // elegiste un personaje del casillero
+  return { ...POR_ID[l.npc || SKIN_DEFECTO].look };
+}
+
+// El dibujo del personaje armado a mano (lo usan solo las pruebas y herramientas viejas).
+export function lookArmado(x) {
+  const l = limpiarLook(x);
   const d = {
     piel: l.piel, ojos: l.ojos, cuerpo: l.cuerpo, pelo: l.pelo,
     ropa: { remera: l.ropa.remera, pantalon: l.ropa.pantalon, zapatillas: l.ropa.zapatillas, bolso: l.ropa.bolso || false },

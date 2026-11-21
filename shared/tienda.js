@@ -20,7 +20,7 @@ export const SKINS = [
   { id: 'bigjeff', rareza: 'legendaria', precio: 500, frase: 'Toto dibujó el mapa del tesoro de la isla.', nuevo: true },
   { id: 'charliekirk', rareza: 'legendaria', precio: 500, frase: 'Traje un cronómetro para el debate.', nuevo: true },
   { id: 'netanyahu', rareza: 'legendaria', precio: 500, frase: 'Israel es el mejor país del mundo. Esto no es una opinión.', nuevo: true },
-  { id: 'trump', rareza: 'epica', precio: 500, frase: 'Sos un perdedor. Tremendo perdedor. Todos lo dicen.', nuevo: true },
+  { id: 'trump', rareza: 'epica', precio: 500, frase: "You're a loser. A tremendous loser. Everybody says so.", nuevo: true },
   { id: 'milei', rareza: 'epica', precio: 500, frase: '¡Viva la libertad, carajo!', nuevo: true },
   { id: 'alfred', rareza: 'epica', precio: 500, frase: '¿Y cómo me vas a transferir, pana?' },
   { id: 'teo', rareza: 'mitica', precio: 500, frase: 'T-t-todo bien, Ma-Maica?' },
@@ -52,6 +52,9 @@ export const RETIRADAS = [
   { id: 'chapa', rareza: 'comun', precio: 500, frase: 'Mi batería está al 3%. Igual corro.' },
   { id: 'claude', rareza: 'comun', precio: 500, frase: 'Si encuentran un bug, era una función.' },
 ];
+
+// La skin de todos: Chapa Max (la que tenés si no elegiste otra).
+export const GRATIS = 'chapa';
 
 // Skins secretas: no se venden, no salen en el cofre ni en ningún listado. Se desbloquean siguiendo pistas
 // escondidas en los juegos, y al final escribiendo una frase en el canje de códigos.
@@ -104,13 +107,14 @@ export async function mias(q) {
   const store = getStore();
   const todas = q.startsWith('u:') && await store.get(`codigo:quieneschapamax:${q.slice(2)}`);
   const propias = JSON.parse((await store.get(clave(q))) || '[]');
-  return todas ? [...new Set([...propias, ...SKINS.map(s => s.id)])] : propias;
+  // Chapa Max la tiene todo el mundo (es la skin con la que arrancás)
+  return [...new Set([GRATIS, ...propias, ...(todas ? SKINS.map((s) => s.id) : [])])];
 }
 export async function tienda(pid, u) {
   const q = quien(pid, u?.id);
   const dia = diaDeHoy(), rot = rotacion(dia);
   await cargaEspecial(u).catch(() => 0);
-  const tengo = [...new Set([...(await mias(q)).filter((id) => esDeLaCuenta(id, u)), ...exclusivasDe(u)])];
+  const tengo = [...new Set([GRATIS, ...(await mias(q)).filter((id) => esDeLaCuenta(id, u)), ...exclusivasDe(u)])];
   return {
     cofre: await estadoCofre(q),
     saldo: await saldo(q), mias: tengo, rarezas: RAREZAS, cuenta: !!u, regalos: u ? await regalosNuevos(u) : [],
@@ -213,7 +217,7 @@ export async function canjear(pid, u, codigo) {
       const tengo = JSON.parse((await store.get(clave(q))) || '[]');
       const miasNuevas = [...new Set([...tengo, ...SKINS.map((s) => s.id)])];
       await store.set(clave(q), JSON.stringify(miasNuevas));
-      return { saldo: await saldo(q), mias: miasNuevas, skins: miasNuevas.length - tengo.length };
+      return { saldo: await saldo(q), mias: await mias(q), skins: miasNuevas.length - tengo.length };
     }
     return { saldo: await mover(q, premio), monto: premio };
   } catch (e) {
@@ -283,7 +287,7 @@ export async function abrirCofreDiario(pid, u) {
 
 // ¿Puede usar esta skin? (las del elenco hay que comprarlas)
 export async function puedeUsar(pid, u, id) {
-  if (!id) return true;
+  if (!id || id === GRATIS) return true;
   if (EXCLUSIVAS[id]) return esDeLaCuenta(id, u);
   return (await mias(quien(pid, u?.id))).includes(id);
 }

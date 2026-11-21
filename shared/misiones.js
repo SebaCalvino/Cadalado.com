@@ -10,11 +10,11 @@ export const EVENTO = {
   desde: Date.parse(`2026-11-20T00:00:00${ARG}`),
   hasta: Date.parse(`2026-12-02T00:00:00${ARG}`), // 12 días (hasta el martes 1 de diciembre a la noche)
   pasos: [
-    { id: 'bs', texto: 'Cazá 25 palomas en Battle Shmitz', meta: 25 },
+    { id: 'bs', texto: 'Cazá 7 palomas en Battle Shmitz', meta: 7 },
     { id: 'foto', texto: 'Hacé una publicación con una foto y un texto', meta: 1 },
     { id: 'amigos', texto: 'Jugá 5 partidas con amigos', meta: 5 },
-    { id: 'gana', texto: 'Ganá una partida de Battle Shmitz', meta: 1 },
-    { id: 'racha', texto: 'Final: cazá 5 palomas en una misma partida de Battle Shmitz', meta: 1 },
+    { id: 'gana', texto: 'Ganá una partida de Battle Shmitz o una carrera', meta: 1 },
+    { id: 'goles', texto: 'Final: meté 5 goles en La Canchita', meta: 5 },
   ],
 };
 const clave = (uid) => `mision:${EVENTO.id}:${uid}`;
@@ -23,6 +23,10 @@ export const eventoActivo = (ahora = Date.now()) => ahora >= EVENTO.desde && aho
 async function leer(uid) {
   let e;
   try { e = JSON.parse(await getStore().get(clave(uid))) || { paso: 0, progreso: 0, hecha: false }; } catch { e = { paso: 0, progreso: 0, hecha: false }; }
+  // si una meta bajó (por ejemplo, menos palomas) y ya la había alcanzado, pasa a la siguiente
+  let cambio = false;
+  while (!e.hecha && EVENTO.pasos[e.paso] && e.progreso >= EVENTO.pasos[e.paso].meta) { e.paso += 1; e.progreso = 0; cambio = true; }
+  if (cambio && e.paso < EVENTO.pasos.length) await getStore().set(clave(uid), JSON.stringify(e), 60 * 86400);
   // si la lista de misiones se achicó y ya había pasado todas, queda completa (y con su premio)
   if (!e.hecha && e.paso >= EVENTO.pasos.length) {
     e.hecha = true;
@@ -32,7 +36,7 @@ async function leer(uid) {
   return e;
 }
 
-// Suma avance a una cuenta. tipo: el id del paso ('bs', 'foto', 'amigos', 'gana').
+// Suma avance a una cuenta. tipo: el id del paso ('bs', 'foto', 'amigos', 'gana', 'goles').
 // Solo cuenta para el paso en el que está (se cumplen en orden). Devuelve { paso, completo } si avanzó.
 export async function sumar(uid, tipo, n = 1, ahora = Date.now()) {
   if (!uid || !eventoActivo(ahora)) return null;
