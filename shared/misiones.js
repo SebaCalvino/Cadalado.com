@@ -1,19 +1,20 @@
 // Misiones de evento: una serie de pasos que se cumplen en orden y, al terminarlos, dan una skin.
-// Evento actual: "La Paloma" (una semana). Solo cuentan las cuentas (sin cuenta no se puede guardar el avance).
+// Evento actual: "Operativo Paloma Grinfeld" (12 días). Solo cuentan las cuentas (sin cuenta no se puede guardar el avance).
 import { getStore } from './store.js';
 
 const ARG = '-03:00';
 export const EVENTO = {
   id: 'paloma',
-  nombre: 'Operativo Paloma',
+  nombre: 'Operativo Paloma Grinfeld',
   premio: 'paloma',
   desde: Date.parse(`2026-11-20T00:00:00${ARG}`),
-  hasta: Date.parse(`2026-11-28T00:00:00${ARG}`), // una semana (hasta el jueves 27 a la noche)
+  hasta: Date.parse(`2026-12-02T00:00:00${ARG}`), // 12 días (hasta el martes 1 de diciembre a la noche)
   pasos: [
     { id: 'bs', texto: 'Cazá 25 palomas en Battle Shmitz', meta: 25 },
     { id: 'foto', texto: 'Hacé una publicación con una foto y un texto', meta: 1 },
     { id: 'amigos', texto: 'Jugá 5 partidas con amigos', meta: 5 },
     { id: 'gana', texto: 'Ganá una partida de Battle Shmitz', meta: 1 },
+    { id: 'racha', texto: 'Final: cazá 5 palomas en una misma partida de Battle Shmitz', meta: 1 },
   ],
 };
 const clave = (uid) => `mision:${EVENTO.id}:${uid}`;
