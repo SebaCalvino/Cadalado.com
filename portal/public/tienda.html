@@ -11,11 +11,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
   <link rel="stylesheet" href="/css/style.css">
-  <link rel="stylesheet" href="/css/tienda.css?v=8">
+  <link rel="stylesheet" href="/css/tienda.css?v=9">
 <link rel="stylesheet" href="/comun/animaciones.css"><script src="/comun/animar.js"></script></head>
 <body class="pagina-tienda">
   <div id="cabecera"></div>
   <main class="tienda">
+    <div class="ti-fondo" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="contenedor">
       <header class="ti-cabeza">
         <div class="ti-titulo">
@@ -29,13 +30,14 @@
         <div class="ti-saldo"><i class="moneda"></i><div><small>Tus fichas</small><b data-saldo>—</b></div><a class="ti-mas" href="/casino/">Conseguir más</a></div>
         </div>
       </header>
+      <div class="ti-marquesina" aria-hidden="true"><div data-marquesina></div></div>
       <div class="ti-vidriera">
         <section class="ti-bloque ti-dest">
-          <h2>Destacados</h2>
+          <h2>Destacados <small>1 mítica · 2 legendarias · solo por hoy</small></h2>
           <div class="ti-dest-grilla" data-destacadas><div class="cargando"></div><div class="cargando"></div><div class="cargando"></div></div>
         </section>
         <section class="ti-bloque ti-diarios">
-          <h2>Diarios</h2>
+          <h2>Diarios <small>cambian a la medianoche</small></h2>
           <div class="ti-diarios-grilla" data-diarias><div class="cargando"></div><div class="cargando"></div><div class="cargando"></div><div class="cargando"></div></div>
         </section>
       </div>

@@ -67,8 +67,11 @@ test('tienda: se compra una skin en venta con las fichas del casino y no se pued
   let r = await a('GET', `/tienda?pid=${pid}`);
   assert.equal(r.data.saldo, 8_000);
   assert.ok(r.data.skins.every((s) => s.precio === 500), 'todas a 500');
-  assert.equal(r.data.destacadas.length, r.data.skins.filter((s) => s.nuevo).length + 4);
-  assert.equal(r.data.diarias.length, 8);
+  assert.equal(r.data.destacadas.length, 7);
+  assert.equal(r.data.diarias.length, 5);
+  const rarezas = [...r.data.destacadas, ...r.data.diarias].map((id) => r.data.skins.find((x) => x.id === id).rareza);
+  assert.equal(rarezas.filter((x) => x === 'mitica').length, 1);
+  assert.equal(rarezas.filter((x) => x === 'legendaria').length, 2);
   assert.ok(r.data.skins.every((s) => s.frase), 'todas tienen su frase');
   const venta = [...r.data.destacadas, ...r.data.diarias];
   const barata = r.data.skins.filter((s) => r.data.diarias.includes(s.id)).sort((x, y) => x.precio - y.precio)[0];
@@ -86,14 +89,14 @@ test('tienda: se compra una skin en venta con las fichas del casino y no se pued
 
 test('tienda: la rotación es fija por día, cambia entre días y vende solo una selección', async () => {
   const { rotacion, enVenta, SKINS } = await import('../tienda.js');
-  const cantidad = SKINS.filter((s) => s.nuevo).length + 4 + 8;
+  const cantidad = 12;
   assert.deepEqual(rotacion(20800), rotacion(20800));
   const distintas = new Set(Array.from({ length: 10 }, (_, i) => enVenta(20800 + i).join()));
   assert.ok(distintas.size >= 8);
   for (let d = 20800; d < 20900; d++) {
     const v = enVenta(d);
     assert.equal(new Set(v).size, cantidad);
-    assert.ok(v.length < SKINS.length * 0.7 + 1); // más de la mitad, pero no todo
+    assert.ok(v.length < SKINS.length / 2); // menos de la mitad
   }
 });
 
