@@ -4,6 +4,8 @@ import { JUEGOS } from './datos.js';
 import { iniciarPagina, api, yo, esc, avatar, toast, hace } from './comun.js';
 import { lookParaDibujo } from '/comun/look.js';
 import { lookDeNombre } from '/comun/avatar.js';
+import { BANNERS, fondoBanner } from '/comun/banners.js';
+import { fotoDe } from '/comun/foto.js';
 
 iniciarPagina();
 const $ = (s, r = document) => r.querySelector(s);
@@ -213,6 +215,17 @@ $('[data-fondos]').innerHTML = Object.entries(FONDOS).map(([id, f]) => `<button 
 $('[data-colores]').innerHTML = COLORES.map((c) => `<button type="button" class="pf-color" data-color="${c}" style="--c:${c}" aria-label="Color ${c}"></button>`).join('') +
   '<label class="pf-color pf-color-libre" title="Otro color"><input type="color" data-color-libre></label>';
 
+// banners: cada opción es una placa con tu foto y tu nombre, como se ve en las salas de los juegos
+function pintarBanners() {
+  const cara = fotoDe(u);
+  const placa = (id, nombre, fondo) => `<button type="button" class="pf-banner" data-banner="${id}" style="background:${fondo.replace(/"/g, "'")};background-size:cover;background-position:center"><span class="pf-ban-cara">${cara}</span><b>${esc(borrador?.nombre || u.nombre)}</b><small>${esc(nombre)}</small></button>`;
+  const fondoActual = BANNERS[borrador?.fondo] ? fondoBanner({ banner: borrador.fondo }) : fondoBanner({ banner: 'lima' });
+  $('[data-banners]').innerHTML = placa('', 'Igual que tu fondo', fondoActual)
+    + (u.perfil.portada ? placa('portada', 'Tu portada', fondoBanner({ banner: 'portada', usuario: u.usuario, portada: u.perfil.portada })) : '')
+    + Object.entries(BANNERS).map(([id, b]) => placa(id, b.nombre, fondoBanner({ banner: id }))).join('');
+  document.querySelectorAll('[data-banner]').forEach((b) => b.classList.toggle('on', b.dataset.banner === (borrador?.banner || '')));
+}
+
 function abrirEditor() {
   borrador = { ...u.perfil, nombre: u.nombre };
   imagenes.foto = imagenes.portada = undefined;
@@ -221,6 +234,7 @@ function abrirEditor() {
   marcarElecciones();
   previsualizarImgs();
   contar();
+  pintarBanners();
   dlg.showModal();
 }
 function marcarElecciones() {
@@ -252,16 +266,18 @@ function enVivo() {
   if (imagenes.foto) { const f = $('[data-foto]'); f.querySelectorAll('img, canvas, .avatar').forEach((e) => e.remove()); f.insertAdjacentHTML('afterbegin', `<img src="${imagenes.foto}" alt="">`); }
   u.perfil = real;
 }
-form.addEventListener('input', () => { contar(); enVivo(); });
+form.addEventListener('input', (e) => { contar(); enVivo(); if (e.target.name === 'nombre') { borrador.nombre = e.target.value; pintarBanners(); } });
 form.addEventListener('click', (e) => {
   const f = e.target.closest('[data-fondo]');
   const c = e.target.closest('[data-color]');
   const s = e.target.closest('[data-sacar]');
+  const bn = e.target.closest('[data-banner]');
+  if (bn) { borrador.banner = bn.dataset.banner; pintarBanners(); return; }
   if (f) { borrador.fondo = f.dataset.fondo; if (imagenes.portada === undefined && u.perfil.portada) imagenes.portada = null; }
   else if (c) borrador.color = c.dataset.color;
   else if (s) imagenes[s.dataset.sacar] = null;
   else return;
-  marcarElecciones(); previsualizarImgs(); enVivo();
+  marcarElecciones(); previsualizarImgs(); enVivo(); pintarBanners();
 });
 $('[data-color-libre]').addEventListener('input', (e) => { borrador.color = e.target.value.toLowerCase(); marcarElecciones(); enVivo(); });
 

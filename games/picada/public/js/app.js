@@ -1,4 +1,5 @@
 // La Carrera de Elidiprimio: carrera de karts con los personajes de cadalado. Menú, sala, carrera, ítems y charla de los NPC.
+import { estiloBanner, avatarJugador } from '/comun/banners.js';
 import { Sala, marco, api, pid, esc, toast, sonar, recordar, nombreGuardado, guardarNombre } from '/comun/sala.js';
 import { POR_ID } from '/comun/npcs.js';
 import { lookParaDibujo } from '/comun/look.js';
@@ -518,7 +519,7 @@ function abrirSala(code) {
         const pistaSala = PISTAS[est.pista] || PISTAS[PISTA_INICIAL];
         lobby.innerHTML = `<span class="etq">${esc(pistaSala.nombre)}</span><h2>La Carrera de Elidiprimio</h2>
           <p>Mientras esperan, manejá por la pista para calentar motores.</p>
-          <div class="lista-j">${est.jugadores.filter((j) => j.online).map((j) => `<div><i style="background:${colorDe(j.id)}"></i>${esc(j.nombre)}${j.id === est.host ? '<small>arma la carrera</small>' : j.id === est.yo ? '<small>vos</small>' : ''}</div>`).join('')}</div>
+          <div class="lista-j">${est.jugadores.filter((j) => j.online).map((j) => `<div class="${j.banner ? 'con-banner' : ''}" style="${estiloBanner(j)}border-left:5px solid ${colorDe(j.id)}"><span class="jb-av">${avatarJugador(j, j.id, colorDe(j.id))}</span>${esc(j.nombre)}${j.id === est.host ? '<small>arma la carrera</small>' : j.id === est.yo ? '<small>vos</small>' : ''}</div>`).join('')}</div>
           <span class="etq">Tu vehículo</span><div class="pk-vehiculos">${VEHICULOS.map((v) => `<button class="pk-veh ${miVehiculo() === v.id ? 'on' : ''}" data-veh="${v.id}" title="${esc(v.nombre)}"><img src="/picada/img/vehiculos/${v.id}.webp" alt="" loading="lazy"><small>${esc(v.nombre)}</small></button>`).join('')}</div>
           ${soyHost ? `
           <span class="etq">Bots</span><button class="btn btn-borde" data-npcs style="width:100%;margin:6px 0 12px">${textoBots(est.bots)}</button>

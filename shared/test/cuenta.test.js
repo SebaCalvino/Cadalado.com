@@ -209,3 +209,14 @@ test('mail: se carga, sirve para entrar y recuperar, no se muestra a los demás 
   const perfil = await cli('14.0.0.8')('GET', '/perfil?u=' + usuario);
   assert.ok(!JSON.stringify(perfil.data).includes('@ejemplo.com'), 'el mail no aparece en el perfil público');
 });
+
+test('perfil: el banner se valida (catálogo o la portada) y queda vacío si no existe', async () => {
+  const { limpiarPerfil } = await import('../cuenta.js');
+  assert.equal(limpiarPerfil({ banner: 'galaxia' }).banner, 'galaxia');
+  assert.equal(limpiarPerfil({ banner: 'portada' }).banner, 'portada');
+  assert.equal(limpiarPerfil({ banner: '<script>' }).banner, '');
+  const { estiloBanner, fondoBanner } = await import('../public/banners.js');
+  assert.ok(fondoBanner({ banner: 'oro' }).includes('gradient'));
+  assert.equal(estiloBanner({}), '', 'sin banner no hay estilo');
+  assert.ok(fondoBanner({ banner: 'portada', usuario: 'ana', portada: 3 }).includes('tipo=portada&v=3'));
+});

@@ -1,3 +1,4 @@
+import { estiloBanner, avatarJugador } from '/comun/banners.js';
 import { Sala, marco, api, pid, esc, toast, sonar, recordar, nombreGuardado, guardarNombre } from '/comun/sala.js';
 import { POR_ID, charlas, rngNpc } from '/comun/npcs.js';
 import { dicho } from '/comun/dichos.js';
@@ -345,7 +346,7 @@ function abrirSala(code) {
       lob.dataset.firma = firma;
       lob.innerHTML = `<span class="etq">Sala de espera · ${online.length + e.botNpc.length} participantes</span><h2>En la largada</h2>
         <p>Practicá mientras se reúne el grupo. ${esHost ? 'Cuando estén todos, largá la carrera.' : `Larga ${esc(nombreDe(e.host))}.`}</p>
-        <div class="lista-j">${online.map((j) => `<div><i style="background:${colorDe(j.id)}"></i>${esc(j.nombre)}${j.id === e.yo ? ' (vos)' : ''}<small>${j.id === e.host ? 'arma' : ''}</small></div>`).join('')}
+        <div class="lista-j">${online.map((j) => `<div class="${j.banner ? 'con-banner' : ''}" style="${estiloBanner(j)}border-left:5px solid ${colorDe(j.id)}"><span class="jb-av">${avatarJugador(j, j.id, colorDe(j.id))}</span>${esc(j.nombre)}${j.id === e.yo ? ' (vos)' : ''}<small>${j.id === e.host ? 'arma' : ''}</small></div>`).join('')}
           ${e.botNpc.map((n, i) => `<div class="${n === 'mati' ? 'dorado' : ''}"><i style="background:${POR_ID[n]?.look.ropa.remera || '#888'}"></i>${esc(nombreBot(i))}<small>${n === 'mati' ? '¡raro!' : 'bot'}</small></div>`).join('')}</div>
         <span class="etq">Tu personaje · elegí un color</span>
         <div class="colores">${COLORES.map((c, i) => `<button style="background:${c}" class="${i === mio ? 'on' : ''}" data-color="${i}" aria-label="Color ${i + 1}"></button>`).join('')}</div>

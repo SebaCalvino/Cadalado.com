@@ -17,7 +17,7 @@
 //   rutas(ruta, request, util) → (opcional, async) rutas extra de la API
 import { limpiarLook } from './public/look.js';
 import { getStore } from './store.js';
-import { usuarioActual, anotarJuntos } from './cuenta.js';
+import { usuarioActual, anotarJuntos, limpiarPerfil } from './cuenta.js';
 import { json, readJson, serverError, subruta } from './http.js';
 
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -106,15 +106,22 @@ export function crearJuego(def) {
     return r;
   }
 
-  function agregarJugador(r, pid, { nombre, uid, look }, ctx) {
+  // Lo que se ve de la cuenta en la sala: usuario (para la foto), foto, banner y portada
+  const fichaDe = (u) => {
+    if (!u) return null;
+    const p = limpiarPerfil(u.perfil);
+    return { usuario: u.usuario, foto: p.foto || 0, banner: p.banner || p.fondo || 'lima', portada: p.portada || 0 };
+  };
+  function agregarJugador(r, pid, { nombre, uid, look, ficha }, ctx) {
     const ya = r.jugadores[pid];
     if (ya) {
       ya.nombre = nombre;
       if (uid) ya.uid = uid;
       if (look) ya.look = limpiarLook(look);
+      if (ficha) ya.ficha = ficha;
       return ya;
     }
-    const j = { pid, nombre, uid: uid || undefined, unido: Date.now(), look: look ? limpiarLook(look) : undefined };
+    const j = { pid, nombre, uid: uid || undefined, unido: Date.now(), look: look ? limpiarLook(look) : undefined, ficha: ficha || undefined };
     r.jugadores[pid] = j;
     def.unirse?.(r, j, ctx);
     return j;
@@ -201,7 +208,7 @@ export function crearJuego(def) {
   function mensaje(r, pid, pres, { cursor = null, h = null, primera = false } = {}) {
     const now = Date.now();
     const ctx = contexto(r, { pid, pres, jugador: pid ? r.jugadores[pid] : null });
-    const jugadores = Object.values(r.jugadores).map((j) => ({ id: idPublico(j.pid), nombre: j.nombre, online: ctx.online.has(j.pid), cuenta: !!j.uid, look: j.look || null }));
+    const jugadores = Object.values(r.jugadores).map((j) => ({ id: idPublico(j.pid), nombre: j.nombre, online: ctx.online.has(j.pid), cuenta: !!j.uid, look: j.look || null, ...(j.ficha || {}) }));
     const estado = { code: r.code, host: idPublico(r.host), yo: pid ? idPublico(pid) : null, jugadores, ...def.vista(r, ctx) };
     const hs = hash(JSON.stringify(estado));
     const eventos = [];
@@ -236,7 +243,7 @@ export function crearJuego(def) {
       const res = await mutar(code, async (rm, ctx) => {
         if (msg.t === 'join') {
           // el personaje: el de la cuenta, o el que trae el navegador
-          agregarJugador(rm, pid, { nombre: u?.nombre || limpiarNombre(msg.nombre), uid: u?.id, look: u?.look || msg.look || null }, ctx);
+          agregarJugador(rm, pid, { nombre: u?.nombre || limpiarNombre(msg.nombre), uid: u?.id, look: u?.look || msg.look || null, ficha: fichaDe(u) }, ctx);
           if (!rm.host || !rm.jugadores[rm.host]) rm.host = pid;
           return {};
         }

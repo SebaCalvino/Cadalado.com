@@ -1,3 +1,4 @@
+import { estiloBanner, avatarJugador } from '/comun/banners.js';
 import { Sala, marco, api, pid, esc, toast, sonar, recordar } from '/comun/sala.js';
 import { fondoMenu } from '/comun/fondo-menu.js';
 import { fondoCasino } from './salon3d.js';
@@ -247,7 +248,7 @@ function mesa(code) {
       }
       $('[data-nombre]').textContent = e.nombre;
       const online = e.jugadores.filter((j) => j.online);
-      $('[data-gente]').innerHTML = online.slice(0, 8).map((j) => `<span class="avatar" title="${esc(j.nombre)}" style="--av:${colorDe(j.id)}">${esc(j.nombre[0]?.toUpperCase() || '?')}</span>`).join('') + (online.length > 8 ? `<span class="chip">+${online.length - 8}</span>` : '');
+      $('[data-gente]').innerHTML = online.slice(0, 8).map((j) => `<span class="avatar" title="${esc(j.nombre)}" style="--av:${colorDe(j.id)};overflow:hidden;padding:0">${avatarJugador(j, j.id, colorDe(j.id))}</span>`).join('') + (online.length > 8 ? `<span class="chip">+${online.length - 8}</span>` : '');
       modulo.estado(e);
     },
     onExtra: (data) => {

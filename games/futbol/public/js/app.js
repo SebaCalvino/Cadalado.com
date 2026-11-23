@@ -1,6 +1,7 @@
 // La Canchita: fútbol 5 a fútbol 8 en 3D con los personajes del club.
 // Modos: contra bots, 2 jugadores en la misma compu y salas online (rojo contra azul, los bots completan).
 // Online: el anfitrión simula el partido y lo manda por WebRTC; cada uno manda sus teclas (como el haxball).
+import { estiloBanner, avatarJugador } from '/comun/banners.js';
 import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNombre } from '/comun/sala.js';
 import { NPCS, POR_ID, rngNpc } from '/comun/npcs.js';
 import { Red } from '/comun/red.js';
@@ -655,7 +656,7 @@ function abrirSala(code) {
     const host = est.host === est.yo, n = est.formato, cupo = n;
     const rolDe = (id) => (ROLES.find(([r]) => r === (est.rol?.[id] || 'aleatorio')) || ROLES[0])[1];
     const de = (eq) => est.jugadores.filter((j) => j.online && est.equipos[j.id] === eq);
-    const fila = (j) => `<li><img src="${foto(est.personaje[j.id] || ROSTER[0])}" data-npc="${est.personaje[j.id] || ROSTER[0]}" alt="">${esc(j.nombre)}${j.id === est.yo ? ' (vos)' : ''}${j.id === est.host ? ' ★' : ''}<em>${esc(rolDe(j.id))} · ${esc(nombreNpc(est.personaje[j.id]))}</em></li>`;
+    const fila = (j) => `<li class="${j.banner ? 'con-banner' : ''}" style="${estiloBanner(j)}"><img src="${foto(est.personaje[j.id] || ROSTER[0])}" data-npc="${est.personaje[j.id] || ROSTER[0]}" alt="">${esc(j.nombre)}${j.id === est.yo ? ' (vos)' : ''}${j.id === est.host ? ' ★' : ''}<em>${esc(rolDe(j.id))} · ${esc(nombreNpc(est.personaje[j.id]))}</em></li>`;
     const mio = est.personaje[est.yo], fin = est.fase === 'fin';
     // bots elegidos por cada equipo (los que no entran por cupo se ignoran; el resto sale al azar)
     const miEq = est.equipos[est.yo];
