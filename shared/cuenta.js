@@ -3,6 +3,7 @@
 import { scrypt, randomBytes, timingSafeEqual } from 'node:crypto';
 import { getStore } from './store.js';
 import { limpiarLook } from './public/look.js';
+import { IDS_BANNER } from './public/banners.js';
 import { sumar as sumarMision } from './misiones.js';
 
 const SESSION_DAYS = 60;
@@ -253,6 +254,8 @@ export function limpiarPerfil(p) {
     frase: texto(x.frase, 80).replace(/\n/g, ' '),
     foto: Number(x.foto) || 0, // versión de la foto (0 = sin foto)
     portada: Number(x.portada) || 0,
+    // banner de las salas de juego ('' = el del fondo de la portada; 'portada' = la imagen que subiste)
+    banner: [...IDS_BANNER, 'portada'].includes(x.banner) ? x.banner : '',
     personaje: x.personaje !== false, // mostrar tu personaje 3D en el perfil
   };
 }

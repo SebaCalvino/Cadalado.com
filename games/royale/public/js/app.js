@@ -5,6 +5,7 @@ import { OBJETOS, recoger } from './inventario.js';
 import { Sala, marco, api, pid, esc, toast, sonar, recordar, nombreGuardado, guardarNombre } from '/comun/sala.js';
 import { POR_ID } from '/comun/npcs.js';
 import { avatarSvg, lookDeJugador } from '/comun/avatar.js';
+import { estiloBanner, avatarJugador } from '/comun/banners.js';
 import { Red } from '/comun/red.js';
 import { GESTOS } from '/comun/gestos.js';
 import { ruedaGestos } from '/comun/rueda-gestos.js';
@@ -559,7 +560,7 @@ function abrirSala(code) {
         lob.innerHTML = `<div class="bs-lobby-caja">
           <div class="bs-logo chico"><span>Sala ${esc(code)} · ${online.length + e.botNpc.length} en el colectivo</span><h1>Battle <em>Shmitz</em></h1></div>
           <div class="bs-invitar"><code>${esc(location.host + location.pathname)}</code><button class="bs-boton" data-copiar>Copiar link</button></div>
-          <div class="bs-gente">${online.map((j) => `<div class="${j.id === e.yo ? 'yo' : ''}"><span class="av">${avatarSvg(lookDeJugador(j, j.id, colorDe(j.id)))}</span><b>${esc(j.nombre)}</b><small>${j.id === e.host ? 'Arma la partida' : j.id === e.yo ? 'Vos' : 'Listo'}</small></div>`).join('')}
+          <div class="bs-gente">${online.map((j) => `<div class="${j.id === e.yo ? 'yo' : ''} ${j.banner ? 'con-banner' : ''}" style="${estiloBanner(j)}"><span class="av">${avatarJugador(j, j.id, colorDe(j.id))}</span><b>${esc(j.nombre)}</b><small>${j.id === e.host ? 'Arma la partida' : j.id === e.yo ? 'Vos' : 'Listo'}</small></div>`).join('')}
             ${e.botNpc.map((n, i) => `<div class="bot ${n === 'mati' ? 'dorado' : ''}"><span class="av">${avatarSvg({ ...POR_ID[n]?.look })}</span><b>${esc(e.botNombres[i])}</b><small>Bot</small></div>`).join('')}</div>
           ${esHost ? `<button type="button" class="bs-npcs" data-npcs>${textoBots(e.bots)}</button>
             <button class="bs-jugar" data-largar><b>¡A la isla!</b><small>Arranca la cuenta regresiva</small></button>` : `<div class="bs-espera">Esperando que ${esc(anfitrion)} largue la partida…</div>`}

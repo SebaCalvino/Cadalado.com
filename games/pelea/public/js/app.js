@@ -2,6 +2,7 @@
 // Modos: contra bots (1v1 o 2v2 con un bot de compañero), 2 jugadores en la misma compu y salas online
 // (1v1 o 2v2; los bots completan los lugares vacíos). En cada ronda a cada luchador le toca un elemento
 // y un arma al azar. Online: el anfitrión simula la pelea y la manda por WebRTC; cada uno manda sus teclas.
+import { estiloBanner, avatarJugador } from '/comun/banners.js';
 import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNombre } from '/comun/sala.js';
 import { NPCS, POR_ID } from '/comun/npcs.js';
 import { Red } from '/comun/red.js';
@@ -527,7 +528,7 @@ function abrirSala(code) {
     const host = est.host === est.yo;
     const tam = est.modo === '2v2' ? 2 : 1;
     const de = (eq) => est.jugadores.filter((j) => j.online && est.equipos[j.id] === eq);
-    const fila = (j) => `<li><img src="${foto(est.luchador[j.id] || ROSTER[0])}" data-npc="${est.luchador[j.id] || ROSTER[0]}" alt="">${esc(j.nombre)}${j.id === est.yo ? ' (vos)' : ''}${j.id === est.host ? ' ★' : ''}<em>${esc(nombreNpc(est.luchador[j.id]))}</em></li>`;
+    const fila = (j) => `<li class="${j.banner ? 'con-banner' : ''}" style="${estiloBanner(j)}"><img src="${foto(est.luchador[j.id] || ROSTER[0])}" data-npc="${est.luchador[j.id] || ROSTER[0]}" alt="">${esc(j.nombre)}${j.id === est.yo ? ' (vos)' : ''}${j.id === est.host ? ' ★' : ''}<em>${esc(nombreNpc(est.luchador[j.id]))}</em></li>`;
     const bots = (eq) => Math.max(0, tam - de(eq).length);
     const mio = est.luchador[est.yo];
     const fin = est.fase === 'fin';

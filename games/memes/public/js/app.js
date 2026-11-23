@@ -1,3 +1,4 @@
+import { estiloBanner, avatarJugador } from '/comun/banners.js';
 import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNombre } from '/comun/sala.js';
 import { abrirAgregarBots, textoBots, botonAgregarBots, botsDeSala } from '/comun/elegir-npcs.js';
 import { avatarSvg, lookDeId, lookDeNombre, lookDeJugador } from '/comun/avatar.js';
@@ -239,8 +240,8 @@ function abrirSala(code) {
   const nombreDe = (id) => est.jugadores.find((j) => j.id === id)?.nombre || '—';
   const avatares = new Map();
   const avatarDe = (j) => {
-    const k = j.id + j.nombre + JSON.stringify(j.look || '');
-    if (!avatares.has(k)) avatares.set(k, avatarSvg(j.bot ? lookDeNombre(j.nombre) : lookDeJugador(j, j.id, colorDe(j.id)), { titulo: j.nombre }));
+    const k = j.id + j.nombre + JSON.stringify(j.look || '') + (j.foto || '');
+    if (!avatares.has(k)) avatares.set(k, j.bot ? avatarSvg(lookDeNombre(j.nombre), { titulo: j.nombre }) : avatarJugador(j, j.id, colorDe(j.id)));
     return avatares.get(k);
   };
 
@@ -249,7 +250,7 @@ function abrirSala(code) {
     $('[data-jugadores]').innerHTML = lista.map((j) => {
       const listo = est.fase === 'creando' && est.listos.includes(j.id);
       const sub = j.bot && est.fase !== 'creando' ? 'bot' : j.id === est.host ? 'arma la sala' : est.fase === 'creando' ? (listo ? 'meme listo' : est.participantes.includes(j.id) ? 'creando…' : 'entra en la próxima') : j.online ? 'conectado' : 'desconectado';
-      return `<div class="jug ${j.online ? '' : 'off'} ${j.bot ? 'bot' : ''}" data-nombre="${esc(j.nombre)}"><span class="av">${avatarDe(j)}</span>
+      return `<div class="jug ${j.online ? '' : 'off'} ${j.bot ? 'bot' : ''} ${j.banner && !j.bot ? 'con-banner' : ''}" style="${j.bot ? '' : estiloBanner(j)}" data-nombre="${esc(j.nombre)}"><span class="av">${avatarDe(j)}</span>
         <span class="n">${esc(j.nombre)}${j.id === est.yo ? ' (vos)' : ''}<small>${sub}</small></span>
         ${listo ? '<span class="ok">✓</span>' : ''}<span class="pts">${est.puntos[j.id] || 0}</span></div>`;
     }).join('');
