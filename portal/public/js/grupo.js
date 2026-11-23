@@ -10,6 +10,7 @@ import { fotoDe, nombreCon } from '/comun/foto.js';
 import { JUEGOS } from './datos.js';
 import { pedirClub, clubEnVivo, alCambiarLobby } from '/comun/club-vivo.js';
 import { SALAS } from '/comun/juegos-lobby.js';
+import { estiloBanner } from '/comun/banners.js';
 
 const PID_KEY = 'cadalado.pid'; // el mismo que usan los juegos
 function pid() {
@@ -184,6 +185,16 @@ const CSS = `
 .sc-card.off .foto{filter:grayscale(.85) brightness(.75)}
 .sc-card.off .sc-txt b{color:#b9bfae}
 .sc-card .sc-txt b{font:800 19px/1.05 'Barlow Condensed',sans-serif;letter-spacing:.02em}
+.sc-card.con-banner{border-color:rgba(255,255,255,.22)}
+.sc-card.con-banner .sc-txt small{color:#f1f1f1;text-shadow:0 1px 3px #000}
+.sc-card.con-banner .sc-txt small.verde{color:#7dff95}
+.sc-card.con-banner .foto{box-shadow:0 0 0 3px rgba(255,255,255,.85);border-radius:50%}
+.sc-card.off.con-banner{filter:saturate(.35) brightness(.8)}
+.sc-card.off.con-banner:hover{filter:none}
+.sc-slot.con-banner{border-color:rgba(255,255,255,.3);text-shadow:0 1px 3px #000}
+.sc-slot.con-banner b{color:#fff}
+.sc-slot.con-banner small{color:#f1f1f1}
+.sc-slot.yo.con-banner{box-shadow:0 0 0 2px #c5f04a}
 .sc-card .acc{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .sc-fiesta{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:9px;margin-bottom:11px}
 .sc-slot{display:grid;justify-items:center;align-content:start;gap:7px;padding:13px 6px 11px;border-radius:15px;border:1px solid #3a4234;background:#1a1e17;color:inherit;font:inherit;cursor:pointer;text-align:center;min-width:0}
@@ -630,7 +641,7 @@ export function montarGrupo(opciones = {}) {
     const enMi = a.grupo && a.grupo.id === grupo.id;
     const donde = a.grupo ? (enMi ? 'En tu lobby' : `En una lobby de ${a.grupo.miembros.length}${a.grupo.juego ? ' · ' + esc(JUEGOS.find((j) => j.id === a.grupo.juego)?.nombre || '') : ''}`) : a.enLinea ? 'En línea' : vistoHace(a.visto);
     const enviado = Date.now() - (invitados.get(a.usuario) || 0) < 120000;
-    return `<div class="sc-card ${a.enLinea ? '' : 'off'} ${enMi ? 'en-mi' : ''}" data-buscar="${esc((a.nombre + ' ' + (a.usuario || '')).toLowerCase())}" ${dato(a)}>${fotoDe(a, { estado: !!a.enLinea })}
+    return `<div class="sc-card ${a.enLinea ? '' : 'off'} ${enMi ? 'en-mi' : ''} ${a.banner ? 'con-banner' : ''}" style="${estiloBanner(a)}" data-buscar="${esc((a.nombre + ' ' + (a.usuario || '')).toLowerCase())}" ${dato(a)}>${fotoDe(a, { estado: !!a.enLinea })}
       <div class="sc-txt"><b>${nombreCon(a)}</b><small class="${a.enLinea ? 'verde' : ''}">${donde}</small></div>
       <div class="acc">${a.grupo && !enMi ? `<button class="sc-ir" data-unirse="${a.grupo.id}" ${a.grupo.lleno ? 'disabled' : ''} title="Meterme a su lobby" aria-label="Meterme a la lobby de ${esc(a.nombre)}">${flecha}</button>` : ''}
       ${!enMi && a.enLinea ? (enviado ? '<button class="sc-btn enviado" disabled>Enviado</button>' : `<button class="sc-btn" data-invitar="${esc(a.usuario)}">Invitar</button>`) : ''}</div></div>`;
@@ -648,7 +659,7 @@ export function montarGrupo(opciones = {}) {
     return `
       <div class="sc-h" style="margin-top:2px">Tu lobby <span>${grupo.id} · ${grupo.miembros.length}/16</span></div>
       <div class="sc-lobby">
-        <div class="sc-fiesta">${grupo.miembros.map((m) => `<button class="sc-slot ${m.yo ? 'yo' : ''}" ${dato(m)}>${fotoDe(m)}<b>${nombreCon(m)}</b>${m.lider ? '<em>LÍDER</em>' : m.yo ? '<small>Vos</small>' : '<small>En la lobby</small>'}</button>`).join('')}
+        <div class="sc-fiesta">${grupo.miembros.map((m) => `<button class="sc-slot ${m.yo ? 'yo' : ''} ${m.banner ? 'con-banner' : ''}" style="${estiloBanner(m, { sombra: false })}" ${dato(m)}>${fotoDe(m)}<b>${nombreCon(m)}</b>${m.lider ? '<em>LÍDER</em>' : m.yo ? '<small>Vos</small>' : '<small>En la lobby</small>'}</button>`).join('')}
           ${Array.from({ length: Math.max(1, 4 - grupo.miembros.length) }, () => `<button class="sc-slot vacio" data-hueco title="${usuario ? 'Invitá a un amigo de la lista' : 'Copiá la invitación y mandala'}"><span>+</span><small>Invitar</small></button>`).join('')}</div>
         <div class="sc-lobby-a">
           ${grupo.soyLider ? `<label class="sc-switch"><input type="checkbox" data-abierto ${grupo.abierto ? 'checked' : ''}>Abierta a cualquiera</label>` : ''}
