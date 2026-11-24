@@ -209,8 +209,9 @@ export const futbol = crearJuego({
       if (!pid || !/^[A-Z0-9-]{3,16}$/.test(code) || typeof b.s !== 'string' || b.s.length > 2400) return json({ error: 'inválido' }, 400);
       await getStore().hset(`pos:futbol:${code}`, idPublico(pid), `${Date.now()}|${b.s}`, 600);
     }
-    const code = String((request.method === 'POST' ? null : url.searchParams.get('code')) || '').toUpperCase();
-    if (request.method === 'GET' && /^[A-Z0-9-]{3,16}$/.test(code)) {
+    // al guardar con ?code= en la URL contesta también las posiciones (un solo pedido por vuelta)
+    const code = String(url.searchParams.get('code') || '').toUpperCase();
+    if (/^[A-Z0-9-]{3,16}$/.test(code)) {
       const all = await getStore().hgetall(`pos:futbol:${code}`);
       const ahora = Date.now(), pos = {};
       for (const [id, v] of Object.entries(all)) { const i = v.indexOf('|'); if (ahora - Number(v.slice(0, i)) < 3000) pos[id] = v.slice(i + 1); }
