@@ -3,6 +3,7 @@
 // En Vercel no hay WebSocket: todo sigue por HTTP, igual que antes.
 // (Entrar, salir y crear cuenta van siempre por HTTP: necesitan guardar la cookie de la sesión.)
 import { Conexion } from './conexion.js';
+import { fetchConTiempo } from './pedir.js';
 
 let vivo = null;
 const oyentes = new Set();
@@ -30,7 +31,7 @@ export async function pedirClub(ruta, { q, b } = {}) {
       return resp.r;
     }
   }
-  const res = await fetch(q ? `${ruta}?${new URLSearchParams(q)}` : ruta, {
+  const res = await fetchConTiempo(q ? `${ruta}?${new URLSearchParams(q)}` : ruta, {
     method: b ? 'POST' : 'GET',
     headers: b ? { 'content-type': 'application/json' } : undefined,
     body: b ? JSON.stringify(b) : undefined,

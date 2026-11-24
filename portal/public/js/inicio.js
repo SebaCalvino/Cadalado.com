@@ -1,3 +1,4 @@
+import { fetchConTiempo } from '/comun/pedir.js';
 import { JUEGOS, EQUIPO, NOVEDADES, IDEAS, RENDIMIENTO } from './datos.js';
 import { iniciarPagina, esc, revelar, hace, personas } from './comun.js';
 
@@ -90,7 +91,7 @@ let primeraVez = true;
 async function cargarMesas() {
   const res = await Promise.allSettled(
     JUEGOS.filter((j) => j.lobby && j.estado === 'disponible').map(async (j) => {
-      const r = await fetch(j.lobby, { cache: 'no-store' });
+      const r = await fetchConTiempo(j.lobby, { cache: 'no-store' }, { reintentos: 0 });
       if (!r.ok) throw new Error();
       return { j, ...LECTORES[j.formato](await r.json(), j) };
     })

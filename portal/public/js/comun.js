@@ -1,5 +1,6 @@
 // Partes comunes de todas las páginas del portal: cabecera, pie, cuenta, avisos y animaciones.
 import { JUEGOS } from './datos.js';
+import { fetchConTiempo } from '/comun/pedir.js';
 
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -21,7 +22,7 @@ export const avatarDe = (u, clase = '') => (u?.perfil?.foto
 export const avatar = (nombre, clase = '') => `<span class="avatar ${clase}" style="--av:${colorDe(nombre)}" aria-hidden="true">${iniciales(nombre)}</span>`;
 
 export async function api(ruta, body) {
-  const res = await fetch(ruta, {
+  const res = await fetchConTiempo(ruta, {
     method: body ? 'POST' : 'GET',
     headers: body ? { 'content-type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
@@ -77,7 +78,7 @@ export function yo() {
     // el look de la cuenta (con su skin y su rueda de gestos) también queda acá para los juegos
     if (d.usuario?.look) try { localStorage.setItem('cadalado.look', JSON.stringify(d.usuario.look)); } catch {}
     return d.usuario;
-  }).catch(() => null);
+  }).catch(() => { yoPromesa = null; return null; }); // si el servidor no contestó, la próxima vez se pregunta de nuevo
   return yoPromesa;
 }
 
