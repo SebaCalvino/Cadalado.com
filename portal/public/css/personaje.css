@@ -76,3 +76,16 @@
   .cs-izq h2 { margin: 10px 0 6px; }
 }
 .cs-candado { position: absolute; top: 5px; left: 5px; padding: 2px 6px; border-radius: 4px; background: #ffe03a; color: #141413; font: 800 10px var(--titulo); text-transform: uppercase; }
+
+/* vista previa de una skin bloqueada */
+.cs-lista .bloqueada { cursor: pointer; }
+.cs-lista .bloqueada.viendo { filter: none; outline: 3px solid var(--r, #fff); outline-offset: -3px; }
+.cs-cartel .cs-bloq { display: inline-block; margin-left: 6px; padding: 4px 8px; border-radius: 4px; background: #141413; color: #ffe03a; font: 800 12px var(--titulo); font-style: normal; text-transform: uppercase; letter-spacing: .5px; }
+.cs-previa-acc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; pointer-events: auto; }
+.cs-previa-acc small { color: rgba(255,255,255,.8); font: 700 14px var(--titulo); }
+.cs-ir-tienda, .cs-dejar { padding: 8px 12px; border-radius: 6px; font: 800 14px var(--titulo); text-transform: uppercase; text-decoration: none; cursor: pointer; }
+.cs-ir-tienda { background: #ffe03a; color: #141413; border: 0; }
+.cs-dejar { background: rgba(20,20,19,.75); color: #fff; border: 1px solid rgba(255,255,255,.3); }
+.cs-sombra { min-height: 0; opacity: .04; border-color: transparent !important; background: radial-gradient(circle at 50% 38%, #ffffff22 0 8px, transparent 9px) !important; }
+.cs-sombra.tiembla { animation: sombra-tiembla .3s steps(3); }
+@keyframes sombra-tiembla { 33% { transform: translateX(-2px); } 66% { transform: translateX(2px); } }
