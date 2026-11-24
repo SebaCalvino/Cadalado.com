@@ -108,7 +108,7 @@ export async function mias(q) {
   const todas = q.startsWith('u:') && await store.get(`codigo:quieneschapamax:${q.slice(2)}`);
   const propias = JSON.parse((await store.get(clave(q))) || '[]');
   // Chapa Max la tiene todo el mundo (es la skin con la que arrancás)
-  return [...new Set([GRATIS, ...propias, ...(todas ? SKINS.map((s) => s.id) : [])])];
+  return [...new Set([GRATIS, ...propias, ...(todas ? TODAS_DEL_CODIGO() : [])])];
 }
 export async function tienda(pid, u) {
   const q = quien(pid, u?.id);
@@ -192,6 +192,8 @@ async function regalosNuevos(u) {
 
 // ---------- códigos de creador: cada código se canjea una sola vez por cuenta ----------
 const CODIGOS = { opusreligioso: 40_000, ad1min: 100_000, quieneschapamax: 'todas-las-skins' };
+// quieneschapamax: todas las de la tienda, nunca las de evento (la paloma se gana con las misiones) ni las secretas
+function TODAS_DEL_CODIGO() { const no = new Set([...DE_EVENTO, ...SECRETAS].map((x) => x.id)); return SKINS.map((s) => s.id).filter((id) => !no.has(id)); }
 export async function canjear(pid, u, codigo) {
   // ¿es la frase de una skin secreta?
   const h = await huella(codigo);
@@ -215,7 +217,7 @@ export async function canjear(pid, u, codigo) {
   try {
     if (premio === 'todas-las-skins') {
       const tengo = JSON.parse((await store.get(clave(q))) || '[]');
-      const miasNuevas = [...new Set([...tengo, ...SKINS.map((s) => s.id)])];
+      const miasNuevas = [...new Set([...tengo, ...TODAS_DEL_CODIGO()])];
       await store.set(clave(q), JSON.stringify(miasNuevas));
       return { saldo: await saldo(q), mias: await mias(q), skins: miasNuevas.length - tengo.length };
     }

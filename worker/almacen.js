@@ -126,9 +126,14 @@ export class AlmacenLocal {
   async ping() {
     return 'PONG';
   }
+  // Las claves que empiezan con el prefijo (de este objeto). Lo de solo memoria no cuenta.
+  async claves(prefijo) {
+    const lista = await this.storage.list({ prefix: prefijo, limit: 5000 });
+    return [...lista.keys()];
+  }
 }
 
-export const OPERACIONES = ['get', 'set', 'setNX', 'del', 'hset', 'hgetall', 'hget', 'hdel', 'lpush', 'lrange', 'incr', 'incrby', 'ping'];
+export const OPERACIONES = ['get', 'set', 'setNX', 'del', 'hset', 'hgetall', 'hget', 'hdel', 'lpush', 'lrange', 'incr', 'incrby', 'ping', 'claves'];
 
 // ---------------------------------------------------------------- almacén con ruteo
 // Lo que es de este objeto se resuelve acá; lo de otro, se le pide por la red interna de Cloudflare.
