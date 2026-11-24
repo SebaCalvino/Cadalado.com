@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>El despacho de Asman · cadalado</title>
+  <meta name="description" content="Te quedaste encerrado en el despacho de Asman. Aguantá hasta las 6 con dos puertas, dos luces, las cámaras del colegio y poca batería.">
+  <meta name="theme-color" content="#050505">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Barlow:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+  <link rel="stylesheet" href="/despacho/css/despacho.css?v=1">
+</head>
+<body class="cargando en-menu">
+  <canvas class="dp-lienzo" data-lienzo></canvas>
+  <div class="dp-cargando" data-cargando>Abriendo el colegio…</div>
+
+  <!-- el despacho: HUD y botones -->
+  <div class="dp-hud">
+    <div class="dp-arriba-izq"><b data-noche>Noche 1</b></div>
+    <div class="dp-arriba-der"><b class="dp-hora" data-hora>00:00</b></div>
+    <div class="dp-abajo-izq">
+      <div>Batería <b data-bateria>100%</b></div>
+      <div class="dp-consumo">Uso <span data-consumo></span></div>
+    </div>
+    <div class="dp-aviso" data-aviso></div>
+  </div>
+  <div class="dp-botonera izq">
+    <button class="dp-btn puerta" data-puerta="izq" title="Puerta oeste (Q)"><span>Puerta</span><kbd>Q</kbd></button>
+    <button class="dp-btn luz" data-luz="izq" title="Luz oeste (mantené A)"><span>Luz</span><kbd>A</kbd></button>
+  </div>
+  <div class="dp-botonera der">
+    <button class="dp-btn puerta" data-puerta="der" title="Puerta este (E)"><span>Puerta</span><kbd>E</kbd></button>
+    <button class="dp-btn luz" data-luz="der" title="Luz este (mantené D)"><span>Luz</span><kbd>D</kbd></button>
+  </div>
+  <button class="dp-girar izq" data-girar="izq" aria-label="Mirar a la izquierda">‹</button>
+  <button class="dp-girar der" data-girar="der" aria-label="Mirar a la derecha">›</button>
+  <button class="dp-tablet-btn" data-tablet><span>Cámaras</span><kbd>Espacio</kbd></button>
+
+  <!-- la tablet con las cámaras -->
+  <div class="dp-tablet">
+    <canvas class="dp-ruido" data-ruido width="160" height="90"></canvas>
+    <div class="dp-scan"></div>
+    <div class="dp-cam-info"><span class="dp-rec">● REC</span><b data-cam-nombre>CAM 01</b></div>
+    <div class="dp-sin-video" data-sin-video hidden><b>SIN VIDEO</b><span>Cámara rota · solo audio</span></div>
+    <div class="dp-mapa" data-mapa></div>
+    <button class="dp-bajar" data-bajar>Bajar la tablet <kbd>Espacio</kbd></button>
+  </div>
+
+  <!-- llamada de la primera noche -->
+  <div class="dp-llamada" data-llamada hidden><small></small><p></p><button class="dp-boton" data-cortar>Cortar</button></div>
+
+  <div class="dp-intro" data-intro hidden></div>
+  <div class="dp-fin" data-fin hidden></div>
+  <div class="dp-flash"></div>
+
+  <!-- menú principal -->
+  <div class="dp-menu" data-menu-principal hidden>
+    <div class="dp-titulo"><small>cadalado presenta</small><h1>El despacho<br>de Asman</h1><p>Te quedaste encerrado en la dirección. El portero abre a las 6.<br>Hasta entonces, no estás solo.</p></div>
+    <div class="dp-opciones">
+      <button class="dp-boton lima" data-nueva>Nueva partida<small>Noche 1</small></button>
+      <button class="dp-boton" data-continuar hidden>Continuar<small>Noche 1</small></button>
+      <a class="dp-boton" href="/">Volver al club</a>
+    </div>
+    <div class="dp-ayuda"><b>Cómo se juega</b>
+      <span><kbd>Q</kbd> <kbd>E</kbd> puertas · mantené <kbd>A</kbd> <kbd>D</kbd> para las luces</span>
+      <span><kbd>Espacio</kbd> cámaras · <kbd>1</kbd>–<kbd>9</kbd> cambiar de cámara · mouse a los costados para mirar</span>
+      <span>Todo gasta batería. Si se acaba, se apaga el despacho.</span>
+    </div>
+  </div>
+
+  <div class="dp-pausa" data-pausa hidden>
+    <h2>Pausa</h2>
+    <button class="dp-boton lima" data-seguir-pausa>Seguir</button>
+    <button class="dp-boton" data-reiniciar>Reiniciar la noche</button>
+    <button class="dp-boton" data-salir-menu>Menú del juego</button>
+    <a class="dp-boton" href="/">Volver al club</a>
+  </div>
+
+  <script type="module" src="/despacho/js/app.js?v=1"></script>
+</body>
+</html>
