@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>cadalado · Los de siempre, como nunca</title>
+  <meta name="description" content="cadalado: un club de juegos online hecho para un grupo de amigos. Juegos multijugador en 3D, personajes propios y todo en el navegador.">
+  <meta name="theme-color" content="#0c0d0b">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+  <style>
+    :root { --lima: #c5f04a; --lima2: #dcfc74; --carbon: #0c0d0b; --tinta: #f4f1ea; --gris: #9aa08f; --linea: #ffffff17; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--carbon); color: var(--tinta); font-family: Barlow, system-ui, sans-serif; overflow-x: hidden; }
+    a { color: inherit; }
+    img { display: block; }
+
+    /* ---------------------------------------------------------------- portada */
+    .hero { position: relative; min-height: 100svh; display: grid; grid-template-rows: 1fr auto; overflow: hidden; isolation: isolate; }
+    /* la pared de juegos, en perspectiva, que sube sola */
+    .pared { position: absolute; inset: -40% -30%; z-index: -3; perspective: 1400px; pointer-events: none; }
+    .pared-plano { position: absolute; inset: 0; transform: rotateX(58deg) rotateZ(-24deg) translateY(-10%); transform-style: preserve-3d; }
+    .pared-col { position: absolute; top: 0; width: 16%; display: flex; flex-direction: column; gap: 22px; animation: subir 60s linear infinite; }
+    .pared-col:nth-child(even) { animation-duration: 75s; animation-direction: reverse; }
+    .pared-col img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; box-shadow: 0 0 0 1px #ffffff22, 0 20px 40px #000a; filter: saturate(1.15) brightness(.85); }
+    @keyframes subir { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+    .velo { position: absolute; inset: 0; z-index: -2; background:
+      radial-gradient(ellipse 60% 50% at 50% 42%, #0c0d0bcc 0%, #0c0d0b66 45%, transparent 75%),
+      linear-gradient(180deg, #0c0d0bf2 0%, #0c0d0b80 30%, #0c0d0b99 62%, #0c0d0b 92%); }
+    .resplandor { position: absolute; z-index: -1; left: 50%; top: 40%; width: 1100px; height: 700px; translate: -50% -50%; border-radius: 50%;
+      background: radial-gradient(closest-side, #c5f04a2e, transparent 70%); filter: blur(10px); animation: latir 5s ease-in-out infinite; pointer-events: none; }
+    @keyframes latir { 50% { opacity: .55; scale: 1.08; } }
+
+    .arriba { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 18px clamp(16px, 4vw, 48px); }
+    .marca { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 900 22px 'Barlow Condensed', sans-serif; letter-spacing: .5px; }
+    .marca img { width: 34px; height: 34px; }
+    .arriba nav { display: flex; gap: 8px; }
+    .chip-nav { padding: 9px 14px; border-radius: 999px; border: 1px solid #ffffff2a; background: #0c0d0b88; backdrop-filter: blur(8px); text-decoration: none; font: 700 13px 'JetBrains Mono', monospace; }
+    .chip-nav:hover { border-color: var(--lima); color: var(--lima); }
+
+    .centro { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 110px clamp(16px, 4vw, 48px) 0; }
+    .ceja { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 999px; background: #c5f04a14; border: 1px solid #c5f04a55; color: var(--lima);
+      font: 700 12px 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; opacity: 0; animation: aparecer .6s .15s forwards; }
+    .ceja i { width: 8px; height: 8px; border-radius: 50%; background: var(--lima); box-shadow: 0 0 12px var(--lima); animation: latir 1.6s infinite; }
+    h1 { position: relative; margin: 18px 0 0; font: italic 900 clamp(76px, 17vw, 250px)/.8 'Barlow Condensed', sans-serif; letter-spacing: -.01em; text-transform: uppercase;
+      color: var(--tinta); text-shadow: 0 .04em 0 #c5f04a, 0 .08em 0 #7d9b22, 0 .14em .25em #000c; animation: golpe .7s .25s cubic-bezier(.2, 1.6, .4, 1) both; }
+    h1 .brillo { position: absolute; inset: 0; color: transparent; background: linear-gradient(105deg, transparent 40%, #ffffffcc 50%, transparent 60%) 0 0 / 250% 100% no-repeat;
+      -webkit-background-clip: text; background-clip: text; animation: barrer 4.5s 1.2s ease-in-out infinite; text-shadow: none; pointer-events: none; }
+    @keyframes golpe { from { opacity: 0; transform: scale(1.6) skewX(-8deg); filter: blur(12px); } 60% { opacity: 1; filter: blur(0); } to { transform: none; } }
+    @keyframes barrer { 0% { background-position: 150% 0; } 45%, 100% { background-position: -50% 0; } }
+    .lema { margin: 26px 0 0; font: italic 800 clamp(24px, 3.4vw, 44px)/1 'Barlow Condensed', sans-serif; text-transform: uppercase; opacity: 0; animation: aparecer .6s .75s forwards; }
+    .lema b { color: var(--lima); }
+    .bajada { max-width: 640px; margin: 14px 0 0; color: #d6d3c9; font-size: clamp(15px, 1.6vw, 18px); line-height: 1.5; opacity: 0; animation: aparecer .6s .9s forwards; }
+    .acciones { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 28px; opacity: 0; animation: aparecer .6s 1.05s forwards; }
+    .boton { display: inline-flex; align-items: center; gap: 10px; padding: 16px 26px; border-radius: 12px; text-decoration: none; font: italic 900 22px/1 'Barlow Condensed', sans-serif;
+      text-transform: uppercase; letter-spacing: .02em; transition: transform .15s, box-shadow .15s; }
+    .boton.lima { background: var(--lima); color: #141413; box-shadow: 0 0 0 4px #c5f04a33, 0 12px 40px #c5f04a40; }
+    .boton.lima:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 0 0 6px #c5f04a44, 0 16px 50px #c5f04a66; }
+    .boton.borde { border: 2px solid #ffffff40; background: #0c0d0b99; backdrop-filter: blur(6px); }
+    .boton.borde:hover { border-color: var(--tinta); transform: translateY(-2px); }
+    @keyframes aparecer { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+    /* el elenco, en fila, saliendo de abajo */
+    .elenco { position: relative; width: 100%; overflow: hidden; display: flex; justify-content: center; align-items: flex-end; height: clamp(170px, 27vw, 330px); margin-top: 18px; pointer-events: none; }
+    .elenco img { width: clamp(86px, 12vw, 180px); margin: 0 clamp(-30px, -2.6vw, -14px); filter: drop-shadow(0 10px 24px #000c); transform-origin: 50% 100%;
+      opacity: 0; animation: asomar .7s var(--d) cubic-bezier(.2, 1.4, .4, 1) forwards, flotar 4s calc(var(--d) + .7s) ease-in-out infinite; }
+    .elenco img.grande { width: clamp(120px, 17vw, 250px); z-index: 3; }
+    .elenco img.medio { width: clamp(100px, 14vw, 210px); z-index: 2; }
+    @keyframes asomar { from { opacity: 0; transform: translateY(70%); } to { opacity: 1; transform: none; } }
+    @keyframes flotar { 50% { translate: 0 -6px; } }
+    .elenco::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 40%; background: linear-gradient(transparent, var(--carbon)); }
+    .bajar { position: absolute; left: 50%; bottom: 14px; z-index: 4; translate: -50% 0; color: var(--gris); font: 700 11px 'JetBrains Mono', monospace; letter-spacing: .2em; text-transform: uppercase;
+      text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 6px; animation: aparecer .6s 1.8s both; }
+    .bajar::after { content: ''; width: 12px; height: 12px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; rotate: 45deg; animation: rebote 1.4s infinite; }
+    @keyframes rebote { 50% { translate: 0 5px; } }
+
+    /* ---------------------------------------------------------------- secciones */
+    section { position: relative; padding: clamp(56px, 8vw, 110px) clamp(16px, 4vw, 48px); }
+    .ancho { max-width: 1180px; margin: 0 auto; }
+    .ojo { color: var(--lima); font: 700 12px 'JetBrains Mono', monospace; letter-spacing: .16em; text-transform: uppercase; }
+    h2 { margin: 10px 0 0; font: italic 900 clamp(40px, 6vw, 84px)/.9 'Barlow Condensed', sans-serif; text-transform: uppercase; }
+    h2 em { color: var(--lima); font-style: inherit; }
+    .sub { max-width: 640px; margin: 14px 0 0; color: #cfccc2; font-size: 17px; line-height: 1.55; }
+
+    .numeros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--linea); border-block: 1px solid var(--linea); padding: 0; }
+    .numero { background: var(--carbon); padding: clamp(22px, 3vw, 38px) 18px; text-align: center; }
+    .numero b { display: block; font: italic 900 clamp(48px, 7vw, 96px)/.85 'Barlow Condensed', sans-serif; color: var(--lima); }
+    .numero span { display: block; margin-top: 8px; color: #d6d3c9; font: 700 13px 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: .08em; }
+
+    .juegos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 34px; }
+    .juego { position: relative; display: block; border-radius: 14px; overflow: hidden; aspect-ratio: 16 / 10; text-decoration: none; background: #1a1c18; box-shadow: 0 0 0 1px var(--linea); transition: transform .2s, box-shadow .2s; }
+    .juego img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+    .juego::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, #000000e0); }
+    .juego div { position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 1; }
+    .juego b { display: block; font: italic 900 28px/.95 'Barlow Condensed', sans-serif; text-transform: uppercase; }
+    .juego p { margin: 6px 0 0; color: #d8d5cb; font-size: 13.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .juego:hover { transform: translateY(-4px); box-shadow: 0 0 0 2px var(--lima), 0 20px 50px #0009; }
+    .juego:hover img { transform: scale(1.06); }
+    .juego.estrella { grid-column: span 2; aspect-ratio: auto; min-height: 100%; }
+    .juegos { grid-auto-flow: dense; }
+
+    .tecno { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 34px; }
+    .carta { padding: 24px 22px; border-radius: 14px; background: linear-gradient(180deg, #171915, #111210); box-shadow: inset 0 0 0 1px var(--linea); }
+    .carta i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: #c5f04a1a; color: var(--lima); font: 900 20px 'Barlow Condensed', sans-serif; font-style: normal; }
+    .carta h3 { margin: 16px 0 8px; font: italic 900 26px/1 'Barlow Condensed', sans-serif; text-transform: uppercase; }
+    .carta p { margin: 0; color: #c9c6bc; font-size: 15px; line-height: 1.5; }
+
+    .final { text-align: center; overflow: hidden; }
+    .final h2 { font-size: clamp(48px, 9vw, 130px); }
+    .final .acciones { opacity: 1; animation: none; }
+    .final::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 50% 60% at 50% 100%, #c5f04a22, transparent 70%); pointer-events: none; }
+    footer { padding: 26px clamp(16px, 4vw, 48px); border-top: 1px solid var(--linea); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--gris); font-size: 13px; }
+
+    .revelar { opacity: 0; transform: translateY(30px); transition: opacity .7s, transform .7s; }
+    .revelar.visto { opacity: 1; transform: none; }
+
+    @media (max-width: 860px) {
+      .numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tecno { grid-template-columns: 1fr; }
+      .juego.estrella { grid-column: auto; }
+      .pared-col { width: 30%; }
+      .arriba nav .ocultar { display: none; }
+      .elenco .lejos { display: none; }
+    }
+    @media (max-width: 520px) { .elenco .medio-lejos { display: none; } .ceja { font-size: 10px; letter-spacing: .08em; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition: none !important; }
+      .revelar { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="pared" aria-hidden="true"><div class="pared-plano" data-pared></div></div>
+    <div class="velo"></div>
+    <div class="resplandor"></div>
+
+    <div class="arriba">
+      <a class="marca" href="/" data-entrar><img src="/marca.svg" alt="">cadalado</a>
+      <nav><a class="chip-nav ocultar" href="#juegos">Juegos</a><a class="chip-nav ocultar" href="#como">Cómo está hecho</a><a class="chip-nav" href="/" data-entrar>Entrar</a></nav>
+    </div>
+
+    <div class="centro">
+      <span class="ceja"><i></i>Club de juegos online · hecho entre amigos</span>
+      <h1>Cadalado<span class="brillo" aria-hidden="true">Cadalado</span></h1>
+      <p class="lema">Los de siempre, <b>como nunca.</b></p>
+      <p class="bajada" data-bajada>Un club de juegos en el navegador hecho para nuestro grupo: juegos multijugador en 3D, los personajes somos nosotros y se juega con un link, sin instalar nada.</p>
+      <div class="acciones">
+        <a class="boton lima" href="/" data-entrar>Entrar al club</a>
+        <a class="boton borde" href="#juegos">Ver los juegos</a>
+      </div>
+      <div class="elenco" data-elenco aria-hidden="true"></div>
+    </div>
+    <a class="bajar" href="#numeros">Bajá</a>
+  </header>
+
+  <section class="numeros" id="numeros" data-numeros></section>
+
+  <section id="juegos">
+    <div class="ancho revelar">
+      <span class="ojo">01 · Los juegos</span>
+      <h2>Armá una sala. <em>Mandá el link.</em> Se juega.</h2>
+      <p class="sub">De un battle royale en 3D a un truco en una mesa de bar. Todos con los personajes del grupo, con bots si falta gente y salas para jugar con amigos al toque.</p>
+      <div class="juegos" data-juegos></div>
+    </div>
+  </section>
+
+  <section id="como">
+    <div class="ancho revelar">
+      <span class="ojo">02 · Cómo está hecho</span>
+      <h2>Todo hecho <em>a mano.</em></h2>
+      <p class="sub">No es una plantilla: cada juego, cada personaje y cada pantalla se hicieron para este club.</p>
+      <div class="tecno">
+        <div class="carta"><i>01</i><h3>Tiempo real</h3><p>Salas multijugador en Cloudflare (Workers y Durable Objects) con WebSockets. Los movimientos van directo de navegador a navegador por WebRTC.</p></div>
+        <div class="carta"><i>02</i><h3>3D en el navegador</h3><p>Escenas con three.js y personajes modelados a partir de los integrantes del grupo, con animaciones, gestos y frases propias.</p></div>
+        <div class="carta"><i>03</i><h3>Sin instalar nada</h3><p>Se abre con un link y anda en las compus del colegio. Cada juego indica si es liviano o si pide una PC más potente.</p></div>
+        <div class="carta"><i>04</i><h3>Un club entero</h3><p>Cuentas, amigos, chats, lobbys compartidas, tienda de skins con fichas, casillero, cofre diario y eventos con misiones.</p></div>
+        <div class="carta"><i>05</i><h3>Moderación con IA</h3><p>Cada foto que se sube pasa por un modelo de visión antes de publicarse. Además hay denuncias y herramientas para los admins.</p></div>
+        <div class="carta"><i>06</i><h3>Vivo</h3><p>Se actualiza todo el tiempo con ideas del grupo: juegos nuevos, personajes, eventos y easter eggs escondidos.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="ancho revelar">
+      <span class="ojo">Cada uno de su lado</span>
+      <h2>Todos en la <em>misma partida.</em></h2>
+      <div class="acciones">
+        <a class="boton lima" href="/" data-entrar>Entrar al club</a>
+        <a class="boton borde" href="/royale/" data-entrar>Jugar Battle Shmitz</a>
+      </div>
+    </div>
+  </section>
+
+  <footer><span>cadalado · Los de siempre, como nunca.</span><span>Hecho entre amigos, en Argentina.</span></footer>
+
+  <script type="module">
+    import { JUEGOS } from '/js/datos.js';
+    import { NPCS } from '/comun/npcs.js';
+    const $ = (s) => document.querySelector(s);
+    const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    // ya la viste: la próxima vez que entres a cadalado.com vas directo al club (por 12 horas)
+    try { localStorage.setItem('cadalado.portada', String(Date.now())); } catch {}
+
+    const juegos = JUEGOS.filter((j) => j.estado !== 'desarrollo');
+    const personajes = NPCS.filter((n) => !['capitan', 'claude'].includes(n.id));
+
+    // la pared de pósters del fondo (cada columna repetida dos veces para que el loop no se note)
+    const posters = juegos.map((j) => j.captura || j.poster).filter(Boolean);
+    $('[data-pared]').innerHTML = Array.from({ length: 7 }, (_, c) => {
+      const lista = Array.from({ length: 6 }, (_, k) => posters[(c * 3 + k) % posters.length]);
+      const imgs = [...lista, ...lista].map((src) => `<img src="${src}" alt="" loading="lazy">`).join('');
+      return `<div class="pared-col" style="left:${c * 15.5}%;animation-delay:-${c * 7}s">${imgs}</div>`;
+    }).join('');
+
+    // el elenco en fila: el del medio más grande, y los demás a los costados
+    const fila = ['julo', 'marti', 'glinsky', 'ferchus', 'dobro', 'chapa', 'paloma', 'teo', 'faur', 'elidiprimio', 'maica'];
+    const medio = Math.floor(fila.length / 2);
+    $('[data-elenco]').innerHTML = fila.map((id, i) => {
+      const d = Math.abs(i - medio), clase = d === 0 ? 'grande' : d === 1 ? 'medio' : d >= 4 ? 'lejos' : d === 3 ? 'medio-lejos' : '';
+      return `<img class="${clase}" src="/img/personajes/${id}.webp" alt="" style="--d:${(0.9 + d * 0.12).toFixed(2)}s;z-index:${10 - d}">`;
+    }).join('');
+
+    // los números
+    $('[data-numeros]').innerHTML = [
+      [juegos.length, 'juegos'],
+      [personajes.length, 'personajes del grupo'],
+      ['0', 'cosas para instalar'],
+      ['∞', 'revanchas'],
+    ].map(([n, t]) => `<div class="numero revelar"><b>${n}</b><span>${t}</span></div>`).join('');
+
+    // los juegos
+    const estrella = new Set(['royale', 'futbol']);
+    $('[data-juegos]').innerHTML = juegos.map((j) => `<a class="juego ${estrella.has(j.id) ? 'estrella' : ''}" href="${j.url}" data-entrar>
+      <img src="${j.poster || j.captura}" alt="" loading="lazy"><div><b>${esc(j.nombre)}</b><p>${esc(j.linea)}</p></div></a>`).join('');
+
+    // aparecen al bajar
+    const ver = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('visto'); ver.unobserve(e.target); } }), { threshold: .12 });
+    document.querySelectorAll('.revelar').forEach((el) => ver.observe(el));
+  </script>
+</body>
+</html>
