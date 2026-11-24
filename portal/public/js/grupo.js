@@ -88,6 +88,11 @@ const CSS = `
 .sc-skin .av{display:grid;place-items:center;padding:12%}
 .sc-skin b{position:absolute;left:0;right:0;bottom:0;padding:16px 5px 5px;background:linear-gradient(transparent,rgba(0,0,0,.85));font:800 12.5px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sc-skin:hover{border-color:var(--r,#c5f04a);transform:translateY(-2px)}
+.sc-skin.bloq img{filter:grayscale(.8) brightness(.65)}
+.sc-skin.bloq.viendo{border-color:var(--r,#c5f04a)}.sc-skin.bloq.viendo img{filter:none}
+.sc-candado{position:absolute;top:5px;left:5px;z-index:1;padding:2px 6px;border-radius:4px;background:#ffe03a;color:#141413;font:800 10px 'Barlow Condensed',sans-serif;font-style:normal;text-transform:uppercase}
+.sc-bloq{font-style:normal;color:#ffe03a}
+.sc-cas-top.previa .sc-cas-foto{outline:2px dashed #ffe03a;outline-offset:2px}
 .sc-skin.on{border-color:var(--r,#c5f04a);box-shadow:0 0 0 2px var(--r,#c5f04a),0 0 22px color-mix(in srgb,var(--r,#c5f04a) 45%,transparent)}
 .sc-gestos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .sc-gesto{position:relative;display:grid;place-items:center;gap:4px;min-height:62px;padding:10px 6px;border-radius:12px;border:1px solid #2f352b;background:#1a1e17;color:#f4f1ea;font:700 13.5px Barlow,sans-serif;text-align:center;cursor:pointer}
@@ -700,7 +705,7 @@ export function montarGrupo(opciones = {}) {
   }
   // ---------- casillero rápido: la skin y los 8 gestos de la rueda, sin salir del panel
   const cas = { listo: false, cargando: false, look: null, tienda: null, m: null };
-  let casLugar = null;
+  let casLugar = null, casPrevia = null; // casPrevia: skin bloqueada que estás mirando (no se equipa)
   async function cargarCasillero() {
     if (cas.cargando) return;
     cas.cargando = true;
@@ -723,17 +728,25 @@ export function montarGrupo(opciones = {}) {
   const casFoto = (id) => (id ? `<img src="/img/tienda/${esc(id)}.webp" alt="" loading="lazy">` : `<span class="av">${cas.m.avatarSvg(cas.m.lookParaDibujo({ ...cas.look, npc: '' }))}</span>`);
   function vistaCasillero() {
     if (!cas.listo) { cargarCasillero(); return '<p class="sc-vacio" style="text-align:center;margin-top:40px">Abriendo el casillero…</p>'; }
-    const L = cas.look, i = casInfo(L.npc);
+    const L = cas.look, verId = casPrevia || L.npc, i = casInfo(verId);
     const ids = [...cas.m.NPCS.map((n) => n.id), ...cas.m.SECRETOS.map((n) => n.id)].filter((id) => cas.tienda.mias.includes(id) || (casTuya(id) && !cas.m.SECRETOS.some((n) => n.id === id)));
     ids.sort((a, b) => casInfo(a).orden - casInfo(b).orden);
+    // las bloqueadas (no las secretas ni las retiradas) también aparecen, en gris, para verlas
+    const retiradas = cas.tienda.retiradas || ['capitan', 'chapa', 'claude'];
+    const bloqueadas = cas.m.NPCS.map((n) => n.id).filter((id) => !ids.includes(id) && !retiradas.includes(id)).sort((a, b) => casInfo(a).orden - casInfo(b).orden);
+    const deEvento = (id) => (cas.tienda.deEvento || []).includes(id);
     const gesto = (id) => cas.m.POR_GESTO[id]?.nombre || id;
     return `
-      <div class="sc-cas-top" style="--r:${i.color}"><div class="sc-cas-foto">${casFoto(L.npc)}</div>
-        <div class="sc-cas-info"><span>${esc(i.rareza)}</span><b>${esc(i.nombre)}</b>${i.frase ? `<p>“${esc(i.frase)}”</p>` : ''}<a class="sc-btn" href="/personaje" style="align-self:flex-start;text-decoration:none;margin-top:6px">Casillero completo en 3D</a></div></div>
+      <div class="sc-cas-top ${casPrevia ? 'previa' : ''}" style="--r:${i.color}"><div class="sc-cas-foto">${casFoto(verId)}</div>
+        <div class="sc-cas-info"><span>${esc(i.rareza)}${casPrevia ? ' · <em class="sc-bloq">Bloqueada</em>' : ''}</span><b>${esc(i.nombre)}</b>${i.frase ? `<p>“${esc(i.frase)}”</p>` : ''}${casPrevia
+          ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${deEvento(casPrevia) ? '<span class="sc-vacio" style="margin:0;font-size:13px">Se gana con las misiones del evento.</span>' : '<a class="sc-btn lima" href="/tienda" style="text-decoration:none">Conseguila en la tienda</a>'}<button class="sc-btn" data-cas-dejar>Volver a la mía</button></div>`
+          : '<a class="sc-btn" href="/personaje" style="align-self:flex-start;text-decoration:none;margin-top:6px">Casillero completo en 3D</a>'}</div></div>
       <div class="sc-h">Personaje <span>${ids.length} tuyos</span></div>
       <div class="sc-skins">
-        ${ids.map((id) => { const k = casInfo(id); return `<button class="sc-skin ${L.npc === id ? 'on' : ''}" style="--r:${k.color}" data-cas-skin="${esc(id)}" title="${esc(k.rareza)}">${casFoto(id)}<b>${esc(k.nombre)}</b></button>`; }).join('')}
+        ${ids.map((id) => { const k = casInfo(id); return `<button class="sc-skin ${L.npc === id && !casPrevia ? 'on' : ''}" style="--r:${k.color}" data-cas-skin="${esc(id)}" title="${esc(k.rareza)}">${casFoto(id)}<b>${esc(k.nombre)}</b></button>`; }).join('')}
       </div>
+      ${bloqueadas.length ? `<div class="sc-h">Bloqueadas <span>tocalas para verlas</span></div>
+      <div class="sc-skins">${bloqueadas.map((id) => { const k = casInfo(id); return `<button class="sc-skin bloq ${casPrevia === id ? 'viendo' : ''}" style="--r:${k.color}" data-cas-previa="${esc(id)}" title="Bloqueada: tocala para verla">${casFoto(id)}<i class="sc-candado">${deEvento(id) ? 'Evento' : 'Tienda'}</i><b>${esc(k.nombre)}</b></button>`; }).join('')}</div>` : ''}
       <div class="sc-h">Gestos <span>rueda de la B · 1 a 8</span></div>
       <div class="sc-gestos">${L.gestos.map((id, k) => `<button class="sc-gesto ${casLugar === k ? 'on' : ''}" data-cas-lugar="${k}"><i>${k + 1}</i>${esc(gesto(id))}</button>`).join('')}</div>
       ${casLugar != null ? `<div class="sc-chips"><p>Elegí el gesto para el lugar ${casLugar + 1}. Si ya está en otro lugar, se intercambian.</p>${cas.m.GESTOS.map((g) => `<button class="sc-chip ${L.gestos[casLugar] === g.id ? 'on' : L.gestos.includes(g.id) ? 'usado' : ''}" data-cas-gesto="${esc(g.id)}">${esc(g.nombre)}</button>`).join('')}</div>` : '<p class="sc-vacio">Tocá un lugar para cambiar el gesto.</p>'}
@@ -925,7 +938,9 @@ const foco = document.activeElement?.matches?.('[data-buscar-amigo]') ? document
     panel.querySelector('[data-chat-form]')?.addEventListener('submit', (e) => { e.preventDefault(); mandarChat(); });
     panel.querySelectorAll('[data-conv]').forEach((b) => (b.onclick = () => abrirChat(b.dataset.conv)));
     panel.querySelector('[data-chat-volver]')?.addEventListener('click', () => { chatCon = null; pintar(); });
-    panel.querySelectorAll('[data-cas-skin]').forEach((b) => (b.onclick = () => cambiarLook({ npc: b.dataset.casSkin })));
+    panel.querySelectorAll('[data-cas-skin]').forEach((b) => (b.onclick = () => { const ver = !!casPrevia; casPrevia = null; if (ver && cas.look.npc === b.dataset.casSkin) return pintar(); cambiarLook({ npc: b.dataset.casSkin }); }));
+    panel.querySelectorAll('[data-cas-previa]').forEach((b) => (b.onclick = () => { casPrevia = b.dataset.casPrevia; pintar(); panel.querySelector('.sc-cas-top')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }));
+    panel.querySelector('[data-cas-dejar]')?.addEventListener('click', () => { casPrevia = null; pintar(); });
     panel.querySelectorAll('[data-cas-lugar]').forEach((b) => (b.onclick = () => { casLugar = casLugar === +b.dataset.casLugar ? null : +b.dataset.casLugar; pintar(); }));
     panel.querySelectorAll('[data-cas-gesto]').forEach((b) => (b.onclick = () => {
       const gestos = [...cas.look.gestos], id = b.dataset.casGesto, otro = gestos.indexOf(id);

@@ -9,6 +9,7 @@ import { GESTOS, POR_GESTO } from '/comun/gestos.js';
 import { LOOK_BASE, limpiarLook, lookParaDibujo } from '/comun/look.js';
 import { iniciarPagina, api, yo, esc, toast } from './comun.js';
 import { pid } from '/comun/sala.js';
+import { PISTAS_ACTIVAS, susurro } from '/comun/susurro.js';
 
 iniciarPagina();
 const $ = (s) => document.querySelector(s);
@@ -19,6 +20,7 @@ let look = limpiarLook(u?.look || leerLocal() || LOOK_BASE);
 if (!look.npc) look = { ...look, npc: 'chapa' }; // sin skin elegida sos Chapa Max
 let tienda = { mias: ['chapa'], skins: [], rarezas: {}, deEvento: ['paloma'], retiradas: ['capitan', 'chapa', 'claude'] };
 let vista = { panel: 'casillas', lugar: 0 }; // 'casillas' | 'skins' | 'gestos'
+let previa = null; // skin bloqueada que se está mirando (se ve en 3D pero no se equipa)
 const COMUN = '#9aa4ad';
 
 // ---------------------------------------------------------------- escena 3D (cuerpo entero)
@@ -38,7 +40,7 @@ let giro = 0.35, giroObj = 0.35, anim = 'quieto', prueba = null; // prueba: gest
 let centro = new THREE.Vector3(0, 1, 0), dist = 6;
 async function armar() {
   const n = ++cargando;
-  const p = crearPersona(THREE, { ...lookParaDibujo(look), travesuras: {} }, { sombras: false });
+  const p = crearPersona(THREE, { ...lookParaDibujo(previa ? { ...look, npc: previa } : look), travesuras: {} }, { sombras: false });
   await p.listo;
   if (n !== cargando) { p.dispose?.(); return; }
   if (persona) { escena.remove(persona.grupo); persona.dispose?.(); }
@@ -129,9 +131,11 @@ function infoSkin(id) {
 const fotoSkin = (id) => (id ? `<img src="/img/tienda/${id}.webp" alt="" loading="lazy">` : `<span class="av">${avatarSvg(lookParaDibujo({ ...look, npc: '' }))}</span>`);
 
 function pintarCartel() {
-  const i = infoSkin(look.npc);
+  const i = infoSkin(previa || look.npc);
+  const deEvento = previa && (tienda.deEvento || []).includes(previa);
   $('[data-cartel]').style.setProperty('--r', i.color);
-  $('[data-cartel]').innerHTML = `<span>${esc(i.rareza)}</span><h3>${esc(i.nombre)}</h3>${i.frase ? `<p>“${esc(i.frase)}”</p>` : ''}`;
+  $('[data-cartel]').classList.toggle('previa', !!previa);
+  $('[data-cartel]').innerHTML = `<span>${esc(i.rareza)}</span>${previa ? '<em class="cs-bloq">Bloqueada · vista previa</em>' : ''}<h3>${esc(i.nombre)}</h3>${i.frase ? `<p>“${esc(i.frase)}”</p>` : ''}${previa ? `<div class="cs-previa-acc">${deEvento ? '<small>Se gana completando las misiones del evento.</small>' : `<a class="cs-ir-tienda" href="/tienda">Conseguila en la tienda${i.precio ? ` · ${Number(i.precio).toLocaleString('es-AR')} fichas` : ''}</a>`}<button class="cs-dejar" data-dejar-previa>Volver a la mía</button></div>` : ''}`;
 }
 
 // ---------------------------------------------------------------- panel de la izquierda
@@ -148,10 +152,10 @@ function pintar() {
       <div class="cs-lista">
         ${delElenco.map((id) => { const i = infoSkin(id), mia = tuya(id);
           return mia ? `<button class="cs-slot ${look.npc === id ? 'on' : ''}" style="--r:${i.color}" data-skin="${id}" title="${esc(i.rareza)}">${fotoSkin(id)}<b>${esc(i.nombre)}</b></button>`
-            : (tienda.deEvento || []).includes(id) ? `<span class="cs-slot bloqueada" style="--r:${i.color}" title="Se gana completando las misiones del evento">${fotoSkin(id)}<span class="cs-candado">Evento</span><b>${esc(i.nombre)}</b></span>`
-            : `<a class="cs-slot bloqueada" style="--r:${i.color}" href="/tienda" title="Comprala en la tienda">${fotoSkin(id)}<span class="cs-candado">Tienda</span><b>${esc(i.nombre)}</b></a>`; }).join('')}
+            : `<button class="cs-slot bloqueada ${previa === id ? 'viendo' : ''}" style="--r:${i.color}" data-previa="${id}" title="Bloqueada: tocala para verla">${fotoSkin(id)}<span class="cs-candado">${(tienda.deEvento || []).includes(id) ? 'Evento' : 'Tienda'}</span><b>${esc(i.nombre)}</b></button>`; }).join('')}
+        ${PISTAS_ACTIVAS ? '<button class="cs-slot cs-sombra" data-sombra aria-hidden="true" tabindex="-1"></button>' : ''}
       </div>
-      <p class="cs-nota">Las grises se consiguen en la <a href="/tienda">tienda</a> con las fichas que ganás jugando.</p>`;
+      <p class="cs-nota">Las grises están bloqueadas: tocalas para verlas en 3D. Se consiguen en la <a href="/tienda">tienda</a> con las fichas que ganás jugando.</p>`;
   } else if (vista.panel === 'gestos') {
     const lugar = vista.lugar, actual = look.gestos[lugar];
     p.innerHTML = `<div class="cs-lista-cab"><button class="cs-volver" data-volver>‹ Volver</button><h2>Gesto ${lugar + 1} <small>tecla ${lugar + 1} en la rueda</small></h2></div>
@@ -186,11 +190,23 @@ document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-anim]');
   if (a) { anim = a.dataset.anim; prueba = null; return pintarAnims(); }
   if (e.target.closest('[data-abrir="skins"]')) { vista = { panel: 'skins' }; return pintar(); }
+  const pv = e.target.closest('[data-previa]');
+  if (pv) { if (previa === pv.dataset.previa) return; previa = pv.dataset.previa; armar(); return pintar(); }
+  if (e.target.closest('[data-dejar-previa]')) return dejarPrevia();
+  // el que no tiene cara: al final de la lista, casi invisible; tres toques seguidos
+  const sombra = e.target.closest('[data-sombra]');
+  if (sombra) {
+    const ahora = performance.now(); toquesSombra = ahora - ultimoToque < 1500 ? toquesSombra + 1 : 1; ultimoToque = ahora;
+    sombra.classList.add('tiembla'); setTimeout(() => sombra.classList.remove('tiembla'), 300);
+    if (toquesSombra >= 3) { toquesSombra = 0; susurro(4); }
+    return;
+  }
   const l = e.target.closest('[data-lugar]');
   if (l) { vista = { panel: 'gestos', lugar: +l.dataset.lugar }; probar(look.gestos[vista.lugar]); return pintar(); }
-  if (e.target.closest('[data-volver]')) { vista = { panel: 'casillas' }; return pintar(); }
+  if (e.target.closest('[data-volver]')) { vista = { panel: 'casillas' }; dejarPrevia(false); return pintar(); }
   const s = e.target.closest('[data-skin]');
   if (s) {
+    if (previa) { previa = null; if (look.npc === s.dataset.skin) { armar(); return pintar(); } }
     if (look.npc === s.dataset.skin) return;
     look = { ...look, npc: s.dataset.skin }; guardar(); armar(); pintar();
     toast(`Ahora jugás como ${infoSkin(look.npc).nombre}`);
@@ -205,7 +221,13 @@ document.addEventListener('click', (e) => {
     look = { ...look, gestos }; guardar(); probar(id); pintar();
   }
 });
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && vista.panel !== 'casillas') { vista = { panel: 'casillas' }; pintar(); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && vista.panel !== 'casillas') { vista = { panel: 'casillas' }; dejarPrevia(false); pintar(); } });
+let toquesSombra = 0, ultimoToque = 0;
+function dejarPrevia(repintar = true) {
+  if (!previa) return;
+  previa = null; armar();
+  if (repintar) pintar();
+}
 
 pintarAnims();
 pintar();

@@ -70,7 +70,6 @@ const TABS = [
   ['juegos', '/#juegos', 'Juegos'],
   ['casillero', '/personaje', 'Casillero'],
   ['tienda', '/tienda', 'Tienda'],
-  ['elenco', '/#personajes', 'Elenco'],
 ];
 
 // Arma la barra en el lugar marcado con [data-barra] (o #cabecera). `activo`: la pestaña de esta página.
