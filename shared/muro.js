@@ -94,10 +94,36 @@ async function uidsAdmins() {
   return us.filter(Boolean).map((x) => x.id);
 }
 
+// Repaso de las fotos que se subieron antes del filtro (o mientras no andaba): de a pocas por vez, cada vez que
+// alguien mira el muro. Las inadecuadas se ocultan y les llega el aviso a los admins.
+let repasando = false;
+async function repasarFotos(s, todos) {
+  if (repasando || !mod.hayRevisor()) return;
+  const pendientes = Object.values(todos).map(parse).filter((p) => p && p.foto && !p.revisada && !p.oculto).slice(0, 3);
+  if (!pendientes.length) return;
+  repasando = true;
+  try {
+    for (const p of pendientes) {
+      const f = await s.get(`muro:foto:${p.id}`);
+      const v = f ? await mod.revisarImagen(f) : 'ok';
+      if (!v) break; // el revisor no contestó: se prueba en otro momento
+      const actual = parse(await s.hget('muro:posts', p.id));
+      if (!actual) continue;
+      actual.revisada = true;
+      if (v === 'mal') { actual.oculto = Date.now(); actual.revision = true; }
+      await s.hset('muro:posts', p.id, JSON.stringify(actual));
+      if (v === 'mal') await avisoMod(await uidsAdmins(), `El filtro ocultó una foto vieja de ${actual.nombre}. Revisala y borrala o sancioná.`, p.id, 'Foto inadecuada').catch(() => null);
+    }
+  } finally {
+    repasando = false;
+  }
+}
+
 // ---------------------------------------------------------------- muro
 export async function leerMuro(u, { antes } = {}) {
   const s = getStore();
   const [todos, cuentas] = await Promise.all([s.hgetall('muro:posts'), s.hgetall('muro:cuentas')]);
+  repasarFotos(s, todos).catch(() => null);
   const tope = Number(antes) || Infinity;
   // las fijadas por un admin van primero
   const lista = Object.values(todos).map(parse).filter((p) => p && p.t < tope && visible(p, u)).sort((a, b) => !!b.fijado - !!a.fijado || b.t - a.t);
@@ -136,6 +162,7 @@ export async function publicar(request, u, { nombre, texto, foto }) {
   const s = getStore();
   const p = { id: nuevoId(), ...autor(u, nombre), texto: t, foto: !!f, t: Date.now() };
   if (f && veredicto !== 'ok') p.revision = true;
+  if (f && veredicto === 'ok') p.revisada = true;
   const clave = nuevaClave();
   if (f) await s.set(`muro:foto:${p.id}`, f);
   await Promise.all([s.hset('muro:posts', p.id, JSON.stringify(p)), s.hset('muro:claves', p.id, clave)]);
@@ -236,6 +263,7 @@ export async function moderar(u, { id, accion }) {
   const p = await postDe(s, id);
   if (accion === 'aprobar' || accion === 'mostrar') {
     delete p.revision; delete p.oculto; delete p.denuncias;
+    p.revisada = true;
     await s.hset('muro:posts', p.id, JSON.stringify(p));
     return { ok: true };
   }
