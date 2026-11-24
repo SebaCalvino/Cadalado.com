@@ -121,3 +121,36 @@ test('misiones: quien venía del orden viejo no pierde lo hecho', async () => {
   await getStore().set(`mision:paloma:${b}`, JSON.stringify({ paso: 3, progreso: 0, hecha: false }));
   assert.equal((await estado(b, EN_EVENTO)).pasos[3].estado, 'actual');
 });
+
+test('misiones: el podio lista a los que completaron, en orden', async () => {
+  const { podio } = await import('../misiones.js');
+  const antes = (await podio()).total;
+  const completar = async (uid, t) => {
+    await sumar(uid, 'foto', 1, t);
+    for (let k = 0; k < 7; k++) await sumar(uid, 'bs', 1, t);
+    for (let k = 0; k < 5; k++) await sumar(uid, 'amigos', 1, t);
+    await sumar(uid, 'gana', 1, t);
+    for (let k = 0; k < 5; k++) await sumar(uid, 'goles', 1, t);
+  };
+  const a = 'pod-a-' + rnd(), b = 'pod-b-' + rnd();
+  await completar(b, EN_EVENTO + 2000);
+  await completar(a, EN_EVENTO + 1000);
+  const p = await podio();
+  assert.equal(p.total, antes + 2);
+  const t = p.lista.map((x) => x.cuando);
+  assert.deepEqual(t, [...t].sort((x, y) => x - y), 'ordenado por cuándo lo terminó');
+  const e = await estado(a, EN_EVENTO);
+  assert.equal(e.hecha, true);
+  assert.equal(e.podio.total, antes + 2);
+});
+
+test('tienda: el código quieneschapamax no da la paloma ni las secretas', async () => {
+  const c = cliente('13.0.0.' + Math.floor(Math.random() * 200));
+  await c('POST', '/registro', { usuario: 'qc' + rnd(), nombre: 'Q', clave: 'clave123' });
+  const pid = 'pid-' + rnd() + rnd();
+  const r = await c('POST', '/tienda/codigo', { pid, codigo: 'quieneschapamax' });
+  assert.equal(r.status, 200);
+  assert.ok(!r.data.mias.includes('paloma'));
+  assert.ok(!r.data.mias.includes('asman') && !r.data.mias.includes('cyborg'));
+  assert.ok(r.data.mias.length > 10);
+});

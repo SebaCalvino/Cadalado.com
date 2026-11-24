@@ -3,6 +3,7 @@
 // versión (si ya la viste, se abre desde el botón de la lobby). También la pantalla de misiones del evento.
 import { api, esc } from './comun.js';
 import { visorSkin } from './visor-skin.js';
+import { fotoDe } from '/comun/foto.js';
 
 // La primera es la más nueva. Cambiar VERSION cuando se agreguen novedades (así se vuelve a mostrar).
 const VERSION = '2026-11-21';
@@ -142,7 +143,22 @@ const falta = (ms) => {
 export async function estadoMisiones() {
   try { return await api('/api/club/misiones'); } catch { return null; }
 }
+// Podio de los que completaron el operativo: los 3 primeros arriba del cajón y el resto en lista.
+const fechaCorta = (t) => (t ? new Date(t).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+function podioHtml(p) {
+  const lista = p?.lista || [];
+  const persona = (x) => `<a class="mis-pod-av" ${x.usuario ? `href="/perfil?u=${encodeURIComponent(x.usuario)}"` : ''} title="${esc(x.nombre)}">${fotoDe({ usuario: x.usuario, foto: x.foto || 0, nombre: x.nombre, look: x.look })}</a>`;
+  const escalon = (x, n) => x ? `<div class="mis-pod-lugar l${n}">${persona(x)}<b>${esc(x.nombre)}</b><small>${esc(fechaCorta(x.cuando))}</small><div class="mis-pod-cajon"><span>${n}</span></div></div>` : `<div class="mis-pod-lugar l${n} vacio"><div class="mis-pod-av"></div><b>—</b><small>&nbsp;</small><div class="mis-pod-cajon"><span>${n}</span></div></div>`;
+  return `<section class="mis-podio">
+    <h3>Podio del operativo <span>${p?.total ? `${p.total} ${p.total === 1 ? 'lo completó' : 'lo completaron'}` : 'nadie lo completó todavía'}</span></h3>
+    <div class="mis-pod-escalones">${escalon(lista[1], 2)}${escalon(lista[0], 1)}${escalon(lista[2], 3)}</div>
+    ${lista.length > 3 ? `<ol class="mis-pod-resto" start="4">${lista.slice(3).map((x) => `<li>${persona(x)}<b>${esc(x.nombre)}</b><small>${esc(fechaCorta(x.cuando))}</small></li>`).join('')}</ol>` : ''}
+    ${!lista.length ? '<p class="mis-pod-nadie">El primero que complete las 5 misiones se sube al primer escalón.</p>' : ''}
+  </section>`;
+}
 export async function abrirMisiones() {
+  // desde otras páginas (el panel) puede no estar cargado el estilo
+  if (!document.querySelector('link[href*="novedades.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="/css/novedades.css?v=5">');
   const capa = document.createElement('div');
   capa.className = 'nv nv-mis';
   capa.setAttribute('role', 'dialog');
@@ -169,7 +185,8 @@ export async function abrirMisiones() {
       ${d.evento.activo ? '' : '<p class="mis-aviso">El evento no está activo en este momento.</p>'}
       <ol class="mis-lista">${d.pasos.map((p, k) => `<li class="${p.estado}"><span class="mis-n">${p.estado === 'hecho' ? '✓' : k + 1}</span><div><b>${esc(p.texto)}</b><i class="mis-barra"><i style="width:${(p.progreso / p.meta) * 100}%"></i></i></div><span class="mis-cuenta">${p.estado === 'bloqueado' ? 'Bloqueada' : `${p.progreso}/${p.meta}`}</span></li>`).join('')}</ol>
       <div class="mis-botones">${d.hecha ? '<a class="nv-seguir" href="/personaje">Ir al casillero</a>' : '<a class="nv-seguir" href="/royale/">Jugar Battle Shmitz</a>'}<button class="nv-accion" data-cerrar>Cerrar</button></div>
-    </div>`;
+    </div>
+    ${podioHtml(d.podio)}`;
   caja.querySelectorAll('[data-cerrar]').forEach((b) => (b.onclick = cerrar));
   // la skin del premio en 3D, girable
   const premio = caja.querySelector('[data-premio]');

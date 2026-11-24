@@ -64,6 +64,7 @@ const restStore = {
   hget: (key, field) => rest('HGET', key, field),
   incrby: async (key, n) => Number(await rest('INCRBY', key, n)),
   ping: () => rest('PING'),
+  claves: async (prefijo) => (await rest('KEYS', prefijo.replace(/[*?[\]]/g, '\\$&') + '*')) || [],
 };
 
 // ---------- Redis ----------
@@ -120,6 +121,7 @@ const redisStore = {
   hget: async (key, field) => (await redis()).hGet(key, field),
   incrby: async (key, n) => Number(await (await redis()).incrBy(key, n)),
   ping: async () => (await redis()).ping(),
+  claves: async (prefijo) => (await redis()).keys(prefijo.replace(/[*?[\]]/g, '\\$&') + '*'),
 };
 
 // ---------- memoria (solo desarrollo local) ----------
@@ -185,6 +187,7 @@ const memoryStore = {
     return Number(e.v);
   },
   ping: async () => 'PONG',
+  claves: async (prefijo) => [...mem.keys()].filter((k) => k.startsWith(prefijo) && alive(k)),
 };
 
 export function storeKind() {

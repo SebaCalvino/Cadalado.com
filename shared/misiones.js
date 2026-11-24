@@ -18,6 +18,11 @@ export const EVENTO = {
   ],
 };
 const clave = (uid) => `mision:${EVENTO.id}:${uid}`;
+// Los que completaron el evento (uid -> cuándo), para el podio
+const GANADORES = `ganadores:${EVENTO.id}`;
+const anotarGanador = async (uid, cuando = Date.now()) => {
+  if (!(await getStore().hget(GANADORES, uid))) await getStore().hset(GANADORES, uid, String(cuando));
+};
 export const eventoActivo = (ahora = Date.now()) => ahora >= EVENTO.desde && ahora < EVENTO.hasta;
 
 // Versión 2: publicar pasó a ser la primera misión y cazar palomas la segunda. A quien venía de antes se le
@@ -47,10 +52,40 @@ async function leer(uid) {
   // si la lista de misiones se achicó y ya había pasado todas, queda completa (y con su premio)
   if (!e.hecha && e.paso >= EVENTO.pasos.length) {
     e.hecha = true;
+    e.cuando = Date.now();
     await darPremio(uid);
     await getStore().set(clave(uid), JSON.stringify(e), 60 * 86400);
   }
+  if (e.hecha) await anotarGanador(uid, e.cuando || Date.now());
   return e;
+}
+
+// Los que ya lo habían completado antes de que existiera el podio: se buscan una sola vez.
+let buscados = false;
+async function buscarGanadoresViejos() {
+  if (buscados) return;
+  buscados = true;
+  const s = getStore();
+  if (await s.get(GANADORES + ':buscados')) return;
+  try {
+    for (const k of await s.claves(`mision:${EVENTO.id}:`)) {
+      const e = JSON.parse((await s.get(k)) || 'null');
+      if (e?.hecha) await anotarGanador(k.slice(`mision:${EVENTO.id}:`.length), e.cuando || Date.now());
+    }
+    await s.set(GANADORES + ':buscados', '1');
+  } catch { buscados = false; }
+}
+
+// El podio: los que completaron el operativo, en el orden en que lo terminaron.
+export async function podio(max = 50) {
+  await buscarGanadoresViejos();
+  const todos = Object.entries(await getStore().hgetall(GANADORES)).map(([uid, t]) => ({ uid, t: Number(t) || 0 })).sort((a, b) => a.t - b.t);
+  const { fichasDe } = await import('./cuenta.js');
+  const fichas = await fichasDe(todos.slice(0, max).map((x) => x.uid));
+  return {
+    total: todos.length,
+    lista: todos.slice(0, max).map((x, i) => ({ puesto: i + 1, cuando: x.t, ...(fichas.get(x.uid) || { nombre: 'Alguien', usuario: '' }) })),
+  };
 }
 
 // Suma avance a una cuenta. tipo: el id del paso ('bs', 'foto', 'amigos', 'gana', 'goles').
@@ -72,6 +107,7 @@ export async function sumar(uid, tipo, n = 1, ahora = Date.now()) {
       e.hecha = true;
       e.cuando = ahora;
       await darPremio(uid);
+      await anotarGanador(uid, ahora);
     }
   }
   await getStore().set(clave(uid), JSON.stringify(e), 60 * 86400);
@@ -90,6 +126,7 @@ async function darPremio(uid) {
 export async function estado(uid, ahora = Date.now()) {
   const e = uid ? await leer(uid) : { paso: 0, progreso: 0, hecha: false };
   return {
+    podio: await podio().catch(() => ({ total: 0, lista: [] })),
     evento: { id: EVENTO.id, nombre: EVENTO.nombre, premio: EVENTO.premio, desde: EVENTO.desde, hasta: EVENTO.hasta, activo: eventoActivo(ahora) },
     cuenta: !!uid,
     hecha: !!e.hecha,
