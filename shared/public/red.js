@@ -12,7 +12,9 @@ const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:1
 
 
 export class Red {
-  constructor({ sala, code, miId, alRecibir, alMensaje, ruta, accionPlanB = 'mensaje' }) {
+  constructor({ sala, code, miId, alRecibir, alMensaje, ruta, accionPlanB = 'mensaje', cadaHttp = 1000, cadaVivo = 0 }) {
+    this.cadaHttp = cadaHttp; // cada cuánto (ms) va el plan B por HTTP
+    this.cadaVivo = cadaVivo; // si > 0, por el WebSocket se manda en el momento (como mucho cada tantos ms), no 4 veces por segundo
     this.ruta = ruta; // ej: '/api/royale' (usa ruta + '/pos' para el plan B)
     this.accionPlanB = accionPlanB;
     this.sala = sala;
@@ -108,6 +110,11 @@ export class Red {
   // Manda mi estado a todos los que están conectados directo.
   enviar(s) {
     this.ultimo = s;
+    if (this.cadaVivo && this.sala?.vivo?.abierta && Date.now() - (this.vivoT || 0) >= this.cadaVivo && this.sinConexion().length) {
+      this.vivoT = Date.now();
+      this.escucharVivo();
+      this.sala.vivo.enviarPos(s);
+    }
     for (const p of this.pares.values()) if (p.ok && p.dc?.readyState === 'open') {
       try {
         p.dc.send(s);
@@ -151,23 +158,32 @@ export class Red {
     // con la sala en vivo (Cloudflare), la posición va por el WebSocket y la del resto llega sola
     const vivo = this.sala?.vivo;
     if (vivo?.abierta) {
-      this.sala.alPos = (pos) => {
-        for (const id of this.sinConexion()) if (pos?.[id]) this.alRecibir(id, pos[id]);
-      };
-      vivo.enviarPos(this.ultimo);
+      this.escucharVivo();
+      if (!this.cadaVivo) vivo.enviarPos(this.ultimo);
       return;
     }
-    // por HTTP cada vuelta son 2 pedidos al servidor: como mucho una por segundo
+    // por HTTP: como mucho una vuelta cada `cadaHttp` ms (si el servidor ya contesta las posiciones al guardar, es un solo pedido)
     if (Date.now() < (this.proximoRelevo || 0)) return;
-    this.proximoRelevo = Date.now() + 1000;
+    this.proximoRelevo = Date.now() + this.cadaHttp;
     this.ocupado = true;
     try {
-      await fetchConTiempo(this.ruta + '/pos', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: pid(), code: this.code, s: this.ultimo }) });
-      const r = await fetchConTiempo(`${this.ruta}/pos?code=${encodeURIComponent(this.code)}`, { cache: 'no-store' });
-      const { pos } = await r.json();
-      for (const id of faltan) if (pos?.[id]) this.alRecibir(id, pos[id]);
+      const r0 = await fetchConTiempo(`${this.ruta}/pos?code=${encodeURIComponent(this.code)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: pid(), code: this.code, s: this.ultimo }) }, { ms: 4000 });
+      let pos = (await r0.json().catch(() => ({}))).pos;
+      if (!pos) {
+        const r = await fetchConTiempo(`${this.ruta}/pos?code=${encodeURIComponent(this.code)}`, { cache: 'no-store' }, { ms: 4000, reintentos: 0 });
+        pos = (await r.json()).pos;
+      }
+      for (const id of this.sinConexion()) if (pos?.[id]) this.alRecibir(id, pos[id]);
     } catch {}
     this.ocupado = false;
+  }
+
+  escucharVivo() {
+    if (this.sala.alPos === this.alPosVivo) return;
+    this.alPosVivo = (pos) => {
+      for (const id of this.sinConexion()) if (pos?.[id]) this.alRecibir(id, pos[id]);
+    };
+    this.sala.alPos = this.alPosVivo;
   }
 
   estadoConexiones() {

@@ -6,7 +6,7 @@ import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNom
 import { NPCS, POR_ID, rngNpc } from '/comun/npcs.js';
 import { Red } from '/comun/red.js';
 import { crearEscena, CANCHAS, COLOR_EQ } from './escena.js';
-import { nuevoPartido, paso, PASO, codificar, decodificar, codificarEntrada, decodificarEntrada, armarEquipo, TRUCOS, ROLES, MANOS_MAX } from './motor.js';
+import { nuevoPartido, paso, PASO, codificar, decodificar, codificarEntrada, decodificarEntrada, armarEquipo, TRUCOS, ROLES, MANOS_MAX, G, R_PEL } from './motor.js';
 import { sfx, tribuna, relator } from './sonido.js';
 
 const app = document.querySelector('#app');
@@ -573,7 +573,7 @@ function abrirSala(code) {
   const tec = teclado(), toque = tactil($('.pf'));
   limpiar.push(botonPantalla(app));
   let nombresCartel = {}, eligeBots = false;
-  let est = null, escena = null, jugadores = [], m = null, vista = null, base = null, partidoN = -1, hud = null, avisado = false;
+  let est = null, escena = null, jugadores = [], m = null, vista = null, vistaT = 0, base = null, partidoN = -1, hud = null, avisado = false;
   const entradas = new Map();
   const idAnfitrion = () => {
     if (!est) return null;
@@ -585,7 +585,7 @@ function abrirSala(code) {
   const nombreDe = (id) => est?.jugadores.find((j) => j.id === id)?.nombre || '—';
   function recibir(id, s) {
     if (typeof s !== 'string') return;
-    if (s[0] === 'M') { if (soyAnfitrion() || id !== idAnfitrion() || !base) return; const d = decodificar(s, base); if (d) vista = d; }
+    if (s[0] === 'M') { if (soyAnfitrion() || id !== idAnfitrion() || !base) return; const d = decodificar(s, base); if (d) { vista = d; vistaT = performance.now(); } }
     else if (s[0] === 'I' && soyAnfitrion()) entradas.set(id, decodificarEntrada(s));
   }
   const red = { actual: null };
@@ -594,7 +594,7 @@ function abrirSala(code) {
     intervalo: (e) => (e?.fase === 'partido' ? 1000 : 900),
     onEstado: (e) => {
       est = e;
-      red.actual ??= new Red({ sala, code, miId: e.yo, alRecibir: recibir, alMensaje: () => {}, ruta: '/api/futbol', accionPlanB: 'mensaje' });
+      red.actual ??= new Red({ sala, code, miId: e.yo, alRecibir: recibir, alMensaje: () => {}, ruta: '/api/futbol', accionPlanB: 'mensaje', cadaHttp: 300, cadaVivo: 50 });
       red.actual.sincronizar(e.jugadores.filter((j) => j.online && j.id !== e.yo).map((j) => j.id));
       if (e.fase === 'partido' && e.partidoN !== partidoN) empezar();
       if (e.fase !== 'partido') pintarPanel(); else $('[data-capa]').classList.add('hidden');
@@ -742,6 +742,13 @@ function abrirSala(code) {
         v = m;
       } else {
         v = vista;
+        // entre un estado del anfitrión y el siguiente, sigo moviendo todo con su velocidad (un ratito, hasta que llegue
+        // el próximo): así se ve fluido aunque lleguen pocos por segundo
+        if (v && v.fase === 'juego' && ms - vistaT < 350) {
+          for (const j of v.jug) if (j.vx || j.vz) { j.x += j.vx * dt; j.z += j.vz * dt; }
+          const p = v.pel;
+          if (p) { p.x += p.vx * dt; p.z += p.vz * dt; if (p.y > R_PEL || p.vy > 0) { p.y = Math.max(R_PEL, p.y + p.vy * dt); p.vy -= G * dt; } }
+        }
         if (participa() && ms - enviado > 33) { enviado = ms; red.actual?.enviar(codificarEntrada(miEntrada())); }
       }
     }
