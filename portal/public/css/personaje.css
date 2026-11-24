@@ -89,3 +89,8 @@
 .cs-sombra { min-height: 0; opacity: .04; border-color: transparent !important; background: radial-gradient(circle at 50% 38%, #ffffff22 0 8px, transparent 9px) !important; }
 .cs-sombra.tiembla { animation: sombra-tiembla .3s steps(3); }
 @keyframes sombra-tiembla { 33% { transform: translateX(-2px); } 66% { transform: translateX(2px); } }
+
+/* candadito gris en el medio de las bloqueadas */
+.cs-lock { position: absolute; left: 50%; top: 44%; z-index: 2; width: 34%; max-width: 54px; aspect-ratio: 1; transform: translate(-50%, -50%); display: grid; place-items: center; border-radius: 50%; background: rgba(28, 30, 26, .88); border: 1.5px solid rgba(255, 255, 255, .28); color: #e4e7df; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); pointer-events: none; }
+.cs-lock svg { width: 58%; height: 58%; }
+.cs-lista .bloqueada.viendo .cs-lock { opacity: 0; }

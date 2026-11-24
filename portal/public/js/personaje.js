@@ -22,6 +22,7 @@ let tienda = { mias: ['chapa'], skins: [], rarezas: {}, deEvento: ['paloma'], re
 let vista = { panel: 'casillas', lugar: 0 }; // 'casillas' | 'skins' | 'gestos'
 let previa = null; // skin bloqueada que se está mirando (se ve en 3D pero no se equipa)
 const COMUN = '#9aa4ad';
+const CANDADO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="15.3" r="1.6" fill="#2a2d27"/></svg>';
 
 // ---------------------------------------------------------------- escena 3D (cuerpo entero)
 const caja = $('[data-lienzo]');
@@ -152,7 +153,7 @@ function pintar() {
       <div class="cs-lista">
         ${delElenco.map((id) => { const i = infoSkin(id), mia = tuya(id);
           return mia ? `<button class="cs-slot ${look.npc === id ? 'on' : ''}" style="--r:${i.color}" data-skin="${id}" title="${esc(i.rareza)}">${fotoSkin(id)}<b>${esc(i.nombre)}</b></button>`
-            : `<button class="cs-slot bloqueada ${previa === id ? 'viendo' : ''}" style="--r:${i.color}" data-previa="${id}" title="Bloqueada: tocala para verla">${fotoSkin(id)}<span class="cs-candado">${(tienda.deEvento || []).includes(id) ? 'Evento' : 'Tienda'}</span><b>${esc(i.nombre)}</b></button>`; }).join('')}
+            : `<button class="cs-slot bloqueada ${previa === id ? 'viendo' : ''}" style="--r:${i.color}" data-previa="${id}" title="Bloqueada: tocala para verla">${fotoSkin(id)}<span class="cs-lock">${CANDADO}</span><span class="cs-candado">${(tienda.deEvento || []).includes(id) ? 'Evento' : 'Tienda'}</span><b>${esc(i.nombre)}</b></button>`; }).join('')}
         ${PISTAS_ACTIVAS ? '<button class="cs-slot cs-sombra" data-sombra aria-hidden="true" tabindex="-1"></button>' : ''}
       </div>
       <p class="cs-nota">Las grises están bloqueadas: tocalas para verlas en 3D. Se consiguen en la <a href="/tienda">tienda</a> con las fichas que ganás jugando.</p>`;
