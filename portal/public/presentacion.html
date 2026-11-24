@@ -19,21 +19,30 @@
     img { display: block; }
 
     /* ---------------------------------------------------------------- portada */
-    .hero { position: relative; min-height: 100svh; display: grid; grid-template-rows: 1fr auto; overflow: hidden; isolation: isolate; }
-    /* la pared de juegos, en perspectiva, que sube sola */
-    .pared { position: absolute; inset: -40% -30%; z-index: -3; perspective: 1400px; pointer-events: none; }
-    .pared-plano { position: absolute; inset: 0; transform: rotateX(58deg) rotateZ(-24deg) translateY(-10%); transform-style: preserve-3d; }
-    .pared-col { position: absolute; top: 0; width: 16%; display: flex; flex-direction: column; gap: 22px; animation: subir 60s linear infinite; }
-    .pared-col:nth-child(even) { animation-duration: 75s; animation-direction: reverse; }
-    .pared-col img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; box-shadow: 0 0 0 1px #ffffff22, 0 20px 40px #000a; filter: saturate(1.15) brightness(.85); }
-    @keyframes subir { from { transform: translateY(0); } to { transform: translateY(-50%); } }
-    .velo { position: absolute; inset: 0; z-index: -2; background:
-      radial-gradient(ellipse 60% 50% at 50% 42%, #0c0d0bcc 0%, #0c0d0b66 45%, transparent 75%),
-      linear-gradient(180deg, #0c0d0bf2 0%, #0c0d0b80 30%, #0c0d0b99 62%, #0c0d0b 92%); }
-    .resplandor { position: absolute; z-index: -1; left: 50%; top: 40%; width: 1100px; height: 700px; translate: -50% -50%; border-radius: 50%;
-      background: radial-gradient(closest-side, #c5f04a2e, transparent 70%); filter: blur(10px); animation: latir 5s ease-in-out infinite; pointer-events: none; }
-    @keyframes latir { 50% { opacity: .55; scale: 1.08; } }
-
+    .hero { position: relative; min-height: max(100svh, 760px); display: grid; grid-template-rows: auto 1fr; overflow: hidden; isolation: isolate; }
+    /* fondo de póster: nebulosa violeta y celeste, caras gigantes y el elenco en 3D */
+    .nebulosa { position: absolute; inset: 0; z-index: -4; background:
+      radial-gradient(ellipse 45% 40% at 22% 30%, #6a2cff55, transparent 70%),
+      radial-gradient(ellipse 40% 45% at 80% 28%, #1fa8ff44, transparent 70%),
+      radial-gradient(ellipse 60% 40% at 50% 60%, #ff5ad322, transparent 70%),
+      radial-gradient(ellipse 80% 60% at 50% 45%, #2a1260, #0c0716 75%); }
+    .nebulosa::after { content: ''; position: absolute; inset: 0; opacity: .5; background:
+      repeating-conic-gradient(from 0deg at 50% 38%, #ffffff09 0deg 2deg, transparent 2deg 9deg); mask: radial-gradient(circle at 50% 38%, #000 0, transparent 65%); animation: girar 120s linear infinite; }
+    @keyframes girar { to { rotate: 360deg; } }
+    .cara-gigante { position: absolute; z-index: -3; top: 4%; width: min(46vw, 640px); opacity: .32; filter: grayscale(.4) sepia(.4) hue-rotate(220deg) saturate(2.2) contrast(1.1) brightness(.9);
+      mask: radial-gradient(ellipse 50% 55% at 50% 45%, #000 30%, transparent 75%); pointer-events: none; animation: respirar 9s ease-in-out infinite; }
+    .cara-gigante.izq { left: -6%; }
+    .cara-gigante.der { right: -6%; transform: scaleX(-1); animation-delay: -4s; }
+    @keyframes respirar { 50% { translate: 0 -10px; opacity: .4; } }
+    .poster3d { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; opacity: 0; transition: opacity 1.2s; }
+    .poster3d.listo { opacity: 1; }
+    .velo { position: absolute; inset: 0; z-index: -1; pointer-events: none; background:
+      linear-gradient(180deg, #0c0716cc 0%, transparent 16%, transparent 52%, #0c0716d9 74%, #0c0d0b 100%); }
+    .reparto { position: relative; z-index: 4; display: flex; justify-content: center; flex-wrap: wrap; gap: 4px clamp(14px, 2.2vw, 30px); padding: 84px clamp(16px, 4vw, 48px) 0; text-align: center; }
+    .reparto span { font: 800 clamp(11px, 1.05vw, 15px)/1 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: .06em; color: #e9e4ff; opacity: 0; animation: aparecer .5s forwards; }
+    .reparto span small { display: block; margin-bottom: 2px; font-size: .7em; color: #a99bd6; letter-spacing: .1em; }
+    .creditos { max-width: 860px; margin: 22px auto 0; color: #8f86a8; font: 600 10.5px/1.5 'Barlow Condensed', sans-serif; letter-spacing: .08em; text-transform: uppercase; opacity: 0; animation: aparecer .6s 1.3s forwards; }
+    .creditos b { color: #cfc7ea; font-weight: 800; }
     .arriba { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 18px clamp(16px, 4vw, 48px); }
     .marca { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 900 22px 'Barlow Condensed', sans-serif; letter-spacing: .5px; }
     .marca img { width: 34px; height: 34px; }
@@ -41,17 +50,17 @@
     .chip-nav { padding: 9px 14px; border-radius: 999px; border: 1px solid #ffffff2a; background: #0c0d0b88; backdrop-filter: blur(8px); text-decoration: none; font: 700 13px 'JetBrains Mono', monospace; }
     .chip-nav:hover { border-color: var(--lima); color: var(--lima); }
 
-    .centro { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 110px clamp(16px, 4vw, 48px) 0; }
+    .centro { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; padding: 0 clamp(16px, 4vw, 48px) 64px; }
     .ceja { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 999px; background: #c5f04a14; border: 1px solid #c5f04a55; color: var(--lima);
       font: 700 12px 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; opacity: 0; animation: aparecer .6s .15s forwards; }
     .ceja i { width: 8px; height: 8px; border-radius: 50%; background: var(--lima); box-shadow: 0 0 12px var(--lima); animation: latir 1.6s infinite; }
-    h1 { position: relative; margin: 18px 0 0; font: italic 900 clamp(76px, 17vw, 250px)/.8 'Barlow Condensed', sans-serif; letter-spacing: -.01em; text-transform: uppercase;
+    h1 { position: relative; margin: 14px 0 0; font: italic 900 clamp(72px, 13vw, 200px)/.8 'Barlow Condensed', sans-serif; letter-spacing: -.01em; text-transform: uppercase;
       color: var(--tinta); text-shadow: 0 .04em 0 #c5f04a, 0 .08em 0 #7d9b22, 0 .14em .25em #000c; animation: golpe .7s .25s cubic-bezier(.2, 1.6, .4, 1) both; }
     h1 .brillo { position: absolute; inset: 0; color: transparent; background: linear-gradient(105deg, transparent 40%, #ffffffcc 50%, transparent 60%) 0 0 / 250% 100% no-repeat;
       -webkit-background-clip: text; background-clip: text; animation: barrer 4.5s 1.2s ease-in-out infinite; text-shadow: none; pointer-events: none; }
     @keyframes golpe { from { opacity: 0; transform: scale(1.6) skewX(-8deg); filter: blur(12px); } 60% { opacity: 1; filter: blur(0); } to { transform: none; } }
     @keyframes barrer { 0% { background-position: 150% 0; } 45%, 100% { background-position: -50% 0; } }
-    .lema { margin: 26px 0 0; font: italic 800 clamp(24px, 3.4vw, 44px)/1 'Barlow Condensed', sans-serif; text-transform: uppercase; opacity: 0; animation: aparecer .6s .75s forwards; }
+    .lema { margin: 22px 0 0; font: italic 800 clamp(24px, 3.4vw, 44px)/1 'Barlow Condensed', sans-serif; text-transform: uppercase; opacity: 0; animation: aparecer .6s .75s forwards; }
     .lema b { color: var(--lima); }
     .bajada { max-width: 640px; margin: 14px 0 0; color: #d6d3c9; font-size: clamp(15px, 1.6vw, 18px); line-height: 1.5; opacity: 0; animation: aparecer .6s .9s forwards; }
     .acciones { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 28px; opacity: 0; animation: aparecer .6s 1.05s forwards; }
@@ -64,7 +73,8 @@
     @keyframes aparecer { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
     /* el elenco, en fila, saliendo de abajo */
-    .elenco { position: relative; width: 100%; overflow: hidden; display: flex; justify-content: center; align-items: flex-end; height: clamp(170px, 27vw, 330px); margin-top: 18px; pointer-events: none; }
+    .elenco { display: none; position: relative; width: 100%; overflow: hidden; justify-content: center; align-items: flex-end; height: clamp(170px, 27vw, 330px); margin-top: 18px; pointer-events: none; }
+    .hero.sin3d .elenco { display: flex; }
     .elenco img { width: clamp(86px, 12vw, 180px); margin: 0 clamp(-30px, -2.6vw, -14px); filter: drop-shadow(0 10px 24px #000c); transform-origin: 50% 100%;
       opacity: 0; animation: asomar .7s var(--d) cubic-bezier(.2, 1.4, .4, 1) forwards, flotar 4s calc(var(--d) + .7s) ease-in-out infinite; }
     .elenco img.grande { width: clamp(120px, 17vw, 250px); z-index: 3; }
@@ -125,6 +135,7 @@
       .arriba nav .ocultar { display: none; }
       .elenco .lejos { display: none; }
     }
+    @media (max-width: 700px) { .hero { min-height: max(100svh, 980px); } .velo { background: linear-gradient(180deg, #0c0716cc 0%, transparent 14%, transparent 44%, #0c0716f0 60%, #0c0d0b 100%); } }
     @media (max-width: 520px) { .elenco .medio-lejos { display: none; } .ceja { font-size: 10px; letter-spacing: .08em; } }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition: none !important; }
@@ -134,16 +145,20 @@
 </head>
 <body>
   <header class="hero">
-    <div class="pared" aria-hidden="true"><div class="pared-plano" data-pared></div></div>
+    <div class="nebulosa" aria-hidden="true"></div>
+    <img class="cara-gigante izq" src="/img/personajes/trump.webp" alt="" aria-hidden="true">
+    <img class="cara-gigante der" src="/img/personajes/netanyahu.webp" alt="" aria-hidden="true">
+    <canvas class="poster3d" data-poster aria-label="El elenco de cadalado en 3D, posando como en un póster de película"></canvas>
     <div class="velo"></div>
-    <div class="resplandor"></div>
 
     <div class="arriba">
       <a class="marca" href="/" data-entrar><img src="/marca.svg" alt="">cadalado</a>
       <nav><a class="chip-nav ocultar" href="#juegos">Juegos</a><a class="chip-nav ocultar" href="#como">Cómo está hecho</a><a class="chip-nav" href="/" data-entrar>Entrar</a></nav>
     </div>
+    <div class="reparto" data-reparto aria-hidden="true"></div>
 
     <div class="centro">
+      <div class="elenco" data-elenco aria-hidden="true"></div>
       <span class="ceja"><i></i>Club de juegos online · hecho entre amigos</span>
       <h1>Cadalado<span class="brillo" aria-hidden="true">Cadalado</span></h1>
       <p class="lema">Los de siempre, <b>como nunca.</b></p>
@@ -152,7 +167,7 @@
         <a class="boton lima" href="/" data-entrar>Entrar al club</a>
         <a class="boton borde" href="#juegos">Ver los juegos</a>
       </div>
-      <div class="elenco" data-elenco aria-hidden="true"></div>
+      <p class="creditos" data-creditos></p>
     </div>
     <a class="bajar" href="#numeros">Bajá</a>
   </header>
@@ -209,13 +224,20 @@
     const juegos = JUEGOS.filter((j) => j.estado !== 'desarrollo');
     const personajes = NPCS.filter((n) => !['capitan', 'claude'].includes(n.id));
 
-    // la pared de pósters del fondo (cada columna repetida dos veces para que el loop no se note)
-    const posters = juegos.map((j) => j.captura || j.poster).filter(Boolean);
-    $('[data-pared]').innerHTML = Array.from({ length: 7 }, (_, c) => {
-      const lista = Array.from({ length: 6 }, (_, k) => posters[(c * 3 + k) % posters.length]);
-      const imgs = [...lista, ...lista].map((src) => `<img src="${src}" alt="" loading="lazy">`).join('');
-      return `<div class="pared-col" style="left:${c * 15.5}%;animation-delay:-${c * 7}s">${imgs}</div>`;
-    }).join('');
+    // arriba, como en los pósters: los nombres del reparto
+    const reparto = ['glinsky', 'julo', 'paloma', 'trump', 'netanyahu', 'milei', 'bigjeff', 'charliekirk', 'dobro', 'teo', 'faur', 'marti'];
+    const POR = Object.fromEntries(NPCS.map((n) => [n.id, n]));
+    $('[data-reparto]').innerHTML = reparto.filter((id) => POR[id]).map((id, i) => `<span style="animation-delay:${(0.2 + i * 0.06).toFixed(2)}s">${esc(POR[id].nombre)}</span>`).join('');
+    // abajo, el bloque de créditos
+    const resto = personajes.filter((n) => !reparto.includes(n.id)).map((n) => n.nombre);
+    $('[data-creditos]').innerHTML = `cadalado presenta · un club de <b>${juegos.length} juegos</b> · protagonizado por ${reparto.filter((id) => POR[id]).map((id) => `<b>${esc(POR[id].nombre)}</b>`).join(' · ')} · con ${resto.map(esc).join(' · ')} · y vos`;
+
+    // el elenco en 3D (si la compu no puede, queda la fila de fotos)
+    import('/js/poster3d.js').then(({ montarPoster }) => {
+      const lienzo = $('[data-poster]');
+      const r = montarPoster(lienzo, { alCargar: (n) => { if (n === 1) lienzo.classList.add('listo'); } });
+      if (!r) $('.hero').classList.add('sin3d');
+    }).catch(() => $('.hero').classList.add('sin3d'));
 
     // el elenco en fila: el del medio más grande, y los demás a los costados
     const fila = ['julo', 'marti', 'glinsky', 'ferchus', 'dobro', 'chapa', 'paloma', 'teo', 'faur', 'elidiprimio', 'maica'];
