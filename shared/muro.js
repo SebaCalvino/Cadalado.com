@@ -2,7 +2,8 @@
 // cada publicación devuelve una "clave" que el navegador guarda para poder borrarla después.
 // Con cuenta, la publicación sale con tu nombre y tu personaje, y la podés borrar desde cualquier lado.
 import { getStore } from './store.js';
-import { ErrorCuenta, esAdmin, fichasDe, publico } from './cuenta.js';
+import { ErrorCuenta, esAdmin, fichasDe, publico, listaAdmins, usuarioPorNombre } from './cuenta.js';
+import * as mod from './moderacion.js';
 export { esAdmin };
 import { limpiarLook } from './public/look.js';
 import { sumar as sumarMision } from './misiones.js';
@@ -76,10 +77,22 @@ function autor(u, nombre) {
   return { nombre: limpiarNombre(nombre), cuenta: false };
 }
 const vista = (p, u, extra = {}) => {
-  const { uid, ...resto } = p;
+  const { uid, denuncias, ...resto } = p;
   const mio = !!(u && uid && uid === u.id), admin = esAdmin(u);
-  return { ...resto, ...extra, tuyo: mio, puedeBorrar: mio || admin, puedeEditar: mio || admin, puedeFijar: admin };
+  const v = { ...resto, ...extra, tuyo: mio, puedeBorrar: mio || admin, puedeEditar: mio || admin, puedeFijar: admin, puedeModerar: admin, puedeDenunciar: !!u && !mio };
+  // la foto en revisión solo la ven quien la subió y los admins
+  if (p.revision && !mio && !admin) { v.foto = false; v.fotoEnRevision = true; }
+  if (admin && denuncias) v.denuncias = denuncias;
+  return v;
 };
+// ¿La ve esta persona? Las ocultas por denuncias, solo su autor y los admins.
+const visible = (p, u) => !p.oculto || esAdmin(u) || (u && p.uid === u.id);
+// Avisos de moderación (a la cuenta o a los admins)
+const avisoMod = (uids, texto, post = '', titulo = 'Moderación') => notificar(uids, { tipo: 'mod', ts: Date.now(), post, texto: texto.slice(0, 160), titulo, de: 'cadalado', usuario: '', foto: 0, look: null, admin: true });
+async function uidsAdmins() {
+  const us = await Promise.all(listaAdmins().map((n) => usuarioPorNombre(n).catch(() => null)));
+  return us.filter(Boolean).map((x) => x.id);
+}
 
 // ---------------------------------------------------------------- muro
 export async function leerMuro(u, { antes } = {}) {
@@ -87,7 +100,7 @@ export async function leerMuro(u, { antes } = {}) {
   const [todos, cuentas] = await Promise.all([s.hgetall('muro:posts'), s.hgetall('muro:cuentas')]);
   const tope = Number(antes) || Infinity;
   // las fijadas por un admin van primero
-  const lista = Object.values(todos).map(parse).filter((p) => p && p.t < tope).sort((a, b) => !!b.fijado - !!a.fijado || b.t - a.t);
+  const lista = Object.values(todos).map(parse).filter((p) => p && p.t < tope && visible(p, u)).sort((a, b) => !!b.fijado - !!a.fijado || b.t - a.t);
   const ver = lista.slice(0, MAX_VISTA);
   // los primeros comentarios de cada una (los de verificados adelante), con los autores al día
   const conResp = ver.filter((p) => Number(cuentas[`r:${p.id}`] || 0) > 0);
@@ -99,6 +112,7 @@ export async function leerMuro(u, { antes } = {}) {
     posts: (await alDia(ver)).map((p) => vista(p, u, { likes: Number(cuentas[`l:${p.id}`] || 0), respuestas: Number(cuentas[`r:${p.id}`] || 0), primeras: primeras.get(p.id) || [] })),
     mas: false,
     admin: esAdmin(u),
+    restriccion: u ? await mod.restriccion(u.id) : {},
   };
 }
 
@@ -111,16 +125,24 @@ export async function publicar(request, u, { nombre, texto, foto }) {
     f = foto;
   }
   if (!t && !f) throw err('Escribí algo o subí una foto.');
+  if (f && !u) throw err('Para subir fotos tenés que entrar con tu cuenta.', 401);
+  await mod.chequear(u?.id, f ? 'fotos' : 'publicar', ErrorCuenta);
   await limitar(request, 'muro', 20);
   await frenar(request, u, 'muro', 2, 8);
+  // la foto pasa por el revisor automático: si no es apta no se publica y suma una falta;
+  // si el revisor no pudo decidir, sale "en revisión" (solo la ven quien la subió y los admins hasta que la aprueben)
+  const veredicto = f ? await mod.revisarImagen(f) : 'ok';
+  if (veredicto === 'mal') throw err(await mod.sumarFalta(u.id, 'foto inadecuada en el muro'), 422);
   const s = getStore();
   const p = { id: nuevoId(), ...autor(u, nombre), texto: t, foto: !!f, t: Date.now() };
+  if (f && veredicto !== 'ok') p.revision = true;
   const clave = nuevaClave();
   if (f) await s.set(`muro:foto:${p.id}`, f);
   await Promise.all([s.hset('muro:posts', p.id, JSON.stringify(p)), s.hset('muro:claves', p.id, clave)]);
   await podar(s);
   // misión del evento: hacer una publicación con foto y texto
   if (u && f && t) await sumarMision(u.id, 'foto').catch(() => null);
+  if (p.revision) await avisoMod(await uidsAdmins(), `${p.nombre} subió una foto que quedó en revisión. Mirala y aprobala o borrala.`, p.id, 'Foto para revisar').catch(() => null);
   // a sus amigos les llega el aviso de que publicó
   if (u) {
     const rel = await s.hgetall(`amigos:${u.id}`);
@@ -145,7 +167,7 @@ export async function notisDe(uid) {
   const todas = (await getStore().lrange(`notis:${uid}`, 0, MAX_NOTIS - 1)).map(parse).filter(Boolean);
   const vistas = new Map(), salida = [];
   for (const n of todas) {
-    const k = n.tipo === 'fichas' ? `${n.tipo}|${n.ts}` : `${n.tipo}|${n.usuario}|${n.post}`;
+    const k = n.tipo === 'fichas' || n.tipo === 'mod' ? `${n.tipo}|${n.ts}` : `${n.tipo}|${n.usuario}|${n.post}`;
     if (vistas.has(k)) { vistas.get(k).veces = (vistas.get(k).veces || 1) + 1; continue; }
     const item = { ...n };
     vistas.set(k, item);
@@ -173,12 +195,72 @@ async function borrarPost(s, p) {
   ]);
 }
 
-export async function foto(id) {
+export async function foto(id, u = null) {
   if (!idOk(id)) return null;
-  const f = await getStore().get(`muro:foto:${id}`);
+  const s = getStore();
+  const p = parse(await s.hget('muro:posts', id));
+  if (!p) return null;
+  const privada = !!(p.revision || p.oculto);
+  if (privada && !(esAdmin(u) || (u && p.uid === u.id))) return null;
+  const f = await s.get(`muro:foto:${id}`);
   const m = f && FOTO_OK.exec(f);
   if (!m) return null;
-  return { tipo: `image/${m[1]}`, bytes: Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)) };
+  return { tipo: `image/${m[1]}`, bytes: Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)), privada };
+}
+
+// ---------------------------------------------------------------- denuncias y moderación
+const DENUNCIAS_PARA_OCULTAR = 3;
+// Denunciar una publicación (con cuenta, una vez por cuenta). Con 3 denuncias (o una de un admin) se oculta
+// hasta que un admin la revise.
+export async function denunciar(request, u, { id }) {
+  if (!u) throw err('Entrá con tu cuenta para denunciar.', 401);
+  const s = getStore();
+  const p = await postDe(s, id);
+  if (p.uid === u.id) throw err('No podés denunciar tu propia publicación.');
+  await frenar(request, u, 'denuncia', 5, 20);
+  if (!(await s.setNX(`muro:den:${id}:${u.id}`, '1', 30 * 86400_000))) return { ok: true, ya: true };
+  p.denuncias = (p.denuncias || 0) + 1;
+  const ocultar = !p.oculto && (p.denuncias >= DENUNCIAS_PARA_OCULTAR || esAdmin(u));
+  if (ocultar) p.oculto = Date.now();
+  await s.hset('muro:posts', p.id, JSON.stringify(p));
+  if (ocultar) {
+    await avisoMod(await uidsAdmins(), `Se ocultó una publicación de ${p.nombre} por denuncias. Revisala.`, p.id, 'Publicación denunciada').catch(() => null);
+    if (p.uid) await avisoMod([p.uid], 'Una publicación tuya se ocultó por denuncias. Un admin la va a revisar.', p.id).catch(() => null);
+  }
+  return { ok: true, oculta: !!p.oculto };
+}
+// Acciones de los admins sobre una publicación: aprobar la foto, volver a mostrarla o borrarla y sancionar.
+export async function moderar(u, { id, accion }) {
+  if (!esAdmin(u)) throw err('Solo los admins pueden moderar.', 403);
+  const s = getStore();
+  const p = await postDe(s, id);
+  if (accion === 'aprobar' || accion === 'mostrar') {
+    delete p.revision; delete p.oculto; delete p.denuncias;
+    await s.hset('muro:posts', p.id, JSON.stringify(p));
+    return { ok: true };
+  }
+  if (accion === 'sancionar') {
+    let texto = '';
+    if (p.uid) texto = await mod.sumarFalta(p.uid, 'publicación inadecuada');
+    await borrarPost(s, p);
+    if (p.uid) await avisoMod([p.uid], `Un admin borró una publicación tuya por contenido inadecuado. ${texto}`).catch(() => null);
+    return { ok: true, borrada: true };
+  }
+  throw err('Acción inválida.');
+}
+// Restringir a una cuenta a mano (solo admins): tipo 'fotos' | 'publicar' | 'nada' (levanta todo).
+export async function restringirCuenta(u, { usuario, tipo, dias }) {
+  if (!esAdmin(u)) throw err('Solo los admins pueden restringir cuentas.', 403);
+  const otro = await usuarioPorNombre(String(usuario || ''));
+  if (!otro) throw err('No existe esa cuenta.', 404);
+  if (esAdmin(otro)) throw err('No podés restringir a un admin.');
+  const hasta = Date.now() + Math.max(1, Math.min(365, Number(dias) || 7)) * 86400_000;
+  if (tipo === 'nada') await mod.restringir(otro.id, { fotos: 0, publicar: 0, motivo: '' });
+  else if (tipo === 'fotos') await mod.restringir(otro.id, { fotos: hasta, motivo: 'restricción de un admin' });
+  else if (tipo === 'publicar') await mod.restringir(otro.id, { publicar: hasta, fotos: hasta, motivo: 'restricción de un admin' });
+  else throw err('Tipo inválido.');
+  if (tipo !== 'nada') await avisoMod([otro.id], tipo === 'fotos' ? `Un admin te sacó el permiso de subir fotos por ${Math.round((hasta - Date.now()) / 86400_000)} días.` : `Un admin te prohibió publicar por ${Math.round((hasta - Date.now()) / 86400_000)} días.`).catch(() => null);
+  return { ok: true, restriccion: await mod.restriccion(otro.id), faltas: await mod.faltasDe(otro.id) };
 }
 
 async function postDe(s, id) {
@@ -215,6 +297,8 @@ export async function responder(request, u, { id, nombre, texto }) {
   if (!t) throw err('Escribí tu comentario.');
   const s = getStore();
   const post = await postDe(s, id);
+  if (!visible(post, u)) throw err('Esa publicación ya no está.', 404);
+  await mod.chequear(u?.id, 'publicar', ErrorCuenta);
   await limitar(request, 'resp', 80);
   await frenar(request, u, 'resp', 5, 30);
   const r = { id: nuevoId(), ...autor(u, nombre), texto: t, t: Date.now() };

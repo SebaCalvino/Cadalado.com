@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handle } from '../club-api.js';
+import * as mod from '../moderacion.js';
 
 function cliente(ip) {
   let cookie = '';
@@ -24,13 +25,21 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 
 test('muro: publicar sin cuenta, con foto, like, comentar y borrar con la clave', async () => {
   const a = cliente('10.0.0.' + Math.floor(Math.random() * 200));
-  let r = await a('POST', '/muro', { nombre: '  Tito  ', texto: 'Hola club\n\n\n\nqué onda', foto: PNG });
+  // sin cuenta no se pueden subir fotos
+  let r = await a('POST', '/muro', { nombre: 'Tito', texto: 'hola', foto: PNG });
+  assert.equal(r.status, 401);
+  // con cuenta y el revisor diciendo que está bien, se publica
+  mod.ponerRevisor(async () => 'ok');
+  await a('POST', '/registro', { usuario: 'ti' + rnd(), nombre: 'Tito', clave: 'secreta1' });
+  r = await a('POST', '/muro', { nombre: '  Tito  ', texto: 'Hola club\n\n\n\nqué onda', foto: PNG });
+  mod.ponerRevisor(null);
   assert.equal(r.status, 200, JSON.stringify(r.data));
   const { post, clave } = r.data;
   assert.equal(post.nombre, 'Tito');
   assert.equal(post.texto, 'Hola club\n\nqué onda');
   assert.equal(post.foto, true);
-  assert.equal(post.cuenta, false);
+  assert.equal(post.cuenta, true);
+  assert.ok(!post.revision);
   assert.ok(clave.length >= 32);
 
   r = await a('GET', '/muro');
@@ -58,9 +67,10 @@ test('muro: publicar sin cuenta, con foto, like, comentar y borrar con la clave'
   assert.equal(visto.likes, 1);
   assert.equal(visto.respuestas, 1);
 
-  r = await a('POST', '/muro/borrar', { id: post.id, clave: 'mala' });
+  const b = cliente('10.0.1.' + Math.floor(Math.random() * 200)); // otro, sin cuenta: necesita la clave
+  r = await b('POST', '/muro/borrar', { id: post.id, clave: 'mala' });
   assert.equal(r.status, 403);
-  r = await a('POST', '/muro/borrar', { id: post.id, clave });
+  r = await b('POST', '/muro/borrar', { id: post.id, clave });
   assert.equal(r.status, 200);
   r = await a('GET', '/muro/foto?id=' + post.id);
   assert.equal(r.status, 404);
@@ -143,4 +153,66 @@ test('muro: 2 comentarios a la vista, el verificado primero, tope por minuto y u
   const deOtro = r.data.muro.filter((n) => n.usuario === uo);
   assert.equal(deOtro.length, 1);
   assert.equal(deOtro[0].veces, 5);
+});
+
+test('moderación: foto inadecuada, faltas, restricción, revisión y denuncias', async () => {
+  const admin = 'ad' + rnd();
+  process.env.CLUB_ADMINS = [process.env.CLUB_ADMINS, admin].filter(Boolean).join(',');
+  const ad = cliente('10.7.0.' + Math.floor(Math.random() * 200));
+  await ad('POST', '/registro', { usuario: admin, nombre: 'Admin', clave: 'secreta1' });
+  const malo = 'ma' + rnd();
+  const a = cliente('10.7.1.' + Math.floor(Math.random() * 200));
+  await a('POST', '/registro', { usuario: malo, nombre: 'Malo', clave: 'secreta1' });
+
+  // el revisor la rechaza: no se publica y suma faltas; a la segunda, sin fotos
+  mod.ponerRevisor(async () => 'mal');
+  let r = await a('POST', '/muro', { texto: 'mirá', foto: PNG });
+  assert.equal(r.status, 422);
+  assert.match(r.data.error, /no está permitida/);
+  r = await a('POST', '/perfil/imagen', { tipo: 'foto', dato: PNG });
+  assert.equal(r.status, 422);
+  assert.match(r.data.error, /segunda falta/);
+  r = await a('POST', '/muro', { texto: 'otra', foto: PNG });
+  assert.equal(r.status, 403);
+  r = await a('GET', '/muro');
+  assert.ok(r.data.restriccion.fotos > Date.now());
+
+  // el admin le levanta la restricción; sin revisor, la foto queda en revisión
+  r = await ad('POST', '/muro/restringir', { usuario: malo, tipo: 'nada' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  mod.ponerRevisor(null);
+  r = await a('POST', '/muro', { texto: 'esta sí', foto: PNG });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const id = r.data.post.id;
+  assert.equal(r.data.post.revision, true);
+  const anon = cliente('10.7.2.' + Math.floor(Math.random() * 200));
+  assert.equal((await anon('GET', '/muro/foto?id=' + id)).status, 404);
+  const visto = (await anon('GET', '/muro')).data.posts.find((p) => p.id === id);
+  assert.equal(visto.foto, false);
+  assert.equal(visto.fotoEnRevision, true);
+  assert.equal((await a('GET', '/muro/foto?id=' + id)).status, 200);
+  assert.equal((await ad('GET', '/muro/foto?id=' + id)).status, 200);
+  assert.equal((await anon('POST', '/muro/moderar', { id, accion: 'aprobar' })).status, 403);
+  assert.equal((await ad('POST', '/muro/moderar', { id, accion: 'aprobar' })).status, 200);
+  assert.equal((await anon('GET', '/muro/foto?id=' + id)).status, 200);
+
+  // tres denuncias la ocultan (para todos menos el autor y los admins)
+  assert.equal((await anon('POST', '/muro/denunciar', { id })).status, 401);
+  assert.equal((await a('POST', '/muro/denunciar', { id })).status, 400);
+  for (let i = 0; i < 3; i++) {
+    const d = cliente(`10.7.${3 + i}.` + Math.floor(Math.random() * 200));
+    await d('POST', '/registro', { usuario: 'de' + i + rnd(), nombre: 'D', clave: 'secreta1' });
+    r = await d('POST', '/muro/denunciar', { id });
+    assert.equal(r.status, 200);
+    if (i === 0) assert.equal((await d('POST', '/muro/denunciar', { id })).data.ya, true);
+  }
+  assert.equal(r.data.oculta, true);
+  assert.ok(!(await anon('GET', '/muro')).data.posts.some((p) => p.id === id));
+  assert.equal((await anon('GET', '/muro/foto?id=' + id)).status, 404);
+  assert.ok((await a('GET', '/muro')).data.posts.some((p) => p.id === id));
+  // el admin la borra y sanciona: tercera falta, no puede publicar nada
+  assert.equal((await ad('POST', '/muro/moderar', { id, accion: 'sancionar' })).status, 200);
+  r = await a('POST', '/muro', { texto: 'hola' });
+  assert.equal(r.status, 403);
+  assert.match(r.data.error, /prohibido publicar/);
 });

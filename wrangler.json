@@ -47,5 +47,8 @@
     "enabled": true,
     "head_sampling_rate": 0.1
   },
-  "keep_vars": true
+  "keep_vars": true,
+  "ai": {
+    "binding": "AI"
+  }
 }

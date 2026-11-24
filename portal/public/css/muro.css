@@ -131,3 +131,12 @@
 .mu-previa{display:flex;flex-direction:column;gap:10px;padding-top:4px;border-top:1px solid var(--line)}
 .mu-ver-com{align-self:flex-start;border:0;background:none;padding:2px 0;color:#c5f04a;font:700 14px Barlow,sans-serif;cursor:pointer}
 .mu-ver-com:hover{text-decoration:underline}
+
+/* moderación */
+.mu-normas{margin:6px 0 0;color:#6f7766;font-size:11.5px;line-height:1.35}
+.mu-estado{margin:0 0 8px;padding:7px 10px;border-radius:7px;background:rgba(197,240,74,.1);border:1px solid rgba(197,240,74,.35);color:#d9f59a;font-size:12.5px}
+.mu-estado.mal{background:rgba(255,107,74,.1);border-color:rgba(255,107,74,.4);color:#ffb4a1}
+.mu-foto-revision{display:grid;place-items:center;height:140px;margin:6px 0;border-radius:10px;background:repeating-linear-gradient(45deg,#161a14 0 12px,#1b2018 12px 24px);color:#8d9483;font:800 12px/1 'JetBrains Mono',monospace;letter-spacing:1px;text-transform:uppercase}
+.mu-borrar.mu-ok{color:#c5f04a}
+.mu-borrar.mu-peligro{color:#ff8a6b}
+.mu-mod{flex-wrap:wrap}
