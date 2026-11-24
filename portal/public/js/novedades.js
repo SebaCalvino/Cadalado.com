@@ -12,7 +12,7 @@ const NOVEDADES = [
   {
     id: 'paloma', etiqueta: 'Evento · 12 días', color: '#5ae07a',
     titulo: 'Operativo Paloma Grinfeld',
-    texto: 'Cinco misiones, 12 días y un premio: la skin mítica de La Paloma del Urito. Cazá palomas en Battle Shmitz, jugá con tus amigos, meté goles en La Canchita y demostrá quién manda en la plaza.',
+    texto: 'Tres misiones, 12 días y un premio: la skin mítica de La Paloma del Urito. Publicá en el muro, cazá palomas en Battle Shmitz, jugá con tus amigos y demostrá quién manda en la plaza.',
     // la skin en 3D, girable (como en la tienda), sobre su fondo
     modelo: 'paloma', fondo: '/img/tienda/paloma.webp', mini: '/img/personajes/paloma.webp',
     imagenes: ['/img/tienda/paloma.webp'], accion: { texto: 'Ver misiones', misiones: true },
@@ -153,7 +153,7 @@ function podioHtml(p) {
     <h3>Podio del operativo <span>${p?.total ? `${p.total} ${p.total === 1 ? 'lo completó' : 'lo completaron'}` : 'nadie lo completó todavía'}</span></h3>
     <div class="mis-pod-escalones">${escalon(lista[1], 2)}${escalon(lista[0], 1)}${escalon(lista[2], 3)}</div>
     ${lista.length > 3 ? `<ol class="mis-pod-resto" start="4">${lista.slice(3).map((x) => `<li>${persona(x)}<b>${esc(x.nombre)}</b><small>${esc(fechaCorta(x.cuando))}</small></li>`).join('')}</ol>` : ''}
-    ${!lista.length ? '<p class="mis-pod-nadie">El primero que complete las 5 misiones se sube al primer escalón.</p>' : ''}
+    ${!lista.length ? '<p class="mis-pod-nadie">El primero que complete las misiones se sube al primer escalón.</p>' : ''}
   </section>`;
 }
 export async function abrirMisiones() {
