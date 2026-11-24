@@ -13,8 +13,6 @@ export const EVENTO = {
     { id: 'foto', texto: 'Hacé una publicación con una foto y un texto', meta: 1 },
     { id: 'bs', texto: 'Cazá 7 palomas en Battle Shmitz', meta: 7 },
     { id: 'amigos', texto: 'Jugá 5 partidas con amigos', meta: 5 },
-    { id: 'gana', texto: 'Ganá una partida de Battle Shmitz o una carrera', meta: 1 },
-    { id: 'goles', texto: 'Final: meté 5 goles en La Canchita', meta: 5 },
   ],
 };
 const clave = (uid) => `mision:${EVENTO.id}:${uid}`;
@@ -88,7 +86,8 @@ export async function podio(max = 50) {
   };
 }
 
-// Suma avance a una cuenta. tipo: el id del paso ('bs', 'foto', 'amigos', 'gana', 'goles').
+// Suma avance a una cuenta. tipo: el id del paso ('foto', 'bs', 'amigos').
+// (Ganar una partida y los 5 goles en La Canchita se sacaron: quien estaba en esas queda con el operativo completo.)
 // Solo cuenta para el paso en el que está (se cumplen en orden). Devuelve { paso, completo } si avanzó.
 export async function sumar(uid, tipo, n = 1, ahora = Date.now()) {
   if (!uid || !eventoActivo(ahora)) return null;
