@@ -26,20 +26,22 @@ cargar();setInterval(()=>{if(!document.hidden)cargar();},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)cargar();});
 // Muro de publicaciones (arriba) y sugerencias (abajo de todo).
 montarMuro($('[data-muro]'));
-// Clave del sector oculto: ↑ ↑ ↓ ↓ ← → ← → C Enter (en la lobby, sin estar escribiendo en un campo).
-// Hace un glitch rojo de "hackeado" y cambia las publicaciones por las del sector oculto (con botón para volver).
+// Clave de las publicaciones ocultas: ↑ ↑ ↓ ↓ ← → ← → C Enter (en la lobby, sin estar escribiendo en un campo).
+// Hace un glitch rojo de "hackeado" y cambia las publicaciones por las ocultas (con botón para volver).
 {
   const CLAVE=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','KeyC','Enter'];
   let i=0;
   const aside=$('#muro'),titulo=aside?.querySelector('h2');
   const normal=()=>{aside.classList.remove('lb-muro-x');titulo.textContent='Publicaciones';montarMuro($('[data-muro]'));};
-  const oculto=()=>{aside.classList.add('lb-muro-x');titulo.textContent='Sector oculto';montarMuro($('[data-muro]'),{zona:'x',alVolver:()=>glitch(normal,false)});};
+  const oculto=()=>{aside.classList.add('lb-muro-x');titulo.textContent='Publicaciones ocultas';montarMuro($('[data-muro]'),{zona:'x',alVolver:()=>glitch(normal,false)});};
+  // glitch rojo solo sobre el panel de publicaciones (rápido y sin tapar la pantalla)
   function glitch(despues,entrando=true){
+    aside.querySelector('.hk-glitch')?.remove();
     const capa=document.createElement('div');capa.className='hk-glitch';
-    capa.innerHTML=`<div class="hk-ruido"></div><div class="hk-barras">${Array.from({length:9},(_,k)=>`<i style="--k:${k}"></i>`).join('')}</div><b data-t="${entrando?'ACCESO CONCEDIDO':'DESCONECTANDO'}">${entrando?'ACCESO CONCEDIDO':'DESCONECTANDO'}</b><small>${entrando?'sector oculto // cadalado.sys':'volviendo al muro'}</small>`;
-    document.body.append(capa);
-    setTimeout(despues,420);
-    setTimeout(()=>capa.remove(),950);
+    capa.innerHTML=`<div class="hk-barras">${Array.from({length:6},(_,k)=>`<i style="--k:${k}"></i>`).join('')}</div><b>${entrando?'acceso concedido':'desconectando'}</b>`;
+    aside.append(capa);aside.classList.add('hk-sacude');
+    setTimeout(despues,300);
+    setTimeout(()=>{capa.remove();aside.classList.remove('hk-sacude');},700);
   }
   addEventListener('keydown',e=>{
     if(e.target.closest?.('input,textarea,select,[contenteditable]'))return;

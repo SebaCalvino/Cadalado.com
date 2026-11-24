@@ -88,7 +88,7 @@ function lightbox(src, alt) {
 }
 
 // ---------------------------------------------------------------- muro
-// zona: '' = el muro de siempre; 'x' = el sector oculto (se abre con la clave en la lobby). alVolver: botón para salir.
+// zona: '' = el muro de siempre; 'x' = las publicaciones ocultas (se abre con la clave en la lobby). alVolver: botón para salir.
 export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
   raiz._limpiar?.();
   const limpiezas = [];
@@ -97,7 +97,7 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
   const conZ = (o) => (zona ? { ...o, zona } : o);
   const u = await yo();
   raiz.classList.toggle('mu-x', zona === 'x');
-  raiz.innerHTML = `${zona === 'x' ? '<div class="mu-x-cab"><b>Sector oculto</b><span>Acá no hay avisos ni bloqueos. Las publicaciones de acá no salen en el muro normal.</span><button type="button" class="mu-x-volver" data-volver>Volver a las publicaciones normales</button></div>' : ''}
+  raiz.innerHTML = `${zona === 'x' ? '<div class="mu-x-cab"><b>Publicaciones ocultas</b><span>Acá no hay avisos ni bloqueos. Lo que publiques acá no sale en las publicaciones normales.</span><button type="button" class="mu-x-volver" data-volver>Volver a las publicaciones normales</button></div>' : ''}
     <form class="mu-nuevo" data-nuevo>
       <span data-yo-av></span>
       <div class="mu-campos">
