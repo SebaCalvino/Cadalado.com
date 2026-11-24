@@ -92,6 +92,9 @@ const CSS = `
 .sc-skin.bloq.viendo{border-color:var(--r,#c5f04a)}.sc-skin.bloq.viendo img{filter:none}
 .sc-candado{position:absolute;top:5px;left:5px;z-index:1;padding:2px 6px;border-radius:4px;background:#ffe03a;color:#141413;font:800 10px 'Barlow Condensed',sans-serif;font-style:normal;text-transform:uppercase}
 .sc-bloq{font-style:normal;color:#ffe03a}
+.sc-lock{position:absolute;left:50%;top:44%;z-index:1;width:34%;max-width:44px;aspect-ratio:1;transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:50%;background:rgba(28,30,26,.88);border:1.5px solid rgba(255,255,255,.28);color:#c9ccc4;box-shadow:0 2px 8px rgba(0,0,0,.5);pointer-events:none}
+.sc-lock svg{width:58%;height:58%}
+.sc-skin.bloq.viendo .sc-lock{opacity:0}
 .sc-cas-top.previa .sc-cas-foto{outline:2px dashed #ffe03a;outline-offset:2px}
 .sc-skin.on{border-color:var(--r,#c5f04a);box-shadow:0 0 0 2px var(--r,#c5f04a),0 0 22px color-mix(in srgb,var(--r,#c5f04a) 45%,transparent)}
 .sc-gestos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -705,6 +708,7 @@ export function montarGrupo(opciones = {}) {
   }
   // ---------- casillero rápido: la skin y los 8 gestos de la rueda, sin salir del panel
   const cas = { listo: false, cargando: false, look: null, tienda: null, m: null };
+  const CANDADO_CAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="15.3" r="1.6" fill="#2a2d27"/></svg>';
   let casLugar = null, casPrevia = null; // casPrevia: skin bloqueada que estás mirando (no se equipa)
   async function cargarCasillero() {
     if (cas.cargando) return;
@@ -746,7 +750,7 @@ export function montarGrupo(opciones = {}) {
         ${ids.map((id) => { const k = casInfo(id); return `<button class="sc-skin ${L.npc === id && !casPrevia ? 'on' : ''}" style="--r:${k.color}" data-cas-skin="${esc(id)}" title="${esc(k.rareza)}">${casFoto(id)}<b>${esc(k.nombre)}</b></button>`; }).join('')}
       </div>
       ${bloqueadas.length ? `<div class="sc-h">Bloqueadas <span>tocalas para verlas</span></div>
-      <div class="sc-skins">${bloqueadas.map((id) => { const k = casInfo(id); return `<button class="sc-skin bloq ${casPrevia === id ? 'viendo' : ''}" style="--r:${k.color}" data-cas-previa="${esc(id)}" title="Bloqueada: tocala para verla">${casFoto(id)}<i class="sc-candado">${deEvento(id) ? 'Evento' : 'Tienda'}</i><b>${esc(k.nombre)}</b></button>`; }).join('')}</div>` : ''}
+      <div class="sc-skins">${bloqueadas.map((id) => { const k = casInfo(id); return `<button class="sc-skin bloq ${casPrevia === id ? 'viendo' : ''}" style="--r:${k.color}" data-cas-previa="${esc(id)}" title="Bloqueada: tocala para verla">${casFoto(id)}<span class="sc-lock">${CANDADO_CAS}</span><i class="sc-candado">${deEvento(id) ? 'Evento' : 'Tienda'}</i><b>${esc(k.nombre)}</b></button>`; }).join('')}</div>` : ''}
       <div class="sc-h">Gestos <span>rueda de la B · 1 a 8</span></div>
       <div class="sc-gestos">${L.gestos.map((id, k) => `<button class="sc-gesto ${casLugar === k ? 'on' : ''}" data-cas-lugar="${k}"><i>${k + 1}</i>${esc(gesto(id))}</button>`).join('')}</div>
       ${casLugar != null ? `<div class="sc-chips"><p>Elegí el gesto para el lugar ${casLugar + 1}. Si ya está en otro lugar, se intercambian.</p>${cas.m.GESTOS.map((g) => `<button class="sc-chip ${L.gestos[casLugar] === g.id ? 'on' : L.gestos.includes(g.id) ? 'usado' : ''}" data-cas-gesto="${esc(g.id)}">${esc(g.nombre)}</button>`).join('')}</div>` : '<p class="sc-vacio">Tocá un lugar para cambiar el gesto.</p>'}
