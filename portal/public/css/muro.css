@@ -141,7 +141,7 @@
 .mu-borrar.mu-peligro{color:#ff8a6b}
 .mu-mod{flex-wrap:wrap}
 
-/* sector oculto: rojo hackeado */
+/* publicaciones ocultas: rojo hackeado */
 .lb-muro.lb-muro-x{background:linear-gradient(90deg,#140707 70%,rgba(20,7,7,0))}
 .lb-muro-x h2{color:#ff2a3d;font-family:'JetBrains Mono',monospace;letter-spacing:2px;text-transform:uppercase;text-shadow:2px 0 #00e5ff,-2px 0 #ff003c;animation:hk-tiembla 2.4s infinite steps(1)}
 .mu-x{position:relative}
@@ -157,15 +157,13 @@
 .mu-x .mu-publicar,.mu-x .button.primary{background:#ff2a3d;color:#140707;border-color:#ff2a3d}
 .mu-x .mu-normas,.mu-x .mu-meta{color:#b07a80}
 .mu-x .mu-accion.on{color:#ff2a3d}
-.hk-glitch{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;gap:10px;text-align:center;background:rgba(30,0,4,.92);overflow:hidden;animation:hk-capa .95s steps(12) forwards;pointer-events:none}
-.hk-ruido{position:absolute;inset:-50%;background:repeating-linear-gradient(0deg,rgba(255,0,40,.18) 0 2px,transparent 2px 4px),repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 7px);animation:hk-ruido .12s infinite steps(2)}
-.hk-barras i{position:absolute;left:0;right:0;top:calc(var(--k)*11%);height:calc(2% + var(--k)*.6%);background:#ff1530;mix-blend-mode:screen;opacity:.55;animation:hk-barra .18s calc(var(--k)*-37ms) infinite steps(2)}
-.hk-glitch b{position:relative;font:900 clamp(30px,7vw,72px)/1 'JetBrains Mono',monospace;color:#fff;letter-spacing:4px;text-shadow:4px 0 #ff003c,-4px 0 #00e5ff;animation:hk-tiembla .09s infinite steps(1)}
-.hk-glitch b::before,.hk-glitch b::after{content:attr(data-t);position:absolute;inset:0;color:#ff2a3d;clip-path:inset(20% 0 55% 0);transform:translateX(-8px)}
-.hk-glitch b::after{color:#00e5ff;clip-path:inset(62% 0 12% 0);transform:translateX(8px)}
-.hk-glitch small{position:relative;color:#ff6b78;font:700 13px 'JetBrains Mono',monospace;letter-spacing:3px;text-transform:uppercase}
-@keyframes hk-capa{0%{opacity:0}8%{opacity:1}20%{opacity:.6}28%{opacity:1}85%{opacity:1}100%{opacity:0}}
-@keyframes hk-ruido{0%{transform:translate(0,0)}50%{transform:translate(-3%,2%)}100%{transform:translate(2%,-1%)}}
-@keyframes hk-barra{0%{transform:translateX(-30%)}50%{transform:translateX(25%)}100%{transform:translateX(-5%)}}
-@keyframes hk-tiembla{0%{transform:translate(0)}20%{transform:translate(-2px,1px)}40%{transform:translate(2px,-1px)}60%{transform:translate(-1px,-1px)}80%{transform:translate(1px,2px)}}
-@media (prefers-reduced-motion:reduce){.hk-glitch,.hk-glitch *,.lb-muro-x h2{animation-duration:0s!important;animation-iteration-count:1!important}.hk-glitch{animation:hk-capa .95s linear forwards!important}}
+.lb-muro{position:relative}
+.hk-glitch{position:absolute;inset:0;z-index:20;display:grid;place-items:center;overflow:hidden;pointer-events:none;background:rgba(40,0,6,.35);animation:hk-capa .7s steps(8) forwards}
+.hk-barras i{position:absolute;left:0;right:0;top:calc(var(--k)*16% + 4%);height:calc(1.5% + var(--k)*.5%);background:#ff1530;mix-blend-mode:screen;opacity:.45;animation:hk-barra .16s calc(var(--k)*-29ms) infinite steps(2)}
+.hk-glitch b{position:relative;padding:6px 10px;background:#140707;border:1px solid #ff2a3d;color:#ff4d5c;font:800 13px/1 'JetBrains Mono',monospace;letter-spacing:3px;text-transform:uppercase;text-shadow:2px 0 #00e5ff,-2px 0 #ff003c;animation:hk-tiembla .1s infinite steps(1)}
+.hk-sacude .lb-muro-c{animation:hk-rgb .7s steps(7)}
+@keyframes hk-capa{0%{opacity:0}12%{opacity:1}30%{opacity:.55}45%{opacity:1}80%{opacity:1}100%{opacity:0}}
+@keyframes hk-barra{0%{transform:translateX(-12%)}50%{transform:translateX(10%)}100%{transform:translateX(-3%)}}
+@keyframes hk-tiembla{0%{transform:translate(0)}25%{transform:translate(-2px,1px)}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,0)}}
+@keyframes hk-rgb{0%,100%{transform:none;filter:none}20%{transform:translateX(-3px);filter:drop-shadow(3px 0 #ff003c) drop-shadow(-3px 0 #00e5ff)}40%{transform:translateX(2px) skewX(-2deg)}60%{transform:translateX(-1px);filter:drop-shadow(-2px 0 #ff003c)}80%{transform:translateX(1px)}}
+@media (prefers-reduced-motion:reduce){.hk-glitch *,.lb-muro-x h2,.hk-sacude .lb-muro-c{animation:none!important}.hk-glitch{animation:hk-capa .7s linear forwards!important}}
