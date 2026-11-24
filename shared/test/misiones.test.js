@@ -19,18 +19,18 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 
 test('misiones: se cumplen en orden y al final dan la skin de La Paloma', async () => {
   const uid = 'mis-' + rnd();
-  // fuera de orden no cuenta
-  assert.equal(await sumar(uid, 'foto', 1, EN_EVENTO), null);
-  for (let k = 0; k < 6; k++) await sumar(uid, 'bs', 1, EN_EVENTO);
+  // fuera de orden no cuenta: primero publicar, después cazar palomas
+  assert.equal(await sumar(uid, 'bs', 1, EN_EVENTO), null);
   let e = await estado(uid, EN_EVENTO);
   assert.equal(e.pasos.length, 5);
-  assert.equal(e.pasos[0].progreso, 6);
+  assert.equal(e.pasos[0].texto.includes('publicación'), true);
   assert.equal(e.pasos[1].estado, 'bloqueado');
-  await sumar(uid, 'bs', 1, EN_EVENTO);
+  await sumar(uid, 'foto', 1, EN_EVENTO);
+  for (let k = 0; k < 6; k++) await sumar(uid, 'bs', 1, EN_EVENTO);
   e = await estado(uid, EN_EVENTO);
   assert.equal(e.pasos[0].estado, 'hecho');
-  assert.equal(e.pasos[1].estado, 'actual');
-  await sumar(uid, 'foto', 1, EN_EVENTO);
+  assert.equal(e.pasos[1].progreso, 6);
+  await sumar(uid, 'bs', 1, EN_EVENTO);
   for (let k = 0; k < 5; k++) await sumar(uid, 'amigos', 1, EN_EVENTO);
   assert.equal(JSON.parse((await getStore().get(`skins:u:${uid}`)) || '[]').includes('paloma'), false);
   await sumar(uid, 'gana', 1, EN_EVENTO);
@@ -55,9 +55,10 @@ test('misiones: publicar con foto y texto, y partidas que cuentan solo si son co
   if (Date.now() < EVENTO.desde || Date.now() >= EVENTO.hasta) return; // fuera de la semana del evento no hay nada que probar acá
   // solo texto no alcanza; con foto y texto, sí
   await a('POST', '/muro', { texto: 'sin foto' });
-  assert.equal((await estado(ida)).pasos[1].estado, 'actual');
+  assert.equal((await estado(ida)).pasos[0].estado, 'actual');
   await a('POST', '/muro', { texto: 'con foto', foto: PNG });
-  assert.equal((await estado(ida)).pasos[1].estado, 'hecho');
+  assert.equal((await estado(ida)).pasos[0].estado, 'hecho');
+  assert.equal((await estado(ida)).pasos[1].estado, 'hecho', 'las palomas que ya había cazado no se repiten');
   const { registrarPartida, anotarJuntos } = await import('../cuenta.js');
   // una partida sin amigos no cuenta
   await registrarPartida(ida, { juego: 'royale', resultado: 'derrota', rivales: ['Bot'] });
@@ -103,4 +104,20 @@ test('muro: avisa a los amigos cuando publicás y a vos cuando te comentan o te 
   assert.equal(nb[0].tipo, 'hilo');
   assert.equal(nb[0].usuario, uc);
   assert.equal((await c('GET', '/amigos')).data.muro.length, 0, 'a uno no le avisan lo que hace él mismo');
+});
+
+test('misiones: quien venía del orden viejo no pierde lo hecho', async () => {
+  // estaba cazando palomas (3 de 7): ahora primero publica y después recupera esas 3
+  const a = 'mig-' + rnd();
+  await getStore().set(`mision:paloma:${a}`, JSON.stringify({ paso: 0, progreso: 3, hecha: false }));
+  let e = await estado(a, EN_EVENTO);
+  assert.equal(e.pasos[0].estado, 'actual');
+  await sumar(a, 'foto', 1, EN_EVENTO);
+  e = await estado(a, EN_EVENTO);
+  assert.equal(e.pasos[1].estado, 'actual');
+  assert.equal(e.pasos[1].progreso, 3);
+  // ya había cazado y publicado: sigue donde estaba
+  const b = 'mig-' + rnd();
+  await getStore().set(`mision:paloma:${b}`, JSON.stringify({ paso: 3, progreso: 0, hecha: false }));
+  assert.equal((await estado(b, EN_EVENTO)).pasos[3].estado, 'actual');
 });

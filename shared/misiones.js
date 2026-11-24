@@ -10,8 +10,8 @@ export const EVENTO = {
   desde: Date.parse(`2026-11-20T00:00:00${ARG}`),
   hasta: Date.parse(`2026-12-02T00:00:00${ARG}`), // 12 días (hasta el martes 1 de diciembre a la noche)
   pasos: [
-    { id: 'bs', texto: 'Cazá 7 palomas en Battle Shmitz', meta: 7 },
     { id: 'foto', texto: 'Hacé una publicación con una foto y un texto', meta: 1 },
+    { id: 'bs', texto: 'Cazá 7 palomas en Battle Shmitz', meta: 7 },
     { id: 'amigos', texto: 'Jugá 5 partidas con amigos', meta: 5 },
     { id: 'gana', texto: 'Ganá una partida de Battle Shmitz o una carrera', meta: 1 },
     { id: 'goles', texto: 'Final: meté 5 goles en La Canchita', meta: 5 },
@@ -20,12 +20,29 @@ export const EVENTO = {
 const clave = (uid) => `mision:${EVENTO.id}:${uid}`;
 export const eventoActivo = (ahora = Date.now()) => ahora >= EVENTO.desde && ahora < EVENTO.hasta;
 
+// Versión 2: publicar pasó a ser la primera misión y cazar palomas la segunda. A quien venía de antes se le
+// respeta lo hecho: si ya había cazado sus palomas, esa misión se saltea; si iba a medias, conserva lo cazado.
+const VERSION = 2;
+function migrar(e) {
+  if ((e.v || 1) >= VERSION || e.hecha) return { ...e, v: VERSION };
+  if (e.paso === 0) return { paso: 0, progreso: 0, hecha: false, v: VERSION, guardado: e.progreso ? { bs: e.progreso } : undefined };
+  if (e.paso === 1) return { paso: 0, progreso: 0, hecha: false, v: VERSION, saltar: ['bs'] }; // ya cazó, le falta publicar
+  return { ...e, v: VERSION }; // ya había pasado las dos
+}
+// Al llegar a un paso: si ya estaba hecho de antes se saltea, y si había avance guardado se recupera.
+function entrar(e) {
+  while (EVENTO.pasos[e.paso] && e.saltar?.includes(EVENTO.pasos[e.paso].id)) e.paso += 1;
+  const id = EVENTO.pasos[e.paso]?.id;
+  if (id && e.guardado?.[id]) { e.progreso = e.guardado[id]; delete e.guardado[id]; }
+}
+
 async function leer(uid) {
   let e;
-  try { e = JSON.parse(await getStore().get(clave(uid))) || { paso: 0, progreso: 0, hecha: false }; } catch { e = { paso: 0, progreso: 0, hecha: false }; }
+  try { e = JSON.parse(await getStore().get(clave(uid))) || { paso: 0, progreso: 0, hecha: false, v: VERSION }; } catch { e = { paso: 0, progreso: 0, hecha: false, v: VERSION }; }
+  if ((e.v || 1) < VERSION) { e = migrar(e); entrar(e); await getStore().set(clave(uid), JSON.stringify(e), 60 * 86400); }
   // si una meta bajó (por ejemplo, menos palomas) y ya la había alcanzado, pasa a la siguiente
   let cambio = false;
-  while (!e.hecha && EVENTO.pasos[e.paso] && e.progreso >= EVENTO.pasos[e.paso].meta) { e.paso += 1; e.progreso = 0; cambio = true; }
+  while (!e.hecha && EVENTO.pasos[e.paso] && e.progreso >= EVENTO.pasos[e.paso].meta) { e.paso += 1; e.progreso = 0; entrar(e); cambio = true; }
   if (cambio && e.paso < EVENTO.pasos.length) await getStore().set(clave(uid), JSON.stringify(e), 60 * 86400);
   // si la lista de misiones se achicó y ya había pasado todas, queda completa (y con su premio)
   if (!e.hecha && e.paso >= EVENTO.pasos.length) {
@@ -49,6 +66,7 @@ export async function sumar(uid, tipo, n = 1, ahora = Date.now()) {
   if (e.progreso >= paso.meta) {
     e.paso += 1;
     e.progreso = 0;
+    entrar(e);
     completo = true;
     if (e.paso >= EVENTO.pasos.length) {
       e.hecha = true;
