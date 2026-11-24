@@ -1,3 +1,4 @@
+import { fetchConTiempo } from './pedir.js';
 // Cómo arma la lobby una sala de cada juego (lo usan la portada y el "Cambiar de juego" de adentro de los juegos).
 export const SALAS = {
   truco: () => ({ api: '/api/truco/rooms', url: '/truco/sala/', directo: true, opciones: { mode: '3v3', target: 30, isPublic: false } }),
@@ -16,7 +17,7 @@ export const SALAS = {
 export async function crearSalaDeLobby(juego, config, { pid, nombre }) {
   const s = SALAS[juego]?.(config || {});
   if (!s) return `/${juego}/`;
-  const res = await fetch(s.api, {
+  const res = await fetchConTiempo(s.api, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ pid, nombre, name: nombre, ...(s.directo ? s.opciones : { opciones: s.opciones }) }),

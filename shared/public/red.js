@@ -5,6 +5,7 @@
 //    El servidor solo "presenta" a los jugadores (señalización por la sala, ver acción 'senal').
 // 2) Si dos navegadores no se pueden conectar directo (algunas redes lo bloquean), plan B:
 //    se pasan la posición por el servidor unas 4 veces por segundo.
+import { fetchConTiempo } from './pedir.js';
 import { pid } from '/comun/sala.js';
 
 const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
@@ -161,8 +162,8 @@ export class Red {
     this.proximoRelevo = Date.now() + 1000;
     this.ocupado = true;
     try {
-      await fetch(this.ruta + '/pos', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: pid(), code: this.code, s: this.ultimo }) });
-      const r = await fetch(`${this.ruta}/pos?code=${encodeURIComponent(this.code)}`, { cache: 'no-store' });
+      await fetchConTiempo(this.ruta + '/pos', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: pid(), code: this.code, s: this.ultimo }) });
+      const r = await fetchConTiempo(`${this.ruta}/pos?code=${encodeURIComponent(this.code)}`, { cache: 'no-store' });
       const { pos } = await r.json();
       for (const id of faltan) if (pos?.[id]) this.alRecibir(id, pos[id]);
     } catch {}

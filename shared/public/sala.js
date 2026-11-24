@@ -1,6 +1,7 @@
 // Cliente de salas de cadalado (memes, casino, carrera). Se sirve en /comun/sala.js.
 // En Vercel la sala se consulta cada ~1 s y las acciones van por POST; en Cloudflare, por WebSocket (conexion.js).
 import { Conexion } from './conexion.js';
+import { fetchConTiempo } from './pedir.js';
 // Entrar por /<juego>/?sala=CODIGO (o ?mesa=CODIGO) es lo mismo que /<juego>/sala/CODIGO.
 // La lobby manda a todos así porque esa dirección siempre la sirve el hosting; acá se acomoda la URL
 // antes de que el juego la lea.
@@ -52,15 +53,15 @@ export const lookGuardado = () => {
 
 let cuentaP = null;
 export function cuenta() {
-  cuentaP ??= fetch('/api/club/yo', { cache: 'no-store' })
+  cuentaP ??= fetchConTiempo('/api/club/yo', { cache: 'no-store' })
     .then((r) => r.json())
     .then((d) => d.usuario || null)
-    .catch(() => null);
+    .catch(() => { cuentaP = null; return null; });
   return cuentaP;
 }
 
 export async function api(ruta, body) {
-  const res = await fetch(ruta, {
+  const res = await fetchConTiempo(ruta, {
     method: body ? 'POST' : 'GET',
     headers: body ? { 'content-type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
@@ -144,12 +145,13 @@ export class Sala {
         return this.resultado(s, r || {}, n);
       } catch {}
     }
-    const res = await fetch(body ? this.url : `${this.url}?${new URLSearchParams(q)}`, {
+    // con tiempo límite: un pedido colgado no puede frenar la partida (se corta y se vuelve a pedir)
+    const res = await fetchConTiempo(body ? this.url : `${this.url}?${new URLSearchParams(q)}`, {
       method: body ? 'POST' : 'GET',
       cache: 'no-store',
       headers: body ? { 'content-type': 'application/json' } : undefined,
       body: body ? JSON.stringify({ ...q, ...body }) : undefined,
-    });
+    }, { ms: 8000, reintentos: 0 }); // el ciclo de consultas ya reintenta solo
     if (res.headers.get('x-cadalado-ws') && !this.vivo && !this.cerrada) this.enVivo();
     return this.resultado(res.status, await res.json().catch(() => ({})), n);
   }

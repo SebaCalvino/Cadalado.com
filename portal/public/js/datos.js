@@ -1,3 +1,4 @@
+import { fetchConTiempo } from '/comun/pedir.js';
 // ─────────────────────────────────────────────────────────────
 //  Catálogo de cadalado: juegos, ideas, equipo y novedades.
 //  Para sumar algo, agregá un objeto a la lista que corresponda.
@@ -188,7 +189,7 @@ export function salasAbiertas() {
     .catch(async () => {
       const out = {};
       await Promise.all(JUEGOS.filter((j) => j.lobby).map(async (j) => {
-        try { out[j.id] = await (await fetch(j.lobby, { cache: 'no-store' })).json(); } catch {}
+        try { out[j.id] = await (await fetchConTiempo(j.lobby, { cache: 'no-store' }, { reintentos: 0 })).json(); } catch {}
       }));
       return out;
     });
