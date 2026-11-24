@@ -160,7 +160,7 @@ export async function handle(request) {
     }
     // Muro y sugerencias: se usan sin cuenta (con cuenta salen con tu nombre y tu personaje).
     if (ruta === '/muro/foto' && metodo === 'GET') {
-      const f = await muro.foto(url.searchParams.get('id'), await c.usuarioActual(request));
+      const f = await muro.foto(url.searchParams.get('id'), await c.usuarioActual(request), url.searchParams.get('zona') || '');
       if (!f) return new Response('No encontrada', { status: 404, headers: { 'cache-control': 'no-store' } });
       // una foto en revisión u oculta no se guarda en ningún lado (si después se borra, que no quede)
       return new Response(f.bytes, { headers: { 'content-type': f.tipo, 'cache-control': f.privada ? 'private, no-store' : 'public, max-age=86400', 'x-content-type-options': 'nosniff' } });
@@ -168,10 +168,10 @@ export async function handle(request) {
     if (ruta.startsWith('/muro') || ruta.startsWith('/sugerencias')) {
       const u = await c.usuarioActual(request);
       const r = {
-        'GET /muro': () => muro.leerMuro(u, { antes: url.searchParams.get('antes') }),
+        'GET /muro': () => muro.leerMuro(u, { antes: url.searchParams.get('antes'), zona: url.searchParams.get('zona') || '' }),
         'POST /muro': () => muro.publicar(request, u, body),
         'POST /muro/like': () => muro.likear(request, body),
-        'GET /muro/respuestas': () => muro.respuestas(u, url.searchParams.get('id')),
+        'GET /muro/respuestas': () => muro.respuestas(u, url.searchParams.get('id'), url.searchParams.get('zona') || ''),
         'POST /muro/responder': () => muro.responder(request, u, body),
         'POST /muro/borrar': () => muro.borrar(u, body),
         'POST /muro/editar': () => muro.editar(u, body),

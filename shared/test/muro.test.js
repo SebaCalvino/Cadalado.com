@@ -155,7 +155,7 @@ test('muro: 2 comentarios a la vista, el verificado primero, tope por minuto y u
   assert.equal(deOtro[0].veces, 5);
 });
 
-test('moderación: foto inadecuada, faltas, restricción, revisión y denuncias', async () => {
+test('moderación: avisos por fotos que no pasan el filtro, revisión, denuncias y sector oculto', async () => {
   const admin = 'ad' + rnd();
   process.env.CLUB_ADMINS = [process.env.CLUB_ADMINS, admin].filter(Boolean).join(',');
   const ad = cliente('10.7.0.' + Math.floor(Math.random() * 200));
@@ -164,18 +164,34 @@ test('moderación: foto inadecuada, faltas, restricción, revisión y denuncias'
   const a = cliente('10.7.1.' + Math.floor(Math.random() * 200));
   await a('POST', '/registro', { usuario: malo, nombre: 'Malo', clave: 'secreta1' });
 
-  // el revisor la rechaza: no se publica y suma faltas; a la segunda, sin fotos
+  // el revisor la rechaza: no se sube; aviso 1, 2 y 3 (perfil también cuenta); al tercero, sin publicar hasta mañana
   mod.ponerRevisor(async () => 'mal');
   let r = await a('POST', '/muro', { texto: 'mirá', foto: PNG });
   assert.equal(r.status, 422);
-  assert.match(r.data.error, /no está permitida/);
+  assert.match(r.data.error, /aviso 1 de 3/);
   r = await a('POST', '/perfil/imagen', { tipo: 'foto', dato: PNG });
   assert.equal(r.status, 422);
-  assert.match(r.data.error, /segunda falta/);
-  r = await a('POST', '/muro', { texto: 'otra', foto: PNG });
+  assert.match(r.data.error, /aviso 2 de 3/);
+  r = await a('POST', '/perfil/imagen', { tipo: 'portada', dato: PNG });
+  assert.match(r.data.error, /aviso 3 de 3/);
+  r = await a('POST', '/muro', { texto: 'hola' });
   assert.equal(r.status, 403);
+  assert.match(r.data.error, /No podés publicar/);
   r = await a('GET', '/muro');
-  assert.ok(r.data.restriccion.fotos > Date.now());
+  assert.ok(r.data.restriccion.publicar > Date.now());
+  // en el sector oculto no hay bloqueos (el filtro de fotos sí) y no sale en el muro normal
+  r = await a('POST', '/muro', { texto: 'acá sí', zona: 'x' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const idX = r.data.post.id;
+  r = await a('POST', '/muro', { texto: 'foto', foto: PNG, zona: 'x' });
+  assert.equal(r.status, 422);
+  assert.doesNotMatch(r.data.error, /aviso/);
+  const anon = cliente('10.7.2.' + Math.floor(Math.random() * 200));
+  assert.ok(!(await anon('GET', '/muro')).data.posts.some((p) => p.id === idX));
+  assert.ok((await anon('GET', '/muro?zona=x')).data.posts.some((p) => p.id === idX));
+  assert.ok(!(await anon('GET', '/muro?zona=x')).data.posts.some((p) => !p.id.length || p.texto === 'mirá'));
+  assert.equal((await anon('POST', '/muro/responder', { id: idX, texto: 'jaja' })).status, 404);
+  assert.equal((await anon('POST', '/muro/responder', { id: idX, texto: 'jaja', zona: 'x' })).status, 200);
 
   // el admin le levanta la restricción; sin revisor, la foto queda en revisión
   r = await ad('POST', '/muro/restringir', { usuario: malo, tipo: 'nada' });
@@ -185,7 +201,6 @@ test('moderación: foto inadecuada, faltas, restricción, revisión y denuncias'
   assert.equal(r.status, 200, JSON.stringify(r.data));
   const id = r.data.post.id;
   assert.equal(r.data.post.revision, true);
-  const anon = cliente('10.7.2.' + Math.floor(Math.random() * 200));
   assert.equal((await anon('GET', '/muro/foto?id=' + id)).status, 404);
   const visto = (await anon('GET', '/muro')).data.posts.find((p) => p.id === id);
   assert.equal(visto.foto, false);
@@ -210,9 +225,6 @@ test('moderación: foto inadecuada, faltas, restricción, revisión y denuncias'
   assert.ok(!(await anon('GET', '/muro')).data.posts.some((p) => p.id === id));
   assert.equal((await anon('GET', '/muro/foto?id=' + id)).status, 404);
   assert.ok((await a('GET', '/muro')).data.posts.some((p) => p.id === id));
-  // el admin la borra y sanciona: tercera falta, no puede publicar nada
-  assert.equal((await ad('POST', '/muro/moderar', { id, accion: 'sancionar' })).status, 200);
-  r = await a('POST', '/muro', { texto: 'hola' });
-  assert.equal(r.status, 403);
-  assert.match(r.data.error, /prohibido publicar/);
+  assert.equal((await ad('POST', '/muro/moderar', { id, accion: 'borrar' })).status, 200);
+  assert.ok(!(await a('GET', '/muro')).data.posts.some((p) => p.id === id));
 });

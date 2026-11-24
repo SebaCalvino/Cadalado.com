@@ -26,6 +26,28 @@ cargar();setInterval(()=>{if(!document.hidden)cargar();},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)cargar();});
 // Muro de publicaciones (arriba) y sugerencias (abajo de todo).
 montarMuro($('[data-muro]'));
+// Clave del sector oculto: ↑ ↑ ↓ ↓ ← → ← → C Enter (en la lobby, sin estar escribiendo en un campo).
+// Hace un glitch rojo de "hackeado" y cambia las publicaciones por las del sector oculto (con botón para volver).
+{
+  const CLAVE=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','KeyC','Enter'];
+  let i=0;
+  const aside=$('#muro'),titulo=aside?.querySelector('h2');
+  const normal=()=>{aside.classList.remove('lb-muro-x');titulo.textContent='Publicaciones';montarMuro($('[data-muro]'));};
+  const oculto=()=>{aside.classList.add('lb-muro-x');titulo.textContent='Sector oculto';montarMuro($('[data-muro]'),{zona:'x',alVolver:()=>glitch(normal,false)});};
+  function glitch(despues,entrando=true){
+    const capa=document.createElement('div');capa.className='hk-glitch';
+    capa.innerHTML=`<div class="hk-ruido"></div><div class="hk-barras">${Array.from({length:9},(_,k)=>`<i style="--k:${k}"></i>`).join('')}</div><b data-t="${entrando?'ACCESO CONCEDIDO':'DESCONECTANDO'}">${entrando?'ACCESO CONCEDIDO':'DESCONECTANDO'}</b><small>${entrando?'sector oculto // cadalado.sys':'volviendo al muro'}</small>`;
+    document.body.append(capa);
+    setTimeout(despues,420);
+    setTimeout(()=>capa.remove(),950);
+  }
+  addEventListener('keydown',e=>{
+    if(e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+    const k=e.code;
+    if(k===CLAVE[i]){i++;if(i===CLAVE.length){i=0;e.preventDefault();if(aside&&!aside.classList.contains('lb-muro-x'))glitch(oculto);}}
+    else i=k===CLAVE[0]?1:0;
+  });
+}
 montarBarra({ fija: false });
 montarLobby(document.querySelector('#lobby'));
 // Novedades a pantalla completa (se abren solas si hay algo nuevo) y la tarjeta del evento de la paloma
