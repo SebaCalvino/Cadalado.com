@@ -119,6 +119,10 @@ export async function handle(request) {
       if (!img) return new Response('No encontrada', { status: 404 });
       return new Response(img.bytes, { headers: { 'content-type': img.tipo, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } });
     }
+    // estado del revisor automático de imágenes (para chequear que anda después de un deploy; no muestra nada privado)
+    if (ruta === '/moderacion/prueba' && metodo === 'GET') {
+      return json(await (await import('./moderacion.js')).probarRevisor());
+    }
     if (ruta === '/sugeridos' && metodo === 'GET') {
       return json(await c.sugeridos(await necesitaCuenta(request)));
     }
@@ -156,9 +160,10 @@ export async function handle(request) {
     }
     // Muro y sugerencias: se usan sin cuenta (con cuenta salen con tu nombre y tu personaje).
     if (ruta === '/muro/foto' && metodo === 'GET') {
-      const f = await muro.foto(url.searchParams.get('id'));
-      if (!f) return new Response('No encontrada', { status: 404 });
-      return new Response(f.bytes, { headers: { 'content-type': f.tipo, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } });
+      const f = await muro.foto(url.searchParams.get('id'), await c.usuarioActual(request));
+      if (!f) return new Response('No encontrada', { status: 404, headers: { 'cache-control': 'no-store' } });
+      // una foto en revisión u oculta no se guarda en ningún lado (si después se borra, que no quede)
+      return new Response(f.bytes, { headers: { 'content-type': f.tipo, 'cache-control': f.privada ? 'private, no-store' : 'public, max-age=86400', 'x-content-type-options': 'nosniff' } });
     }
     if (ruta.startsWith('/muro') || ruta.startsWith('/sugerencias')) {
       const u = await c.usuarioActual(request);
@@ -172,6 +177,9 @@ export async function handle(request) {
         'POST /muro/editar': () => muro.editar(u, body),
         'POST /muro/fijar': () => muro.fijar(u, body),
         'POST /muro/respuestas/borrar': () => muro.borrarRespuesta(u, body),
+        'POST /muro/denunciar': () => muro.denunciar(request, u, body),
+        'POST /muro/moderar': () => muro.moderar(u, body),
+        'POST /muro/restringir': () => muro.restringirCuenta(u, body),
         'GET /sugerencias': () => muro.leerSugerencias(u),
         'POST /sugerencias': () => muro.sugerir(request, u, body),
         'POST /sugerencias/votar': () => muro.votar(request, body),

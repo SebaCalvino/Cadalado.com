@@ -98,11 +98,12 @@ export async function montarMuro(raiz) {
         <textarea class="mu-input" name="texto" maxlength="600" rows="2" placeholder="¿Qué onda? Contá algo, subí una foto, tirá un chiste…"></textarea>
         <div class="mu-previa" data-previa hidden><img alt="Foto elegida"><button type="button" class="mu-quitar" data-quitar aria-label="Sacar la foto">×</button></div>
         <div class="mu-barra">
-          <label class="mu-boton">${ICONO.foto}<span>Foto</span><input type="file" accept="image/*" data-archivo hidden></label>
+          ${u ? `<label class="mu-boton" data-foto-btn>${ICONO.foto}<span>Foto</span><input type="file" accept="image/*" data-archivo hidden></label>` : `<a class="mu-boton" href="/entrar" title="Para subir fotos tenés que entrar con tu cuenta">${ICONO.foto}<span>Entrá para subir fotos</span></a>`}
           <span class="mu-cuenta-letras" data-letras>0 / 600</span>
           <button class="button primary mu-publicar" data-publicar>Publicar</button>
         </div>
         <p class="mu-aviso" data-aviso hidden></p>
+        <p class="mu-normas">Nada de desnudos, contenido sexual, violencia real ni símbolos de odio: las fotos pasan por un filtro automático y subir algo así te deja sin publicar.</p>
       </div>
     </form>
     <div class="mu-lista" data-lista><p class="muted">Cargando las publicaciones…</p></div>
@@ -124,7 +125,7 @@ export async function montarMuro(raiz) {
     guardar(NOMBRE, form.nombre.value.trim());
     pintarYo();
   });
-  $('[data-archivo]').addEventListener('change', async (e) => {
+  $('[data-archivo]')?.addEventListener('change', async (e) => {
     const f = e.target.files[0];
     e.target.value = '';
     if (!f) return;
@@ -150,7 +151,9 @@ export async function montarMuro(raiz) {
     try {
       const nombre = form.nombre?.value.trim() || '';
       if (form.nombre) guardar(NOMBRE, nombre);
+      if (fotoElegida) boton.textContent = 'Revisando la foto…';
       const r = await api('/api/club/muro', { nombre, texto: form.texto.value, foto: fotoElegida });
+      if (r.post.revision) aviso($('[data-aviso]'), 'Publicado. La foto queda en revisión hasta que un admin la apruebe (mientras, solo la ves vos).', false);
       claves[r.post.id] = r.clave;
       guardar('cadalado.muro.claves', claves);
       posts.unshift(r.post);
@@ -158,7 +161,7 @@ export async function montarMuro(raiz) {
       form.texto.value = '';
       form.texto.dispatchEvent(new Event('input'));
       $('[data-quitar]').click();
-      aviso($('[data-aviso]'), '');
+      if (!r.post.revision) aviso($('[data-aviso]'), '');
       pintar();
     } catch (err) {
       aviso($('[data-aviso]'), err.message);
@@ -179,11 +182,14 @@ export async function montarMuro(raiz) {
       ${p.fijado ? '<span class="mu-fijado">Fijado por un admin</span>' : ''}
       <header>${cara(p)}<div>${firma(p)}<span class="mu-meta">${fecha(p.t)}${p.editado ? ' · editado' : ''}</span></div></header>
       ${p.texto ? `<p class="mu-texto">${esc(p.texto)}</p>` : ''}
-      ${p.foto ? `<button class="mu-foto" data-ver><img src="/api/club/muro/foto?id=${p.id}" alt="Foto de ${esc(p.nombre)}" loading="lazy"></button>` : ''}
+      ${p.oculto ? `<p class="mu-estado mal">Oculta por denuncias${p.denuncias ? ` (${p.denuncias})` : ''}: ${p.puedeModerar ? 'solo la ven los admins y quien la publicó.' : 'un admin la va a revisar.'}</p>` : ''}
+      ${p.revision && (p.tuyo || p.puedeModerar) ? `<p class="mu-estado">Foto en revisión: ${p.puedeModerar ? 'aprobala o borrala.' : 'solo la ven vos y los admins hasta que la aprueben.'}</p>` : ''}
+      ${p.foto ? `<button class="mu-foto" data-ver><img src="/api/club/muro/foto?id=${p.id}${p.revision || p.oculto ? '&privada=1' : ''}" alt="Foto de ${esc(p.nombre)}" loading="lazy"></button>` : ''}
+      ${p.fotoEnRevision ? '<div class="mu-foto-revision">Foto en revisión</div>' : ''}
       <footer>
         <button class="mu-accion ${likes.has(p.id) ? 'on' : ''}" data-like aria-pressed="${likes.has(p.id)}" aria-label="Me gusta">${ICONO.corazon}<span>${p.likes || ''}</span></button>
         <button class="mu-accion" data-resp aria-expanded="${abiertos.has(p.id)}">${ICONO.globo}<span>${p.respuestas ? p.respuestas : 'Comentar'}</span></button>
-        <span class="mu-mod">${p.puedeFijar ? `<button class="mu-borrar" data-fijar>${p.fijado ? 'Desfijar' : 'Fijar'}</button>` : ''}${p.puedeEditar ? '<button class="mu-borrar" data-editar>Editar</button>' : ''}${claves[p.id] || p.puedeBorrar ? '<button class="mu-borrar" data-borrar>Borrar</button>' : ''}</span>
+        <span class="mu-mod">${p.puedeModerar && p.revision ? '<button class="mu-borrar mu-ok" data-moderar="aprobar">Aprobar foto</button>' : ''}${p.puedeModerar && p.oculto ? '<button class="mu-borrar mu-ok" data-moderar="mostrar">Volver a mostrar</button>' : ''}${p.puedeModerar && !p.tuyo ? '<button class="mu-borrar mu-peligro" data-moderar="sancionar">Borrar y sancionar</button>' : ''}${p.puedeModerar && p.usuario && !p.tuyo ? '<button class="mu-borrar" data-restringir>Restringir</button>' : ''}${p.puedeDenunciar && !p.puedeModerar ? '<button class="mu-borrar" data-denunciar>Denunciar</button>' : ''}${p.puedeFijar ? `<button class="mu-borrar" data-fijar>${p.fijado ? 'Desfijar' : 'Fijar'}</button>` : ''}${p.puedeEditar ? '<button class="mu-borrar" data-editar>Editar</button>' : ''}${claves[p.id] || p.puedeBorrar ? '<button class="mu-borrar" data-borrar>Borrar</button>' : ''}</span>
       </footer>
       ${!abiertos.has(p.id) && p.primeras?.length ? `<div class="mu-previa">${p.primeras.map(respHtml).join('')}${p.respuestas > p.primeras.length ? `<button class="mu-ver-com" data-resp>Ver los ${p.respuestas} comentarios</button>` : ''}</div>` : ''}
       <div class="mu-hilo" data-hilo ${abiertos.has(p.id) ? '' : 'hidden'}></div>
@@ -217,6 +223,10 @@ export async function montarMuro(raiz) {
     try {
       const d = await api('/api/club/muro');
       posts = d.posts;
+      const r = d.restriccion || {};
+      const hasta = (ts) => new Date(ts).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      if (r.publicar) { form.querySelectorAll('textarea, button, input').forEach((x) => (x.disabled = true)); aviso($('[data-aviso]'), `No podés publicar hasta el ${hasta(r.publicar)} por subir contenido inadecuado.`); }
+      else if (r.fotos) { $('[data-foto-btn]')?.remove(); aviso($('[data-aviso]'), `No podés subir fotos hasta el ${hasta(r.fotos)} por subir contenido inadecuado.`); }
       hayMas = d.mas;
       pintar();
       irAlPost();
@@ -359,6 +369,39 @@ export async function montarMuro(raiz) {
         } catch (err) { boton.disabled = false; aviso($('[data-aviso]'), err.message); }
       };
       return;
+    }
+    if (e.target.closest('[data-denunciar]') && p) {
+      if (!confirm('¿Denunciar esta publicación por contenido inadecuado? Con varias denuncias se oculta hasta que la revise un admin.')) return;
+      try {
+        const r = await api('/api/club/muro/denunciar', { id });
+        alert(r.ya ? 'Ya la habías denunciado.' : r.oculta ? 'Gracias. La publicación quedó oculta hasta que la revise un admin.' : 'Gracias por avisar. Un admin la va a revisar.');
+        if (r.oculta) cargar();
+      } catch (err) { alert(err.message); }
+      return;
+    }
+    const bm = e.target.closest('[data-moderar]');
+    if (bm && p) {
+      const accion = bm.dataset.moderar;
+      if (accion === 'sancionar' && !confirm(`¿Borrar esta publicación y sumarle una falta a ${p.nombre}? (2 faltas: 3 días sin fotos; 3: 7 días sin publicar)`)) return;
+      try {
+        await api('/api/club/muro/moderar', { id, accion });
+        cargar();
+      } catch (err) { alert(err.message); }
+      return;
+    }
+    if (e.target.closest('[data-restringir]') && p) {
+      const span = art.querySelector('.mu-mod');
+      span.innerHTML = `<span class="mu-meta">Restringir a @${esc(p.usuario)}:</span><button class="mu-borrar" data-restr="fotos">Sin fotos 7 días</button><button class="mu-borrar mu-peligro" data-restr="publicar">Sin publicar 7 días</button><button class="mu-borrar mu-ok" data-restr="nada">Levantar restricciones</button><button class="mu-borrar" data-restr="">Cancelar</button>`;
+      return;
+    }
+    const br2 = e.target.closest('[data-restr]');
+    if (br2 && p) {
+      if (!br2.dataset.restr) return pintar();
+      try {
+        const r = await api('/api/club/muro/restringir', { usuario: p.usuario, tipo: br2.dataset.restr, dias: 7 });
+        alert(br2.dataset.restr === 'nada' ? `Listo: @${p.usuario} ya no tiene restricciones.` : `Listo: @${p.usuario} quedó restringido. Faltas en los últimos 30 días: ${r.faltas}.`);
+      } catch (err) { alert(err.message); }
+      return pintar();
     }
     if (e.target.closest('[data-fijar]') && p) {
       try {

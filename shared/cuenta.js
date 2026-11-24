@@ -59,6 +59,7 @@ export function cookieSesion(request, token) {
 // Lo que se puede mostrar de un usuario (sin la contraseña).
 // Admins del club: los usuarios que figuran en CLUB_ADMINS (separados por coma). Tienen insignia y pueden moderar.
 const admins = () => (globalThis.process?.env?.CLUB_ADMINS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+export const listaAdmins = () => admins();
 export const esAdmin = (u) => !!u && admins().includes(String(u.usuario).toLowerCase());
 // Verificados: llevan el tilde azul como los admins, pero sin poderes de moderación ni fichas extra.
 export const VERIFICADOS = ['eminenciadelrapretro'];
@@ -282,6 +283,10 @@ export async function guardarImagen(u, tipo, dato) {
     const max = tipo === 'foto' ? 450_000 : 900_000;
     if (typeof dato !== 'string' || dato.length > max) throw new ErrorCuenta('La imagen es muy pesada.');
     if (!IMG_OK.test(dato)) throw new ErrorCuenta('Solo se pueden subir imágenes JPG, PNG o WebP.');
+    // restricciones y revisor automático (ver moderacion.js)
+    const mod = await import('./moderacion.js');
+    await mod.chequear(u.id, 'fotos', ErrorCuenta);
+    if ((await mod.revisarImagen(dato)) === 'mal') throw new ErrorCuenta(await mod.sumarFalta(u.id, 'imagen de perfil inadecuada'), 422);
     await store.set(`${tipo}:${u.id}`, dato);
     p[tipo] = Date.now();
   } else {

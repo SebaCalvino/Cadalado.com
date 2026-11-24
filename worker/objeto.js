@@ -9,6 +9,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { usarAlmacen } from '../shared/store.js';
 import { avisos as avisosGrupo } from '../shared/grupos.js';
+import { ponerRevisor, revisorWorkersAI, hayRevisor } from '../shared/moderacion.js';
 import { idPublico } from '../shared/salas.js';
 import { AlmacenLocal, almacenRuteado, OPERACIONES } from './almacen.js';
 import { handle as royale } from '../games/royale/api.js';
@@ -57,6 +58,8 @@ export class Objeto extends DurableObject {
     super(ctx, env);
     // las claves del panel de Cloudflare (secretos o variables) también quedan a mano para el código común
     for (const k of ['ADMIN_CLAVE', 'CLUB_ADMINS']) if (env[k] && !process.env[k]) process.env[k] = String(env[k]);
+    // revisor automático de imágenes (Workers AI), ver shared/moderacion.js
+    if (env.AI && !hayRevisor()) ponerRevisor(revisorWorkersAI(env.AI));
     this.local = new AlmacenLocal(ctx.storage);
     this.nombre = null;
     this.firmasGrupo = new Map();
