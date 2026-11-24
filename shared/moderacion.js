@@ -1,8 +1,8 @@
 // Moderación de imágenes y restricciones.
 // 1) Cada foto que se sube (muro, foto de perfil y portada) pasa por un revisor automático: un modelo de IA de
 //    Cloudflare (Workers AI) que mira la imagen y dice si es apta. Si no lo es, no se publica y la cuenta suma
-//    una falta. Si el revisor no está disponible, la foto del muro queda "en revisión" hasta que un admin la apruebe.
-// 2) Faltas: 1 = aviso; 2 en 30 días = 3 días sin subir fotos; 3 o más = 7 días sin publicar nada.
+//    un aviso. Si el revisor no está disponible, la foto del muro queda "en revisión" hasta que un admin la apruebe.
+// 2) Hasta 3 avisos por día por fotos rechazadas; al tercero, sin publicar hasta el día siguiente.
 //    Los admins también pueden restringir a alguien a mano (sin fotos o sin publicar).
 import { getStore } from './store.js';
 
@@ -91,8 +91,9 @@ const cuando = (ts) => {
 // Tira el error si la cuenta no puede hacer eso ahora ('fotos' o 'publicar').
 export async function chequear(uid, que, Err) {
   const r = await restriccion(uid);
-  if (r.publicar) throw new Err(`Tenés prohibido publicar por ${cuando(r.publicar)} por subir contenido inadecuado.`, 403);
-  if (que === 'fotos' && r.fotos) throw new Err(`No podés subir fotos por ${cuando(r.fotos)} por subir contenido inadecuado.`, 403);
+  const por = r.motivo === 'restricción de un admin' ? 'por decisión de un admin' : 'porque subiste fotos que no pasaron el filtro';
+  if (r.publicar) throw new Err(`No podés publicar por ${cuando(r.publicar)} ${por}.`, 403);
+  if (que === 'fotos' && r.fotos) throw new Err(`No podés subir fotos por ${cuando(r.fotos)} ${por}.`, 403);
 }
 export async function restringir(uid, { fotos = null, publicar = null, motivo = '' } = {}) {
   const s = getStore();
@@ -103,24 +104,16 @@ export async function restringir(uid, { fotos = null, publicar = null, motivo = 
   await s.set(`mod:restr:${uid}`, JSON.stringify(r));
   return restriccion(uid);
 }
-// Suma una falta y aplica la sanción que corresponda. Devuelve el texto para mostrarle a la persona.
-export async function sumarFalta(uid, motivo = 'contenido inadecuado') {
-  if (!uid) return 'Esa imagen no está permitida.';
-  const s = getStore(), ahora = Date.now();
-  const faltas = (parse(await s.get(`mod:faltas:${uid}`)) || []).filter((t) => ahora - t < 30 * DIA);
-  faltas.push(ahora);
-  await s.set(`mod:faltas:${uid}`, JSON.stringify(faltas.slice(-20)));
-  const n = faltas.length;
+// Una foto que no pasó el filtro (muro normal, foto de perfil o portada): hasta 3 avisos por día;
+// con el tercero no podés publicar nada hasta mañana (hora de Argentina).
+const HUSO = 3 * 3600_000;
+const diaAR = (t = Date.now()) => Math.floor((t - HUSO) / DIA);
+export async function avisoRechazo(uid) {
+  if (!uid) return 'Esa foto no pasó el filtro: no se puede subir.';
+  const n = await getStore().incr(`mod:rech:${uid}:${diaAR()}`, 2 * 86400);
   if (n >= 3) {
-    await restringir(uid, { publicar: ahora + 7 * DIA, fotos: ahora + 30 * DIA, motivo });
-    return 'Esa imagen no está permitida. Es tu tercera falta: no podés publicar nada por 7 días.';
+    await restringir(uid, { publicar: (diaAR() + 1) * DIA + HUSO, motivo: 'fotos que no pasaron el filtro' });
+    return 'Esa foto no pasó el filtro (aviso 3 de 3). No podés publicar hasta mañana.';
   }
-  if (n === 2) {
-    await restringir(uid, { fotos: ahora + 3 * DIA, motivo });
-    return 'Esa imagen no está permitida. Es tu segunda falta: no podés subir fotos por 3 días.';
-  }
-  return 'Esa imagen no está permitida en cadalado. Si volvés a subir algo así, te quedás sin subir fotos.';
-}
-export async function faltasDe(uid) {
-  return ((parse(await getStore().get(`mod:faltas:${uid}`)) || []).filter((t) => Date.now() - t < 30 * DIA)).length;
+  return `Esa foto no pasó el filtro: no se puede subir (aviso ${n} de 3; al tercero no podés publicar hasta mañana).`;
 }

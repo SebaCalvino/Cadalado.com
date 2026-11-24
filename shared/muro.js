@@ -96,23 +96,25 @@ async function uidsAdmins() {
 
 // Repaso de las fotos que se subieron antes del filtro (o mientras no andaba): de a pocas por vez, cada vez que
 // alguien mira el muro. Las inadecuadas se ocultan y les llega el aviso a los admins.
+// Dos muros: el normal ('muro:') y la sección oculta ('murox:', se abre con la clave en la lobby).
+const pre = (zona) => (zona === 'x' ? 'murox:' : 'muro:');
 let repasando = false;
-async function repasarFotos(s, todos) {
+async function repasarFotos(s, todos, M) {
   if (repasando || !mod.hayRevisor()) return;
   const pendientes = Object.values(todos).map(parse).filter((p) => p && p.foto && !p.revisada && !p.oculto).slice(0, 3);
   if (!pendientes.length) return;
   repasando = true;
   try {
     for (const p of pendientes) {
-      const f = await s.get(`muro:foto:${p.id}`);
+      const f = await s.get(`${M}foto:${p.id}`);
       const v = f ? await mod.revisarImagen(f) : 'ok';
       if (!v) break; // el revisor no contestó: se prueba en otro momento
-      const actual = parse(await s.hget('muro:posts', p.id));
+      const actual = parse(await s.hget(M + 'posts', p.id));
       if (!actual) continue;
       actual.revisada = true;
       if (v === 'mal') { actual.oculto = Date.now(); actual.revision = true; }
-      await s.hset('muro:posts', p.id, JSON.stringify(actual));
-      if (v === 'mal') await avisoMod(await uidsAdmins(), `El filtro ocultó una foto vieja de ${actual.nombre}. Revisala y borrala o sancioná.`, p.id, 'Foto inadecuada').catch(() => null);
+      await s.hset(M + 'posts', p.id, JSON.stringify(actual));
+      if (v === 'mal') await avisoMod(await uidsAdmins(), `El filtro ocultó una foto vieja de ${actual.nombre}. Revisala y borrala si hace falta.`, p.id, 'Foto inadecuada').catch(() => null);
     }
   } finally {
     repasando = false;
@@ -120,17 +122,18 @@ async function repasarFotos(s, todos) {
 }
 
 // ---------------------------------------------------------------- muro
-export async function leerMuro(u, { antes } = {}) {
+export async function leerMuro(u, { antes, zona } = {}) {
+  const M = pre(zona);
   const s = getStore();
-  const [todos, cuentas] = await Promise.all([s.hgetall('muro:posts'), s.hgetall('muro:cuentas')]);
-  repasarFotos(s, todos).catch(() => null);
+  const [todos, cuentas] = await Promise.all([s.hgetall(M + 'posts'), s.hgetall(M + 'cuentas')]);
+  repasarFotos(s, todos, M).catch(() => null);
   const tope = Number(antes) || Infinity;
   // las fijadas por un admin van primero
   const lista = Object.values(todos).map(parse).filter((p) => p && p.t < tope && visible(p, u)).sort((a, b) => !!b.fijado - !!a.fijado || b.t - a.t);
   const ver = lista.slice(0, MAX_VISTA);
   // los primeros comentarios de cada una (los de verificados adelante), con los autores al día
   const conResp = ver.filter((p) => Number(cuentas[`r:${p.id}`] || 0) > 0);
-  const resps = await Promise.all(conResp.map(async (p) => (await s.lrange(`muro:resp:${p.id}`, 0, 99)).map(parse).filter(Boolean)));
+  const resps = await Promise.all(conResp.map(async (p) => (await s.lrange(`${M}resp:${p.id}`, 0, 99)).map(parse).filter(Boolean)));
   const todas = await alDia(resps.flat());
   let k = 0;
   const primeras = new Map(conResp.map((p, i) => { const r = todas.slice(k, k + resps[i].length); k += resps[i].length; return [p.id, ordenar(r).slice(0, PRIMERAS).map((x) => vista(x, u))]; }));
@@ -142,7 +145,8 @@ export async function leerMuro(u, { antes } = {}) {
   };
 }
 
-export async function publicar(request, u, { nombre, texto, foto }) {
+export async function publicar(request, u, { nombre, texto, foto, zona }) {
+  const M = pre(zona);
   const t = limpiarTexto(texto, 600);
   let f = null;
   if (foto) {
@@ -151,27 +155,29 @@ export async function publicar(request, u, { nombre, texto, foto }) {
     f = foto;
   }
   if (!t && !f) throw err('Escribí algo o subí una foto.');
-  if (f && !u) throw err('Para subir fotos tenés que entrar con tu cuenta.', 401);
-  await mod.chequear(u?.id, f ? 'fotos' : 'publicar', ErrorCuenta);
-  await limitar(request, 'muro', 20);
-  await frenar(request, u, 'muro', 2, 8);
-  // la foto pasa por el revisor automático: si no es apta no se publica y suma una falta;
-  // si el revisor no pudo decidir, sale "en revisión" (solo la ven quien la subió y los admins hasta que la aprueben)
+  const oculta = zona === 'x'; // la sección oculta no tiene avisos ni bloqueos (el filtro de fotos sí)
+  if (f && !u && !oculta) throw err('Para subir fotos tenés que entrar con tu cuenta.', 401);
+  if (!oculta) await mod.chequear(u?.id, f ? 'fotos' : 'publicar', ErrorCuenta);
+  await limitar(request, oculta ? 'murox' : 'muro', 20);
+  await frenar(request, u, oculta ? 'murox' : 'muro', 2, 8);
+  // la foto pasa por el revisor automático: si no es apta no se sube (en el muro normal, al tercer aviso del día
+  // no podés publicar hasta mañana); si el revisor no pudo decidir, sale "en revisión" (solo la ven quien la subió
+  // y los admins hasta que la aprueben)
   const veredicto = f ? await mod.revisarImagen(f) : 'ok';
-  if (veredicto === 'mal') throw err(await mod.sumarFalta(u.id, 'foto inadecuada en el muro'), 422);
+  if (veredicto === 'mal') throw err(oculta || !u ? 'Esa foto no pasó el filtro: no se puede subir.' : await mod.avisoRechazo(u.id), 422);
   const s = getStore();
   const p = { id: nuevoId(), ...autor(u, nombre), texto: t, foto: !!f, t: Date.now() };
   if (f && veredicto !== 'ok') p.revision = true;
   if (f && veredicto === 'ok') p.revisada = true;
   const clave = nuevaClave();
-  if (f) await s.set(`muro:foto:${p.id}`, f);
-  await Promise.all([s.hset('muro:posts', p.id, JSON.stringify(p)), s.hset('muro:claves', p.id, clave)]);
-  await podar(s);
+  if (f) await s.set(`${M}foto:${p.id}`, f);
+  await Promise.all([s.hset(M + 'posts', p.id, JSON.stringify(p)), s.hset(M + 'claves', p.id, clave)]);
+  await podar(s, M);
   // misión del evento: hacer una publicación con foto y texto
-  if (u && f && t) await sumarMision(u.id, 'foto').catch(() => null);
+  if (u && f && t && !oculta) await sumarMision(u.id, 'foto').catch(() => null);
   if (p.revision) await avisoMod(await uidsAdmins(), `${p.nombre} subió una foto que quedó en revisión. Mirala y aprobala o borrala.`, p.id, 'Foto para revisar').catch(() => null);
-  // a sus amigos les llega el aviso de que publicó
-  if (u) {
+  // a sus amigos les llega el aviso de que publicó (de la sección oculta, no)
+  if (u && !oculta) {
     const rel = await s.hgetall(`amigos:${u.id}`);
     const amigos = Object.entries(rel).filter(([, e]) => e === 'amigo').map(([id]) => id);
     if (amigos.length) await notificar(amigos, { tipo: 'post', ts: p.t, post: p.id, texto: (t || 'Subió una foto').slice(0, 90), ...quienSoy(u) });
@@ -204,32 +210,33 @@ export async function notisDe(uid) {
 }
 
 // Deja solo las últimas MAX_POSTS publicaciones.
-async function podar(s) {
-  const todos = Object.values(await s.hgetall('muro:posts')).map(parse).filter(Boolean);
+async function podar(s, M) {
+  const todos = Object.values(await s.hgetall(M + 'posts')).map(parse).filter(Boolean);
   if (todos.length <= MAX_POSTS) return;
   todos.sort((a, b) => b.t - a.t);
-  for (const p of todos.slice(MAX_POSTS)) await borrarPost(s, p);
+  for (const p of todos.slice(MAX_POSTS)) await borrarPost(s, p, M);
 }
-async function borrarPost(s, p) {
+async function borrarPost(s, p, M) {
   await Promise.all([
-    s.hdel('muro:posts', [p.id]),
-    s.hdel('muro:claves', [p.id]),
-    s.hdel('muro:cuentas', [`l:${p.id}`, `r:${p.id}`]),
-    p.foto ? s.del(`muro:foto:${p.id}`) : null,
-    s.del(`muro:resp:${p.id}`),
-    s.del(`muro:l:${p.id}`),
-    s.del(`muro:rc:${p.id}`),
+    s.hdel(M + 'posts', [p.id]),
+    s.hdel(M + 'claves', [p.id]),
+    s.hdel(M + 'cuentas', [`l:${p.id}`, `r:${p.id}`]),
+    p.foto ? s.del(`${M}foto:${p.id}`) : null,
+    s.del(`${M}resp:${p.id}`),
+    s.del(`${M}l:${p.id}`),
+    s.del(`${M}rc:${p.id}`),
   ]);
 }
 
-export async function foto(id, u = null) {
+export async function foto(id, u = null, zona = '') {
+  const M = pre(zona);
   if (!idOk(id)) return null;
   const s = getStore();
-  const p = parse(await s.hget('muro:posts', id));
+  const p = parse(await s.hget(M + 'posts', id));
   if (!p) return null;
   const privada = !!(p.revision || p.oculto);
   if (privada && !(esAdmin(u) || (u && p.uid === u.id))) return null;
-  const f = await s.get(`muro:foto:${id}`);
+  const f = await s.get(`${M}foto:${id}`);
   const m = f && FOTO_OK.exec(f);
   if (!m) return null;
   return { tipo: `image/${m[1]}`, bytes: Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)), privada };
@@ -239,17 +246,18 @@ export async function foto(id, u = null) {
 const DENUNCIAS_PARA_OCULTAR = 3;
 // Denunciar una publicación (con cuenta, una vez por cuenta). Con 3 denuncias (o una de un admin) se oculta
 // hasta que un admin la revise.
-export async function denunciar(request, u, { id }) {
+export async function denunciar(request, u, { id, zona }) {
+  const M = pre(zona);
   if (!u) throw err('Entrá con tu cuenta para denunciar.', 401);
   const s = getStore();
-  const p = await postDe(s, id);
+  const p = await postDe(s, id, M);
   if (p.uid === u.id) throw err('No podés denunciar tu propia publicación.');
   await frenar(request, u, 'denuncia', 5, 20);
-  if (!(await s.setNX(`muro:den:${id}:${u.id}`, '1', 30 * 86400_000))) return { ok: true, ya: true };
+  if (!(await s.setNX(`${M}den:${id}:${u.id}`, '1', 30 * 86400_000))) return { ok: true, ya: true };
   p.denuncias = (p.denuncias || 0) + 1;
   const ocultar = !p.oculto && (p.denuncias >= DENUNCIAS_PARA_OCULTAR || esAdmin(u));
   if (ocultar) p.oculto = Date.now();
-  await s.hset('muro:posts', p.id, JSON.stringify(p));
+  await s.hset(M + 'posts', p.id, JSON.stringify(p));
   if (ocultar) {
     await avisoMod(await uidsAdmins(), `Se ocultó una publicación de ${p.nombre} por denuncias. Revisala.`, p.id, 'Publicación denunciada').catch(() => null);
     if (p.uid) await avisoMod([p.uid], 'Una publicación tuya se ocultó por denuncias. Un admin la va a revisar.', p.id).catch(() => null);
@@ -257,21 +265,20 @@ export async function denunciar(request, u, { id }) {
   return { ok: true, oculta: !!p.oculto };
 }
 // Acciones de los admins sobre una publicación: aprobar la foto, volver a mostrarla o borrarla y sancionar.
-export async function moderar(u, { id, accion }) {
+export async function moderar(u, { id, accion, zona }) {
+  const M = pre(zona);
   if (!esAdmin(u)) throw err('Solo los admins pueden moderar.', 403);
   const s = getStore();
-  const p = await postDe(s, id);
+  const p = await postDe(s, id, M);
   if (accion === 'aprobar' || accion === 'mostrar') {
     delete p.revision; delete p.oculto; delete p.denuncias;
     p.revisada = true;
-    await s.hset('muro:posts', p.id, JSON.stringify(p));
+    await s.hset(M + 'posts', p.id, JSON.stringify(p));
     return { ok: true };
   }
-  if (accion === 'sancionar') {
-    let texto = '';
-    if (p.uid) texto = await mod.sumarFalta(p.uid, 'publicación inadecuada');
-    await borrarPost(s, p);
-    if (p.uid) await avisoMod([p.uid], `Un admin borró una publicación tuya por contenido inadecuado. ${texto}`).catch(() => null);
+  if (accion === 'borrar') {
+    await borrarPost(s, p, M);
+    if (p.uid) await avisoMod([p.uid], 'Un admin borró una publicación tuya por contenido inadecuado.').catch(() => null);
     return { ok: true, borrada: true };
   }
   throw err('Acción inválida.');
@@ -288,110 +295,117 @@ export async function restringirCuenta(u, { usuario, tipo, dias }) {
   else if (tipo === 'publicar') await mod.restringir(otro.id, { publicar: hasta, fotos: hasta, motivo: 'restricción de un admin' });
   else throw err('Tipo inválido.');
   if (tipo !== 'nada') await avisoMod([otro.id], tipo === 'fotos' ? `Un admin te sacó el permiso de subir fotos por ${Math.round((hasta - Date.now()) / 86400_000)} días.` : `Un admin te prohibió publicar por ${Math.round((hasta - Date.now()) / 86400_000)} días.`).catch(() => null);
-  return { ok: true, restriccion: await mod.restriccion(otro.id), faltas: await mod.faltasDe(otro.id) };
+  return { ok: true, restriccion: await mod.restriccion(otro.id) };
 }
 
-async function postDe(s, id) {
+async function postDe(s, id, M) {
   if (!idOk(id)) throw err('No existe esa publicación.', 404);
-  const p = parse(await s.hget('muro:posts', id));
+  const p = parse(await s.hget(M + 'posts', id));
   if (!p) throw err('Esa publicación ya no está.', 404);
   return p;
 }
 
 // Me gusta: uno por dispositivo; si lo volvés a tocar, se saca.
-export async function likear(request, { id, dispositivo }) {
+export async function likear(request, { id, dispositivo, zona }) {
+  const M = pre(zona);
   if (!dispOk(dispositivo)) throw err('Falta el dispositivo.');
   const s = getStore();
-  await postDe(s, id);
+  await postDe(s, id, M);
   await limitar(request, 'like', 300);
   await frenar(request, null, 'like', 40, 200);
-  const marca = `muro:dio:${id}:${dispositivo}`;
+  const marca = `${M}dio:${id}:${dispositivo}`;
   let diste;
   let n;
   if (await s.setNX(marca, '1', 400 * 86400_000)) {
-    n = await s.incr(`muro:l:${id}`);
+    n = await s.incr(`${M}l:${id}`);
     diste = true;
   } else {
     await s.del(marca);
-    n = Math.max(0, await s.incrby(`muro:l:${id}`, -1));
+    n = Math.max(0, await s.incrby(`${M}l:${id}`, -1));
     diste = false;
   }
-  await s.hset('muro:cuentas', `l:${id}`, String(n));
+  await s.hset(M + 'cuentas', `l:${id}`, String(n));
   return { likes: n, diste };
 }
 
-export async function responder(request, u, { id, nombre, texto }) {
+export async function responder(request, u, { id, nombre, texto, zona }) {
+  const M = pre(zona);
   const t = limpiarTexto(texto, 300);
   if (!t) throw err('Escribí tu comentario.');
   const s = getStore();
-  const post = await postDe(s, id);
+  const post = await postDe(s, id, M);
   if (!visible(post, u)) throw err('Esa publicación ya no está.', 404);
-  await mod.chequear(u?.id, 'publicar', ErrorCuenta);
+  if (zona !== 'x') await mod.chequear(u?.id, 'publicar', ErrorCuenta);
   await limitar(request, 'resp', 80);
   await frenar(request, u, 'resp', 5, 30);
   const r = { id: nuevoId(), ...autor(u, nombre), texto: t, t: Date.now() };
-  const antes = (await s.lrange(`muro:resp:${id}`, 0, 99)).map(parse).filter(Boolean);
-  await s.lpush(`muro:resp:${id}`, JSON.stringify(r), 100);
+  const antes = (await s.lrange(`${M}resp:${id}`, 0, 99)).map(parse).filter(Boolean);
+  await s.lpush(`${M}resp:${id}`, JSON.stringify(r), 100);
   // avisos: a quien publicó ("te comentaron") y a los que ya habían comentado ("te respondieron")
   const de = u ? quienSoy(u) : { de: r.nombre, usuario: '', foto: 0, look: null, admin: false };
   const yo = u?.id;
   if (post.uid && post.uid !== yo) await notificar([post.uid], { tipo: 'resp', ts: r.t, post: id, texto: t.slice(0, 90), ...de });
   const otros = antes.map((x) => x.uid).filter((x) => x && x !== yo && x !== post.uid);
   if (otros.length) await notificar(otros, { tipo: 'hilo', ts: r.t, post: id, texto: t.slice(0, 90), ...de });
-  const n = await s.incr(`muro:rc:${id}`);
-  await s.hset('muro:cuentas', `r:${id}`, String(Math.min(n, 100)));
+  const n = await s.incr(`${M}rc:${id}`);
+  await s.hset(M + 'cuentas', `r:${id}`, String(Math.min(n, 100)));
   return { respuesta: vista(r, u), respuestas: Math.min(n, 100) };
 }
 
-export async function respuestas(u, id) {
+export async function respuestas(u, id, zona = '') {
+  const M = pre(zona);
   if (!idOk(id)) throw err('No existe esa publicación.', 404);
-  const raw = await getStore().lrange(`muro:resp:${id}`, 0, 99);
+  const raw = await getStore().lrange(`${M}resp:${id}`, 0, 99);
   return { respuestas: ordenar(await alDia(raw.map(parse).filter(Boolean))).map((r) => vista(r, u)) };
 }
 
-export async function borrar(u, { id, clave }) {
+export async function borrar(u, { id, clave, zona }) {
+  const M = pre(zona);
   const s = getStore();
-  const p = await postDe(s, id);
-  const suya = await s.hget('muro:claves', id);
+  const p = await postDe(s, id, M);
+  const suya = await s.hget(M + 'claves', id);
   const ok = (clave && suya && clave === suya) || (u && ((p.uid && p.uid === u.id) || esAdmin(u)));
   if (!ok) throw err('Solo quien la publicó puede borrarla.', 403);
-  await borrarPost(s, p);
+  await borrarPost(s, p, M);
   return { ok: true };
 }
 
 // Editar el texto: quien la publicó (con cuenta) o un admin.
-export async function editar(u, { id, texto }) {
+export async function editar(u, { id, texto, zona }) {
+  const M = pre(zona);
   const s = getStore();
-  const p = await postDe(s, id);
+  const p = await postDe(s, id, M);
   if (!u || !((p.uid && p.uid === u.id) || esAdmin(u))) throw err('Solo quien la publicó o un admin puede editarla.', 403);
   const t = limpiarTexto(texto, 600);
   if (!t && !p.foto) throw err('Escribí algo.');
   p.texto = t;
   p.editado = Date.now();
-  await s.hset('muro:posts', p.id, JSON.stringify(p));
+  await s.hset(M + 'posts', p.id, JSON.stringify(p));
   return { ok: true, texto: t };
 }
 // Fijar arriba del muro (solo admins).
-export async function fijar(u, { id, valor }) {
+export async function fijar(u, { id, valor, zona }) {
+  const M = pre(zona);
   if (!esAdmin(u)) throw err('Solo los admins pueden fijar publicaciones.', 403);
   const s = getStore();
-  const p = await postDe(s, id);
+  const p = await postDe(s, id, M);
   p.fijado = valor ? Date.now() : 0;
-  await s.hset('muro:posts', p.id, JSON.stringify(p));
+  await s.hset(M + 'posts', p.id, JSON.stringify(p));
   return { ok: true, fijado: !!p.fijado };
 }
 // Borrar un comentario: quien lo escribió (con cuenta) o un admin.
-export async function borrarRespuesta(u, { id, rid }) {
+export async function borrarRespuesta(u, { id, rid, zona }) {
+  const M = pre(zona);
   if (!idOk(id)) throw err('No existe esa publicación.', 404);
   const s = getStore();
-  const lista = (await s.lrange(`muro:resp:${id}`, 0, 99)).map(parse).filter(Boolean);
+  const lista = (await s.lrange(`${M}resp:${id}`, 0, 99)).map(parse).filter(Boolean);
   const r = lista.find((x) => x.id === rid);
   if (!r) throw err('Ese comentario ya no está.', 404);
   if (!u || !((r.uid && r.uid === u.id) || esAdmin(u))) throw err('Solo quien lo escribió o un admin puede borrarlo.', 403);
-  await s.del(`muro:resp:${id}`);
-  for (const x of lista.filter((x) => x !== r).reverse()) await s.lpush(`muro:resp:${id}`, JSON.stringify(x), 100);
+  await s.del(`${M}resp:${id}`);
+  for (const x of lista.filter((x) => x !== r).reverse()) await s.lpush(`${M}resp:${id}`, JSON.stringify(x), 100);
   const n = Math.max(0, lista.length - 1);
-  await s.hset('muro:cuentas', `r:${id}`, String(n));
+  await s.hset(M + 'cuentas', `r:${id}`, String(n));
   return { ok: true, respuestas: n };
 }
 

@@ -286,7 +286,7 @@ export async function guardarImagen(u, tipo, dato) {
     // restricciones y revisor automático (ver moderacion.js)
     const mod = await import('./moderacion.js');
     await mod.chequear(u.id, 'fotos', ErrorCuenta);
-    if ((await mod.revisarImagen(dato)) === 'mal') throw new ErrorCuenta(await mod.sumarFalta(u.id, 'imagen de perfil inadecuada'), 422);
+    if ((await mod.revisarImagen(dato)) === 'mal') throw new ErrorCuenta(await mod.avisoRechazo(u.id), 422);
     await store.set(`${tipo}:${u.id}`, dato);
     p[tipo] = Date.now();
   } else {
