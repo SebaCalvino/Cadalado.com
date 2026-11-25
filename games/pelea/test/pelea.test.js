@@ -179,7 +179,7 @@ async function req(metodo, ruta, body) {
 
 test('sala online: equipos, luchador, bots que completan y resultado', async () => {
   const A = 'pidAnfitrion00001', B = 'pidInvitado000002';
-  const { code } = await req('POST', '/crear', { pid: A, nombre: 'Ana', opciones: { luchador: 'julo', modo: '2v2' } });
+  const { code } = await req('POST', '/crear', { pid: A, nombre: 'Ana', opciones: { luchador: 'dobro', modo: '2v2' } });
   assert.ok(code);
   const accion = (pid, msg) => req('POST', `/salas/${code}`, { pid, ping: 1, msg });
   const ver = async (pid) => (await req('GET', `/salas/${code}?pid=${pid}&ping=1`)).estado;
@@ -187,7 +187,7 @@ test('sala online: equipos, luchador, bots que completan y resultado', async () 
   await accion(B, { t: 'join', nombre: 'Beto' });
   let e = await ver(A);
   assert.equal(e.modo, '2v2');
-  assert.equal(e.luchador[e.yo], 'julo');
+  assert.equal(e.luchador[e.yo], 'dobro');
   e = await ver(B);
   const idB = e.yo;
   assert.ok(['a', 'b'].includes(e.equipos[idB]));

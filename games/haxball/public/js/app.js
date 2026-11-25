@@ -103,7 +103,7 @@ function menu() {
 // Fondo del menú: un partido de bots del club, frenado en una jugada (como en pausa)
 function partidoDeFondo(canvas) {
   const m = nuevoMundo('big');
-  const npcs = ['glinsky', 'julo', 'faur', 'volcho', 'angeles', 'olcho', 'mati', 'dobro'];
+  const npcs = ['netanyahu', 'milei', 'trump', 'volcho', 'maica', 'olcho', 'mati', 'dobro'];
   npcs.forEach((n, i) => m.jug.set('bot' + n, { x: 0, y: 0, vx: 0, vy: 0, equipo: i % 2 ? 'azul' : 'rojo' }));
   acomodar(m, 'rojo');
   for (let k = 0; k < 520; k++) { const e = new Map(); for (const id of m.jug.keys()) e.set(id, pensarBot(m, id, k / 60)); paso(m, e); if (m.gol) { m.gol = null; acomodar(m, 'azul'); } }
@@ -296,7 +296,7 @@ function abrirLocal(entrenar) {
   const soltar = medidor(lienzo);
   const tec = teclado(), joy = tactil(app);
   const yo = nombreGuardado() || 'Vos';
-  const looks = { j1: lookParaDibujo(lookGuardado() || {}), j2: { ...POR_ID.julo.look } };
+  const looks = { j1: lookParaDibujo(lookGuardado() || {}), j2: { ...POR_ID.milei.look } };
   try { looks.j1 = lookParaDibujo(JSON.parse(localStorage.getItem('cadalado.look'))) ; } catch {}
   const caras = new Map();
   for (const [id, l] of Object.entries(looks)) caraRedonda(l, 96).then((c) => caras.set(id, c)).catch(() => {});

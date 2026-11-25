@@ -225,7 +225,7 @@
     const personajes = NPCS.filter((n) => !['capitan', 'claude'].includes(n.id));
 
     // arriba, como en los pósters: los nombres del reparto
-    const reparto = ['glinsky', 'julo', 'paloma', 'trump', 'netanyahu', 'milei', 'bigjeff', 'charliekirk', 'dobro', 'teo', 'faur', 'marti'];
+    const reparto = ['paloma', 'trump', 'netanyahu', 'milei', 'bigjeff', 'charliekirk', 'dobro', 'teo', 'trosman', 'mati', 'batata', 'vicky'];
     const POR = Object.fromEntries(NPCS.map((n) => [n.id, n]));
     $('[data-reparto]').innerHTML = reparto.filter((id) => POR[id]).map((id, i) => `<span style="animation-delay:${(0.2 + i * 0.06).toFixed(2)}s">${esc(POR[id].nombre)}</span>`).join('');
     // abajo, el bloque de créditos
@@ -240,7 +240,7 @@
     }).catch(() => $('.hero').classList.add('sin3d'));
 
     // el elenco en fila: el del medio más grande, y los demás a los costados
-    const fila = ['julo', 'marti', 'glinsky', 'ferchus', 'dobro', 'chapa', 'paloma', 'teo', 'faur', 'elidiprimio', 'maica'];
+    const fila = ['maica', 'teo', 'milei', 'ferchus', 'dobro', 'chapa', 'paloma', 'trump', 'netanyahu', 'elidiprimio', 'vicky'];
     const medio = Math.floor(fila.length / 2);
     $('[data-elenco]').innerHTML = fila.map((id, i) => {
       const d = Math.abs(i - medio), clase = d === 0 ? 'grande' : d === 1 ? 'medio' : d >= 4 ? 'lejos' : d === 3 ? 'medio-lejos' : '';

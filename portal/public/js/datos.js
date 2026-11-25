@@ -10,11 +10,11 @@ export const JUEGOS = [
   {
     id: 'despacho',
     rendimiento: 'liviano',
-    nombre: 'El despacho de Asman',
+    nombre: 'El escape de Jeffrey',
     estado: 'disponible',
     nuevo: true,
     url: '/despacho/',
-    linea: 'Te quedaste encerrado en la dirección. Aguantá de 00:00 a 06:00 con dos puertas, dos luces, las cámaras del colegio y una batería que no alcanza para todo.',
+    linea: 'Jeffrey se quedó encerrado en la dirección. Aguantá de 00:00 a 06:00 con dos puertas, dos luces, las cámaras del colegio, tres presidentes sueltos y una batería que no alcanza para todo.',
     datos: [['Jugadores', '1'], ['Modalidad', 'Terror, de a uno'], ['Noche', '5 minutos']],
     color: '#c23b3b',
     captura: '/img/despacho-poster-chico.webp',

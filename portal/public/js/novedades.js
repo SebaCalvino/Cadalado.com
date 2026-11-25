@@ -46,8 +46,8 @@ const NOVEDADES = [
     id: 'publicaciones', etiqueta: 'El club', color: '#7aa2ff',
     titulo: 'Publicaciones: te avisamos',
     texto: 'Ahora te llega un aviso cuando un amigo hace una publicación o cuando te comentan, y editás lo tuyo ahí mismo, sin ventanitas.',
-    avisos: [['marti', 'Marti', 'hizo una publicación: “¿Quién se suma a una de Battle Shmitz?”'], ['teo', 'Teo Perles', 'comentó tu publicación: “T-t-todo bien, me sumo”'], ['suti', 'Suti', 'respondió en una publicación: “Jajaja, yo también”']],
-    mini: '/img/personajes/marti.webp', imagenes: [], accion: { texto: 'Ver publicaciones', href: '/#muro' },
+    avisos: [['maica', 'Maica', 'hizo una publicación: “¿Quién se suma a una de Battle Shmitz?”'], ['teo', 'Teo Perles', 'comentó tu publicación: “T-t-todo bien, me sumo”'], ['suti', 'Suti', 'respondió en una publicación: “Jajaja, yo también”']],
+    mini: '/img/personajes/maica.webp', imagenes: [], accion: { texto: 'Ver publicaciones', href: '/#muro' },
   },
 ];
 

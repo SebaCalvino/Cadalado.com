@@ -28,22 +28,27 @@ export const SKINS = [
   { id: 'vicky', rareza: 'epica', precio: 500, frase: 'Solo tarjeta o efectivo.' },
   { id: 'dorin', rareza: 'rara', precio: 500, frase: 'No me estoy quedando pelado. Es la luz.' },
   { id: 'suti', rareza: 'epica', precio: 500, frase: 'La Torá dice que hay que estar alegre. Jajajaja.' },
-  { id: 'marti', rareza: 'epica', precio: 500, frase: 'Una vez Asman entró a mi clase. Le enseñé quién manda.' },
   { id: 'maica', rareza: 'rara', precio: 500, frase: '¿Alguien tiene el resumen de química?' },
   { id: 'trosman', rareza: 'rara', precio: 500, frase: 'YA ESTÁ, Shmitz y Jávila.' },
   { id: 'batata', rareza: 'mitica', precio: 500, frase: '¡Fe, gloria y aguante el Gasolero!' },
   { id: 'angie', rareza: 'rara', precio: 500, frase: '¿Vieron a Nacho? Qué lindo que es Nacho.' },
   { id: 'olcho', rareza: 'rara', precio: 500, frase: 'Hola, soy la rata. Jaja.' },
-  { id: 'sandra', rareza: 'rara', precio: 500, frase: 'Desde el caso Bernstein no volví a ser la misma.' },
   { id: 'franba', rareza: 'epica', precio: 500, frase: 'No me estoy quedando pelado. Es la luz.' },
   { id: 'elidiprimio', rareza: 'epica', precio: 500, frase: '¿Qué hacen, manga de wops?' },
-  { id: 'julo', rareza: 'epica', precio: 500, frase: 'Hice un deploy en la heladera. Anda.' },
-  { id: 'faur', rareza: 'epica', precio: 500, frase: 'Uno más y me voy. Mentira, me quedo.' },
   { id: 'volcho', rareza: 'rara', precio: 500, frase: '¿Quién? El volcho.' },
-  { id: 'glinsky', rareza: 'epica', precio: 500, frase: 'Esto es una tecnología exponencial, ¿se dan cuenta?' },
-  { id: 'angeles', rareza: 'legendaria', precio: 500, frase: 'Mi stack: HTML, CSS y danza contemporánea.' },
   { id: 'dobro', rareza: 'mitica', precio: 500, frase: 'La casa siempre gana. La casa soy yo.' },
   { id: 'mati', rareza: 'legendaria', precio: 500, frase: 'Queque.' },
+];
+
+// Skins ESCONDIDAS: personajes que se sacaron del juego (ver shared/public/npcs-retirados.js). No se venden, no salen
+// en el cofre ni en el casillero. Quien las compró las sigue teniendo guardadas. Para volver a ponerlas: pasar la fila a SKINS.
+export const ESCONDIDAS = [
+  { id: 'marti', rareza: 'epica', precio: 500, frase: 'Una vez Asman entró a mi clase. Le enseñé quién manda.' },
+  { id: 'sandra', rareza: 'rara', precio: 500, frase: 'Desde el caso Bernstein no volví a ser la misma.' },
+  { id: 'julo', rareza: 'epica', precio: 500, frase: 'Hice un deploy en la heladera. Anda.' },
+  { id: 'faur', rareza: 'epica', precio: 500, frase: 'Uno más y me voy. Mentira, me quedo.' },
+  { id: 'glinsky', rareza: 'epica', precio: 500, frase: 'Esto es una tecnología exponencial, ¿se dan cuenta?' },
+  { id: 'angeles', rareza: 'legendaria', precio: 500, frase: 'Mi stack: HTML, CSS y danza contemporánea.' },
 ];
 
 // Skins que ya no se venden (las comunes de antes): el que la tenía la sigue teniendo, nadie más la consigue.

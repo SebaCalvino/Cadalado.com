@@ -70,7 +70,7 @@ test('kart: acelera, derrapa con mini-turbo, choca contra el muro y cuenta las v
 });
 
 test('bots: ocho NPC dan tres vueltas parejas sin quedarse trabados', () => {
-  const npcs = ['volcho', 'marti', 'dobro', 'glinsky', 'teo', 'maica', 'faur', 'julo'];
+  const npcs = ['volcho', 'trump', 'dobro', 'milei', 'teo', 'maica', 'netanyahu', 'ferchus'];
   const ks = npcs.map((n, i) => ({ k: crearKart(pista, i), e: estilo(n, i), fin: null }));
   let t = 0;
   while (t < 260 && ks.some((b) => b.fin == null)) {
@@ -131,7 +131,7 @@ test('ítems: la tiza viaja por la pista y le pega al de adelante; el dueño no 
   // el bot tira la tiza si tiene a alguien adelante y alineado
   const bot = crearKart(pista, 0);
   bot.s = 200; bot.d = 0;
-  assert.equal(usarItem('tiza', 2, bot, estilo('marti', 0), { L: pista.L, adelante: { s: 220, d: 0.5 }, atras: null, cerca: 0, curva: 0 }), true);
+  assert.equal(usarItem('tiza', 2, bot, estilo('trump', 0), { L: pista.L, adelante: { s: 220, d: 0.5 }, atras: null, cerca: 0, curva: 0 }), true);
 });
 
 test('servidor: arma la grilla, larga, ordena llegadas y bots, y vuelve al lobby', async () => {
@@ -182,7 +182,7 @@ test('servidor: arma la grilla, larga, ordena llegadas y bots, y vuelve al lobby
 });
 
 test('tabla: los que no llegaron van atrás, ordenados por cuánto avanzaron', () => {
-  const r = { participantes: [], jugadores: {}, botsCorren: 3, botNpc: ['volcho', 'marti', 'dobro'], llegadas: { bot1: 90_000 }, avances: { bot0: 1500, bot2: 1800 } };
+  const r = { participantes: [], jugadores: {}, botsCorren: 3, botNpc: ['volcho', 'trump', 'dobro'], llegadas: { bot1: 90_000 }, avances: { bot0: 1500, bot2: 1800 } };
   assert.deepEqual(tabla(r).map((x) => x.id), ['bot1', 'bot2', 'bot0']);
 });
 
@@ -244,7 +244,7 @@ test('fichas: suben un poco la velocidad máxima (hasta 10) y se pierden al choc
 });
 
 test('estadio: ocho NPC dan dos vueltas sin trabarse (rampa y barrilete incluidos)', () => {
-  const npcs = ['volcho', 'marti', 'dobro', 'glinsky', 'teo', 'maica', 'faur', 'julo'];
+  const npcs = ['volcho', 'trump', 'dobro', 'milei', 'teo', 'maica', 'netanyahu', 'ferchus'];
   const ks = npcs.map((n, i) => ({ k: crearKart(estadio, i), e: estilo(n, i), fin: null, planeos: 0 }));
   let t = 0;
   while (t < 200 && ks.some((b) => b.fin == null)) {
