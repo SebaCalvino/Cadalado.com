@@ -136,7 +136,7 @@ function pintarCartel() {
   const deEvento = previa && (tienda.deEvento || []).includes(previa);
   $('[data-cartel]').style.setProperty('--r', i.color);
   $('[data-cartel]').classList.toggle('previa', !!previa);
-  $('[data-cartel]').innerHTML = `<span>${esc(i.rareza)}</span>${previa ? '<em class="cs-bloq">Bloqueada · vista previa</em>' : ''}<h3>${esc(i.nombre)}</h3>${i.frase ? `<p>“${esc(i.frase)}”</p>` : ''}${previa ? `<div class="cs-previa-acc">${deEvento ? '<small>Se gana completando las misiones del evento.</small>' : `<a class="cs-ir-tienda" href="/tienda">Conseguila en la tienda${i.precio ? ` · ${Number(i.precio).toLocaleString('es-AR')} fichas` : ''}</a>`}<button class="cs-dejar" data-dejar-previa>Volver a la mía</button></div>` : ''}`;
+  $('[data-cartel]').innerHTML = `<span>${esc(i.rareza)}</span>${previa ? '<em class="cs-bloq">Bloqueada · vista previa</em>' : ''}<h3>${esc(i.nombre)}</h3>${i.frase ? `<p>“${esc(i.frase)}”</p>` : ''}${previa ? `<div class="cs-previa-acc">${deEvento ? `<small>${esc(tienda.skins.find((s) => s.id === previa)?.mision || 'Se gana completando las misiones del evento.')}</small>` : `<a class="cs-ir-tienda" href="/tienda">Conseguila en la tienda${i.precio ? ` · ${Number(i.precio).toLocaleString('es-AR')} fichas` : ''}</a>`}<button class="cs-dejar" data-dejar-previa>Volver a la mía</button></div>` : ''}`;
 }
 
 // ---------------------------------------------------------------- panel de la izquierda

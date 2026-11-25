@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Barlow:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-  <link rel="stylesheet" href="/despacho/css/despacho.css?v=1">
+  <link rel="stylesheet" href="/despacho/css/despacho.css?v=2">
 </head>
 <body class="cargando en-menu">
   <canvas class="dp-lienzo" data-lienzo></canvas>
@@ -34,6 +34,10 @@
     <button class="dp-btn puerta" data-puerta="der" title="Puerta este (E)"><span>Puerta</span><kbd>E</kbd></button>
     <button class="dp-btn luz" data-luz="der" title="Luz este (mantené D)"><span>Luz</span><kbd>D</kbd></button>
   </div>
+  <div class="dp-botonera centro">
+    <button class="dp-btn luz rejilla" data-luz="rejilla" title="Linterna de la rejilla del ducto (mantené W)"><span>Rejilla</span><kbd>W</kbd></button>
+  </div>
+  <div class="dp-grano" aria-hidden="true"></div>
   <button class="dp-girar izq" data-girar="izq" aria-label="Mirar a la izquierda">‹</button>
   <button class="dp-girar der" data-girar="der" aria-label="Mirar a la derecha">›</button>
   <button class="dp-tablet-btn" data-tablet><span>Cámaras</span><kbd>Espacio</kbd></button>
@@ -65,7 +69,8 @@
     </div>
     <div class="dp-ayuda"><b>Cómo se juega</b>
       <span><kbd>Q</kbd> <kbd>E</kbd> puertas · mantené <kbd>A</kbd> <kbd>D</kbd> para las luces</span>
-      <span><kbd>Espacio</kbd> cámaras · <kbd>1</kbd>–<kbd>9</kbd> cambiar de cámara · mouse a los costados para mirar</span>
+      <span><kbd>Espacio</kbd> cámaras · <kbd>1</kbd>–<kbd>0</kbd> cambiar de cámara · mouse a los costados para mirar</span>
+      <span>Mantené <kbd>W</kbd> para alumbrar la rejilla del ducto (la rata no respeta las puertas)</span>
       <span>Todo gasta batería. Si se acaba, se apaga el despacho.</span>
     </div>
   </div>
@@ -78,6 +83,6 @@
     <a class="dp-boton" href="/">Volver al club</a>
   </div>
 
-  <script type="module" src="/despacho/js/app.js?v=1"></script>
+  <script type="module" src="/despacho/js/app.js?v=2"></script>
 </body>
 </html>

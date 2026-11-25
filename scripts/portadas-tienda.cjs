@@ -6,7 +6,8 @@ const OUT = process.argv[2];
 const P = [
   ['bigjeff', 'El mapa de Toto', 'BIG JEFF', 'g-festeja', 1.1, 0.1, 'mar', ['#4b280d', '#a75a14', '#ffd47a']],
   ['charliekirk', 'Debate de', 'CHARLIE', 'g-habla', 1.1, -0.1, 'rayos', ['#4b280d', '#a75a14', '#ffd47a']],
-  ['trosman', 'Theotrosman', 'TROSMAN', 'g-baila', 1.1, .15, 'confeti', ['#051634', '#1f5fd0', '#9cc8ff']],
+  ['trosman', 'Theotrosman', 'LA PARCA', 'g-baila', 1.1, .15, 'confeti', ['#051634', '#1f5fd0', '#9cc8ff']],
+  ['esteban', 'El de los cubitos', 'ESTEBAN', 'festeja', .3, .25, 'confeti', ['#062a2a', '#1f8f8f', '#9ff3f3']],
   ['batata', 'Católico y Gasolero', 'BATATA', 'g-festeja', 1.3, -.2, 'oro', ['#31102c','#90402d','#ffd166']],
   // id, nombre arriba (chico), nombre grande (contorno), pose, tiempo de animación, giro, estilo de fondo, colores
   ['mati', 'Mati', 'NADEO', 'g-festeja', 1.0, -0.2, 'oro', ['#3a1a02', '#e08a10', '#ffe08a']],

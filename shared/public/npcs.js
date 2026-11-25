@@ -36,9 +36,32 @@ export const NPCS = [
     ],
   },
   {
-    id: 'trosman', nombre: 'Trosman',
+    id: 'trosman', nombre: 'LA PARCA',
     look: { modelo: 'trosman', piel: '#dcb69b', pelo: { estilo: 'corto', color: '#38291f' }, ropa: { remera: '#7045aa', pantalon: '#292434' } },
     frases: ['¿Dónde están el Volcho, Sacho y el Olcho?', 'Chicha, dejá de romper las pelotas.', 'Yo le arruiné la vida a Sandra.', 'En la historia del caso Bernstein, el culpable no fui yo ni Franba: fue Bruno Rot.', 'YA ESTÁ, Shmitz y Jávila.', 'Volcho y Olcho, vengan que Sacho ya está listo.'],
+  },
+  {
+    // Esteban: el de los cubitos. Skin gratis: se gana mandando un mensaje en el muro (ver shared/misiones.js).
+    // Su modelo tiene esqueleto propio (no Mixamo): la corrida viene en el GLB y el resto de las animaciones
+    // las arma modelo3d.js (clipsEsteban).
+    id: 'esteban', nombre: 'Esteban',
+    look: {
+      modelo: 'esteban', medirPose: true, piel: '#c99a74', pelo: { estilo: 'corto', color: '#3a2716' }, ropa: { remera: '#2fb5b5', pantalon: '#3a3f9a' },
+      clips: { quieto: 'EstebanQuieto', habla: 'EstebanHabla', saluda: 'EstebanSaluda', camina: 'EstebanCamina', trota: 'ArmatureAction', corre: 'ArmatureAction', corre2: 'ArmatureAction', armaCorre: 'ArmatureAction', armaCamina: 'EstebanCamina', festeja: 'EstebanFesteja', baila: 'EstebanBaila', tiktok: 'EstebanBaila', salto: 'EstebanSalta', voltereta: 'EstebanSalta', pina: 'EstebanPina', patada: 'EstebanPatada', golpe: 'EstebanGolpe', muerto: 'EstebanCae' },
+      alBailar: ['¿Por qué bailo en bloques?', 'Paso cuadrado, como todo acá.'],
+    },
+    frases: [
+      '¿Por qué todo es cuadrado?',
+      '¿Alguien más ve todo en cubitos o soy yo?',
+      'Mi mamá dice que soy redondo. Mentira, soy cuadrado.',
+      'Che, ¿por qué el sol también es cuadrado?',
+      'Pegué un árbol y me dio madera. ¿Eso es normal?',
+      '¿Por qué ustedes tienen dedos y yo no?',
+      'Si todo es cuadrado, ¿la pelota también? Explica muchas cosas.',
+      'Esa pared es igual a mí. Somos parientes.',
+      '{jugador}, ¿vos también sos cuadrado o es la luz?',
+      'Me duermo y aparezco en mi cama. Siempre.',
+    ],
   },
   {
     id: 'batata', nombre: 'Batata',
@@ -193,15 +216,15 @@ export const NPCS = [
   {
     id: 'olcho',
     nombre: 'El Olcho',
-    // la rata: habla de Trosman, shimyz, javila y Shana Tova Umeka. Modelo de Meshy: modelos/olcho.glb
+    // la rata: habla de La Parca, shimyz, javila y Shana Tova Umeka. Modelo de Meshy: modelos/olcho.glb
     look: { modelo: 'olcho', clips: { baila: 'Denim_Pop_Dance', festeja: 'Show_Both_Arm_Muscles', pina: 'Punch_Combo', patada: 'Boxing_Guard_Right_Straight_Kick' }, travesuras: { quieto: ['musculos', 'baila', 'habla', 'musculos'], corre: ['voltereta', 'festeja'] }, estilo: 'meshy', piel: '#efc6a6', pelo: { estilo: 'largo', color: '#4a2a16' }, ojos: '#3a2618', cuerpo: 'flaco', gorra: '#f07a1a', ropa: { remera: '#f07a1a', pantalon: '#5b7fa8', zapatillas: '#d9a0a8' }, genero: 'm' },
     frases: [
       'Hola, soy la rata. Jaja.',
       'La ratatata. Sí, la rata soy.',
       'Hola soy la rata jaja, la ratatata, si la rata soy.',
-      '¿Alguien vio a Trosman? Me debe una.',
-      'Trosman dice que no juega. Trosman miente.',
-      'Esto lo hubiera ganado Trosman. Y después lo negaba.',
+      '¿Alguien vio a La Parca? Me debe una.',
+      'La Parca dice que no juega. La Parca miente.',
+      'Esto lo hubiera ganado La Parca. Y después lo negaba.',
       'Shimyz.',
       'Shimyz, shimyz.',
       'Javila.',

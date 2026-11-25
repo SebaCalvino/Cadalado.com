@@ -6,9 +6,16 @@ import { visorSkin } from './visor-skin.js';
 import { fotoDe } from '/comun/foto.js';
 
 // La primera es la más nueva. Cambiar VERSION cuando se agreguen novedades (así se vuelve a mostrar).
-const VERSION = '2026-11-21';
+const VERSION = '2026-11-25';
 const CLAVE = 'cadalado.novedades.vistas';
 const NOVEDADES = [
+  {
+    id: 'esteban', etiqueta: 'Skin gratis', color: '#2fb5b5',
+    titulo: 'Llegó Esteban',
+    texto: 'Es de cubitos, corre como loco y no entiende por qué todo es cuadrado. Es gratis para todos: mandá un mensaje en el muro de cadalado (una publicación o un comentario, con tu cuenta) y es tuyo.',
+    modelo: 'esteban', fondo: '/img/tienda/esteban.webp', mini: '/img/personajes/esteban.webp',
+    imagenes: ['/img/tienda/esteban.webp'], accion: { texto: 'Ir al muro', href: '/#muro' },
+  },
   {
     id: 'paloma', etiqueta: 'Evento · 12 días', color: '#5ae07a',
     titulo: 'Operativo Paloma Grinfeld',
@@ -183,6 +190,7 @@ export async function abrirMisiones() {
       <p class="mis-sub">${d.hecha ? '¡Completaste el operativo! <b>La Paloma del Urito ya es tuya</b>: ponétela en el casillero.' : `Completá las ${d.pasos.length} misiones, en orden, y ganás la skin mítica de <b>La Paloma del Urito</b>. ${hechas}/${d.pasos.length} completas.`}</p>
       ${d.cuenta ? '' : '<p class="mis-aviso"><a href="/entrar">Entrá con tu cuenta</a> para sumar avance: sin cuenta no se puede guardar.</p>'}
       ${d.evento.activo ? '' : '<p class="mis-aviso">El evento no está activo en este momento.</p>'}
+      ${d.esteban ? `<ol class="mis-lista mis-esteban"><li class="${d.esteban.hecha ? 'hecho' : 'actual'}"><span class="mis-n">${d.esteban.hecha ? '✓' : '★'}</span><div><b>Skin gratis · ${esc(d.esteban.texto)}</b><small style="display:block;opacity:.75">Premio: Esteban (siempre activa, no depende del evento)</small></div><span class="mis-cuenta">${d.esteban.hecha ? 'Hecha' : '<a href="/#muro">Ir al muro</a>'}</span></li></ol>` : ''}
       <ol class="mis-lista">${d.pasos.map((p, k) => `<li class="${p.estado}"><span class="mis-n">${p.estado === 'hecho' ? '✓' : k + 1}</span><div><b>${esc(p.texto)}</b><i class="mis-barra"><i style="width:${(p.progreso / p.meta) * 100}%"></i></i></div><span class="mis-cuenta">${p.estado === 'bloqueado' ? 'Bloqueada' : `${p.progreso}/${p.meta}`}</span></li>`).join('')}</ol>
       <div class="mis-botones">${d.hecha ? '<a class="nv-seguir" href="/personaje">Ir al casillero</a>' : '<a class="nv-seguir" href="/royale/">Jugar Battle Shmitz</a>'}<button class="nv-accion" data-cerrar>Cerrar</button></div>
     </div>

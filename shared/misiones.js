@@ -114,17 +114,33 @@ export async function sumar(uid, tipo, n = 1, ahora = Date.now()) {
 }
 
 // La skin queda en la cuenta para siempre (aunque termine el evento).
-async function darPremio(uid) {
+async function darSkin(uid, id) {
   const s = getStore();
   const k = `skins:u:${uid}`;
   const mias = JSON.parse((await s.get(k)) || '[]');
-  if (!mias.includes(EVENTO.premio)) await s.set(k, JSON.stringify([...mias, EVENTO.premio]));
+  if (mias.includes(id)) return false;
+  await s.set(k, JSON.stringify([...mias, id]));
+  return true;
+}
+const darPremio = (uid) => darSkin(uid, EVENTO.premio);
+
+// Misión de Esteban (siempre activa, para todas las cuentas): mandar un mensaje en el muro de cadalado.
+// Se cumple con cualquier publicación con texto (no hace falta foto) y da la skin gratis.
+export const MISION_ESTEBAN = { id: 'esteban', nombre: 'Misión Esteban', premio: 'esteban', texto: 'Mandá un mensaje en el muro de cadalado' };
+export async function cumplirEsteban(uid) {
+  if (!uid) return false;
+  return darSkin(uid, MISION_ESTEBAN.premio);
+}
+async function estebanHecha(uid) {
+  if (!uid) return false;
+  try { return JSON.parse((await getStore().get(`skins:u:${uid}`)) || '[]').includes(MISION_ESTEBAN.premio); } catch { return false; }
 }
 
 // Lo que ve cada uno en la pantalla de misiones.
 export async function estado(uid, ahora = Date.now()) {
   const e = uid ? await leer(uid) : { paso: 0, progreso: 0, hecha: false };
   return {
+    esteban: { ...MISION_ESTEBAN, hecha: await estebanHecha(uid) },
     podio: await podio().catch(() => ({ total: 0, lista: [] })),
     evento: { id: EVENTO.id, nombre: EVENTO.nombre, premio: EVENTO.premio, desde: EVENTO.desde, hasta: EVENTO.hasta, activo: eventoActivo(ahora) },
     cuenta: !!uid,

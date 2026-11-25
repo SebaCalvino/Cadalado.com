@@ -194,3 +194,23 @@ body:has(.fa) { background: radial-gradient(ellipse 90% 60% at 50% 0%, #133d1f 0
 @media (max-width: 520px) { .fa-ancho .pf-seg { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); } }
 .fa-ops .pf-seg button { padding: 8px 5px; }
 @media (max-width: 860px) { .fa-elegir { order: -1; } .fa-cuerpo { display: flex; flex-direction: column; } .fa-equipos { width: 100%; } }
+
+/* sala online con el diseño de "Armá el partido" (el panel tapa la cancha y se puede scrollear) */
+.pf-capa.fa-capa { display: block; place-items: initial; overflow-y: auto; padding: 0; background: radial-gradient(ellipse at 50% 120%, #10501e 0%, #0c1a10 55%, #050806 100%); }
+.pf:has(.fa-capa:not(.hidden)) .fu-boton, .pf:has(.fa-capa:not(.hidden)) .fu-pantalla { display: none; }
+.fa-sala { min-height: 100%; padding-top: 22px; }
+.fa-cabeza-sala { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.fa-cab-acc { display: flex; gap: 8px; }
+.fa-final { margin: 6px 0 0; font: 800 20px var(--titulo); color: #5ae07a; text-transform: uppercase; }
+.fa-sala .fa-equipos { top: 12px; }
+.fa-eq-pie { padding: 0 14px 12px; display: flex; justify-content: flex-end; }
+.fa-aca { font: 800 12px var(--mono); color: #c5f04a; letter-spacing: .06em; text-transform: uppercase; }
+.fa-mirando { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-radius: 12px; background: var(--fa-panel); border: 1px solid var(--fa-borde); font-size: 13px; color: #a9b5a8; }
+.fa-cara:disabled { cursor: not-allowed; transform: none; }
+.fa-espera { font: 700 14px var(--texto); color: #c3cdc2; }
+.fa-sala .fa-pie { margin-bottom: 0; }
+.fa-sala .fa-lugar.con-banner { background-size: cover; }
+@media (max-width: 860px) { .fa-sala .fa-cuerpo { grid-template-columns: 1fr; } .fa-sala .fa-equipos { position: static; } }
+/* en la sala (antes de jugar) el chat flota abajo a la derecha, arriba del panel */
+.pf-capa.fa-capa:not(.hidden) ~ .fu-chat { z-index: 9; left: auto; right: 18px; bottom: 92px; width: min(300px, 80vw); padding: 10px; border-radius: 12px; background: #0b120ce6; border: 1px solid #ffffff1c; box-shadow: 0 10px 30px #0008; }
+.pf-capa.fa-capa:not(.hidden) ~ .fu-chat .log { text-shadow: none; }
