@@ -74,7 +74,7 @@ export const EXCLUSIVAS = { cyborg: ['elcreador'] };
 // Las que tienen `siempre` se ven en el casillero aunque no sean tuyas (con lo que hay que hacer en `mision`).
 export const DE_EVENTO = [
   { id: 'paloma', rareza: 'mitica', precio: 0, frase: 'Currucucú.', evento: 'Operativo Paloma Grinfeld' },
-  { id: 'esteban', rareza: 'rara', precio: 0, frase: '¿Por qué todo es cuadrado?', evento: 'Misión Esteban', mision: 'Gratis: mandá un mensaje en el muro de cadalado y es tuya.', siempre: true, nuevo: true },
+  { id: 'esteban', rareza: 'rara', precio: 0, frase: '¿Por qué todo es cuadrado?', evento: 'Misión Steve', mision: 'Gratis: mandá un mensaje en el muro de cadalado y es tuya.', siempre: true, nuevo: true },
 ];
 // Skins que alguna cuenta tiene de regalo (las demás las compran)
 const REGALADAS = { paloma: ['elcreador'] };

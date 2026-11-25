@@ -162,7 +162,7 @@ const darPremio = (uid) => darSkin(uid, EVENTO.premio);
 
 // Misión de Esteban (siempre activa, para todas las cuentas): mandar un mensaje en el muro de cadalado.
 // Se cumple con cualquier publicación con texto (no hace falta foto) y da la skin gratis.
-export const MISION_ESTEBAN = { id: 'esteban', nombre: 'Misión Esteban', premio: 'esteban', texto: 'Mandá un mensaje en el muro de cadalado' };
+export const MISION_ESTEBAN = { id: 'esteban', nombre: 'Misión Steve', premio: 'esteban', texto: 'Mandá un mensaje en el muro de cadalado' };
 export async function cumplirEsteban(uid) {
   if (!uid) return false;
   return darSkin(uid, MISION_ESTEBAN.premio);

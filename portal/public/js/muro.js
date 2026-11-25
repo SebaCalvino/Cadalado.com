@@ -2,7 +2,7 @@
 // queda marcado en este navegador para poder borrarlo. Con cuenta salís con tu nombre y tu personaje.
 import { api, yo, esc, hace, pidDe, toast } from './comun.js';
 // misión de Esteban: el primer mensaje en el muro (con cuenta) te da su skin
-const premioEsteban = (r) => { if (r?.premio === 'esteban') toast('¡Misión cumplida! Esteban ya es tuyo: ponételo en el casillero. ¿Por qué todo es cuadrado?'); };
+const premioEsteban = (r) => { if (r?.premio === 'esteban') toast('¡Misión cumplida! Steve ya es tuyo: ponételo en el casillero. ¿Por qué todo es cuadrado?'); };
 import { fotoDe, INSIGNIA } from '/comun/foto.js';
 
 const dispositivo = pidDe('cadalado.dispositivo');
