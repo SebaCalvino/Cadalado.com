@@ -348,3 +348,10 @@
   .ti-bloque h2 { flex-direction: column; gap: 4px; font-size: 32px; }
 }
 @media (prefers-reduced-motion: reduce) { .ti-fondo::before, .ti-fondo i, .ti-marquesina > div, .ti-carta.heroe::before, .ti-brillo, .ti-chispas i, .ti-carta { animation: none !important; } }
+/* míticas de colección: fila propia arriba de los destacados del día */
+.ti-fijas { margin-bottom: 16px; }
+.ti-fijas-tit { margin: 0 0 10px; font: 900 22px var(--titulo); text-transform: uppercase; letter-spacing: .5px; color: #fff; }
+.ti-fijas-tit small { margin-left: 8px; font: 700 12px var(--mono, monospace); letter-spacing: .12em; color: #ff8ac0; }
+.ti-fijas-grilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; height: clamp(300px, 38vh, 420px); }
+.ti-fijas-grilla .ti-carta { height: 100%; }
+@media (max-width: 960px) { .ti-fijas-grilla { height: auto; } }

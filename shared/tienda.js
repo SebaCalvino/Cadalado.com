@@ -136,7 +136,6 @@ export async function tienda(pid, u) {
     deEvento: DE_EVENTO.map((x) => x.id), // las de evento: solo si te la ganaste
     retiradas: RETIRADAS.map((x) => x.id), // las que ya no se venden: solo si ya eran tuyas
     ...rot,
-    destacadas: [...FIJAS, ...rot.destacadas], // las fijas van siempre primero
     fijas: FIJAS,
     renueva: (dia + 1) * DIA_MS + ARG_MS,
   };
