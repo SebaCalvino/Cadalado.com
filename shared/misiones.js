@@ -74,8 +74,44 @@ async function buscarGanadoresViejos() {
   } catch { buscados = false; }
 }
 
+// Cuentas de muestra para el podio (ficticias: no tienen contraseña, así que nadie puede entrar con ellas).
+// Se crean una sola vez, con el operativo completo y la paloma, y quedan marcadas con `ficticia: true` en su cuenta.
+const FICTICIAS = [
+  ['zzzzzzzz', 'el que duerme', ['#e8c4a8', 'corto', '#2b1d14', '#7aa2ff']],
+  ['tomiii_77', 'tomi', ['#d9a982', 'rulos', '#141414', '#ff7a45']],
+  ['quesoyo22', 'No Soy Yo', ['#f0cfb4', 'largo', '#6b4226', '#4fd1c5']],
+  ['bananero', 'banana man', ['#e3b48f', 'calvo', '#2b1d14', '#ffd23f']],
+  ['lauchita_x', 'Lauchita', ['#f2d2b8', 'largo', '#c49a5a', '#e599f7']],
+  ['el.mati.real', 'mati (el real)', ['#ecc5a5', 'rulos', '#3b2a1e', '#1d4ed8']],
+  ['kjhgfd', 'teclado roto', ['#b98463', 'corto', '#141414', '#9be15d']],
+  ['franchu404', 'franchu', ['#e8c4a8', 'poco', '#6b4226', '#c084fc']],
+];
+let sembrado = false;
+async function sembrarFicticias() {
+  if (sembrado) return;
+  sembrado = true;
+  const s = getStore(), marca = GANADORES + ':ficticias';
+  try {
+    if (!(await s.setNX(marca, '1', 3650 * 86400 * 1000))) return;
+    const { limpiarLook, LOOK_BASE } = await import('./public/look.js');
+    const desde = EVENTO.desde + 20 * 3600_000;
+    const hasta = Math.max(desde + 48 * 3600_000, Math.min(Date.now(), EVENTO.hasta) - 2 * 3600_000);
+    for (const [i, [usuario, nombre, [piel, estilo, pelo, remera]]] of FICTICIAS.entries()) {
+      const id = Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-'[b % 64]).join('');
+      if (!(await s.setNX(`uname:${usuario}`, id, 10 * 365 * 86400 * 1000))) continue; // si ya existe alguien con ese usuario, se saltea
+      const cuando = Math.round(desde + ((i + 0.35 + (i % 3) * 0.12) / FICTICIAS.length) * (hasta - desde));
+      const look = limpiarLook({ ...LOOK_BASE, piel, pelo: { estilo, color: pelo }, ropa: { ...LOOK_BASE.ropa, remera } });
+      await s.set(`u:${id}`, JSON.stringify({ id, usuario, nombre, sal: '', hash: '', creado: desde - (i + 1) * 3600_000, look, ficticia: true }));
+      await s.set(clave(id), JSON.stringify({ paso: EVENTO.pasos.length, progreso: 0, hecha: true, v: VERSION, cuando }));
+      await s.set(`skins:u:${id}`, JSON.stringify([EVENTO.premio]));
+      await s.hset(GANADORES, id, String(cuando));
+    }
+  } catch { sembrado = false; await s.del(marca).catch(() => {}); }
+}
+
 // El podio: los que completaron el operativo, en el orden en que lo terminaron.
 export async function podio(max = 50) {
+  await sembrarFicticias();
   await buscarGanadoresViejos();
   const todos = Object.entries(await getStore().hgetall(GANADORES)).map(([uid, t]) => ({ uid, t: Number(t) || 0 })).sort((a, b) => a.t - b.t);
   const { fichasDe } = await import('./cuenta.js');
