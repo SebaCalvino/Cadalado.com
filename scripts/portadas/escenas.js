@@ -1,0 +1,560 @@
+// Las portadas de cada juego: qué personajes salen, en qué pose, con qué luces y con qué título.
+// Coordenadas "de pantalla" (ver herramientas.js): x a la derecha, y arriba, z negativo hacia la cámara.
+import * as H from '/__portada/herramientas.js';
+
+// ---------------------------------------------------------------- dibujo 2D de fondo (helpers)
+const rnd = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+function rayos(c, cx, cy, n, largo, color, alfa, ancho = 0.05, giro = 0) {
+  for (let i = 0; i < n; i++) { const a = giro + (i / n) * Math.PI * 2, b = a + ancho; c.fillStyle = color; c.globalAlpha = alfa * (i % 2 ? 0.6 : 1); c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * largo, cy + Math.sin(a) * largo); c.lineTo(cx + Math.cos(b) * largo, cy + Math.sin(b) * largo); c.closePath(); c.fill(); }
+  c.globalAlpha = 1;
+}
+function brillo(c, x, y, r, color, alfa = 1) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = alfa; c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; }
+function lineasVelocidad(c, cx, cy, n, desde, hasta, color, alfa, grosor = 2, semilla = 3) {
+  const r = rnd(semilla); c.strokeStyle = color; c.lineCap = 'round';
+  for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, d0 = desde + r() * 200, d1 = d0 + (hasta - desde) * (0.4 + r() * 0.6); c.globalAlpha = alfa * (0.3 + r() * 0.7); c.lineWidth = grosor * (0.5 + r() * 1.6); c.beginPath(); c.moveTo(cx + Math.cos(a) * d0, cy + Math.sin(a) * d0); c.lineTo(cx + Math.cos(a) * d1, cy + Math.sin(a) * d1); c.stroke(); }
+  c.globalAlpha = 1;
+}
+function estrellas(c, W, Hh, n, hasta, semilla = 5) { const r = rnd(semilla); for (let i = 0; i < n; i++) { c.globalAlpha = 0.3 + r() * 0.7; c.fillStyle = '#fff'; c.beginPath(); c.arc(r() * W, r() * hasta, r() * 1.8 + 0.3, 0, 7); c.fill(); } c.globalAlpha = 1; }
+function lineasEscaneo(c, W, Hh, alfa = 0.1) { c.fillStyle = '#000'; c.globalAlpha = alfa; for (let y = 0; y < Hh; y += 4) c.fillRect(0, y, W, 2); c.globalAlpha = 1; }
+function tribuna(c, W, y0, y1, colores, semilla = 9) { const r = rnd(semilla); c.fillStyle = '#12091f'; c.fillRect(0, y0, W, y1 - y0); for (let y = y0 + 6; y < y1; y += 9) for (let x = 0; x < W; x += 9) { if (r() < 0.8) { c.fillStyle = colores[Math.floor(r() * colores.length)]; c.globalAlpha = 0.35 + r() * 0.5; c.fillRect(x + r() * 3, y, 5, 5); } } c.globalAlpha = 1; }
+
+export const ESCENAS = {
+  // ================================================================ EL ESCAPE DE JEFFREY
+  despacho: {
+    fondo: 'radial-gradient(ellipse at 50% 42%, #0f3033 0%, #06100f 62%, #020606 100%)',
+    grade: 'linear-gradient(180deg, rgba(255,30,30,.10), rgba(0,60,80,.18))',
+    exposicion: 1.05,
+    niebla: ['#050d0e', 9, 44],
+    camara: { pos: [0, 1.25, -7.5], mira: [0, 2.0, 3], fov: 40 },
+    decor(c, W, Hh) { brillo(c, 220, 60, 420, 'rgba(255,40,40,.55)'); brillo(c, 1400, 90, 360, 'rgba(255,40,40,.35)'); lineasEscaneo(c, W, Hh, 0.12); },
+    luces(L, e) {
+      L.luz(e, 'hemi', '#3a8a8c', 0.7, 0, 5, 0, { suelo: '#050808' });
+      L.luz(e, 'punto', '#eafcff', 120, 1.7, 2.8, -5.5, { dist: 12, decay: 1.5 });
+      L.luz(e, 'punto', '#ff1d1d', 190, 0, 3.4, 14, { dist: 20, decay: 1.3 });
+      L.luz(e, 'punto', '#ff2a2a', 80, -3, 2.6, 9, { dist: 12, decay: 1.4 });
+      L.luz(e, 'punto', '#ff2a2a', 80, 3, 2.6, 9, { dist: 12, decay: 1.4 });
+      L.luz(e, 'punto', '#5fd2ff', 40, 0, 2.5, 3, { dist: 9, decay: 1.6 });
+    },
+    props(L, e) {
+      const { mat, plano, caja, glow, haz, tex, THREE } = L;
+      const baldosa = L.tex(256, 256, (c, w) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { c.fillStyle = (x + y) % 2 ? '#0f1c1d' : '#0a1415'; c.fillRect(x * 32, y * 32, 32, 32); } }); baldosa.wrapS = baldosa.wrapT = THREE.RepeatWrapping; baldosa.repeat.set(3, 20);
+      plano(e, 6.8, 60, new THREE.MeshStandardMaterial({ map: baldosa, roughness: 0.35, metalness: 0.4 }), 0, 0, 16, -Math.PI / 2);
+      const pared = mat('#10201f', { side: THREE.DoubleSide, roughness: 0.9 });
+      plano(e, 60, 7, pared, -3.4, 3.5, 16, 0, Math.PI / 2); plano(e, 60, 7, pared, 3.4, 3.5, 16, 0, Math.PI / 2);
+      plano(e, 6.8, 60, mat('#070d0d', { side: THREE.DoubleSide }), 0, 7, 16, Math.PI / 2);
+      // casilleros en las paredes
+      for (let i = 0; i < 44; i++) for (const lado of [-1, 1]) { const col = i % 3 === 0 ? '#2a4a52' : '#1d3a40'; caja(e, 0.2, 2.4, 0.9, mat(col, { roughness: 0.5, metalness: 0.5 }), lado * 3.25, 1.3, -6 + i * 1.0); caja(e, 0.05, 0.5, 0.06, mat('#9ab'), lado * 3.12, 1.4, -6 + i * 1.0 + 0.3); }
+      // tubos de luz (algunos prendidos, otros no)
+      [-3, 4, 11, 18, 26, 33].forEach((z, i) => { const on = i !== 1 && i !== 3; caja(e, 0.5, 0.06, 2.2, new THREE.MeshBasicMaterial({ color: on ? '#dff8ff' : '#223', fog: false }), 0, 6.9, z); if (on) glow(e, '#8fe8ff', 4, 0, 6.6, z, 0.28); });
+      // cartel de salida y la puerta del fondo
+      caja(e, 0.9, 0.34, 0.1, new THREE.MeshBasicMaterial({ color: '#31ff7a', fog: false }), 0, 3.1, 36); glow(e, '#31ff7a', 4.5, 0, 3.1, 35.5, 0.7);
+      glow(e, '#cfe9ff', 6, 0, 1.5, 40, 0.55);
+      // charcos de luz roja en el piso
+      glow(e, '#ff2020', 6, 0, 0.1, 12, 0.22); glow(e, '#ff2020', 3, -2, 0.1, 6, 0.12); glow(e, '#ff2020', 3, 2, 0.1, 6, 0.12);
+      L.chispas(e, 220, '#bfefff', [-3, 3], [0.2, 3.2], [-6, 24], 0.06, 0.55, 3);
+    },
+    personajes: [
+      { id: 'bigjeff', x: 1.7, y: 0, z: -1.3, esc: 1.5, anim: 'g-corre', t: 0.42, rot: -0.1 },
+      { id: 'trump', x: 0, y: 0, z: 10.5, esc: 2.7, anim: 'g-quieto', t: 0.2 },
+      { id: 'milei', x: -2.1, y: 0, z: 7.2, esc: 2.5, anim: 'g-quieto', t: 0.2, rot: 0.15 },
+      { id: 'netanyahu', x: 2.1, y: 0, z: 7.2, esc: 2.5, anim: 'g-quieto', t: 0.2, rot: -0.15 },
+      { id: 'vicky', x: -1.0, y: 0, z: 15, esc: 3.2, anim: 'g-quieto', t: 0.2 },
+    ],
+    titulo: { x: 70, abajo: 64, lineas: [
+      { txt: 'El escape', tam: 100, grad: 'to bottom,#ffffff,#cfe9ea', ext: '#5a0d0d', prof: 9 },
+      { txt: 'de Jeffrey', tam: 182, grad: 'to bottom,#fff4f4,#ff6b6b', ext: '#8a0f0f', prof: 14 },
+    ] },
+    textos: [
+      { clase: 'peque', html: 'cadalado presenta', x: 74, y: 44, estilo: 'color:#9fdede' },
+      { clase: 'lema', html: 'Aguantá hasta que abra el portero', x: 76, y: 508, estilo: 'color:#ffd0d0' },
+      { clase: 'sello', html: '<span style="color:#ff3030">●</span> REC &nbsp; CAM 04 · PASILLO OESTE', x: 1010, y: 44, estilo: 'color:#dfffff;font-size:22px' },
+      { clase: 'sello', html: '03:47:12 AM &nbsp;·&nbsp; NOCHE 5', x: 1180, y: 80, estilo: 'color:#dfffff;font-size:20px;white-space:nowrap' },
+      { clase: 'sello', html: '00:00 → 06:00', x: 1280, y: 838, estilo: 'color:#ffb0b0;font-size:30px;letter-spacing:.18em' },
+    ],
+  },
+
+  // ================================================================ LA CARRERA DE ELIDIPRIMIO
+  picada: {
+    fondo: 'linear-gradient(180deg,#14072f 0%,#5b1e7a 24%,#ff4d5e 46%,#ffa24a 60%,#ffd27a 63%,#2a1a2e 63.2%,#140c18 100%)',
+    grade: 'linear-gradient(180deg, rgba(255,140,40,.18), rgba(120,20,160,.12))',
+    exposicion: 1.15,
+    camara: { pos: [0, 0.75, -7.6], mira: [0, 1.15, 0], fov: 38 },
+    decor(c, W, Hh) {
+      estrellas(c, W, Hh, 90, 250, 7);
+      brillo(c, 800, 560, 520, 'rgba(255,230,140,.9)');
+      c.fillStyle = '#ffe08a'; c.beginPath(); c.arc(800, 560, 170, 0, 7); c.fill();
+      c.fillStyle = '#ff9a3c'; c.globalAlpha = 0.55; c.beginPath(); c.arc(800, 560, 170, 0.05, Math.PI - 0.05); c.fill(); c.globalAlpha = 1;
+      tribuna(c, W, 470, 565, ['#ff6b6b', '#ffd23f', '#5ae0ff', '#ffffff', '#c5f04a', '#c77dff'], 11);
+      for (const x of [140, 1460]) { c.fillStyle = '#1c1030'; c.fillRect(x - 6, 250, 12, 300); brillo(c, x, 250, 240, 'rgba(255,245,200,1)'); c.fillStyle = '#fff'; c.fillRect(x - 40, 232, 80, 36); }
+      lineasVelocidad(c, 800, 600, 150, 260, 1100, '#fff2c0', 0.22, 2, 4);
+      // banderas a cuadros
+      for (let i = 0; i < 40; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#111' : '#fff'; c.globalAlpha = 0.9; c.fillRect(i * 40, j * 20, 40, 20); } c.globalAlpha = 1;
+    },
+    luces(L, e) {
+      L.luz(e, 'hemi', '#ffd9a8', 1.0, 0, 5, 0, { suelo: '#3a1a3a' });
+      L.luz(e, 'dir', '#ffcf8a', 3.2, -4, 6, 10);
+      L.luz(e, 'dir', '#ff3d7a', 2.0, 6, 3, 8);
+      L.luz(e, 'dir', '#7ad0ff', 1.4, -6, 2, -6);
+    },
+    props(L, e) {
+      const { mat, plano, caja, THREE } = L;
+      const asfalto = L.tex(256, 256, (c) => { c.fillStyle = '#2b2a30'; c.fillRect(0, 0, 256, 256); const r = rnd(5); for (let i = 0; i < 1400; i++) { c.fillStyle = r() < 0.5 ? '#38373e' : '#222126'; c.fillRect(r() * 256, r() * 256, 2, 2); } });
+      asfalto.wrapS = asfalto.wrapT = THREE.RepeatWrapping; asfalto.repeat.set(4, 24);
+      plano(e, 22, 90, new THREE.MeshStandardMaterial({ map: asfalto, roughness: 0.8 }), 0, 0, 30, -Math.PI / 2);
+      for (let i = 0; i < 40; i++) { caja(e, 0.35, 0.02, 1.4, mat('#ffffff', { emissive: '#aaa', emissiveIntensity: 0.3 }), 0, 0.01, -6 + i * 2.8); }
+      for (let i = 0; i < 50; i++) for (const lado of [-1, 1]) caja(e, 0.8, 0.28, 1.4, mat(i % 2 ? '#e51c2c' : '#fafafa'), lado * 5.6, 0.14, -7 + i * 1.4);
+      // arco de largada al fondo
+      caja(e, 0.4, 5, 0.4, mat('#222'), -7.5, 2.5, 22); caja(e, 0.4, 5, 0.4, mat('#222'), 7.5, 2.5, 22); caja(e, 15.4, 1.2, 0.4, mat('#c5f04a', { emissive: '#7aa11a', emissiveIntensity: 0.7 }), 0, 5, 22);
+      L.glow(e, '#ffe9a0', 14, 0, 2.2, 40, 0.7);
+      // polvo y chispas
+      L.chispas(e, 160, '#ffcf8a', [-5, 5], [0.1, 2.2], [-6, 4], 0.14, 0.55, 5);
+      L.chispas(e, 90, '#ffffff', [-6, 6], [0.2, 3.2], [-4, 8], 0.08, 0.7, 13);
+      // kart principal y los rivales (los pilotos se ubican en `personajes`)
+      L.kart(e, '#ff7a1a', 0, 0, -1.2, 0.22, 1.35);
+      L.kart(e, '#2a6bff', 3.7, 0, 3.4, -0.3, 1.15);
+      L.kart(e, '#25c26e', -3.7, 0, 4.2, 0.35, 1.15);
+      L.kart(e, '#b84dff', 1.5, 0, 9.5, -0.12, 1.15);
+      L.kart(e, '#ffd23f', -1.8, 0, 12.5, 0.1, 1.15);
+      L.glow(e, '#ff8a2a', 3.2, 0.9, 0.5, 1.2, 0.8); L.glow(e, '#ff8a2a', 2.4, -0.4, 0.5, 1.4, 0.7);
+    },
+    personajes: [
+      { id: 'elidiprimio', x: 0.1, y: 0.18, z: -1.1, esc: 1.35, anim: 'sentado', t: 0.5, rot: 0.22 },
+      { id: 'trump', x: 3.7, y: 0.18, z: 3.5, esc: 1.15, anim: 'sentado', t: 0.5, rot: -0.3 },
+      { id: 'milei', x: -3.7, y: 0.18, z: 4.3, esc: 1.15, anim: 'sentado', t: 0.5, rot: 0.35 },
+      { id: 'mati', x: 1.5, y: 0.18, z: 9.6, esc: 1.15, anim: 'sentado', t: 0.5, rot: -0.12 },
+      { id: 'netanyahu', x: -1.8, y: 0.18, z: 12.6, esc: 1.15, anim: 'sentado', t: 0.5, rot: 0.1 },
+    ],
+    titulo: { x: 70, abajo: 56, lineas: [
+      { txt: 'La carrera de', tam: 86, grad: 'to bottom,#ffffff,#ffe9a8', ext: '#6a1d0a', prof: 8 },
+      { txt: 'Elidiprimio', tam: 196, grad: 'to bottom,#fff6b8,#ffb300 55%,#ff5a1f', ext: '#4a0f00', prof: 14 },
+    ] },
+    textos: [
+      { clase: 'peque', html: 'cadalado presenta', x: 74, y: 58, estilo: 'color:#ffe6b0' },
+      { clase: 'globo', html: '¡WOOOP!', x: 1010, y: 196, estilo: 'font-size:150px;color:#ffe03a;-webkit-text-stroke:7px #1a0a00;text-shadow:0 8px 0 #c2410c,0 14px 30px rgba(0,0,0,.6)', rot: -9 },
+      { clase: 'lema', html: 'Dale MXD, dale dale MXD', x: 1010, y: 360, estilo: 'color:#fff;font-size:40px', rot: -9 },
+    ],
+  },
+
+  // ================================================================ EL CASINO DE DOBRO
+  casino: {
+    fondo: 'radial-gradient(ellipse at 50% 36%, #7a1426 0%, #330713 48%, #0b0206 100%)',
+    grade: 'linear-gradient(180deg, rgba(255,190,60,.26), rgba(120,0,40,.12))',
+    exposicion: 1.12,
+    camara: { pos: [0, 1.0, -9.0], mira: [0, 1.0, 0], fov: 36 },
+    decor(c, W, Hh) {
+      rayos(c, 800, -40, 22, 1400, '#ffd37a', 0.10, 0.06, 0.3);
+      brillo(c, 800, 330, 620, 'rgba(255,196,80,.55)');
+      const r = rnd(4); for (let i = 0; i < 160; i++) { c.fillStyle = '#ffd56a'; c.globalAlpha = 0.2 + r() * 0.7; c.beginPath(); c.arc(r() * 1600, r() * 700, r() * 2.4 + 0.4, 0, 7); c.fill(); } c.globalAlpha = 1;
+    },
+    luces(L, e) {
+      L.luz(e, 'hemi', '#ffd9a0', 0.9, 0, 5, 0, { suelo: '#2a0a12' });
+      L.luz(e, 'dir', '#ffe0a0', 3.6, 0, 8, -5);
+      L.luz(e, 'dir', '#ff2f5a', 2.6, -6, 3, 6);
+      L.luz(e, 'dir', '#ffb020', 2.4, 6, 3, 6);
+      L.luz(e, 'punto', '#fff0c0', 60, 0, 3, -3, { dist: 10, decay: 1.5 });
+    },
+    props(L, e) {
+      const { mat, plano, THREE } = L;
+      plano(e, 60, 60, new THREE.MeshStandardMaterial({ color: '#0d3b22', roughness: 0.9 }), 0, 0, 10, -Math.PI / 2);
+      L.ruleta(e, 0, 4.6, 14, 6.4, -0.12, Math.PI);
+      L.glow(e, '#ffcf6a', 15, 0, 4.4, 13, 0.35);
+      // fichas y cartas volando
+      const colores = ['#d6122e', '#1c1c1c', '#2459d6', '#14a85a', '#d6a512', '#7a2fbf'];
+      [[-3.6, 0.4], [-2.4, -0.5], [3.4, 0.2], [2.5, -0.6], [-4.8, 1.2], [4.9, 1.0]].forEach(([x, z], i) => L.pila(e, colores[i % 6], x, 0, z + 1, 5 + (i % 4), 0.34));
+      for (let i = 0; i < 16; i++) { const a = i * 2.1, x = Math.sin(a) * 4.2, y = 0.8 + ((i * 0.37) % 2.8), z = -3 + ((i * 1.3) % 6); L.ficha(e, colores[i % 6], x, y, z, 0.6 + i * 0.4, 0.5 + i * 0.7, 0.3); }
+      const palos = [['A', '♠', false], ['K', '♥', true], ['Q', '♦', true], ['J', '♣', false], ['10', '♥', true], ['A', '♦', true]];
+      palos.forEach(([t, p, r], i) => L.carta(e, t, p, [-6.4, -5.2, -4.4, 4.4, 5.4, 6.5][i], 2.0 + (i % 3) * 0.9, -2.6 + (i % 2) * 2.2, 0.15, 0.25 - i * 0.12, 0.5 - i * 0.2, 1.2, r));
+      L.chispas(e, 200, '#ffd56a', [-6, 6], [0.2, 5], [-5, 8], 0.1, 0.85, 17);
+      for (const [x, c] of [[-3.5, '#ffcf6a'], [3.5, '#ffcf6a'], [0, '#fff0c0']]) { L.haz(e, c, 2.6, 12, x, 5.5, 4, x * 0.06, 0.16); }
+    },
+    personajes: [
+      { id: 'dobro', x: 0, y: 0, z: -0.6, esc: 1.55, anim: 'g-baila', t: 0.5 },
+      { id: 'milei', x: -3.2, y: 0, z: 1.6, esc: 1.35, anim: 'g-festeja', t: 1.1, rot: 0.3 },
+      { id: 'netanyahu', x: 3.2, y: 0, z: 1.6, esc: 1.35, anim: 'g-festeja', t: 0.7, rot: -0.3 },
+      { id: 'trump', x: -5.3, y: 0, z: 5.5, esc: 1.5, anim: 'g-pavoneo', t: 1.0, rot: 0.25 },
+      { id: 'charliekirk', x: 5.3, y: 0, z: 5.5, esc: 1.5, anim: 'g-saluda', t: 0.8, rot: -0.25 },
+    ],
+    titulo: { x: 800, arriba: null, abajo: 52, alinear: 'center', estilo: 'transform:translateX(-50%);', lineas: [
+      { txt: 'El casino', tam: 84, grad: 'to bottom,#fff8d0,#ffd24a', ext: '#3a1400', prof: 9 },
+      { txt: 'de Dobro', tam: 160, grad: 'to bottom,#fff6c0 0%,#ffd24a 42%,#c98a12 100%', ext: '#2a0e00', prof: 14 },
+    ] },
+    textos: [
+      { clase: 'peque', html: 'cadalado presenta', x: 640, y: 40, estilo: 'color:#ffe2a0;width:320px;text-align:center' },
+      { clase: 'lema', html: 'La casa siempre gana.&nbsp; La casa es él.', x: 400, y: 606, estilo: 'color:#ffe9b8;width:800px;text-align:center;font-size:28px' },
+    ],
+  },
+
+  // ================================================================ BATTLE SHMITZ
+  royale: {
+    fondo: 'linear-gradient(180deg,#1d6fd6 0%,#4aa6ff 38%,#a8dcff 68%,#eaf7ff 100%)',
+    grade: 'linear-gradient(180deg, rgba(255,220,120,.18), rgba(120,40,200,.10))',
+    exposicion: 1.2,
+    camara: { pos: [0, 0.6, -9.8], mira: [0, 2.0, 0], fov: 40 },
+    decor(c, W, Hh) {
+      brillo(c, 1300, 110, 520, 'rgba(255,245,200,.95)');
+      // isla abajo y tormenta violeta en los costados
+      const g = c.createLinearGradient(0, 650, 0, 900); g.addColorStop(0, 'rgba(60,150,80,0)'); g.addColorStop(0.35, '#3c9a52'); g.addColorStop(1, '#1d5a34'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 900); c.lineTo(0, 760); c.quadraticCurveTo(400, 640, 800, 700); c.quadraticCurveTo(1200, 650, 1600, 740); c.lineTo(1600, 900); c.fill();
+      const r = rnd(8); for (let i = 0; i < 70; i++) { const x = r() * 1600, y = 730 + r() * 150; c.fillStyle = ['#d9d2c0', '#b9b2a2', '#e8dfc8'][i % 3]; c.fillRect(x, y, 14 + r() * 26, 10 + r() * 18); }
+      for (const [x0, sg] of [[0, 1], [1600, -1]]) { const t = c.createLinearGradient(x0, 0, x0 + sg * 420, 0); t.addColorStop(0, 'rgba(120,30,190,.85)'); t.addColorStop(1, 'rgba(120,30,190,0)'); c.fillStyle = t; c.fillRect(Math.min(x0, x0 + sg * 420), 0, 420, 900); }
+      lineasVelocidad(c, 800, 380, 120, 120, 1000, '#ffffff', 0.35, 2, 6);
+    },
+    luces(L, e) {
+      L.luz(e, 'hemi', '#ffffff', 1.25, 0, 6, 0, { suelo: '#7aa8d8' });
+      L.luz(e, 'dir', '#fff1c8', 3.0, 5, 8, -6);
+      L.luz(e, 'dir', '#9ad0ff', 1.2, -6, 2, -4);
+    },
+    props(L, e) {
+      L.nube(e, -7.4, -3.4, 9, 3.2); L.nube(e, 7.8, -3.6, 11, 3.6); L.nube(e, 0.5, -6.2, 8, 4.4); L.nube(e, -3, 7.0, 24, 4); L.nube(e, 8, 5.4, 26, 3.4);
+      L.colectivo(e, -7.0, 4.6, 12, 0.8, 0.85);
+      L.paracaidas(e, '#e53935', 1.6, 0.0, -0.4, 1.35, 0);
+      L.paracaidas(e, '#1e88e5', -3.6, 0.9, 3.2, 1.05, 0.2);
+      L.paracaidas(e, '#fdd835', 4.2, 1.2, 4.0, 1.0, -0.2);
+      L.paracaidas(e, '#43a047', -7.0, -0.6, 6.6, 0.9, 0.3);
+      L.chispas(e, 120, '#ffffff', [-7, 7], [-3, 7], [-6, 14], 0.1, 0.8, 21);
+    },
+    personajes: [
+      { id: 'brunorot', x: 1.6, y: 0.0, z: -0.4, esc: 1.35, anim: 'g-salto', t: 0.35, rot: -0.15 },
+      { id: 'ferchus', x: -3.6, y: 0.9, z: 3.2, esc: 1.05, anim: 'g-salto', t: 0.4, rot: 0.3 },
+      { id: 'maica', x: 4.2, y: 1.2, z: 4.0, esc: 1.0, anim: 'g-salto', t: 0.45, rot: -0.3 },
+      { id: 'alfred', x: -7.0, y: -0.6, z: 6.6, esc: 0.9, anim: 'g-salto', t: 0.3, rot: 0.2 },
+      { id: 'paloma', x: 6.4, y: 2.4, z: 8, esc: 2.1, anim: 'g-salto', t: 0.4, rot: -0.3 },
+    ],
+    titulo: { x: 70, abajo: 58, lineas: [
+      { txt: 'Battle', tam: 100, grad: 'to bottom,#ffffff,#ffe58a', ext: '#082a6a', prof: 9 },
+      { txt: 'Shmitz', tam: 205, grad: 'to bottom,#fff7b0,#ffc400 55%,#ff8a00', ext: '#06235e', prof: 14 },
+    ] },
+    textos: [
+      { clase: 'peque', html: 'cadalado presenta', x: 74, y: 44, estilo: 'color:#ffffff' },
+      { clase: 'lema', html: 'Saltá del colectivo. Que gane el último en pie.', x: 76, y: 516, estilo: 'color:#ffffff' },
+      { clase: 'sello', html: '1 de 100 · la tormenta se cierra', x: 960, y: 838, estilo: 'color:#ffe58a;font-size:20px' },
+    ],
+  },
+
+  // ================================================================ FULL GAYS
+  carrera: {
+    fondo: 'linear-gradient(180deg,#54c8ff 0%,#9aa6ff 40%,#ff9ad5 78%,#ffd1ea 100%)',
+    grade: 'linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,90,180,.10))',
+    exposicion: 1.2,
+    camara: { pos: [0, 1.5, -8.6], mira: [0, 1.4, 0], fov: 40 },
+    decor(c, W, Hh) {
+      // arcoíris gigante
+      const cols = ['#ff3b6b', '#ff9a2f', '#ffe63b', '#4ce05a', '#2fb8ff', '#8a5cff'];
+      cols.forEach((col, i) => { c.strokeStyle = col; c.lineWidth = 38; c.globalAlpha = 0.85; c.beginPath(); c.arc(800, 760, 760 - i * 38, Math.PI * 1.04, Math.PI * 1.96); c.stroke(); });
+      c.globalAlpha = 1; brillo(c, 800, 420, 520, 'rgba(255,255,255,.5)');
+      lineasVelocidad(c, 800, 520, 90, 300, 1000, '#ffffff', 0.25, 2, 9);
+      const r = rnd(12); for (let i = 0; i < 120; i++) { c.fillStyle = cols[i % 6]; c.globalAlpha = 0.8; c.save(); c.translate(r() * 1600, r() * 900); c.rotate(r() * 6); c.fillRect(-5, -3, 10, 6); c.restore(); } c.globalAlpha = 1;
+    },
+    luces(L, e) {
+      L.luz(e, 'hemi', '#ffffff', 1.35, 0, 6, 0, { suelo: '#ffb3e0' });
+      L.luz(e, 'dir', '#fff3d0', 2.8, -4, 8, -6);
+      L.luz(e, 'dir', '#ff7ad9', 1.6, 6, 3, -4);
+    },
+    props(L, e) {
+      const { mat, plano, caja, cil, THREE } = L;
+      // pista de bloques de colores, con barras giratorias y pilares inflables
+      const cols = ['#ff3b6b', '#ffcf2f', '#2fd0ff', '#8a5cff', '#4ce05a'];
+      for (let i = 0; i < 14; i++) caja(e, 9.5, 0.5, 2.0, mat(cols[i % 5], { roughness: 0.45 }), 0, -0.25, -4 + i * 2.0);
+      for (const lado of [-1, 1]) for (let i = 0; i < 12; i++) caja(e, 0.5, 0.9 + (i % 3) * 0.2, 0.9, mat(i % 2 ? '#ffffff' : '#ff3b6b'), lado * 5.1, 0.45, -3 + i * 2.2);
+      const barra = L.cil(e, 0.22, 0.22, 11, mat('#ff2f6e', { roughness: 0.4 }), 0, 2.2, 7); barra.rotation.z = Math.PI / 2 + 0.12;
+      for (let i = 0; i < 6; i++) { const franja = L.cil(e, 0.24, 0.24, 0.6, mat('#ffffff'), -4.4 + i * 1.75, 2.2 - 0.12 * (i - 2.5) * 0.18, 7); franja.rotation.z = Math.PI / 2 + 0.12; }
+      cil(e, 0.5, 0.5, 2.2, mat('#ffcf2f'), -4.8, 1.1, 7); cil(e, 0.5, 0.5, 2.2, mat('#2fd0ff'), 4.8, 1.1, 7);
+      for (const [x, z] of [[-3.6, 12], [3.6, 14], [0, 18]]) { cil(e, 0.9, 0.9, 3.4, mat('#8a5cff', { roughness: 0.3 }), x, 1.7, z); L.esfera(e, 0.95, mat('#8a5cff', { roughness: 0.3 }), x, 3.5, z); }
+      L.nube(e, -7, 4.4, 20, 3); L.nube(e, 7.4, 5.6, 24, 3.4); L.nube(e, 0, 7.4, 28, 4);
+      L.confeti(e, 140, ['#ff3b6b', '#ffcf2f', '#2fd0ff', '#8a5cff', '#4ce05a', '#ffffff'], [-6, 6], [0.4, 6], [-6, 8], 0.2, 5);
+      L.chispas(e, 70, '#ffffff', [-6, 6], [0.5, 5], [-5, 8], 0.14, 0.9, 31);
+    },
+    personajes: [
+      { id: 'mati', x: 0, y: 0.7, z: -1.0, esc: 1.5, anim: 'g-salto', t: 0.45, rot: 0 },
+      { id: 'olcho', x: -2.7, y: 0, z: 0.8, esc: 1.3, anim: 'g-corre', t: 0.3, rot: 0.3 },
+      { id: 'vicky', x: 2.8, y: 0.2, z: 0.6, esc: 1.3, anim: 'g-corre', t: 0.5, rot: -0.3 },
+      { id: 'ferchus', x: -5.0, y: 1.0, z: 3.4, esc: 1.2, anim: 'g-voltereta', t: 0.5, rot: 0.3 },
+      { id: 'dobro', x: 5.0, y: 0.1, z: 3.4, esc: 1.2, anim: 'g-corre', t: 0.2, rot: -0.3 },
+    ],
+    titulo: { x: 800, abajo: 44, alinear: 'center', estilo: 'transform:translateX(-50%);', lineas: [
+      { txt: 'Full Gays', tam: 220, grad: 'to right,#ff3b6b,#ff9a2f 22%,#ffe63b 40%,#4ce05a 58%,#2fb8ff 76%,#8a5cff', ext: '#2a0a5a', prof: 14 },
+    ] },
+    textos: [
+      { clase: 'peque', html: 'cadalado presenta', x: 640, y: 40, estilo: 'color:#ffffff;width:320px;text-align:center' },
+      { clase: 'sello', html: 'Barras · martillos · molinos · piñas', x: 400, y: 640, estilo: 'color:#ffffff;width:800px;text-align:center;font-size:22px' },
+    ],
+  },
+
+  // ================================================================ LA CANCHITA
+  futbol: {
+    fondo: 'linear-gradient(180deg,#050a22 0%,#0e1c4a 36%,#1c3a7a 52%,#1f8a3c 52.2%,#0d4a1e 100%)',
+    grade: 'linear-gradient(180deg, rgba(255,240,200,.12), rgba(0,80,40,.12))',
+    exposicion: 1.15,
+    camara: { pos: [0, 1.0, -8.2], mira: [0, 1.4, 0], fov: 40 },
+    decor(c, W, Hh) {
+      estrellas(c, W, Hh, 70, 220, 3);
+      tribuna(c, W, 250, 470, ['#ff4d4d', '#ffffff', '#ffd23f', '#5ae0ff', '#4d7bff'], 17);
+      for (const x of [110, 1490, 520, 1080]) { brillo(c, x, 190, 330, 'rgba(255,248,210,1)'); c.fillStyle = '#fff'; c.fillRect(x - 55, 175, 110, 34); }
+      rayos(c, 110, 190, 10, 1300, '#fff7d0', 0.05, 0.05, 0.6); rayos(c, 1490, 190, 10, 1300, '#fff7d0', 0.05, 0.05, 2.5);
+      lineasVelocidad(c, 800, 600, 90, 300, 1000, '#ffffff', 0.12, 2, 4);
+    },
+    luces(L, e) {
+      L.luz(e, 'hemi', '#cfe0ff', 1.0, 0, 6, 0, { suelo: '#1a5a2a' });
+      L.luz(e, 'dir', '#fff3d0', 3.4, -5, 8, -4);
+      L.luz(e, 'dir', '#7ab0ff', 1.8, 6, 3, 6);
+      L.luz(e, 'punto', '#ff8a1a', 50, 0.6, 2.4, -2.4, { dist: 7, decay: 1.5 });
+    },
+    props(L, e) {
+      L.pasto(e, 40, 70, 0, 0, 24);
+      L.arco(e, 0, 0, 20, 9, 3.2, 2.5);
+      L.pelota(e, -1.15, 1.8, -1.9, 0.36);
+      // estela de fuego de la pelota
+      L.glow(e, '#ff7a1a', 2.6, -1.15, 1.8, -1.7, 0.9); L.glow(e, '#ffc04a', 1.8, -1.5, 2.0, -1.5, 0.8); L.glow(e, '#ff3a1a', 3.6, -1.7, 2.1, -0.8, 0.55); L.glow(e, '#ff5a1a', 2.6, -2.8, 2.5, 0.2, 0.4);
+      L.chispas(e, 90, '#ffb84a', [-4, 1], [0.8, 3.8], [-3, 1], 0.12, 0.9, 41);
+      L.chispas(e, 100, '#ffffff', [-8, 8], [0.3, 5], [-4, 14], 0.08, 0.6, 23);
+    },
+    personajes: [
+      { id: 'dorin', x: 1.3, y: 0, z: -1.2, esc: 1.55, anim: 'g-patada', t: 0.55, rot: -0.45 },
+      { id: 'dobro', x: -0.8, y: 1.3, z: 18.2, esc: 1.5, anim: 'g-salto', t: 0.4 },
+      { id: 'milei', x: -4.2, y: 0, z: 3.0, esc: 1.3, anim: 'g-festeja', t: 1.0, rot: 0.3 },
+      { id: 'maica', x: 4.6, y: 0, z: 3.4, esc: 1.25, anim: 'g-corre', t: 0.4, rot: -0.4 },
+      { id: 'ferchus', x: -6.8, y: 0, z: 6.5, esc: 1.25, anim: 'g-corre', t: 0.2, rot: 0.5 },
+    ],
+    titulo: { x: 70, abajo: 56, lineas: [
+      { txt: 'La', tam: 92, grad: 'to bottom,#ffffff,#d8f0d8', ext: '#06301a', prof: 8 },
+      { txt: 'Canchita', tam: 200, grad: 'to bottom,#f4ffb0,#c5f04a 55%,#4ad04a', ext: '#052a12', prof: 14 },
+    ] },
+    textos: [
+      { clase: 'peque', html: 'cadalado presenta', x: 74, y: 44, estilo: 'color:#d8f0ff' },
+      { clase: 'lema', html: 'Fútbol 5 a fútbol 8. El arquero vuela.', x: 1000, y: 800, estilo: 'color:#ffffff;font-size:30px;width:560px;text-align:right' },
+    ],
+  },
+
+  // ================================================================ PIÑA FINAL
+  pelea: {
+    fondo: 'radial-gradient(ellipse at 50% 46%, #ffb21a 0%, #e8431b 28%, #5a0f1a 62%, #12040a 100%)',
+    grade: 'linear-gradient(180deg, rgba(255,60,20,.14), rgba(40,0,80,.20))',
+    exposicion: 1.12,
+    camara: { pos: [0, 1.0, -7.4], mira: [0, 1.4, 0], fov: 36 },
+    decor(c, W, Hh) {
+      rayos(c, 800, 400, 36, 1500, '#fff0b0', 0.16, 0.05, 0.1);
+      lineasVelocidad(c, 800, 400, 160, 180, 1000, '#ffffff', 0.28, 2.4, 14);
+      brillo(c, 800, 410, 380, 'rgba(255,255,230,.95)');
+      // puntos de semitono (cómic)
+      c.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < 900; y += 22) for (let x = (y / 22) % 2 ? 11 : 0; x < 1600; x += 22) { const d = Math.hypot(x - 800, y - 400) / 900; c.beginPath(); c.arc(x, y, 2 + d * 6, 0, 7); c.fill(); }
+    },
+    luces(L, e) {
+      L.luz(e, 'hemi', '#ffd9b0', 0.9, 0, 6, 0, { suelo: '#3a0a10' });
+      L.luz(e, 'dir', '#ffffff', 3.0, 0, 6, -6);
+      L.luz(e, 'dir', '#ff4a2a', 2.6, -6, 2, 6);
+      L.luz(e, 'dir', '#ffb020', 2.6, 6, 2, 6);
+      L.luz(e, 'punto', '#fff0b0', 120, 0, 1.8, -1.4, { dist: 8, decay: 1.5 });
+    },
+    props(L, e) {
+      const { mat, plano, THREE } = L;
+      plano(e, 40, 40, new THREE.MeshStandardMaterial({ color: '#2a1410', roughness: 0.6 }), 0, 0, 10, -Math.PI / 2);
+      L.onda(e, '#fff4b0', 0, 1.7, -0.6, 1.6, 0.1, 0.95); L.onda(e, '#ffb020', 0, 1.7, -0.5, 2.3, 0.08, 0.7); L.onda(e, '#ff4a2a', 0, 1.7, -0.4, 3.1, 0.06, 0.5);
+      L.glow(e, '#fff4c0', 2.2, 0, 1.7, 1.0, 0.5); L.glow(e, '#ffb020', 6, 0, 1.7, 1.4, 0.4);
+      L.chispas(e, 260, '#ffd56a', [-5, 5], [0.2, 4.5], [-4, 3], 0.12, 0.95, 51);
+      for (const x of [-1, 1]) L.haz(e, '#ffd56a', 1.4, 7, x * 1.2, 1.9, -0.4, x * 1.2, 0.5);
+    },
+    personajes: [
+      { id: 'franba', x: -1.25, y: 0, z: -0.4, esc: 1.6, anim: 'g-pina', t: 0.5, rot: 0.85 },
+      { id: 'brunorot', x: 1.25, y: 0, z: -0.4, esc: 1.6, anim: 'g-patada', t: 0.5, rot: -0.85 },
+      { id: 'olcho', x: -4.8, y: 0, z: 4.4, esc: 1.3, anim: 'g-musculos', t: 1.0, rot: 0.4 },
+      { id: 'ferchus', x: 4.9, y: 0, z: 4.6, esc: 1.3, anim: 'g-festeja', t: 0.9, rot: -0.4 },
+      { id: 'dorin', x: -7.4, y: 0, z: 8, esc: 1.3, anim: 'g-pina', t: 0.4, rot: 0.3 },
+      { id: 'suti', x: 7.6, y: 0, z: 8, esc: 1.3, anim: 'g-saluda', t: 0.9, rot: -0.3 },
+    ],
+    titulo: { x: 800, abajo: 40, alinear: 'center', estilo: 'transform:translateX(-50%);', lineas: [
+      { txt: 'Piña Final', tam: 215, grad: 'to bottom,#fffbd0 0%,#ffd21a 40%,#ff5a1a 100%', ext: '#2a0000', prof: 15 },
+    ] },
+    textos: [
+      { clase: 'globo', html: '¡PIÑA!', x: 80, y: 90, estilo: 'font-size:130px;color:#fff;-webkit-text-stroke:7px #1a0000;text-shadow:0 8px 0 #c01010;letter-spacing:.04em', rot: -10 },
+      { clase: 'globo', html: 'FIGHT!', x: 1180, y: 80, estilo: 'font-size:130px;color:#ffe03a;-webkit-text-stroke:7px #1a0000;text-shadow:0 8px 0 #b01000', rot: 8 },
+      { clase: 'peque', html: 'cadalado presenta', x: 640, y: 34, estilo: 'color:#fff0c0;width:320px;text-align:center' },
+    ],
+  },
+
+  // ================================================================ HAXBALL
+  haxball: {
+    fondo: 'linear-gradient(180deg,#0a1230 0%,#142a66 34%,#1f8a3c 34.2%,#14702f 100%)',
+    grade: 'linear-gradient(90deg, rgba(255,40,40,.14), rgba(40,90,255,.14))',
+    exposicion: 1.15,
+    camara: { pos: [0, 1.8, -8.8], mira: [0, 1.1, 0], fov: 38 },
+    decor(c, W, Hh) {
+      estrellas(c, W, Hh, 60, 160, 8);
+      tribuna(c, W, 150, 300, ['#ff4d4d', '#ffffff', '#4d7bff'], 5);
+      for (const x of [140, 1460]) { brillo(c, x, 130, 300, 'rgba(255,248,210,.95)'); }
+      // cancha en perspectiva
+      for (let i = 0; i < 10; i++) { const y0 = 300 + i * 66, y1 = 300 + (i + 1) * 66; c.fillStyle = i % 2 ? '#1f8a3c' : '#2aa34a'; c.beginPath(); c.moveTo(800 - 700 - i * 60, y0 + 100); c.lineTo(800 + 700 + i * 60, y0 + 100); c.lineTo(800 + 700 + (i + 1) * 60, y1 + 100); c.lineTo(800 - 700 - (i + 1) * 60, y1 + 100); c.fill(); }
+      c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 6; c.beginPath(); c.ellipse(800, 640, 300, 90, 0, 0, 7); c.stroke(); c.beginPath(); c.moveTo(800, 330); c.lineTo(800, 900); c.stroke();
+    },
+    luces(L, e) {
+      L.luz(e, 'hemi', '#ffffff', 1.1, 0, 6, 0, { suelo: '#1a5a2a' });
+      L.luz(e, 'dir', '#ff3b3b', 3.0, 7, 3, -3);
+      L.luz(e, 'dir', '#3b6bff', 3.0, -7, 3, -3);
+      L.luz(e, 'dir', '#fff3d0', 2.0, 0, 8, -6);
+    },
+    props(L, e) {
+      const { plano, THREE } = L;
+      plano(e, 40, 50, new THREE.MeshStandardMaterial({ color: '#16803a', roughness: 0.9 }), 0, -0.01, 14, -Math.PI / 2);
+      // aros de equipo bajo los pies
+      for (const [x, z, c] of [[-4.0, 0.2, '#ff3b3b'], [-2.6, -0.8, '#ff3b3b'], [-5.4, 1.4, '#ff3b3b'], [4.0, 0.2, '#3b6bff'], [2.6, -0.8, '#3b6bff'], [5.4, 1.4, '#3b6bff']]) { L.onda(e, c, x, 0.05, z, 0.8, 0.07, 0.95).rotation.x = Math.PI / 2; L.glow(e, c, 3, x, 0.2, z, 0.5); }
+      L.pelota(e, 0, 1.3, -0.4, 0.55); L.glow(e, '#ffffff', 5, 0, 1.3, -0.6, 0.7);
+      L.onda(e, '#ffffff', 0, 0.06, -0.4, 1.4, 0.06, 0.8).rotation.x = Math.PI / 2;
+      L.chispas(e, 120, '#ffffff', [-7, 7], [0.2, 4], [-4, 10], 0.09, 0.7, 61);
+    },
+    personajes: [
+      { id: 'maica', x: -4.0, y: 0, z: 0.2, esc: 1.35, anim: 'g-pavoneo', t: 1.0, rot: 0.5 },
+      { id: 'suti', x: -2.6, y: 0, z: -0.8, esc: 1.35, anim: 'g-festeja', t: 1.0, rot: 0.5 },
+      { id: 'alfred', x: -5.4, y: 0, z: 1.4, esc: 1.3, anim: 'g-musculos', t: 1.2, rot: 0.5 },
+      { id: 'dorin', x: 4.0, y: 0, z: 0.2, esc: 1.35, anim: 'g-pavoneo', t: 1.0, rot: -0.5 },
+      { id: 'teo', x: 2.6, y: 0, z: -0.8, esc: 1.35, anim: 'g-festeja', t: 1.0, rot: -0.5 },
+      { id: 'vicky', x: 5.4, y: 0, z: 1.4, esc: 1.3, anim: 'g-musculos', t: 1.2, rot: -0.5 },
+    ],
+    titulo: { x: 800, abajo: 44, alinear: 'center', estilo: 'transform:translateX(-50%);', lineas: [
+      { txt: 'Haxball', tam: 215, grad: 'to right,#ff5a5a 0%,#ff3b3b 46%,#ffffff 49%,#ffffff 51%,#3b6bff 54%,#5a8aff 100%', ext: '#0a0a2a', prof: 14 },
+    ] },
+    textos: [
+      { clase: 'peque', html: 'cadalado presenta', x: 640, y: 40, estilo: 'color:#ffffff;width:320px;text-align:center' },
+      { clase: 'globo', html: 'ROJO', x: 120, y: 80, estilo: 'font-size:110px;color:#ff4a4a;-webkit-text-stroke:6px #200000;text-shadow:0 7px 0 #7a0000', rot: -6 },
+      { clase: 'globo', html: 'AZUL', x: 1240, y: 80, estilo: 'font-size:110px;color:#4a7bff;-webkit-text-stroke:6px #000020;text-shadow:0 7px 0 #00207a', rot: 6 },
+    ],
+  },
+
+  // ================================================================ MAKE IT MEME
+  memes: {
+    fondo: 'radial-gradient(ellipse at 50% 44%, #ff9a2f 0%, #ff3b8a 34%, #7a22c8 66%, #230a52 100%)',
+    grade: 'linear-gradient(180deg, rgba(255,255,255,.08), rgba(0,0,60,.14))',
+    exposicion: 1.2,
+    camara: { pos: [0, 1.2, -8.2], mira: [0, 1.4, 0], fov: 38 },
+    decor(c, W, Hh) {
+      rayos(c, 800, 430, 30, 1500, '#ffffff', 0.12, 0.07, 0.2);
+      c.fillStyle = 'rgba(255,255,255,.12)'; for (let y = 0; y < 900; y += 26) for (let x = (y / 26) % 2 ? 13 : 0; x < 1600; x += 26) { c.beginPath(); c.arc(x, y, 3.2, 0, 7); c.fill(); }
+    },
+    luces(L, e) {
+      L.luz(e, 'hemi', '#ffffff', 1.3, 0, 6, 0, { suelo: '#d89aff' });
+      L.luz(e, 'dir', '#fff3d0', 3.0, -3, 7, -6);
+      L.luz(e, 'dir', '#ff5ad9', 2.2, 6, 2, -4);
+      L.luz(e, 'dir', '#5ad0ff', 1.8, -6, 2, -4);
+    },
+    props(L, e) {
+      L.confeti(e, 120, ['#ffe03a', '#ffffff', '#2fd0ff', '#ff3b8a', '#4ce05a'], [-6.5, 6.5], [0.2, 6], [-6, 6], 0.2, 3);
+      L.chispas(e, 80, '#ffffff', [-7, 7], [0.2, 5], [-5, 8], 0.12, 0.9, 71);
+      // el celular de TikTok flotando
+      const { mat, caja } = L; const cel = caja(e, 0.8, 1.5, 0.08, mat('#111', { roughness: 0.3 }), 3.7, 3.7, -1.6); cel.rotation.z = 0.35; cel.rotation.y = 0.3;
+      L.caja(e, 0.7, 1.35, 0.01, new L.THREE.MeshBasicMaterial({ color: '#ff2f6e' }), 3.7, 3.7, -1.66).rotation.set(0, 0.3, 0.35);
+      L.glow(e, '#ff2f6e', 3, 3.7, 3.7, -1.5, 0.6);
+    },
+    personajes: [
+      { id: 'ferchus', x: 0, y: 0, z: -0.8, esc: 1.55, anim: 'g-tiktok', t: 1.4, rot: 0 },
+      { id: 'alfred', x: -2.9, y: 0, z: 0.8, esc: 1.35, anim: 'g-baila', t: 0.9, rot: 0.3 },
+      { id: 'suti', x: 2.9, y: 0, z: 0.8, esc: 1.35, anim: 'g-festeja', t: 1.0, rot: -0.3 },
+      { id: 'maica', x: -5.4, y: 0, z: 2.8, esc: 1.3, anim: 'g-saluda', t: 0.9, rot: 0.3 },
+      { id: 'batata', x: 5.4, y: 0, z: 2.8, esc: 1.3, anim: 'g-musculos', t: 1.2, rot: -0.3 },
+    ],
+    titulo: { x: 800, abajo: 38, alinear: 'center', estilo: 'transform:translateX(-50%);', lineas: [
+      { txt: 'Make it Meme', tam: 190, grad: 'to bottom,#ffffff,#ffffff', ext: '#000000', prof: 12, estilo: 'font-family:Anton,Impact,sans-serif;font-style:normal;letter-spacing:.02em;' },
+    ] },
+    html: [
+      `<div style="position:absolute;left:70px;top:70px;width:360px;padding:14px 18px;background:#ffd23f;color:#111;font:italic 900 40px/1.05 'Barlow Condensed';text-transform:uppercase;transform:rotate(-6deg);box-shadow:0 8px 0 rgba(0,0,0,.35);z-index:6">Cuando el Volcho dice:<br><span style="color:#c01010">"ya voy"</span></div>`,
+      `<div style="position:absolute;left:1180px;top:90px;width:340px;padding:14px 18px;background:#ffffff;color:#111;font:italic 900 40px/1.05 'Barlow Condensed';text-transform:uppercase;transform:rotate(5deg);box-shadow:0 8px 0 rgba(0,0,0,.35);z-index:6">Nadie:<br><span style="color:#7a22c8">absolutamente nadie</span></div>`,
+      `<div style="position:absolute;left:1100px;top:560px;width:380px;padding:14px 18px;background:#2fd0ff;color:#111;font:italic 900 38px/1.05 'Barlow Condensed';text-transform:uppercase;transform:rotate(-4deg);box-shadow:0 8px 0 rgba(0,0,0,.35);z-index:6">Yo a las 3 AM:<br>"un meme más"</div>`,
+    ],
+    textos: [{ clase: 'peque', html: 'cadalado presenta', x: 640, y: 28, estilo: 'color:#ffffff;width:320px;text-align:center' }],
+  },
+
+  // ================================================================ TRUCO
+  truco: {
+    fondo: 'radial-gradient(ellipse at 50% 34%, #8a4a1c 0%, #3a1c0c 48%, #120804 100%)',
+    grade: 'linear-gradient(180deg, rgba(255,190,90,.2), rgba(20,40,120,.12))',
+    exposicion: 1.12,
+    camara: { pos: [0, 1.5, -6.2], mira: [0, 1.5, 3], fov: 40 },
+    decor(c, W, Hh) {
+      brillo(c, 800, 120, 640, 'rgba(255,210,120,.75)');
+      // botellas en el estante del fondo
+      const r = rnd(13); for (let i = 0; i < 22; i++) { const x = 80 + i * 70, h = 80 + r() * 60; c.fillStyle = ['#3a8a4a', '#8a4a1a', '#1a3a8a', '#8a1a1a', '#c9a64a'][i % 5]; c.globalAlpha = 0.55; c.fillRect(x, 330 - h, 30, h); c.fillRect(x + 9, 300 - h, 12, 34); } c.globalAlpha = 1;
+      c.fillStyle = '#2a1408'; c.fillRect(0, 330, 1600, 24);
+      // cartel de neón
+      c.font = 'italic 900 70px Barlow Condensed'; c.fillStyle = '#ff4a8a'; c.shadowColor = '#ff2a7a'; c.shadowBlur = 40; c.fillText('BAR EL TRUCO', 1080, 150); c.shadowBlur = 0;
+    },
+    luces(L, e) {
+      L.luz(e, 'hemi', '#ffd9a0', 0.8, 0, 6, 0, { suelo: '#2a1408' });
+      L.luz(e, 'dir', '#ffe0a8', 3.0, 0, 8, -3);
+      L.luz(e, 'dir', '#ff9a3a', 2.0, -6, 3, 5);
+      L.luz(e, 'dir', '#7aa8ff', 1.6, 6, 3, 5);
+      L.luz(e, 'punto', '#fff0c0', 90, 0, 3.6, 3, { dist: 9, decay: 1.4 });
+    },
+    props(L, e) {
+      const { plano, THREE } = L;
+      plano(e, 40, 40, new THREE.MeshStandardMaterial({ color: '#3a2412', roughness: 0.5 }), 0, 0, 10, -Math.PI / 2);
+      L.mesa(e, 0, 0, 2.6, 3.3);
+      const cartas = [['1', '♠', false], ['7', '♠', false], ['3', '♣', false], ['7', '♦', true], ['1', '♣', false]];
+      cartas.forEach(([t, p, r], i) => L.carta(e, t, p, -2.0 + i * 1.0, 1.06 + i * 0.01, 0.9 + Math.abs(i - 2) * 0.1, -Math.PI / 2 + 0.05, 0, (i - 2) * 0.28, 1.15, r, '#f6edd6'));
+      L.carta(e, '1', '♠', 4.6, 3.0, -1.2, 0.2, 0.4, 0.3, 1.3, false, '#f6edd6'); L.carta(e, '7', '♦', -4.7, 3.2, -1.4, 0.2, -0.4, -0.35, 1.3, true, '#f6edd6');
+      L.pila(e, '#d6122e', 2.0, 1.02, 2.9, 5, 0.3); L.pila(e, '#1c1c1c', -2.1, 1.02, 3.1, 4, 0.3);
+      L.chispas(e, 130, '#ffd9a0', [-6, 6], [0.5, 5], [-4, 12], 0.09, 0.55, 81);
+      L.haz(e, '#ffe0a0', 5, 9, 0, 6, 3.4, 0, 0.2);
+    },
+    personajes: [
+      { id: 'batata', x: 0, y: 0, z: 4.6, esc: 1.7, anim: 'g-pina', t: 0.4, rot: 0 },
+      { id: 'teo', x: -3.4, y: 0, z: 4.2, esc: 1.55, anim: 'g-habla', t: 1.0, rot: 0.45 },
+      { id: 'suti', x: 3.4, y: 0, z: 4.2, esc: 1.55, anim: 'g-musculos', t: 1.2, rot: -0.45 },
+      { id: 'alfred', x: -6.0, y: 0, z: 7, esc: 1.45, anim: 'g-saluda', t: 0.9, rot: 0.3 },
+      { id: 'dorin', x: 6.0, y: 0, z: 7, esc: 1.45, anim: 'g-festeja', t: 1.0, rot: -0.3 },
+    ],
+    titulo: { x: 800, abajo: 36, alinear: 'center', estilo: 'transform:translateX(-50%);', lineas: [
+      { txt: 'Truco', tam: 230, grad: 'to bottom,#ffffff 0%,#bfe4ff 45%,#6fb6ff 100%', ext: '#0a2a6a', prof: 15 },
+    ] },
+    textos: [
+      { clase: 'globo', html: '¡QUIERO RETRUCO!', x: 250, y: 150, estilo: 'font-size:104px;color:#ffe03a;-webkit-text-stroke:7px #1a0a00;text-shadow:0 8px 0 #c2410c', rot: -4 },
+      { clase: 'peque', html: 'cadalado presenta', x: 70, y: 40, estilo: 'color:#ffe0b0' },
+      { clase: 'lema', html: 'Mesa de bar. Señas, envido y bots.', x: 70, y: 842, estilo: 'color:#ffe9c8;font-size:28px' },
+    ],
+  },
+
+  // ================================================================ CHESSORT
+  ajedrez: {
+    fondo: 'radial-gradient(ellipse at 50% 38%, #26407a 0%, #101b3e 52%, #04060f 100%)',
+    grade: 'linear-gradient(90deg, rgba(255,255,255,.10), rgba(0,0,0,.26))',
+    exposicion: 1.12,
+    camara: { pos: [0, 2.6, -9.4], mira: [0, 1.2, 2], fov: 38 },
+    decor(c, W, Hh) {
+      rayos(c, 800, -60, 18, 1500, '#9ec4ff', 0.09, 0.06, 0.4);
+      brillo(c, 800, 300, 620, 'rgba(120,170,255,.5)'); estrellas(c, W, Hh, 100, 520, 12);
+    },
+    luces(L, e) {
+      L.luz(e, 'hemi', '#bcd0ff', 0.9, 0, 6, 0, { suelo: '#10182e' });
+      L.luz(e, 'dir', '#ffffff', 3.4, -4, 9, -5);
+      L.luz(e, 'dir', '#ffe9b0', 2.4, 7, 3, -3);
+      L.luz(e, 'dir', '#7aa8ff', 2.0, -7, 3, 4);
+    },
+    props(L, e) {
+      L.tablero(e, 26, 40, 14, '#e8dfc8', '#2a2a36', 0, 0, 16);
+      // piezas gigantes de fondo y a los costados
+      L.pieza(e, 'rey', '#1a1a22', -2.2, 0, 11, 3.6); L.pieza(e, 'reina', '#f2ead6', 2.4, 0, 11.5, 3.6);
+      L.pieza(e, 'caballo', '#1a1a22', -6.4, 0, 8, 3.0); L.pieza(e, 'torre', '#f2ead6', 6.6, 0, 8.4, 3.0);
+      L.pieza(e, 'alfil', '#1a1a22', -9.4, 0, 14, 4); L.pieza(e, 'alfil', '#f2ead6', 9.6, 0, 14, 4);
+      for (let i = 0; i < 8; i++) L.pieza(e, 'peon', i % 2 ? '#f2ead6' : '#1a1a22', -5.6 + i * 1.6, 0, 3.2 + (i % 2) * 0.3, 1.15);
+      // reloj de ajedrez en primer plano
+      const { mat, caja, cil } = L; caja(e, 3.2, 0.5, 1.4, mat('#222', { roughness: 0.4 }), 0, 0.25, -3.6); for (const sx of [-0.8, 0.8]) { const cara = cil(e, 0.55, 0.55, 0.12, mat('#f4efe0'), sx, 0.62, -3.6); cara.rotation.x = Math.PI / 2 - 0.5; }
+      L.glow(e, '#ffe9b0', 8, 0, 4, 6, 0.4);
+      L.chispas(e, 130, '#cfe0ff', [-7, 7], [0.5, 6], [-4, 14], 0.09, 0.7, 91);
+    },
+    personajes: [
+      { id: 'charliekirk', x: -3.0, y: 0, z: -0.6, esc: 1.8, anim: 'g-habla', t: 1.3, rot: 0.55 },
+      { id: 'bigjeff', x: 3.0, y: 0, z: -0.6, esc: 1.8, anim: 'g-pavoneo', t: 1.0, rot: -0.55 },
+    ],
+    titulo: { x: 800, abajo: 40, alinear: 'center', estilo: 'transform:translateX(-50%);', lineas: [
+      { txt: 'Chessort', tam: 215, grad: 'to bottom,#ffffff 0%,#dfe6f6 50%,#9aa8c8 100%', ext: '#05081a', prof: 15 },
+    ] },
+    textos: [
+      { clase: 'peque', html: 'cadalado presenta', x: 640, y: 40, estilo: 'color:#bcd0ff;width:320px;text-align:center' },
+      { clase: 'lema', html: 'Con reloj. Con revancha. Con gente mirando.', x: 800, y: 590, estilo: 'color:#dfe8ff;transform:translateX(-50%);white-space:nowrap;font-size:30px;padding:6px 22px;background:rgba(5,8,26,.72);border-radius:6px' },
+      { clase: 'sello', html: '00:03 &nbsp;·&nbsp; JAQUE', x: 1160, y: 60, estilo: 'color:#ffe9b0;font-size:30px;letter-spacing:.2em' },
+    ],
+  },
+
+  // (prueba de poses; no es una portada)
+  prueba: {
+    fondo: '#223', exposicion: 1.2, camara: { pos: [0, 1.2, -10], mira: [0, 1.2, 0], fov: 34 },
+    luces(L, e) { L.luz(e, 'hemi', '#fff', 1.6, 0, 6, 0, { suelo: '#445' }); L.luz(e, 'dir', '#fff', 3, 0, 6, -6); },
+    personajes: ['g-festeja', 'g-saluda', 'g-musculos', 'g-baila', 'g-pavoneo', 'g-habla'].flatMap((a, i) => [{ id: 'dobro', x: -6.2 + i * 2.5, y: 0, z: 0, esc: 1.1, anim: a, t: 0.5 }, { id: 'dobro', x: -6.2 + i * 2.5, y: 0, z: 4, esc: 1.1, anim: a, t: 1.2 }]),
+    textos: [],
+  },
+};
