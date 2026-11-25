@@ -6,14 +6,14 @@ import { POR_ID } from '/comun/npcs.js';
 
 // filas de adelante hacia atrás (la del medio de cada fila, al centro)
 const FILAS_COMPU = [
-  ['julo', 'glinsky', 'paloma', 'trump', 'milei'],
-  ['charliekirk', 'dobro', 'netanyahu', 'bigjeff', 'teo', 'faur'],
-  ['ferchus', 'marti', 'elidiprimio', 'brunorot', 'mati', 'maica', 'dorin'],
+  ['bigjeff', 'milei', 'paloma', 'trump', 'netanyahu'],
+  ['charliekirk', 'dobro', 'teo', 'mati', 'trosman', 'batata'],
+  ['ferchus', 'elidiprimio', 'brunorot', 'suti', 'maica', 'dorin', 'vicky'],
 ];
 const FILAS_CEL = [
-  ['glinsky', 'paloma', 'julo'],
-  ['trump', 'netanyahu', 'milei', 'bigjeff'],
-  ['charliekirk', 'dobro', 'teo', 'faur'],
+  ['milei', 'paloma', 'trump'],
+  ['bigjeff', 'netanyahu', 'charliekirk', 'dobro'],
+  ['teo', 'mati', 'trosman', 'ferchus'],
 ];
 // gestos "de póster": se van turnando, cada uno a su ritmo
 const EPICOS = ['festeja', 'musculos', 'pina', 'pavoneo', 'baila', 'patada', 'saluda'];

@@ -77,7 +77,7 @@ function lookJugador(id, color) {
 function pistaDeFondo(canvas) {
   const esc3 = new Escena(canvas, { calidad: 'baja' });
   esc3.construirPista(pistaMenu);
-  const pilotos = ['volcho', 'marti', 'dobro', 'teo', 'maica', 'glinsky', 'faur', 'julo'];
+  const pilotos = ['volcho', 'trump', 'dobro', 'teo', 'maica', 'milei', 'netanyahu', 'ferchus'];
   pilotos.forEach((n, i) => {
     const p = pistaMenu.largada(i);
     esc3.kart(n, { color: COLORES[i], look: { ...POR_ID[n]?.look }, nombre: POR_ID[n]?.nombre || n, vehiculo: VEHICULOS[1 + (i % (VEHICULOS.length - 1))].id });

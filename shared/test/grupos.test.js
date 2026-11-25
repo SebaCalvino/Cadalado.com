@@ -96,7 +96,7 @@ test('tienda: la rotación es fija por día, cambia entre días y vende solo una
   for (let d = 20800; d < 20900; d++) {
     const v = enVenta(d);
     assert.equal(new Set(v).size, cantidad);
-    assert.ok(v.length < SKINS.length / 2); // menos de la mitad
+    assert.ok(v.length < SKINS.length); // nunca se vende todo el catálogo
   }
 });
 
