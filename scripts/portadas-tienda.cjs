@@ -8,6 +8,8 @@ const P = [
   ['charliekirk', 'Debate de', 'CHARLIE', 'g-habla', 1.1, -0.1, 'rayos', ['#4b280d', '#a75a14', '#ffd47a']],
   ['trosman', 'Theotrosman', 'LA PARCA', 'g-baila', 1.1, .15, 'confeti', ['#051634', '#1f5fd0', '#9cc8ff']],
   ['esteban', 'El de los cubitos', 'ESTEBAN', 'festeja', .3, .25, 'confeti', ['#062a2a', '#1f8f8f', '#9ff3f3']],
+  ['pedro', 'El del operativo', 'PEDRO', 'g-baila', 1.2, .2, 'oro', ['#2a1503', '#b8681a', '#ffd88a']],
+  ['guardian', 'Silencio en el labo', 'GUARDIÁN', 'festeja', 1.0, .15, 'hackeo', ['#03141a', '#0e5566', '#5ff0ff']],
   ['batata', 'Católico y Gasolero', 'BATATA', 'g-festeja', 1.3, -.2, 'oro', ['#31102c','#90402d','#ffd166']],
   // id, nombre arriba (chico), nombre grande (contorno), pose, tiempo de animación, giro, estilo de fondo, colores
   ['mati', 'Mati', 'NADEO', 'g-festeja', 1.0, -0.2, 'oro', ['#3a1a02', '#e08a10', '#ffe08a']],
@@ -177,7 +179,7 @@ const P = [
       const pasos = Math.round(t * 30); for (let i = 0; i < pasos; i++) pr.animar(pose, 1 / 30);
       const fuera = []; pr.grupo.traverse((o) => { if ((o.isMesh && o.geometry?.type === 'CircleGeometry') || o.isSprite) fuera.push(o); }); fuera.forEach((o) => o.removeFromParent());
       pr.grupo.updateMatrixWorld(true);
-      const caja = new THREE.Box3().setFromObject(pr.grupo); const cc = caja.getCenter(new THREE.Vector3()); const sz = caja.getSize(new THREE.Vector3());
+      const caja = new THREE.Box3(); pr.grupo.traverse((o) => { if (o.isMesh && o.visible && o.getWorldScale(new THREE.Vector3()).x > 1e-4) caja.expandByObject(o); }); { const al = caja.max.y - caja.min.y; if (!(al > 1.4 && al < 2.6)) caja.set(new THREE.Vector3(-.7, 0, -.4), new THREE.Vector3(.7, 2.1, .4)); } /* solo lo que se ve; si la medida no es de una persona (modelos con esqueleto raro), un marco fijo: todos miden ~1,85 */ const cc = caja.getCenter(new THREE.Vector3()); const sz = caja.getSize(new THREE.Vector3());
       const cam = new THREE.PerspectiveCamera(24, 720 / 960, .1, 50); const d = Math.max(sz.y, sz.x * 960 / 720) * lejos / 2 / Math.tan(12 * Math.PI / 180);
       cam.position.set(cc.x, cc.y + .15, cc.z - d); cam.lookAt(cc.x, cc.y + .05, cc.z);
       r.render(esc, cam); esc.remove(pr.grupo); pr.dispose?.();

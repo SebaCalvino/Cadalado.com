@@ -152,7 +152,104 @@ const ALIAS_ESTEBAN = [
   [/Wav/, 'EstebanSaluda'],
   [/Idle|Breathe/, 'EstebanQuieto'],
 ];
-const aliasEsteban = (nombre) => ALIAS_ESTEBAN.find(([re]) => re.test(String(nombre)))?.[1] || null;
+// El Guardián del labo trae sus propias animaciones (de piezas, sin esqueleto): cada pedido se traduce a una de esas.
+const ALIAS_GUARDIAN = [
+  [/Walk|Run|run_fast|Strut|Charge/, 'wardenwalk.new'],
+  [/Kick|Elbow|Slash|Head_Down/, 'wardenmeleeattack.new'],
+  [/Punch|Hook|Strike|Counter|Blown_Back/, 'wardenattack.new'],
+  [/Shoot|Rifle|Throw|Reload/, 'wardensonicboom.new'],
+  [/Shot|Knock|dying|Fall/, 'wardendespawn.new'],
+  [/Wake_Up|Jump|Leap|Flip|Vault|Roll/, 'wardenspawn.new'],
+  [/Dance|Breakdance/, 'wardenhopak.new'],
+  [/Cheer|Hop|Muscle|Clap|Talk/, 'wardenscream.new'],
+  [/Idle|Breathe|Wav|Headache|Unsteady|Stagger|Crouch/, 'wardensniff.new'],
+];
+const ALIAS = { esteban: ALIAS_ESTEBAN, guardian: ALIAS_GUARDIAN };
+const aliasDe = (modelo, nombre) => ALIAS[modelo]?.find(([re]) => re.test(String(nombre)))?.[1] || null;
+const aliasEsteban = (nombre) => aliasDe('esteban', nombre);
+
+// ---------------------------------------------------------------- animaciones de Mixamo en otros esqueletos
+// Pedro Grinfeld tiene un esqueleto "AdvancedSkeleton" (Root_M, Chest_M, Shoulder_R…). Las animaciones de la
+// biblioteca (Mixamo) se le pasan cuando un juego las pide: se reproducen en un esqueleto de Mixamo de muestra y,
+// cuadro por cuadro, cada hueso copia cuánto giró desde su pose de reposo (en el espacio del personaje), así no
+// importa que los huesos de los dos esqueletos estén orientados distinto. Queda guardado por modelo.
+const MAPA_ADVANCED = {
+  Hips: 'Root_M', Spine: 'Spine1_M', Spine2: 'Chest_M', Neck: 'Neck_M', Head: 'Head_M',
+  LeftShoulder: 'Scapula_L', LeftArm: 'Shoulder_L', LeftForeArm: 'Elbow_L', LeftHand: 'Wrist_L',
+  RightShoulder: 'Scapula_R', RightArm: 'Shoulder_R', RightForeArm: 'Elbow_R', RightHand: 'Wrist_R',
+  LeftUpLeg: 'Hip_L', LeftLeg: 'Knee_L', LeftFoot: 'Ankle_L', LeftToeBase: 'Toes_L',
+  RightUpLeg: 'Hip_R', RightLeg: 'Knee_R', RightFoot: 'Ankle_R', RightToeBase: 'Toes_R',
+};
+const retargets = new Map(); // modelo → Map(nombre de clip → clip pasado)
+let esqueletoMuestra = null;
+function cargarMuestra() {
+  esqueletoMuestra ??= cargar(new URL('./modelos/teo.glb', import.meta.url).href);
+  return esqueletoMuestra;
+}
+function crearRetarget(THREE, modelo, destinoRaiz, muestraEscena) {
+  const fuente = clonarEsqueleto(muestraEscena);
+  const huesosF = {}, huesosD = {};
+  fuente.traverse((o) => { if (o.isBone) huesosF[o.name.replace(/^mixamorig:?/, '')] = o; });
+  destinoRaiz.traverse((o) => { if (o.isBone) { const base = Object.values(MAPA_ADVANCED).find((n) => o.name.startsWith(n + '_') || o.name === n); if (base) huesosD[base] = o; } });
+  const pares = Object.entries(MAPA_ADVANCED).filter(([f, d]) => huesosF[f] && huesosD[d]).map(([f, d]) => ({ f: huesosF[f], d: huesosD[d] }));
+  // orden: padres antes que hijos (por profundidad en el árbol del destino)
+  const prof = (o) => { let n = 0; for (let p = o.parent; p; p = p.parent) n++; return n; };
+  pares.sort((a, b) => prof(a.d) - prof(b.d));
+  // poses de reposo, en el espacio de cada personaje (relativo a su raíz)
+  const enRaiz = (o, raiz, q = new THREE.Quaternion()) => { raiz.updateMatrixWorld(true); const inv = raiz.getWorldQuaternion(new THREE.Quaternion()).invert(); return q.copy(inv.multiply(o.getWorldQuaternion(new THREE.Quaternion()))); };
+  for (const p of pares) { p.fBind = enRaiz(p.f, fuente); p.dBind = enRaiz(p.d, destinoRaiz); p.dLocalBind = p.d.quaternion.clone(); p.padreBind = enRaiz(p.d.parent, destinoRaiz); }
+  const caderaF = huesosF.Hips, caderaD = huesosD.Root_M;
+  const yF = caderaF ? caderaF.getWorldPosition(new THREE.Vector3()).y - fuente.getWorldPosition(new THREE.Vector3()).y : 1;
+  const yD = caderaD ? caderaD.getWorldPosition(new THREE.Vector3()).y - destinoRaiz.getWorldPosition(new THREE.Vector3()).y : 1;
+  const posF0 = caderaF?.position.clone(), posD0 = caderaD?.position.clone();
+  const mixer = new THREE.AnimationMixer(fuente);
+  const tmp = new THREE.Quaternion(), mundo = new Map();
+  const cacheModelo = retargets.get(modelo) || new Map(); retargets.set(modelo, cacheModelo);
+  return (clip) => {
+    if (cacheModelo.has(clip.name)) return cacheModelo.get(clip.name);
+    const fps = 30, n = Math.max(2, Math.round(clip.duration * fps) + 1), tiempos = new Float32Array(n);
+    const valores = pares.map(() => new Float32Array(n * 4)), caderaPos = new Float32Array(n * 3);
+    mixer.stopAllAction(); const accion = mixer.clipAction(clip); accion.play();
+    for (let i = 0; i < n; i++) {
+      const t = (i / (n - 1)) * clip.duration; tiempos[i] = t;
+      mixer.setTime(t); fuente.updateMatrixWorld(true);
+      mundo.clear();
+      pares.forEach((p, k) => {
+        // cuánto giró el hueso de muestra desde su reposo, aplicado al reposo del hueso destino
+        const qF = enRaiz(p.f, fuente, new THREE.Quaternion());
+        const delta = qF.multiply(tmp.copy(p.fBind).invert());
+        const qD = delta.multiply(p.dBind);
+        mundo.set(p.d, qD.clone());
+        // local = (mundo del padre)⁻¹ · mundo propio; si el padre no se mueve, se usa su reposo
+        const padre = mundo.get(p.d.parent) || p.padreBind;
+        const local = tmp.copy(padre).invert().multiply(qD);
+        valores[k].set([local.x, local.y, local.z, local.w], i * 4);
+      });
+      // la cadera sube y baja como en la muestra (escalada a la altura de este personaje)
+      if (caderaF && caderaD) {
+        // altura de la cadera relativa a la raíz de cada personaje: el cambio de la muestra, escalado a este
+        const yFt = caderaF.getWorldPosition(new THREE.Vector3()).y - fuente.getWorldPosition(new THREE.Vector3()).y;
+        const dyRaiz = (yFt - yF) * (yD / Math.max(.01, yF));
+        const escPadre = caderaD.parent.getWorldScale(new THREE.Vector3()).y; // dyRaiz está en unidades del mundo del destino
+        caderaPos.set([posD0.x, posD0.y + dyRaiz / Math.max(1e-6, escPadre), posD0.z], i * 3);
+      }
+    }
+    accion.stop(); mixer.uncacheAction(clip);
+    const pistas = pares.map((p, k) => new THREE.QuaternionKeyframeTrack(`${p.d.name}.quaternion`, tiempos, valores[k]));
+    // (la altura de la cadera no se copia: con proporciones distintas hundía al personaje en el piso)
+    const nuevo = new THREE.AnimationClip(clip.name, clip.duration, pistas);
+    cacheModelo.set(clip.name, nuevo);
+    return nuevo;
+  };
+}
+// Un Map que trae las animaciones de la biblioteca recién cuando se piden (y pasadas al esqueleto del personaje)
+function bibliotecaPasada(lib, propias, pasar) {
+  return {
+    has: (n) => propias.has(n) || lib.has(n),
+    get(n) { if (propias.has(n)) return propias.get(n); const c = lib.get(n); return c ? pasar(c) : undefined; },
+    set: (n, c) => propias.set(n, c),
+  };
+}
 
 function cargar(url) {
   if (!cache.has(url)) {
@@ -210,7 +307,7 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
   let todas = new Map(); // todas las animaciones (propias y de la biblioteca), por nombre
   let globo = null, globoHasta = 0, hablaHasta = 0, reloj = 0, transcurrido = 0, zzz = false;
   const trav = travieso(look);
-  const listo = Promise.all([cargar(url), cargarBiblioteca()]).then(([g, lib]) => {
+  const listo = Promise.all([cargar(url), cargarBiblioteca(), look.retarget ? cargarMuestra() : null]).then(([g, lib, muestra]) => {
     const m = clonarEsqueleto(g.scene);
     const caja = new THREE.Box3().setFromObject(m);
     // modelos cuyo archivo trae la malla en otra escala que el esqueleto (Esteban): se mide como se ve armado
@@ -228,10 +325,18 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
       if (o.isMesh && !o.isSkinnedMesh && look.modelo === 'esteban') o.visible = false;
       if (o.isBone) huesos[o.name.replace(/^mixamorig:?/, '')] = o; // el cargador le saca los ':' al nombre
     });
+    // esqueleto AdvancedSkeleton (Pedro): los enganches de cabeza y manos van a sus huesos equivalentes
+    if (look.retarget) m.traverse((o) => { if (!o.isBone) return; if (/^Head_M/.test(o.name)) huesos.Head ??= o; if (/^Wrist_L/.test(o.name)) huesos.LeftHand ??= o; if (/^Wrist_R/.test(o.name)) huesos.RightHand ??= o; if (/^Root_M/.test(o.name)) huesos.Hips ??= o; });
     cuerpo.add(m);
     mixer = new THREE.AnimationMixer(m);
-    // Esteban no usa la biblioteca (sus huesos no son de Mixamo): solo su corrida y las que se le arman
-    todas = new Map(look.modelo === 'esteban' ? [] : lib); for (const a of g.animations) todas.set(a.name, a); // las propias primero
+    // Esteban y el Guardián no usan la biblioteca (no tienen esqueleto de Mixamo): solo lo suyo (y los alias).
+    // Pedro sí, pasada a su esqueleto cuando se pide (look.retarget).
+    const sinBiblioteca = look.modelo === 'esteban' || look.modelo === 'guardian';
+    if (look.retarget && muestra) {
+      m.updateMatrixWorld(true);
+      todas = bibliotecaPasada(lib, new Map(), crearRetarget(THREE, look.modelo, m, muestra.scene));
+    } else todas = new Map(sinBiblioteca ? [] : lib);
+    for (const a of g.animations) todas.set(a.name, a); // las propias primero
     if (look.modelo === 'esteban') for (const c of clipsEsteban(THREE, m)) todas.set(c.name, c);
     for (const [estado, lista] of Object.entries(CLIPS)) {
       // la animación propia del personaje (look.clips) va primero; en los variados entran todas
@@ -329,7 +434,7 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
       if (!mixer) return false;
       const lista = Array.isArray(nombres) ? nombres : [nombres];
       let c = lista.map((n) => todas.get(n)).find(Boolean);
-      if (!c && look.modelo === 'esteban') c = lista.map((n) => todas.get(aliasEsteban(n))).find(Boolean);
+      if (!c && ALIAS[look.modelo]) c = lista.map((n) => todas.get(aliasDe(look.modelo, n))).find(Boolean);
       if (!c) return false;
       // en bucle sobre un pedazo del clip (ida y vuelta, como respirar en guardia): se arma un sub-clip
       if (!vez && !congelar && (desde > 0 || hasta < 1)) {
@@ -347,7 +452,7 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
       actual = a; estadoClip = 'clip';
       return true;
     },
-    tieneClip: (n) => todas.has(n) || (look.modelo === 'esteban' && todas.has(aliasEsteban(n))),
+    tieneClip: (n) => todas.has(n) || (!!ALIAS[look.modelo] && todas.has(aliasDe(look.modelo, n))),
     gesto(id) { trav.pedir(id); },
     decir(texto, seg = 4.5) {
       if (globo) { grupo.remove(globo); liberarSprite(globo); }

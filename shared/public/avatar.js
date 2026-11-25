@@ -37,7 +37,7 @@ const oscurecer = (hex, k = 0.75) => {
 
 // SVG cuadrado (viewBox 100x100): fondo redondo de color, hombros con la remera y la cabeza.
 // Personajes del elenco con modelo 3D: su foto ya sacada (más rápida y segura que dibujarla en vivo)
-const FOTOS = new Set(['esteban', 'angeles', 'angie', 'batata', 'dobro', 'dorin', 'elidiprimio', 'faur', 'ferchus', 'franba', 'glinsky', 'julo', 'maica', 'marti', 'mati', 'olcho', 'paloma', 'cyborg', 'netanyahu', 'trump', 'milei', 'alfred', 'brunorot', 'sandra', 'suti', 'teo', 'trosman', 'vicky', 'volcho']);
+const FOTOS = new Set(['pedro', 'guardian', 'esteban', 'angeles', 'angie', 'batata', 'dobro', 'dorin', 'elidiprimio', 'faur', 'ferchus', 'franba', 'glinsky', 'julo', 'maica', 'marti', 'mati', 'olcho', 'paloma', 'cyborg', 'netanyahu', 'trump', 'milei', 'alfred', 'brunorot', 'sandra', 'suti', 'teo', 'trosman', 'vicky', 'volcho']);
 export function avatarSvg(look = {}, { fondo = null, titulo = '' } = {}) {
   if (look?.modelo && FOTOS.has(look.modelo)) {
     const clip = `retrato-${++numeroAvatar}`, bg = fondo || '#414c47';

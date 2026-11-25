@@ -11,6 +11,7 @@ export const TORNEO = {
   desde: Date.parse(`2026-11-26T00:00:00${ARG}`),
   hasta: Date.parse(`2026-12-10T00:00:00${ARG}`), // dos semanas
   premios: [60_000, 30_000, 10_000],
+  skinCampeon: 'guardian', // el 1º se lleva también la skin mítica del Guardián del labo
 };
 export const PUNTOS = { contraPersonas: 3, contraBots: 1, topeBotsDia: 15 };
 const CLAVE = `rank:${TORNEO.id}`;
@@ -52,6 +53,10 @@ async function pagarSiTermino(lista, ahora) {
     const x = lista[i];
     if (!x || x.p <= 0) continue;
     await mover(quien(null, x.uid), monto).catch(() => {});
+    if (i === 0 && TORNEO.skinCampeon) {
+      const k = `skins:u:${x.uid}`, mias = JSON.parse((await s.get(k)) || '[]');
+      if (!mias.includes(TORNEO.skinCampeon)) await s.set(k, JSON.stringify([...mias, TORNEO.skinCampeon]));
+    }
     await notificar([x.uid], { tipo: 'fichas', de: 'cadalado', usuario: '', foto: 0, look: null, admin: true, monto, texto: `${monto.toLocaleString('es-AR')} fichas por salir ${i + 1}º en el ${TORNEO.nombre}`, ts: ahora }).catch(() => {});
   }
 }
