@@ -6,9 +6,15 @@ import { visorSkin } from './visor-skin.js';
 import { fotoDe } from '/comun/foto.js';
 
 // La primera es la más nueva. Cambiar VERSION cuando se agreguen novedades (así se vuelve a mostrar).
-const VERSION = '2026-11-25';
+const VERSION = '2026-11-26';
 const CLAVE = 'cadalado.novedades.vistas';
 const NOVEDADES = [
+  {
+    id: 'torneo-truco', etiqueta: 'Torneo · 2 semanas', color: '#f2c94c',
+    titulo: 'Torneo de Truco: 100.000 fichas',
+    texto: 'Del 26 de noviembre al 9 de diciembre, cada partida de Truco con tu cuenta suma al ranking: 3 puntos por ganarle a personas y 1 por ganarle a bots. El podio se lleva 60.000, 30.000 y 10.000 fichas. ¡Armá tu mesa e invitá a tus amigos!',
+    imagenes: ['/img/truco-poster.webp'], accion: { texto: 'Ver el ranking', ranking: true },
+  },
   {
     id: 'esteban', etiqueta: 'Skin gratis', color: '#2fb5b5',
     titulo: 'Llegó Esteban',
@@ -100,7 +106,7 @@ export function abrirNovedades() {
     if (lugar3d) { const mio = turno; visorSkin(lugar3d, n.modelo, { zoom: 1.5 }).then((v) => { if (mio === turno && abierta) visor = v; else v.destruir(); }).catch(() => {}); }
     capa.querySelectorAll('[data-ir]').forEach((b, k) => b.classList.toggle('on', k === i));
     grande.querySelector('[data-accion]')?.addEventListener('click', () => {
-      if (n.accion.misiones) { cerrar(); abrirMisiones(); } else if (n.accion.href) { cerrar(); location.href = n.accion.href; }
+      if (n.accion.misiones) { cerrar(); abrirMisiones(); } else if (n.accion.ranking) { cerrar(); abrirRankingTruco(); } else if (n.accion.href) { cerrar(); location.href = n.accion.href; }
     });
     t0 = performance.now();
   };
@@ -218,4 +224,35 @@ export async function montarNovedades() {
   let auto = true;
   try { auto = localStorage.getItem('cadalado.novedades.auto') !== 'no'; } catch {}
   if (auto && hayNovedades()) setTimeout(abrirNovedades, 700);
+}
+
+// ---------------------------------------------------------------- torneo de truco (ranking de dos semanas)
+export async function abrirRankingTruco() {
+  if (!document.querySelector('link[href*="novedades.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="/css/novedades.css?v=5">');
+  const capa = document.createElement('div');
+  capa.className = 'nv nv-mis';
+  capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-modal', 'true'); capa.setAttribute('aria-label', 'Torneo de Truco');
+  capa.innerHTML = '<div class="nv-fondo"></div><div class="mis-caja"><p class="mis-cargando">Cargando el ranking…</p></div>';
+  const cerrar = () => { removeEventListener('keydown', tecla); capa.classList.add('sale'); setTimeout(() => capa.remove(), 260); };
+  const tecla = (e) => { if (e.key === 'Escape') cerrar(); };
+  addEventListener('keydown', tecla);
+  document.body.append(capa);
+  let d = null;
+  try { d = await api('/api/club/ranking-truco'); } catch {}
+  const caja = capa.querySelector('.mis-caja');
+  if (!d) { caja.innerHTML = '<p class="mis-cargando">No pudimos cargar el ranking. Probá de nuevo en un rato.</p><button class="nv-seguir" data-cerrar>Cerrar</button>'; caja.querySelector('[data-cerrar]').onclick = cerrar; return; }
+  const t = d.torneo, fmt = (n) => Number(n).toLocaleString('es-AR');
+  const estado = t.termino ? 'Terminó' : t.activo ? falta(t.hasta - Date.now()) : 'Empieza el 26 de noviembre';
+  const fila = (x) => `<li class="${x.yo ? 'actual' : 'hecho'}"><span class="mis-n">${x.puesto}</span><div><b>${esc(x.nombre)}${x.yo ? ' (vos)' : ''}</b><small style="display:block;opacity:.75">${x.ganadas} ganadas · ${x.jugadas} jugadas${x.premio ? ` · premio ${fmt(x.premio)} fichas` : ''}</small></div><span class="mis-cuenta">${fmt(x.puntos)} pts</span></li>`;
+  caja.innerHTML = `<button class="mis-x" data-cerrar aria-label="Cerrar">×</button>
+    <div class="mis-info" style="grid-column:1/-1">
+      <span class="nv-tag" style="--c:#f2c94c">Torneo · ${esc(estado)}</span>
+      <h2>${esc(t.nombre)}</h2>
+      <p class="mis-sub">Premios: <b>${t.premios.map((pr, i) => `${i + 1}º ${fmt(pr)}`).join(' · ')}</b> fichas. Ganar contra personas suma ${d.puntos.contraPersonas} puntos; contra bots, ${d.puntos.contraBots} (hasta ${d.puntos.topeBotsDia} por día).</p>
+      ${d.cuenta ? '' : '<p class="mis-aviso"><a href="/entrar">Entrá con tu cuenta</a> para sumar puntos: sin cuenta no se puede guardar.</p>'}
+      ${d.lista.length ? `<ol class="mis-lista">${d.lista.map(fila).join('')}</ol>` : '<p class="mis-pod-nadie">Todavía nadie sumó puntos. ¡El primero que gane una partida se pone arriba!</p>'}
+      ${d.yo && d.yo.puesto > 20 ? `<ol class="mis-lista">${fila(d.yo)}</ol>` : ''}
+      <div class="mis-botones"><a class="nv-seguir" href="/truco/">Jugar Truco</a><button class="nv-accion" data-cerrar>Cerrar</button></div>
+    </div>`;
+  caja.querySelectorAll('[data-cerrar]').forEach((b) => (b.onclick = cerrar));
 }

@@ -126,6 +126,10 @@ export async function handle(request) {
     if (ruta === '/sugeridos' && metodo === 'GET') {
       return json(await c.sugeridos(await necesitaCuenta(request)));
     }
+    if (ruta === '/ranking-truco' && metodo === 'GET') {
+      const u = await c.usuarioActual(request);
+      return json(await (await import('./ranking-truco.js')).verRanking(u?.id));
+    }
     if (ruta === '/misiones' && metodo === 'GET') {
       const u = await c.usuarioActual(request);
       return json(await (await import('./misiones.js')).estado(u?.id));
