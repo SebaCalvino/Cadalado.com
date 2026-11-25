@@ -329,7 +329,7 @@ export function crearEscena(lienzo, { escenario = 'templo', calidad = 1 } = {}) 
       g.position.z = L.z;
       const objetivo = f.mira > 0 ? -(Math.PI / 2 + .32) : Math.PI / 2 + .32; // de costado, un poco hacia la cámara
       if (!rematado || vista.remate.elem !== 'viento') {
-        let d = objetivo - L.rotY; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+        let d = objetivo - L.rotY; d = Number.isFinite(d) ? d - Math.PI * 2 * Math.floor((d + Math.PI) / (Math.PI * 2)) : 0;
         L.rotY += d * Math.min(1, dt * 14); g.rotation.y = L.rotY;
       }
       animarLuchador(L, f, dt, vista);

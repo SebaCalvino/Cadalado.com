@@ -69,13 +69,4 @@ export function tribuna(prender) {
     murmullo = { s, g };
   } else if (!prender && murmullo) { try { murmullo.s.stop(); } catch {} murmullo = null; }
 }
-let voz = null;
-const elegirVoz = () => { const vs = speechSynthesis.getVoices(); voz = vs.find((v) => /es[-_](AR|MX|US|419)/i.test(v.lang)) || vs.find((v) => /^es/i.test(v.lang)) || null; };
-if (typeof speechSynthesis !== 'undefined') { elegirVoz(); speechSynthesis.addEventListener?.('voiceschanged', elegirVoz); }
-export function relator(texto) {
-  if (apagado() || typeof speechSynthesis === 'undefined') return;
-  try { if (localStorage.getItem('futbol.relator') === 'no') return; } catch {}
-  const u = new SpeechSynthesisUtterance(String(texto).replace(/[¡!]/g, ''));
-  if (voz) u.voice = voz; u.lang = voz?.lang || 'es-AR'; u.rate = 1.15; u.pitch = 1.1;
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
-}
+// (el relator con la voz del navegador se sacó: no hay narrador en La Canchita)

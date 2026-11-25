@@ -127,3 +127,18 @@ body.sin-luz .dp-consumo { visibility: hidden; }
   .dp-menu { padding: 8vh 22px; background: linear-gradient(180deg, #000000ee 0%, #000000bb 70%, #00000066); }
   .dp-tablet-btn kbd, .dp-bajar kbd, .dp-ayuda { display: none; }
 }
+
+/* la rejilla del ducto: abajo al medio, cuando mirás de frente (arriba del botón de las cámaras) */
+.dp-botonera.centro { top: auto; bottom: 86px; left: 50%; transform: translateX(-50%); opacity: 1; pointer-events: auto; }
+body.mira-izq .dp-botonera.centro, body.mira-der .dp-botonera.centro, body.tablet-arriba .dp-botonera.centro, body.en-menu .dp-botonera.centro { opacity: 0; pointer-events: none; }
+.dp-btn.rejilla { width: 84px; height: 84px; font-size: 13px; }
+.dp-btn.rejilla.alerta:not(.on) { animation: dp-alerta .5s steps(2) infinite; }
+@keyframes dp-alerta { 50% { box-shadow: 0 6px 0 #0a0a0a, 0 0 34px #ff2a1acc, inset 0 -6px 0 #0004; } }
+/* más miedo: viñeta más cerrada, grano de película y un leve tambaleo cuando estás a oscuras */
+body::after { background: radial-gradient(ellipse at center, transparent 32%, rgba(0, 0, 0, .9)); }
+.dp-grano { position: fixed; inset: -50%; z-index: 3; pointer-events: none; opacity: .07; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); animation: dp-grano 0.6s steps(6) infinite; }
+@keyframes dp-grano { 0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); } 40% { transform: translate(2%, -3%); } 60% { transform: translate(-2%, -1%); } 80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); } }
+body.sin-luz .dp-grano { opacity: .16; }
+body.sin-luz .dp-lienzo { animation: dp-tambaleo 4s ease-in-out infinite; }
+@keyframes dp-tambaleo { 50% { transform: scale(1.02) rotate(.3deg); } }
+.dp-ducto { stroke: #ffffff55; stroke-width: 2; stroke-dasharray: 4 3; fill: none; }

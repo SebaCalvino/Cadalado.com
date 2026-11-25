@@ -600,7 +600,7 @@ export function crearEscena(lienzoCanvas, { cancha = 'barrio' } = {}) {
       L.pivote.position.x += (j.x - L.pivote.position.x) * Math.min(1, dt * 20);
       L.pivote.position.z += (j.z - L.pivote.position.z) * Math.min(1, dt * 20);
       const obj = Math.atan2(-Math.cos(j.ang), -Math.sin(j.ang));
-      let d = obj - L.pivote.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+      let d = obj - L.pivote.rotation.y; d = Number.isFinite(d) ? d - Math.PI * 2 * Math.floor((d + Math.PI) / (Math.PI * 2)) : 0; if (!Number.isFinite(L.pivote.rotation.y) || Math.abs(L.pivote.rotation.y) > 1e3) L.pivote.rotation.y = obj || 0;
       L.pivote.rotation.y += d * Math.min(1, dt * 16);
       // para dónde se tira (en pantalla): se guarda en el dibujo, nunca en el partido (en local es el mismo objeto
       // y pisar j.lado le daba vuelta la hitbox de las manos al arquero azul)

@@ -120,17 +120,26 @@ export class Sala {
     if (data.now) this.offset = data.now - Date.now();
     if (data.cursor != null) this.cursor = data.cursor;
     if (data.h) this.h = data.h;
+    // un error del juego al dibujar algo no puede cortar la conexión con la sala (antes contaba como
+    // "servidor caído", se esperaba cada vez más entre consultas y la partida parecía congelada)
+    const seguro = (fn, ...a) => {
+      try {
+        fn?.(...a);
+      } catch (e) {
+        console.error(e);
+      }
+    };
     if (data.estado) {
       this.estado = data.estado;
-      this.o.onEstado?.(data.estado, this);
+      seguro(this.o.onEstado, data.estado, this);
     }
     for (const e of data.eventos || []) {
       // una consulta y una acción a la vez traen los mismos eventos: cada uno se procesa una sola vez
       if (e.id != null) { if (e.id <= (this.ultimoEv || 0)) continue; this.ultimoEv = e.id; }
-      this.o.onEvento?.(e, this);
+      seguro(this.o.onEvento, e, this);
     }
-    if (data.error) this.o.onError?.(data.error);
-    this.o.onExtra?.(data, this);
+    if (data.error) seguro(this.o.onError, data.error);
+    seguro(this.o.onExtra, data, this);
   }
 
   async pedir(body) {

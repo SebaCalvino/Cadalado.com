@@ -40,7 +40,7 @@ fs.mkdirSync(out, { recursive: true });
       p.grupo.rotation.y = Math.PI;
       p.animar('quieto', 0); p.animar('quieto', 1 / 60);
       scene.add(p.grupo); p.grupo.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(p.grupo), size = box.getSize(new THREE.Vector3());
+      const box = new THREE.Box3(); p.grupo.traverse((o) => { if (o.isMesh && o.visible && o.geometry?.type !== 'CircleGeometry' && o.getWorldScale(new THREE.Vector3()).x > 1e-4) box.expandByObject(o, true); }); const size = box.getSize(new THREE.Vector3()); // solo lo que se ve, con la pose real
       const y = box.min.y + size.y * .67;
       const visible = size.y * .71;
       const camera = new THREE.PerspectiveCamera(27, 1, .1, 50);

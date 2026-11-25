@@ -241,7 +241,8 @@ export async function cambiarNombre(u, nombre) {
 const COLOR_OK = /^#[0-9a-fA-F]{6}$/;
 const FONDOS = ['lima', 'noche', 'atardecer', 'cancha', 'casino', 'oceano', 'fuego', 'violeta'];
 const JUEGOS_OK = ['royale', 'carrera', 'casino', 'haxball', 'pelea', 'futbol', 'picada', 'memes', 'truco', 'ajedrez'];
-const IMG_OK = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
+const IMG_OK = /^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/;
+const MUESTRA_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 const texto = (t, max) => String(t ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
 export function limpiarPerfil(p) {
   const x = p && typeof p === 'object' ? p : {};
@@ -274,19 +275,27 @@ export async function guardarPerfil(u, datos) {
   return publico(u);
 }
 
-// tipo: 'foto' | 'portada'; dato: data URL de imagen o null para sacarla
-export async function guardarImagen(u, tipo, dato) {
+// tipo: 'foto' | 'portada'; dato: data URL de imagen o null para sacarla.
+// La foto de perfil puede ser un GIF animado (no se recomprime); muestras: algunos de sus cuadros como
+// imágenes fijas, para que el revisor los mire uno por uno (a veces solo mira el primero del GIF).
+export async function guardarImagen(u, tipo, dato, muestras = []) {
   if (!['foto', 'portada'].includes(tipo)) throw new ErrorCuenta('Tipo inválido.');
   const store = getStore();
   const p = limpiarPerfil(u.perfil);
   if (dato) {
-    const max = tipo === 'foto' ? 450_000 : 900_000;
-    if (typeof dato !== 'string' || dato.length > max) throw new ErrorCuenta('La imagen es muy pesada.');
-    if (!IMG_OK.test(dato)) throw new ErrorCuenta('Solo se pueden subir imágenes JPG, PNG o WebP.');
+    const gif = typeof dato === 'string' && dato.startsWith('data:image/gif');
+    if (gif && tipo !== 'foto') throw new ErrorCuenta('Los GIF solo se pueden usar en la foto de perfil.');
+    const max = gif ? 1_300_000 : tipo === 'foto' ? 450_000 : 900_000;
+    if (typeof dato !== 'string' || dato.length > max) throw new ErrorCuenta(gif ? 'El GIF es muy pesado (hasta 950 KB).' : 'La imagen es muy pesada.');
+    if (!IMG_OK.test(dato)) throw new ErrorCuenta('Solo se pueden subir imágenes JPG, PNG, WebP o GIF.');
     // restricciones y revisor automático (ver moderacion.js)
     const mod = await import('./moderacion.js');
     await mod.chequear(u.id, 'fotos', ErrorCuenta);
     if ((await mod.revisarImagen(dato)) === 'mal') throw new ErrorCuenta(await mod.avisoRechazo(u.id), 422);
+    if (gif) {
+      const cuadros = (Array.isArray(muestras) ? muestras : []).filter((x) => typeof x === 'string' && x.length < 250_000 && MUESTRA_OK.test(x)).slice(0, 3);
+      for (const m of cuadros) if ((await mod.revisarImagen(m)) === 'mal') throw new ErrorCuenta(await mod.avisoRechazo(u.id), 422);
+    }
     await store.set(`${tipo}:${u.id}`, dato);
     p[tipo] = Date.now();
   } else {

@@ -743,7 +743,7 @@ export function montarGrupo(opciones = {}) {
     return `
       <div class="sc-cas-top ${casPrevia ? 'previa' : ''}" style="--r:${i.color}"><div class="sc-cas-foto">${casFoto(verId)}</div>
         <div class="sc-cas-info"><span>${esc(i.rareza)}${casPrevia ? ' · <em class="sc-bloq">Bloqueada</em>' : ''}</span><b>${esc(i.nombre)}</b>${i.frase ? `<p>“${esc(i.frase)}”</p>` : ''}${casPrevia
-          ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${deEvento(casPrevia) ? '<span class="sc-vacio" style="margin:0;font-size:13px">Se gana con las misiones del evento.</span>' : '<a class="sc-btn lima" href="/tienda" style="text-decoration:none">Conseguila en la tienda</a>'}<button class="sc-btn" data-cas-dejar>Volver a la mía</button></div>`
+          ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${deEvento(casPrevia) ? `<span class="sc-vacio" style="margin:0;font-size:13px">${esc(cas.tienda.skins.find((x) => x.id === casPrevia)?.mision || 'Se gana con las misiones del evento.')}</span>` : '<a class="sc-btn lima" href="/tienda" style="text-decoration:none">Conseguila en la tienda</a>'}<button class="sc-btn" data-cas-dejar>Volver a la mía</button></div>`
           : '<a class="sc-btn" href="/personaje" style="align-self:flex-start;text-decoration:none;margin-top:6px">Casillero completo en 3D</a>'}</div></div>
       <div class="sc-h">Personaje <span>${ids.length} tuyos</span></div>
       <div class="sc-skins">
