@@ -8,7 +8,7 @@ import { Red } from '/comun/red.js';
 import { cadaTanto } from '/comun/reloj.js';
 import { crearEscena, CANCHAS, COLOR_EQ } from './escena.js';
 import { nuevoPartido, paso, PASO, codificar, decodificar, codificarEntrada, decodificarEntrada, armarEquipo, TRUCOS, ROLES, MANOS_MAX, G, R_PEL } from './motor.js';
-import { sfx, tribuna, relator } from './sonido.js';
+import { sfx, tribuna } from './sonido.js';
 
 const app = document.querySelector('#app');
 const COLOR_JUEGO = '#5ae07a';
@@ -425,7 +425,6 @@ function crearHud(raiz, jugadores, personas = {}) {
         const quien = autorDe(e.autor, e.autorHid), dicho = paraRelator(e.autor, e.autorHid);
         $('[data-gol]').innerHTML = `<b style="--c:${COLOR_EQ[e.eq]}">¡GOOOL!</b><small>${e.contra ? `En contra de ${esc(quien)}` : quien ? `de ${esc(quien)}` : ''}${e.asistencia ? ` · asistencia de ${esc(autorDe(e.asistencia, e.asistHid))}` : ''}</small><span>${e.marcador[0]} - ${e.marcador[1]}</span>`;
         $('[data-gol]').classList.add('on'); golT = performance.now();
-        relator(e.contra ? `¡Gol en contra de ${dicho}!` : `¡Gooool de ${dicho}!`);
       } else if (e.k === 'remate' && e.potente) {
         const el = $('[data-aviso]'); el.textContent = '¡CAÑONAZO!'; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); avisoT = performance.now();
       } else if (e.k === 'sinAire') {
@@ -436,11 +435,9 @@ function crearHud(raiz, jugadores, personas = {}) {
         const txt = e.k === 'truco' ? `¡${e.nombre.toUpperCase()}!` : { palo: '¡PALO!', atajada: e.rebote ? '¡DA REBOTE!' : '¡QUÉ ATAJADA!', cabezazo: '¡CABEZAZO!', volea: '¡DE VOLEA!', esquiva: '¡QUÉ RULETA!' }[e.k];
         $('[data-aviso]').textContent = txt; $('[data-aviso]').classList.remove('on'); void $('[data-aviso]').offsetWidth; $('[data-aviso]').classList.add('on'); avisoT = performance.now();
       } else if (e.k === 'penales') {
-        relator('¡Vamos a los penales!');
       } else if (e.k === 'penal') {
         const el = $('[data-aviso]'); el.textContent = e.gol ? '¡GOOOL!' : e.ataja ? '¡LO ATAJÓ!' : '¡AFUERA!'; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); avisoT = performance.now();
       } else if (e.k === 'final') {
-        relator(v.ganador === null ? '¡Terminó! Empate.' : `¡Terminó! Ganó el ${NOMBRE_EQ[v.ganador]}.`);
       }
     }
     if (performance.now() - golT > 3000) $('[data-gol]').classList.remove('on');
@@ -463,7 +460,6 @@ function crearHud(raiz, jugadores, personas = {}) {
         const pens = v.pen ? ` · ${v.pen.goles[0]} a ${v.pen.goles[1]} en penales` : '';
         camp.innerHTML = `<b style="--c:${COLOR_EQ[v.copa.eq]}">¡CAMPEONES!</b><small>Equipo ${NOMBRE_EQ[v.copa.eq]} · ${v.marcador[0]} a ${v.marcador[1]}${pens}</small>`;
         camp.classList.add('on');
-        relator(`¡Campeones! ¡Campeón el equipo ${NOMBRE_EQ[v.copa.eq]}!`);
       }
     } else camp.classList.remove('on');
     if (performance.now() - avisoT > 1400) $('[data-aviso]').classList.remove('on');
@@ -487,7 +483,7 @@ async function jugar({ conf, jugadores, humanos, dos, alVolver }) {
   let m = null, pausa = false, raf = 0, viva = true, finMostrado = false;
   const nuevo = () => { m = nuevoPartido({ formato: conf.formato, jugadores, humanos, minutos: conf.minutos, dificultad: conf.dif ?? 1, penales: conf.penales !== 'no' }); finMostrado = false; };
   nuevo();
-  limpiar.push(() => { viva = false; cancelAnimationFrame(raf); tec.destruir(); escena.destruir(); tribuna(false); speechSynthesis?.cancel?.(); });
+  limpiar.push(() => { viva = false; cancelAnimationFrame(raf); tec.destruir(); escena.destruir(); tribuna(false); });
   await escena.armar(m, jugadores).catch(() => {});
   if (!viva) return;
   $('[data-cargando]').classList.add('hidden');
@@ -503,7 +499,6 @@ async function jugar({ conf, jugadores, humanos, dos, alVolver }) {
       ${dos ? '' : `<button data-a="camArquero"><b>🧤 Cámara del arquero: ${leer('futbol.camArquero', 'si') === 'no' ? 'no' : 'sí'}</b><small>Cuando manejás al arquero, la cámara se pone atrás de tu arco.</small></button>`}
       <button data-a="otra"><b>↻ Empezar de nuevo</b><small>Mismos equipos, 0 a 0.</small></button>
       <button data-a="elegir"><b>☰ Cambiar equipo y formato</b><small>Volver a la pantalla anterior.</small></button>
-      <button data-a="relator"><b>🎙 Relator</b><small>${leer('futbol.relator', 'si') === 'no' ? 'Callado' : 'Relata los goles'}</small></button>
       <a href="/futbol/" data-ir><b>↩ Salir</b><small>Volver al menú de La Canchita.</small></a></div></div>`;
     capa.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
       const a = b.dataset.a;
@@ -512,7 +507,6 @@ async function jugar({ conf, jugadores, humanos, dos, alVolver }) {
       if (a === 'camArquero') { const no = leer('futbol.camArquero', 'si') !== 'no'; guardar('futbol.camArquero', no ? 'no' : 'si'); escena.camaraArquero = !no; menuPausa(); }
       if (a === 'otra') { capa.classList.add('hidden'); pausa = false; nuevo(); }
       if (a === 'elegir') alVolver();
-      if (a === 'relator') { guardar('futbol.relator', leer('futbol.relator', 'si') === 'no' ? 'si' : 'no'); menuPausa(); }
     }));
   };
   const tecla = (e) => {
