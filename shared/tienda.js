@@ -120,9 +120,10 @@ const clave = (q) => `skins:${q}`;
 export async function mias(q) {
   const store = getStore();
   const todas = q.startsWith('u:') && await store.get(`codigo:quieneschapamax:${q.slice(2)}`);
+  const conseguibles = q.startsWith('u:') && await store.get(`codigo:quierolaskin:${q.slice(2)}`);
   const propias = JSON.parse((await store.get(clave(q))) || '[]');
   // Chapa Max la tiene todo el mundo (es la skin con la que arrancás)
-  return [...new Set([GRATIS, ...propias, ...(todas ? TODAS_DEL_CODIGO() : [])])];
+  return [...new Set([GRATIS, ...propias, ...(todas ? TODAS_DEL_CODIGO() : []), ...(conseguibles ? TODAS_CONSEGUIBLES() : [])])];
 }
 export async function tienda(pid, u) {
   const q = quien(pid, u?.id);
@@ -206,7 +207,10 @@ async function regalosNuevos(u) {
 }
 
 // ---------- códigos de creador: cada código se canjea una sola vez por cuenta ----------
-const CODIGOS = { opusreligioso: 40_000, ad1min: 100_000, quieneschapamax: 'todas-las-skins' };
+const CODIGOS = { opusreligioso: 40_000, ad1min: 100_000, quieneschapamax: 'todas-las-skins', quierolaskin: 'todas-conseguibles' };
+// quierolaskin: todas las que se pueden conseguir jugando (tienda, míticas fijas, Steve y también la paloma del
+// evento); nunca las secretas ni las de una sola cuenta. Como el de arriba, le llegan solas las que se sumen después.
+function TODAS_CONSEGUIBLES() { const no = new Set([...SECRETAS.map((x) => x.id), ...Object.keys(EXCLUSIVAS)]); return [...SKINS, ...DE_EVENTO].map((s) => s.id).filter((id) => !no.has(id)); }
 // quieneschapamax: todas las de la tienda (también las míticas fijas, Peter Griffin y Warden) y Steve; nunca la paloma
 // (se gana con las misiones) ni las secretas
 function TODAS_DEL_CODIGO() { const no = new Set([...DE_EVENTO.filter((x) => !x.siempre), ...SECRETAS].map((x) => x.id)); return [...SKINS.map((s) => s.id), ...DE_EVENTO.filter((x) => x.siempre).map((x) => x.id)].filter((id) => !no.has(id)); }
@@ -231,9 +235,9 @@ export async function canjear(pid, u, codigo) {
   if (!(await store.setNX(marca, '1', 3650 * 86400 * 1000))) throw err('Ya canjeaste ese código.');
   const q = quien(pid, u.id);
   try {
-    if (premio === 'todas-las-skins') {
+    if (premio === 'todas-las-skins' || premio === 'todas-conseguibles') {
       const tengo = JSON.parse((await store.get(clave(q))) || '[]');
-      const miasNuevas = [...new Set([...tengo, ...TODAS_DEL_CODIGO()])];
+      const miasNuevas = [...new Set([...tengo, ...(premio === 'todas-conseguibles' ? TODAS_CONSEGUIBLES() : TODAS_DEL_CODIGO())])];
       await store.set(clave(q), JSON.stringify(miasNuevas));
       return { saldo: await saldo(q), mias: await mias(q), skins: miasNuevas.length - tengo.length };
     }
