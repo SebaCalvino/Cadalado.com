@@ -43,13 +43,13 @@ export const NPCS = [
   {
     // Pedro Grinfeld (mítico, en la tienda). Su esqueleto no es de Mixamo: modelo3d.js le pasa la biblioteca
     // de animaciones de todos (look.retarget), así juega a todo como el resto del elenco.
-    id: 'pedro', nombre: 'Pedro Grinfeld',
+    id: 'pedro', nombre: 'Peter Griffin',
     look: { modelo: 'pedro', retarget: true, piel: '#e2bd9c', pelo: { estilo: 'corto', color: '#2e2118' }, ropa: { remera: '#2f4f8f', pantalon: '#26262c' } },
     frases: [
       'Jejejejeje… ¿vieron eso? Dobro perdió todas las fichas otra vez.',
       '¿No escucharon? ¡La paloma es la palabra! La paloma, la paloma es la palabra.',
       'Ssssss… ahhh. Me raspé la rodilla jugando a la pelota con el Volcho.',
-      '¿Saben qué me molesta? Cuando Esteban dice que todo es cuadrado. ¡Yo soy redondo!',
+      '¿Saben qué me molesta? Cuando Steve dice que todo es cuadrado. ¡Yo soy redondo!',
       'Esto es peor que la vez que Batata me ganó al Truco. Fue un capítulo entero.',
       'Una vez le gané un debate a Charlie Kirk. Bueno, él se fue a buscar el cronómetro.',
       'Jejeje, {jugador}, sos como La Parca pero sin la capucha.',
@@ -61,22 +61,22 @@ export const NPCS = [
   {
     // El Guardián del labo (mítico, en la tienda y premio del torneo de truco). Bloques animados por piezas:
     // trae sus propias animaciones (olfatear, caminar, ataque, rugido, onda sónica, baile, aparecer y desaparecer).
-    id: 'guardian', nombre: 'El Guardián del labo',
+    id: 'guardian', nombre: 'Warden',
     look: {
-      modelo: 'guardian', piel: '#1f3a44', pelo: { estilo: 'calvo', color: '#0c1a1f' }, ropa: { remera: '#123038', pantalon: '#0d2329' },
+      modelo: 'guardian', girar: Math.PI, piel: '#1f3a44', pelo: { estilo: 'calvo', color: '#0c1a1f' }, ropa: { remera: '#123038', pantalon: '#0d2329' },
       clips: { quieto: 'wardensniff.new', habla: 'wardensniff.new', saluda: 'wardensniff.new', camina: 'wardenwalk.new', trota: 'wardenwalk.new', corre: 'wardenwalk.new', corre2: 'wardenwalk.new', armaCorre: 'wardenwalk.new', armaCamina: 'wardenwalk.new', atras: 'wardenwalk.new', pina: 'wardenattack.new', patada: 'wardenmeleeattack.new', golpe: 'wardenattack.new', festeja: 'wardenscream.new', baila: 'wardenhopak.new', tiktok: 'wardenhopak.new', salto: 'wardenspawn.new', voltereta: 'wardenspawn.new', despierta: 'wardenspawn.new', muerto: 'wardendespawn.new', dispara: 'wardensonicboom.new', apunta: 'wardensonicboom.new' },
-      alBailar: ['Guardián… baila… secreto.', 'Labo… fiesta… shhh.'],
+      alBailar: ['Warden… baila… secreto.', 'Labo… fiesta… shhh.'],
     },
     frases: [
       'Yo… defenderé… el labo.',
       'Labo… mío.',
       'Shhh… tubos… duermen.',
       'Vos… ruido… mucho.',
-      'Guardián… no… duerme. Guardián… defiende.',
+      'Warden… no… duerme. Warden… defiende.',
       'Nadie… toca… pizarra.',
       'Huelo… alumno… sin guardapolvo.',
       '{jugador}… amigo? No… sé. Labo… primero.',
-      'Yo… soy… el Guardián. Yo… soy… el Guardián.',
+      'Yo… soy… Warden. Yo… soy… Warden.',
       'Mechero… apagado. Bien.',
     ],
   },
@@ -84,7 +84,7 @@ export const NPCS = [
     // Esteban: el de los cubitos. Skin gratis: se gana mandando un mensaje en el muro (ver shared/misiones.js).
     // Su modelo tiene esqueleto propio (no Mixamo): la corrida viene en el GLB y el resto de las animaciones
     // las arma modelo3d.js (clipsEsteban).
-    id: 'esteban', nombre: 'Esteban',
+    id: 'esteban', nombre: 'Steve',
     look: {
       modelo: 'esteban', medirPose: true, piel: '#c99a74', pelo: { estilo: 'corto', color: '#3a2716' }, ropa: { remera: '#2fb5b5', pantalon: '#3a3f9a' },
       clips: { quieto: 'EstebanQuieto', habla: 'EstebanHabla', saluda: 'EstebanSaluda', camina: 'EstebanCamina', trota: 'ArmatureAction', corre: 'ArmatureAction', corre2: 'ArmatureAction', armaCorre: 'ArmatureAction', armaCamina: 'EstebanCamina', festeja: 'EstebanFesteja', baila: 'EstebanBaila', tiktok: 'EstebanBaila', salto: 'EstebanSalta', voltereta: 'EstebanSalta', pina: 'EstebanPina', patada: 'EstebanPatada', golpe: 'EstebanGolpe', muerto: 'EstebanCae' },

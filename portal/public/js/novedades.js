@@ -12,12 +12,12 @@ const NOVEDADES = [
   {
     id: 'torneo-truco', etiqueta: 'Torneo · 2 semanas', color: '#f2c94c',
     titulo: 'Torneo de Truco: 100.000 fichas',
-    texto: 'Del 26 de noviembre al 9 de diciembre, cada partida de Truco con tu cuenta suma al ranking: 3 puntos por ganarle a personas y 1 por ganarle a bots. El podio se lleva 60.000, 30.000 y 10.000 fichas, y el campeón además gana la skin mítica del Guardián del labo. ¡Armá tu mesa e invitá a tus amigos!',
+    texto: 'Del 26 de noviembre al 9 de diciembre, cada partida de Truco con tu cuenta suma al ranking: 3 puntos por ganarle a personas y 1 por ganarle a bots. El podio se lleva 60.000, 30.000 y 10.000 fichas, y el campeón además gana la skin mítica de Warden. ¡Armá tu mesa e invitá a tus amigos!',
     imagenes: ['/img/truco-poster.webp', '/img/tienda/guardian.webp'], accion: { texto: 'Ver el ranking', ranking: true },
   },
   {
     id: 'esteban', etiqueta: 'Skin gratis', color: '#2fb5b5',
-    titulo: 'Llegó Esteban',
+    titulo: 'Llegó Steve',
     texto: 'Es de cubitos, corre como loco y no entiende por qué todo es cuadrado. Es gratis para todos: mandá un mensaje en el muro de cadalado (una publicación o un comentario, con tu cuenta) y es tuyo.',
     modelo: 'esteban', fondo: '/img/tienda/esteban.webp', mini: '/img/personajes/esteban.webp',
     imagenes: ['/img/tienda/esteban.webp'], accion: { texto: 'Ir al muro', href: '/#muro' },
@@ -196,7 +196,7 @@ export async function abrirMisiones() {
       <p class="mis-sub">${d.hecha ? '¡Completaste el operativo! <b>La Paloma del Urito ya es tuya</b>: ponétela en el casillero.' : `Completá las ${d.pasos.length} misiones, en orden, y ganás la skin mítica de <b>La Paloma del Urito</b>. ${hechas}/${d.pasos.length} completas.`}</p>
       ${d.cuenta ? '' : '<p class="mis-aviso"><a href="/entrar">Entrá con tu cuenta</a> para sumar avance: sin cuenta no se puede guardar.</p>'}
       ${d.evento.activo ? '' : '<p class="mis-aviso">El evento no está activo en este momento.</p>'}
-      ${d.esteban ? `<ol class="mis-lista mis-esteban"><li class="${d.esteban.hecha ? 'hecho' : 'actual'}"><span class="mis-n">${d.esteban.hecha ? '✓' : '★'}</span><div><b>Skin gratis · ${esc(d.esteban.texto)}</b><small style="display:block;opacity:.75">Premio: Esteban (siempre activa, no depende del evento)</small></div><span class="mis-cuenta">${d.esteban.hecha ? 'Hecha' : '<a href="/#muro">Ir al muro</a>'}</span></li></ol>` : ''}
+      ${d.esteban ? `<ol class="mis-lista mis-esteban"><li class="${d.esteban.hecha ? 'hecho' : 'actual'}"><span class="mis-n">${d.esteban.hecha ? '✓' : '★'}</span><div><b>Skin gratis · ${esc(d.esteban.texto)}</b><small style="display:block;opacity:.75">Premio: Steve (siempre activa, no depende del evento)</small></div><span class="mis-cuenta">${d.esteban.hecha ? 'Hecha' : '<a href="/#muro">Ir al muro</a>'}</span></li></ol>` : ''}
       <ol class="mis-lista">${d.pasos.map((p, k) => `<li class="${p.estado}"><span class="mis-n">${p.estado === 'hecho' ? '✓' : k + 1}</span><div><b>${esc(p.texto)}</b><i class="mis-barra"><i style="width:${(p.progreso / p.meta) * 100}%"></i></i></div><span class="mis-cuenta">${p.estado === 'bloqueado' ? 'Bloqueada' : `${p.progreso}/${p.meta}`}</span></li>`).join('')}</ol>
       <div class="mis-botones">${d.hecha ? '<a class="nv-seguir" href="/personaje">Ir al casillero</a>' : '<a class="nv-seguir" href="/royale/">Jugar Battle Shmitz</a>'}<button class="nv-accion" data-cerrar>Cerrar</button></div>
     </div>
@@ -248,7 +248,7 @@ export async function abrirRankingTruco() {
     <div class="mis-info" style="grid-column:1/-1">
       <span class="nv-tag" style="--c:#f2c94c">Torneo · ${esc(estado)}</span>
       <h2>${esc(t.nombre)}</h2>
-      <p class="mis-sub">Premios: <b>${t.premios.map((pr, i) => `${i + 1}º ${fmt(pr)}`).join(' · ')}</b> fichas, y el 1º se lleva la skin mítica del <b>Guardián del labo</b>. Ganar contra personas suma ${d.puntos.contraPersonas} puntos; contra bots, ${d.puntos.contraBots} (hasta ${d.puntos.topeBotsDia} por día).</p>
+      <p class="mis-sub">Premios: <b>${t.premios.map((pr, i) => `${i + 1}º ${fmt(pr)}`).join(' · ')}</b> fichas, y el 1º se lleva la skin mítica de <b>Warden</b>. Ganar contra personas suma ${d.puntos.contraPersonas} puntos; contra bots, ${d.puntos.contraBots} (hasta ${d.puntos.topeBotsDia} por día).</p>
       ${d.cuenta ? '' : '<p class="mis-aviso"><a href="/entrar">Entrá con tu cuenta</a> para sumar puntos: sin cuenta no se puede guardar.</p>'}
       ${d.lista.length ? `<ol class="mis-lista">${d.lista.map(fila).join('')}</ol>` : '<p class="mis-pod-nadie">Todavía nadie sumó puntos. ¡El primero que gane una partida se pone arriba!</p>'}
       ${d.yo && d.yo.puesto > 20 ? `<ol class="mis-lista">${fila(d.yo)}</ol>` : ''}

@@ -198,6 +198,22 @@ function crearRetarget(THREE, modelo, destinoRaiz, muestraEscena) {
   // poses de reposo, en el espacio de cada personaje (relativo a su raíz)
   const enRaiz = (o, raiz, q = new THREE.Quaternion()) => { raiz.updateMatrixWorld(true); const inv = raiz.getWorldQuaternion(new THREE.Quaternion()).invert(); return q.copy(inv.multiply(o.getWorldQuaternion(new THREE.Quaternion()))); };
   for (const p of pares) { p.fBind = enRaiz(p.f, fuente); p.dBind = enRaiz(p.d, destinoRaiz); p.dLocalBind = p.d.quaternion.clone(); p.padreBind = enRaiz(p.d.parent, destinoRaiz); }
+  // Las poses de reposo no son iguales (la muestra está en T y Pedro con los brazos bajos): antes de copiar
+  // los giros, cada hueso del destino se "endereza" para apuntar hacia donde apunta el de la muestra.
+  // Si no, a los brazos se les sumaba la bajada dos veces y quedaban cruzados adelante.
+  const enRaizPos = (o, raiz) => { const inv = raiz.matrixWorld.clone().invert(); return o.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv); };
+  fuente.updateMatrixWorld(true); destinoRaiz.updateMatrixWorld(true);
+  for (const p of pares) {
+    const hijo = pares.find((c) => c !== p && c.d.parent && (c.d.parent === p.d || c.d.parent.parent === p.d));
+    if (hijo) {
+      const dirF = enRaizPos(hijo.f, fuente).sub(enRaizPos(p.f, fuente)).normalize();
+      const dirD = enRaizPos(hijo.d, destinoRaiz).sub(enRaizPos(p.d, destinoRaiz)).normalize();
+      p.corr = new THREE.Quaternion().setFromUnitVectors(dirD, dirF);
+    }
+  }
+  // los que no tienen hijo (manos, cabeza, puntas de pie) siguen la corrección de su padre
+  for (const p of pares) if (!p.corr) p.corr = pares.find((c) => c.d === p.d.parent || c.d === p.d.parent?.parent)?.corr?.clone() || new THREE.Quaternion();
+  for (const p of pares) p.dBindT = p.corr.clone().multiply(p.dBind);
   const caderaF = huesosF.Hips, caderaD = huesosD.Root_M;
   const yF = caderaF ? caderaF.getWorldPosition(new THREE.Vector3()).y - fuente.getWorldPosition(new THREE.Vector3()).y : 1;
   const yD = caderaD ? caderaD.getWorldPosition(new THREE.Vector3()).y - destinoRaiz.getWorldPosition(new THREE.Vector3()).y : 1;
@@ -218,7 +234,7 @@ function crearRetarget(THREE, modelo, destinoRaiz, muestraEscena) {
         // cuánto giró el hueso de muestra desde su reposo, aplicado al reposo del hueso destino
         const qF = enRaiz(p.f, fuente, new THREE.Quaternion());
         const delta = qF.multiply(tmp.copy(p.fBind).invert());
-        const qD = delta.multiply(p.dBind);
+        const qD = delta.multiply(p.dBindT);
         mundo.set(p.d, qD.clone());
         // local = (mundo del padre)⁻¹ · mundo propio; si el padre no se mueve, se usa su reposo
         const padre = mundo.get(p.d.parent) || p.padreBind;
@@ -309,6 +325,7 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
   const trav = travieso(look);
   const listo = Promise.all([cargar(url), cargarBiblioteca(), look.retarget ? cargarMuestra() : null]).then(([g, lib, muestra]) => {
     const m = clonarEsqueleto(g.scene);
+    if (look.girar) m.rotation.y = look.girar; // modelos que vienen mirando para atrás (el Warden)
     const caja = new THREE.Box3().setFromObject(m);
     // modelos cuyo archivo trae la malla en otra escala que el esqueleto (Esteban): se mide como se ve armado
     if (look.medirPose) {
