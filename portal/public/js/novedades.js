@@ -6,14 +6,14 @@ import { visorSkin } from './visor-skin.js';
 import { fotoDe } from '/comun/foto.js';
 
 // La primera es la más nueva. Cambiar VERSION cuando se agreguen novedades (así se vuelve a mostrar).
-const VERSION = '2026-11-26';
+const VERSION = '2026-11-26b';
 const CLAVE = 'cadalado.novedades.vistas';
 const NOVEDADES = [
   {
     id: 'torneo-truco', etiqueta: 'Torneo · 2 semanas', color: '#f2c94c',
     titulo: 'Torneo de Truco: 100.000 fichas',
-    texto: 'Del 26 de noviembre al 9 de diciembre, cada partida de Truco con tu cuenta suma al ranking: 3 puntos por ganarle a personas y 1 por ganarle a bots. El podio se lleva 60.000, 30.000 y 10.000 fichas. ¡Armá tu mesa e invitá a tus amigos!',
-    imagenes: ['/img/truco-poster.webp'], accion: { texto: 'Ver el ranking', ranking: true },
+    texto: 'Del 26 de noviembre al 9 de diciembre, cada partida de Truco con tu cuenta suma al ranking: 3 puntos por ganarle a personas y 1 por ganarle a bots. El podio se lleva 60.000, 30.000 y 10.000 fichas, y el campeón además gana la skin mítica del Guardián del labo. ¡Armá tu mesa e invitá a tus amigos!',
+    imagenes: ['/img/truco-poster.webp', '/img/tienda/guardian.webp'], accion: { texto: 'Ver el ranking', ranking: true },
   },
   {
     id: 'esteban', etiqueta: 'Skin gratis', color: '#2fb5b5',
@@ -248,7 +248,7 @@ export async function abrirRankingTruco() {
     <div class="mis-info" style="grid-column:1/-1">
       <span class="nv-tag" style="--c:#f2c94c">Torneo · ${esc(estado)}</span>
       <h2>${esc(t.nombre)}</h2>
-      <p class="mis-sub">Premios: <b>${t.premios.map((pr, i) => `${i + 1}º ${fmt(pr)}`).join(' · ')}</b> fichas. Ganar contra personas suma ${d.puntos.contraPersonas} puntos; contra bots, ${d.puntos.contraBots} (hasta ${d.puntos.topeBotsDia} por día).</p>
+      <p class="mis-sub">Premios: <b>${t.premios.map((pr, i) => `${i + 1}º ${fmt(pr)}`).join(' · ')}</b> fichas, y el 1º se lleva la skin mítica del <b>Guardián del labo</b>. Ganar contra personas suma ${d.puntos.contraPersonas} puntos; contra bots, ${d.puntos.contraBots} (hasta ${d.puntos.topeBotsDia} por día).</p>
       ${d.cuenta ? '' : '<p class="mis-aviso"><a href="/entrar">Entrá con tu cuenta</a> para sumar puntos: sin cuenta no se puede guardar.</p>'}
       ${d.lista.length ? `<ol class="mis-lista">${d.lista.map(fila).join('')}</ol>` : '<p class="mis-pod-nadie">Todavía nadie sumó puntos. ¡El primero que gane una partida se pone arriba!</p>'}
       ${d.yo && d.yo.puesto > 20 ? `<ol class="mis-lista">${fila(d.yo)}</ol>` : ''}

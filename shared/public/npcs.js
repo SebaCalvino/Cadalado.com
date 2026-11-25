@@ -41,6 +41,46 @@ export const NPCS = [
     frases: ['¿Dónde están el Volcho, Sacho y el Olcho?', 'Chicha, dejá de romper las pelotas.', 'YA ESTÁ, Shmitz y Jávila.', 'Volcho y Olcho, vengan que Sacho ya está listo.'],
   },
   {
+    // Pedro Grinfeld (mítico, en la tienda). Su esqueleto no es de Mixamo: modelo3d.js le pasa la biblioteca
+    // de animaciones de todos (look.retarget), así juega a todo como el resto del elenco.
+    id: 'pedro', nombre: 'Pedro Grinfeld',
+    look: { modelo: 'pedro', retarget: true, piel: '#e2bd9c', pelo: { estilo: 'corto', color: '#2e2118' }, ropa: { remera: '#2f4f8f', pantalon: '#26262c' } },
+    frases: [
+      'Jejejejeje… ¿vieron eso? Dobro perdió todas las fichas otra vez.',
+      '¿No escucharon? ¡La paloma es la palabra! La paloma, la paloma es la palabra.',
+      'Ssssss… ahhh. Me raspé la rodilla jugando a la pelota con el Volcho.',
+      '¿Saben qué me molesta? Cuando Esteban dice que todo es cuadrado. ¡Yo soy redondo!',
+      'Esto es peor que la vez que Batata me ganó al Truco. Fue un capítulo entero.',
+      'Una vez le gané un debate a Charlie Kirk. Bueno, él se fue a buscar el cronómetro.',
+      'Jejeje, {jugador}, sos como La Parca pero sin la capucha.',
+      '¡Qué dulce! Digo… ¡qué dulce, Teo! ¿Dónde compraste esas medialunas?',
+      'Esto me recuerda a cuando Milei y yo nos peleamos con un pollo gigante. Duró como diez minutos.',
+      'Oh, oh, oh… ¡Volcho, mirá! ¡Soy un bot!',
+    ],
+  },
+  {
+    // El Guardián del labo (mítico, en la tienda y premio del torneo de truco). Bloques animados por piezas:
+    // trae sus propias animaciones (olfatear, caminar, ataque, rugido, onda sónica, baile, aparecer y desaparecer).
+    id: 'guardian', nombre: 'El Guardián del labo',
+    look: {
+      modelo: 'guardian', piel: '#1f3a44', pelo: { estilo: 'calvo', color: '#0c1a1f' }, ropa: { remera: '#123038', pantalon: '#0d2329' },
+      clips: { quieto: 'wardensniff.new', habla: 'wardensniff.new', saluda: 'wardensniff.new', camina: 'wardenwalk.new', trota: 'wardenwalk.new', corre: 'wardenwalk.new', corre2: 'wardenwalk.new', armaCorre: 'wardenwalk.new', armaCamina: 'wardenwalk.new', atras: 'wardenwalk.new', pina: 'wardenattack.new', patada: 'wardenmeleeattack.new', golpe: 'wardenattack.new', festeja: 'wardenscream.new', baila: 'wardenhopak.new', tiktok: 'wardenhopak.new', salto: 'wardenspawn.new', voltereta: 'wardenspawn.new', despierta: 'wardenspawn.new', muerto: 'wardendespawn.new', dispara: 'wardensonicboom.new', apunta: 'wardensonicboom.new' },
+      alBailar: ['Guardián… baila… secreto.', 'Labo… fiesta… shhh.'],
+    },
+    frases: [
+      'Yo… defenderé… el labo.',
+      'Labo… mío.',
+      'Shhh… tubos… duermen.',
+      'Vos… ruido… mucho.',
+      'Guardián… no… duerme. Guardián… defiende.',
+      'Nadie… toca… pizarra.',
+      'Huelo… alumno… sin guardapolvo.',
+      '{jugador}… amigo? No… sé. Labo… primero.',
+      'Yo… soy… el Guardián. Yo… soy… el Guardián.',
+      'Mechero… apagado. Bien.',
+    ],
+  },
+  {
     // Esteban: el de los cubitos. Skin gratis: se gana mandando un mensaje en el muro (ver shared/misiones.js).
     // Su modelo tiene esqueleto propio (no Mixamo): la corrida viene en el GLB y el resto de las animaciones
     // las arma modelo3d.js (clipsEsteban).
