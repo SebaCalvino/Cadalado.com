@@ -281,8 +281,34 @@ form.addEventListener('click', (e) => {
 });
 $('[data-color-libre]').addEventListener('input', (e) => { borrador.color = e.target.value.toLowerCase(); marcarElecciones(); enVivo(); });
 
+// La foto de perfil puede ser un GIF animado: se sube tal cual (recomprimirlo lo dejaría quieto) y se mandan
+// también tres cuadros sueltos para el revisor automático. muestrasGif guarda esos cuadros hasta guardar.
+const muestrasGif = { foto: [] };
+const leerComoUrl = (archivo) => new Promise((ok, mal) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => mal(new Error('No se pudo leer el GIF')); fr.readAsDataURL(archivo); });
+async function cuadrosGif(archivo) {
+  const foto = (img) => { const c = document.createElement('canvas'); const r = Math.min(1, 320 / Math.max(img.displayWidth || img.width, img.displayHeight || img.height)); c.width = Math.round((img.displayWidth || img.width) * r); c.height = Math.round((img.displayHeight || img.height) * r); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7); };
+  try {
+    if ('ImageDecoder' in window) {
+      const dec = new ImageDecoder({ data: await archivo.arrayBuffer(), type: 'image/gif' });
+      await dec.tracks.ready;
+      const n = dec.tracks.selectedTrack?.frameCount || 1;
+      const out = [];
+      for (const i of [...new Set([0, Math.floor(n / 2), n - 1])]) { const { image } = await dec.decode({ frameIndex: i }); out.push(foto(image)); image.close(); }
+      dec.close();
+      return out;
+    }
+  } catch {}
+  return [foto(await createImageBitmap(archivo))]; // sin ImageDecoder: al menos el primer cuadro
+}
 // achica y recorta la imagen en el navegador (la foto cuadrada, la portada apaisada)
 async function preparar(archivo, tipo) {
+  if (tipo === 'foto' && archivo.type === 'image/gif') {
+    if (archivo.size > 950_000) throw new Error('El GIF es muy pesado: probá con uno de menos de 950 KB.');
+    muestrasGif.foto = await cuadrosGif(archivo);
+    return leerComoUrl(archivo);
+  }
+  if (tipo === 'portada' && archivo.type === 'image/gif') toast('En la portada el GIF queda quieto: los animados van en la foto de perfil.');
+  if (tipo === 'foto') muestrasGif.foto = [];
   const bmp = await createImageBitmap(archivo);
   const [w, h] = tipo === 'foto' ? [400, 400] : [1500, 500];
   const r = Math.max(w / bmp.width, h / bmp.height);
@@ -319,7 +345,7 @@ dlg.addEventListener('close', async () => {
   try {
     let nuevo = (await api('/api/club/perfil', cambios)).usuario;
     for (const tipo of ['foto', 'portada']) {
-      if (imagenes[tipo] !== undefined) nuevo = (await api('/api/club/perfil/imagen', { tipo, dato: imagenes[tipo] })).usuario;
+      if (imagenes[tipo] !== undefined) nuevo = (await api('/api/club/perfil/imagen', { tipo, dato: imagenes[tipo], ...(tipo === 'foto' && muestrasGif.foto.length ? { muestras: muestrasGif.foto } : {}) })).usuario;
     }
     u = { ...u, ...nuevo };
     try { localStorage.setItem('cadalado.nombre', u.nombre); } catch {}

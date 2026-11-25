@@ -113,3 +113,4 @@
 .pf-banner.on { box-shadow: 0 0 0 2px var(--carbon-2), 0 0 0 4px var(--lima); }
 .pf-campo span small { font-weight: 500; color: var(--gris); text-transform: none; letter-spacing: 0; margin-left: 6px; }
 @media (max-width: 600px) { .pf-banners { grid-template-columns: 1fr; } }
+.pf-subir .pf-gif { display: block; font-size: 11px; opacity: .7; font-weight: 600; }
