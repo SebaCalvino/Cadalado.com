@@ -68,7 +68,8 @@ test('tienda: se compra una skin en venta con las fichas del casino y no se pued
   assert.equal(r.data.saldo, 8_000);
   assert.ok(r.data.skins.filter((s) => !s.mision && !s.fija).every((s) => s.precio === 500), 'todas a 500');
   assert.ok(r.data.skins.some((s) => s.id === 'esteban' && s.mision), 'Esteban (misión del muro) se ve siempre');
-  assert.equal(r.data.destacadas.length, 7 + r.data.fijas.length, 'las míticas fijas (Pedro y el Guardián) van además de las 7');
+  assert.equal(r.data.destacadas.length, 7);
+  assert.deepEqual(r.data.fijas, ['guardian', 'pedro'], 'Warden y Peter Griffin, siempre a la venta en su fila');
   assert.ok(r.data.skins.filter((s) => s.fija).every((s) => s.rareza === 'mitica' && s.precio >= 15_000), 'las fijas son míticas y caras');
   assert.equal(r.data.diarias.length, 5);
   const rarezas = [...r.data.destacadas, ...r.data.diarias].filter((id) => !r.data.fijas.includes(id)).map((id) => r.data.skins.find((x) => x.id === id).rareza);
