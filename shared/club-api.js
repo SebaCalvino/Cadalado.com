@@ -112,7 +112,7 @@ export async function handle(request) {
       return json({ usuario: await c.guardarPerfil(await necesitaCuenta(request), body) });
     }
     if (ruta === '/perfil/imagen' && metodo === 'POST') {
-      return json({ usuario: await c.guardarImagen(await necesitaCuenta(request), body.tipo, body.dato || null) });
+      return json({ usuario: await c.guardarImagen(await necesitaCuenta(request), body.tipo, body.dato || null, body.muestras) });
     }
     if (ruta === '/perfil/imagen' && metodo === 'GET') {
       const img = await c.leerImagen(url.searchParams.get('usuario'), url.searchParams.get('tipo'));
