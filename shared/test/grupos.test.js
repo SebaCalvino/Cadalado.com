@@ -68,7 +68,8 @@ test('tienda: se compra una skin en venta con las fichas del casino y no se pued
   assert.equal(r.data.saldo, 8_000);
   assert.ok(r.data.skins.filter((s) => !s.mision && !s.fija).every((s) => s.precio === 500), 'todas a 500');
   assert.ok(r.data.skins.some((s) => s.id === 'esteban' && s.mision), 'Esteban (misión del muro) se ve siempre');
-  assert.equal(r.data.destacadas.length, 7 + r.data.fijas.length, 'las míticas fijas (Pedro y el Guardián) van además de las 7');
+  assert.equal(r.data.destacadas.length, 7);
+  assert.deepEqual(r.data.fijas, ['guardian', 'pedro'], 'Warden y Peter Griffin, siempre a la venta en su fila');
   assert.ok(r.data.skins.filter((s) => s.fija).every((s) => s.rareza === 'mitica' && s.precio >= 15_000), 'las fijas son míticas y caras');
   assert.equal(r.data.diarias.length, 5);
   const rarezas = [...r.data.destacadas, ...r.data.diarias].filter((id) => !r.data.fijas.includes(id)).map((id) => r.data.skins.find((x) => x.id === id).rareza);
@@ -299,4 +300,14 @@ test('fichas: se regalan solo a amigos, con mínimo, máximo y tope por día', a
   assert.equal(r.data.saldo, 11_000);
   r = await b('GET', '/amigos');
   assert.ok(r.data.muro.some((n) => n.tipo === 'fichas' && n.monto === 3_000));
+});
+
+test('tienda: el código quierolaskin da todas las skins conseguibles (con la paloma), nunca las secretas', async () => {
+  const { canjear, SKINS, DE_EVENTO, SECRETAS } = await import('../tienda.js');
+  const u = { id: 'qls' + rnd(), usuario: 'qls' };
+  const r = await canjear('pidqls' + rnd(), u, 'QuieroLaSkin');
+  for (const s of [...SKINS, ...DE_EVENTO]) if (s.id !== 'cyborg') assert.ok(r.mias.includes(s.id), `tiene ${s.id}`);
+  for (const s of SECRETAS) assert.ok(!r.mias.includes(s.id), `no tiene la secreta ${s.id}`);
+  assert.ok(r.mias.includes('paloma') && r.mias.includes('guardian') && r.mias.includes('esteban'));
+  await assert.rejects(canjear('pidqls2', u, 'quierolaskin'), /Ya canjeaste/);
 });
