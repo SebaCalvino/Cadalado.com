@@ -208,8 +208,9 @@ async function regalosNuevos(u) {
 
 // ---------- códigos de creador: cada código se canjea una sola vez por cuenta ----------
 const CODIGOS = { opusreligioso: 40_000, ad1min: 100_000, quieneschapamax: 'todas-las-skins' };
-// quieneschapamax: todas las de la tienda, nunca las de evento (la paloma se gana con las misiones) ni las secretas
-function TODAS_DEL_CODIGO() { const no = new Set([...DE_EVENTO, ...SECRETAS, ...SKINS.filter((x) => x.fija)].map((x) => x.id)); return SKINS.map((s) => s.id).filter((id) => !no.has(id)); }
+// quieneschapamax: todas las de la tienda (también las míticas fijas, Peter Griffin y Warden) y Steve; nunca la paloma
+// (se gana con las misiones) ni las secretas
+function TODAS_DEL_CODIGO() { const no = new Set([...DE_EVENTO.filter((x) => !x.siempre), ...SECRETAS].map((x) => x.id)); return [...SKINS.map((s) => s.id), ...DE_EVENTO.filter((x) => x.siempre).map((x) => x.id)].filter((id) => !no.has(id)); }
 export async function canjear(pid, u, codigo) {
   // ¿es la frase de una skin secreta?
   const h = await huella(codigo);
