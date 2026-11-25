@@ -301,3 +301,13 @@ test('fichas: se regalan solo a amigos, con mínimo, máximo y tope por día', a
   r = await b('GET', '/amigos');
   assert.ok(r.data.muro.some((n) => n.tipo === 'fichas' && n.monto === 3_000));
 });
+
+test('tienda: el código quierolaskin da todas las skins conseguibles (con la paloma), nunca las secretas', async () => {
+  const { canjear, SKINS, DE_EVENTO, SECRETAS } = await import('../tienda.js');
+  const u = { id: 'qls' + rnd(), usuario: 'qls' };
+  const r = await canjear('pidqls' + rnd(), u, 'QuieroLaSkin');
+  for (const s of [...SKINS, ...DE_EVENTO]) if (s.id !== 'cyborg') assert.ok(r.mias.includes(s.id), `tiene ${s.id}`);
+  for (const s of SECRETAS) assert.ok(!r.mias.includes(s.id), `no tiene la secreta ${s.id}`);
+  assert.ok(r.mias.includes('paloma') && r.mias.includes('guardian') && r.mias.includes('esteban'));
+  await assert.rejects(canjear('pidqls2', u, 'quierolaskin'), /Ya canjeaste/);
+});
