@@ -21,6 +21,7 @@
       <a href="/" class="back-link">← cadalado</a>
       <h1>Truco <span>argentino</span></h1>
       <p class="tag">En 3D, online, con señas de verdad. Sin flor.</p>
+      <button class="btn primary torneo-btn" type="button" id="torneo-btn">🏆 Torneo de Truco · 100.000 fichas · Ver ranking</button>
     </header>
 
     <div class="menu-grid">
@@ -145,5 +146,7 @@
 
   <script type="module" src="/truco/js/main.js"></script>
   <script type="module">import { menuEsc } from "/comun/menu-esc.js"; menuEsc({ juego: "Truco", volver: "/truco/" });</script>
+<script type="module">document.getElementById("torneo-btn")?.addEventListener("click", () => import("/js/novedades.js").then((m) => m.abrirRankingTruco()));</script>
+<style>.torneo-btn{margin-top:12px;background:#f2c94c;color:#1a1408;border-color:#f2c94c;font-weight:800}</style>
 </body>
 </html>

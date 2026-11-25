@@ -66,9 +66,212 @@ const UNA_VEZ = new Set(['muerto', 'golpe', 'pina', 'patada', 'granada', 'recarg
 const QUEDA = new Set(['muerto']); // se queda en el último cuadro
 const alias = { idle: 'quieto', caminar: 'camina', correr: 'corre', morir: 'muerto', muerte: 'muerto', celebrar: 'festeja', disparar: 'dispara', recargar: 'recarga', curar: 'recarga', cura: 'recarga', cae: 'golpe', buceo: 'parkour' };
 
+// Esteban tiene su propio esqueleto (Principal → Peito → Cabeca, Braco.L/R, Perna.L/R): sus animaciones
+// se arman acá girando esos huesos sobre su pose de reposo (los brazos y las piernas se balancean en su eje X,
+// como en la corrida que trae el modelo). Devuelve clips con nombre 'Esteban…' (ver look.clips en npcs.js).
+function clipsEsteban(THREE, raiz) {
+  const huesos = {};
+  raiz.traverse((o) => {
+    if (!o.isBone) return;
+    const n = o.name;
+    if (/^Principal/.test(n)) huesos.raiz = o;
+    else if (/^Peito/.test(n)) huesos.torso = o;
+    else if (/^Cabeca/.test(n)) huesos.cabeza = o;
+    else if (/^Braco\.?L/.test(n)) huesos.brazoI = o;
+    else if (/^Braco\.?R/.test(n)) huesos.brazoD = o;
+    else if (/^Perna\.?L/.test(n)) huesos.piernaI = o;
+    else if (/^Perna\.?R/.test(n)) huesos.piernaD = o;
+  });
+  if (!huesos.brazoI || !huesos.brazoD) return [];
+  const EJE = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+  const q = new THREE.Quaternion();
+  // giros: { hueso: (k, t) => [[eje, ángulo], …] } (k va de 0 a 1 en la duración), muestreados a 30 cuadros por segundo
+  const armar = (nombre, dur, giros, { pos } = {}) => {
+    const n = Math.max(2, Math.round(dur * 30) + 1), tiempos = Array.from({ length: n }, (_, i) => (i / (n - 1)) * dur);
+    const pistas = [];
+    for (const [h, f] of Object.entries(giros)) {
+      const b = huesos[h];
+      if (!b) continue;
+      const reposo = b.quaternion.clone(), valores = [];
+      for (const t of tiempos) {
+        const r = reposo.clone();
+        for (const [eje, a] of f(t / dur, t)) r.multiply(q.setFromAxisAngle(EJE[eje], a));
+        valores.push(r.x, r.y, r.z, r.w);
+      }
+      pistas.push(new THREE.QuaternionKeyframeTrack(`${b.name}.quaternion`, tiempos, valores));
+    }
+    // saltitos: la raíz sube y baja
+    if (pos && huesos.raiz) {
+      const p0 = huesos.raiz.position.clone(), valores = [];
+      for (const t of tiempos) { const d = pos(t / dur, t); valores.push(p0.x, p0.y + d, p0.z); }
+      pistas.push(new THREE.VectorKeyframeTrack(`${huesos.raiz.name}.position`, tiempos, valores));
+    }
+    return new THREE.AnimationClip(nombre, dur, pistas);
+  };
+  const S = (k, f = 1) => Math.sin(k * Math.PI * 2 * f);
+  const quieto = { brazoI: (k) => [['x', S(k) * .05]], brazoD: (k) => [['x', -S(k) * .05]], piernaI: () => [], piernaD: () => [] };
+  const arco = (k) => Math.sin(k * Math.PI);
+  const cae = (k) => Math.min(1, k * 1.6);
+  return [
+    armar('EstebanQuieto', 3, { ...quieto, cabeza: (k) => [['y', S(k) * .25], ['x', S(k, 2) * .04]], torso: (k) => [['x', S(k, 2) * .015]] }),
+    armar('EstebanCamina', 1.1, { brazoI: (k) => [['x', S(k) * .55]], brazoD: (k) => [['x', -S(k) * .55]], piernaI: (k) => [['x', -S(k) * .5]], piernaD: (k) => [['x', S(k) * .5]], cabeza: () => [] }),
+    armar('EstebanHabla', 2.4, { ...quieto, brazoD: (k) => [['x', .7 + S(k, 2) * .25]], cabeza: (k) => [['x', S(k, 3) * .1], ['y', S(k) * .15]] }),
+    armar('EstebanSaluda', 1.6, { ...quieto, brazoD: (k) => [['z', 2.7 + S(k, 3) * .3]], cabeza: (k) => [['z', S(k) * .1]] }),
+    armar('EstebanFesteja', 1.2, { brazoI: (k) => [['z', -2.6 - S(k, 2) * .3]], brazoD: (k) => [['z', 2.6 + S(k, 2) * .3]], cabeza: (k) => [['x', -.15 + S(k, 2) * .1]], piernaI: () => [], piernaD: () => [] }, { pos: (k) => Math.abs(S(k, 2)) * .5 }),
+    armar('EstebanBaila', 2, { brazoI: (k) => [['x', S(k, 2) * 1.3]], brazoD: (k) => [['x', -S(k, 2) * 1.3]], piernaI: (k) => [['x', Math.max(0, S(k, 2)) * -.6]], piernaD: (k) => [['x', Math.max(0, -S(k, 2)) * -.6]], cabeza: (k) => [['z', S(k, 2) * .25], ['y', S(k) * .3]], torso: (k) => [['y', S(k) * .25]] }, { pos: (k) => Math.abs(S(k, 2)) * .25 }),
+    armar('EstebanSalta', .8, { brazoI: (k) => [['z', -arco(k) * 2.2]], brazoD: (k) => [['z', arco(k) * 2.2]], piernaI: (k) => [['x', -arco(k) * .5]], piernaD: (k) => [['x', -arco(k) * .5]], cabeza: () => [] }, { pos: (k) => arco(k) * 1.6 }),
+    armar('EstebanPina', .5, { ...quieto, brazoD: (k) => [['x', arco(k) * 1.6]], torso: (k) => [['y', -arco(k) * .35]] }),
+    armar('EstebanPatada', .6, { ...quieto, piernaD: (k) => [['x', arco(k) * 1.3]], brazoI: (k) => [['x', arco(k) * .6]] }),
+    armar('EstebanGolpe', .5, { ...quieto, torso: (k) => [['x', arco(k) * .35]], cabeza: (k) => [['x', arco(k) * .3]] }),
+    armar('EstebanCae', 1, { raiz: (k) => [['x', cae(k) * 1.5]], brazoI: (k) => [['z', -cae(k) * 1.2]], brazoD: (k) => [['z', cae(k) * 1.2]] }),
+    // para Piña Final y La Canchita: guardia con gancho de izquierda, agacharse, mareado, levantarse y cabezazo
+    armar('EstebanGancho', .9, { brazoD: () => [['x', 1.1]], brazoI: (k) => [['x', 1.1 + (k > .15 && k < .7 ? Math.sin(((k - .15) / .55) * Math.PI) * .6 : 0)], ['z', k > .15 && k < .7 ? -Math.sin(((k - .15) / .55) * Math.PI) * .5 : 0]], torso: (k) => [['y', k > .15 && k < .7 ? Math.sin(((k - .15) / .55) * Math.PI) * .3 : 0]], piernaI: () => [['x', .15]], piernaD: () => [['x', -.15]] }),
+    armar('EstebanAgacha', 1, { brazoI: () => [['x', 1.0]], brazoD: () => [['x', 1.0]], torso: () => [['x', .35]], piernaI: () => [['x', .6]], piernaD: () => [['x', -.2]] }, { pos: () => -1.1 }),
+    armar('EstebanMareado', 2.4, { brazoI: (k) => [['z', -.3 - S(k) * .2]], brazoD: (k) => [['z', .3 + S(k) * .2]], cabeza: (k) => [['z', S(k, 2) * .35], ['x', .15]], torso: (k) => [['z', S(k) * .12]], piernaI: () => [], piernaD: () => [] }),
+    armar('EstebanLevanta', .8, { raiz: (k) => [['x', (1 - k) * 1.5]], brazoI: (k) => [['z', -(1 - k) * 1.2]], brazoD: (k) => [['z', (1 - k) * 1.2]] }),
+    armar('EstebanCabezazo', .5, { ...quieto, torso: (k) => [['x', arco(k) * .7]], cabeza: (k) => [['x', arco(k) * .3]] }),
+  ];
+}
+// Esteban no tiene las animaciones de Mixamo que piden los juegos: cada nombre se traduce a la suya.
+const ALIAS_ESTEBAN = [
+  [/Left_Hook_from_Guard/, 'EstebanGancho'],
+  [/Head_Down_Charge/, 'EstebanCabezazo'],
+  [/Crouch/, 'EstebanAgacha'],
+  [/Wake_Up/, 'EstebanLevanta'],
+  [/Headache|Unsteady|Stagger/, 'EstebanMareado'],
+  [/Walk/, 'EstebanCamina'],
+  [/Run|run_fast/, 'ArmatureAction'],
+  [/Kick/, 'EstebanPatada'],
+  [/Punch|Hook|Elbow|Slash|Strike|Counter/, 'EstebanPina'],
+  [/Jump|Leap|Flip|Vault|Roll/, 'EstebanSalta'],
+  [/Blown_Back/, 'EstebanGolpe'],
+  [/Shot|Knock|dying|Fall/, 'EstebanCae'],
+  [/Dance|Breakdance/, 'EstebanBaila'],
+  [/Cheer|Hop|Muscle|Clap|Strut/, 'EstebanFesteja'],
+  [/Talk/, 'EstebanHabla'],
+  [/Wav/, 'EstebanSaluda'],
+  [/Idle|Breathe/, 'EstebanQuieto'],
+];
+// El Guardián del labo trae sus propias animaciones (de piezas, sin esqueleto): cada pedido se traduce a una de esas.
+const ALIAS_GUARDIAN = [
+  [/Walk|Run|run_fast|Strut|Charge/, 'wardenwalk.new'],
+  [/Kick|Elbow|Slash|Head_Down/, 'wardenmeleeattack.new'],
+  [/Punch|Hook|Strike|Counter|Blown_Back/, 'wardenattack.new'],
+  [/Shoot|Rifle|Throw|Reload/, 'wardensonicboom.new'],
+  [/Shot|Knock|dying|Fall/, 'wardendespawn.new'],
+  [/Wake_Up|Jump|Leap|Flip|Vault|Roll/, 'wardenspawn.new'],
+  [/Dance|Breakdance/, 'wardenhopak.new'],
+  [/Cheer|Hop|Muscle|Clap|Talk/, 'wardenscream.new'],
+  [/Idle|Breathe|Wav|Headache|Unsteady|Stagger|Crouch/, 'wardensniff.new'],
+];
+const ALIAS = { esteban: ALIAS_ESTEBAN, guardian: ALIAS_GUARDIAN };
+const aliasDe = (modelo, nombre) => ALIAS[modelo]?.find(([re]) => re.test(String(nombre)))?.[1] || null;
+const aliasEsteban = (nombre) => aliasDe('esteban', nombre);
+
+// ---------------------------------------------------------------- animaciones de Mixamo en otros esqueletos
+// Pedro Grinfeld tiene un esqueleto "AdvancedSkeleton" (Root_M, Chest_M, Shoulder_R…). Las animaciones de la
+// biblioteca (Mixamo) se le pasan cuando un juego las pide: se reproducen en un esqueleto de Mixamo de muestra y,
+// cuadro por cuadro, cada hueso copia cuánto giró desde su pose de reposo (en el espacio del personaje), así no
+// importa que los huesos de los dos esqueletos estén orientados distinto. Queda guardado por modelo.
+const MAPA_ADVANCED = {
+  Hips: 'Root_M', Spine: 'Spine1_M', Spine2: 'Chest_M', Neck: 'Neck_M', Head: 'Head_M',
+  LeftShoulder: 'Scapula_L', LeftArm: 'Shoulder_L', LeftForeArm: 'Elbow_L', LeftHand: 'Wrist_L',
+  RightShoulder: 'Scapula_R', RightArm: 'Shoulder_R', RightForeArm: 'Elbow_R', RightHand: 'Wrist_R',
+  LeftUpLeg: 'Hip_L', LeftLeg: 'Knee_L', LeftFoot: 'Ankle_L', LeftToeBase: 'Toes_L',
+  RightUpLeg: 'Hip_R', RightLeg: 'Knee_R', RightFoot: 'Ankle_R', RightToeBase: 'Toes_R',
+};
+const retargets = new Map(); // modelo → Map(nombre de clip → clip pasado)
+let esqueletoMuestra = null;
+function cargarMuestra() {
+  esqueletoMuestra ??= cargar(new URL('./modelos/teo.glb', import.meta.url).href);
+  return esqueletoMuestra;
+}
+function crearRetarget(THREE, modelo, destinoRaiz, muestraEscena) {
+  const fuente = clonarEsqueleto(muestraEscena);
+  const huesosF = {}, huesosD = {};
+  fuente.traverse((o) => { if (o.isBone) huesosF[o.name.replace(/^mixamorig:?/, '')] = o; });
+  destinoRaiz.traverse((o) => { if (o.isBone) { const base = Object.values(MAPA_ADVANCED).find((n) => o.name.startsWith(n + '_') || o.name === n); if (base) huesosD[base] = o; } });
+  const pares = Object.entries(MAPA_ADVANCED).filter(([f, d]) => huesosF[f] && huesosD[d]).map(([f, d]) => ({ f: huesosF[f], d: huesosD[d] }));
+  // orden: padres antes que hijos (por profundidad en el árbol del destino)
+  const prof = (o) => { let n = 0; for (let p = o.parent; p; p = p.parent) n++; return n; };
+  pares.sort((a, b) => prof(a.d) - prof(b.d));
+  // poses de reposo, en el espacio de cada personaje (relativo a su raíz)
+  const enRaiz = (o, raiz, q = new THREE.Quaternion()) => { raiz.updateMatrixWorld(true); const inv = raiz.getWorldQuaternion(new THREE.Quaternion()).invert(); return q.copy(inv.multiply(o.getWorldQuaternion(new THREE.Quaternion()))); };
+  for (const p of pares) { p.fBind = enRaiz(p.f, fuente); p.dBind = enRaiz(p.d, destinoRaiz); p.dLocalBind = p.d.quaternion.clone(); p.padreBind = enRaiz(p.d.parent, destinoRaiz); }
+  // Las poses de reposo no son iguales (la muestra está en T y Pedro con los brazos bajos): antes de copiar
+  // los giros, cada hueso del destino se "endereza" para apuntar hacia donde apunta el de la muestra.
+  // Si no, a los brazos se les sumaba la bajada dos veces y quedaban cruzados adelante.
+  const enRaizPos = (o, raiz) => { const inv = raiz.matrixWorld.clone().invert(); return o.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv); };
+  fuente.updateMatrixWorld(true); destinoRaiz.updateMatrixWorld(true);
+  for (const p of pares) {
+    const hijo = pares.find((c) => c !== p && c.d.parent && (c.d.parent === p.d || c.d.parent.parent === p.d));
+    if (hijo) {
+      const dirF = enRaizPos(hijo.f, fuente).sub(enRaizPos(p.f, fuente)).normalize();
+      const dirD = enRaizPos(hijo.d, destinoRaiz).sub(enRaizPos(p.d, destinoRaiz)).normalize();
+      p.corr = new THREE.Quaternion().setFromUnitVectors(dirD, dirF);
+    }
+  }
+  // los que no tienen hijo (manos, cabeza, puntas de pie) siguen la corrección de su padre
+  for (const p of pares) if (!p.corr) p.corr = pares.find((c) => c.d === p.d.parent || c.d === p.d.parent?.parent)?.corr?.clone() || new THREE.Quaternion();
+  for (const p of pares) p.dBindT = p.corr.clone().multiply(p.dBind);
+  const caderaF = huesosF.Hips, caderaD = huesosD.Root_M;
+  const yF = caderaF ? caderaF.getWorldPosition(new THREE.Vector3()).y - fuente.getWorldPosition(new THREE.Vector3()).y : 1;
+  const yD = caderaD ? caderaD.getWorldPosition(new THREE.Vector3()).y - destinoRaiz.getWorldPosition(new THREE.Vector3()).y : 1;
+  const posF0 = caderaF?.position.clone(), posD0 = caderaD?.position.clone();
+  const mixer = new THREE.AnimationMixer(fuente);
+  const tmp = new THREE.Quaternion(), mundo = new Map();
+  const cacheModelo = retargets.get(modelo) || new Map(); retargets.set(modelo, cacheModelo);
+  return (clip) => {
+    if (cacheModelo.has(clip.name)) return cacheModelo.get(clip.name);
+    const fps = 30, n = Math.max(2, Math.round(clip.duration * fps) + 1), tiempos = new Float32Array(n);
+    const valores = pares.map(() => new Float32Array(n * 4)), caderaPos = new Float32Array(n * 3);
+    mixer.stopAllAction(); const accion = mixer.clipAction(clip); accion.play();
+    for (let i = 0; i < n; i++) {
+      const t = (i / (n - 1)) * clip.duration; tiempos[i] = t;
+      mixer.setTime(t); fuente.updateMatrixWorld(true);
+      mundo.clear();
+      pares.forEach((p, k) => {
+        // cuánto giró el hueso de muestra desde su reposo, aplicado al reposo del hueso destino
+        const qF = enRaiz(p.f, fuente, new THREE.Quaternion());
+        const delta = qF.multiply(tmp.copy(p.fBind).invert());
+        const qD = delta.multiply(p.dBindT);
+        mundo.set(p.d, qD.clone());
+        // local = (mundo del padre)⁻¹ · mundo propio; si el padre no se mueve, se usa su reposo
+        const padre = mundo.get(p.d.parent) || p.padreBind;
+        const local = tmp.copy(padre).invert().multiply(qD);
+        valores[k].set([local.x, local.y, local.z, local.w], i * 4);
+      });
+      // la cadera sube y baja como en la muestra (escalada a la altura de este personaje)
+      if (caderaF && caderaD) {
+        // altura de la cadera relativa a la raíz de cada personaje: el cambio de la muestra, escalado a este
+        const yFt = caderaF.getWorldPosition(new THREE.Vector3()).y - fuente.getWorldPosition(new THREE.Vector3()).y;
+        const dyRaiz = (yFt - yF) * (yD / Math.max(.01, yF));
+        const escPadre = caderaD.parent.getWorldScale(new THREE.Vector3()).y; // dyRaiz está en unidades del mundo del destino
+        caderaPos.set([posD0.x, posD0.y + dyRaiz / Math.max(1e-6, escPadre), posD0.z], i * 3);
+      }
+    }
+    accion.stop(); mixer.uncacheAction(clip);
+    const pistas = pares.map((p, k) => new THREE.QuaternionKeyframeTrack(`${p.d.name}.quaternion`, tiempos, valores[k]));
+    // (la altura de la cadera no se copia: con proporciones distintas hundía al personaje en el piso)
+    const nuevo = new THREE.AnimationClip(clip.name, clip.duration, pistas);
+    cacheModelo.set(clip.name, nuevo);
+    return nuevo;
+  };
+}
+// Un Map que trae las animaciones de la biblioteca recién cuando se piden (y pasadas al esqueleto del personaje)
+function bibliotecaPasada(lib, propias, pasar) {
+  return {
+    has: (n) => propias.has(n) || lib.has(n),
+    get(n) { if (propias.has(n)) return propias.get(n); const c = lib.get(n); return c ? pasar(c) : undefined; },
+    set: (n, c) => propias.set(n, c),
+  };
+}
+
 function cargar(url) {
   if (!cache.has(url)) {
     cache.set(url, new Promise((ok, mal) => new GLTFLoader().load(url, (g) => {
+      // Esteban: su corrida empuja el cuerpo hacia adelante (el juego ya lo mueve): queda en el lugar
+      for (const clip of g.animations) clip.tracks = clip.tracks.filter((t) => !/^Principal[^.]*\.position$/.test(t.name));
       // Animaciones "en el lugar": la cadera no se desplaza (el juego mueve al personaje).
       for (const clip of g.animations) for (const t of clip.tracks) {
         if (!/Hips\.position$/.test(t.name)) continue;
@@ -120,18 +323,38 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
   let todas = new Map(); // todas las animaciones (propias y de la biblioteca), por nombre
   let globo = null, globoHasta = 0, hablaHasta = 0, reloj = 0, transcurrido = 0, zzz = false;
   const trav = travieso(look);
-  const listo = Promise.all([cargar(url), cargarBiblioteca()]).then(([g, lib]) => {
+  const listo = Promise.all([cargar(url), cargarBiblioteca(), look.retarget ? cargarMuestra() : null]).then(([g, lib, muestra]) => {
     const m = clonarEsqueleto(g.scene);
+    if (look.girar) m.rotation.y = look.girar; // modelos que vienen mirando para atrás (el Warden)
     const caja = new THREE.Box3().setFromObject(m);
+    // modelos cuyo archivo trae la malla en otra escala que el esqueleto (Esteban): se mide como se ve armado
+    if (look.medirPose) {
+      m.updateMatrixWorld(true);
+      const posada = new THREE.Box3();
+      m.traverse((o) => { if (o.isSkinnedMesh) { o.computeBoundingBox(); posada.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
+      if (!posada.isEmpty()) caja.copy(posada);
+    }
     const k = ALTO / Math.max(.5, caja.max.y - caja.min.y);
     m.scale.setScalar(k);
     m.traverse((o) => {
       if (o.isMesh) { o.castShadow = sombras; o.frustumCulled = false; }
+      // el disco de sombra que trae el modelo de Esteban (ya ponemos la nuestra)
+      if (o.isMesh && !o.isSkinnedMesh && look.modelo === 'esteban') o.visible = false;
       if (o.isBone) huesos[o.name.replace(/^mixamorig:?/, '')] = o; // el cargador le saca los ':' al nombre
     });
+    // esqueleto AdvancedSkeleton (Pedro): los enganches de cabeza y manos van a sus huesos equivalentes
+    if (look.retarget) m.traverse((o) => { if (!o.isBone) return; if (/^Head_M/.test(o.name)) huesos.Head ??= o; if (/^Wrist_L/.test(o.name)) huesos.LeftHand ??= o; if (/^Wrist_R/.test(o.name)) huesos.RightHand ??= o; if (/^Root_M/.test(o.name)) huesos.Hips ??= o; });
     cuerpo.add(m);
     mixer = new THREE.AnimationMixer(m);
-    todas = new Map(lib); for (const a of g.animations) todas.set(a.name, a); // las propias primero
+    // Esteban y el Guardián no usan la biblioteca (no tienen esqueleto de Mixamo): solo lo suyo (y los alias).
+    // Pedro sí, pasada a su esqueleto cuando se pide (look.retarget).
+    const sinBiblioteca = look.modelo === 'esteban' || look.modelo === 'guardian';
+    if (look.retarget && muestra) {
+      m.updateMatrixWorld(true);
+      todas = bibliotecaPasada(lib, new Map(), crearRetarget(THREE, look.modelo, m, muestra.scene));
+    } else todas = new Map(sinBiblioteca ? [] : lib);
+    for (const a of g.animations) todas.set(a.name, a); // las propias primero
+    if (look.modelo === 'esteban') for (const c of clipsEsteban(THREE, m)) todas.set(c.name, c);
     for (const [estado, lista] of Object.entries(CLIPS)) {
       // la animación propia del personaje (look.clips) va primero; en los variados entran todas
       // (puede ser una lista: el personaje alterna entre sus propias animaciones, como los bailes de Ferchus)
@@ -226,7 +449,9 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
     // Mientras suena, animar('clip', dt) solo avanza el tiempo. Devuelve false si el modelo no la tiene.
     clip(nombres, { dur = 0, desde = 0, hasta = 1, vez = true, fundido = .1, congelar = false, ida = false } = {}) {
       if (!mixer) return false;
-      let c = (Array.isArray(nombres) ? nombres : [nombres]).map((n) => todas.get(n)).find(Boolean);
+      const lista = Array.isArray(nombres) ? nombres : [nombres];
+      let c = lista.map((n) => todas.get(n)).find(Boolean);
+      if (!c && ALIAS[look.modelo]) c = lista.map((n) => todas.get(aliasDe(look.modelo, n))).find(Boolean);
       if (!c) return false;
       // en bucle sobre un pedazo del clip (ida y vuelta, como respirar en guardia): se arma un sub-clip
       if (!vez && !congelar && (desde > 0 || hasta < 1)) {
@@ -244,7 +469,7 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
       actual = a; estadoClip = 'clip';
       return true;
     },
-    tieneClip: (n) => todas.has(n),
+    tieneClip: (n) => todas.has(n) || (!!ALIAS[look.modelo] && todas.has(aliasDe(look.modelo, n))),
     gesto(id) { trav.pedir(id); },
     decir(texto, seg = 4.5) {
       if (globo) { grupo.remove(globo); liberarSprite(globo); }

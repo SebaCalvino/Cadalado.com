@@ -9,6 +9,7 @@ import { MODES, newGame, act, nextHand, rematch, viewFor, waitingFor, team, clos
 import { botAction, botSena, botClaims } from '../public/js/bot.js';
 import { getStore } from '../../../shared/store.js';
 import { registrarPartida } from '../../../shared/cuenta.js';
+import { anotarTruco } from '../../../shared/ranking-truco.js';
 import { premiar } from '../../../shared/premios.js';
 import { quien, mover } from '../../casino/lib/fichas.js';
 import { NPCS } from '../../../shared/public/npcs.js';
@@ -652,6 +653,8 @@ async function guardarHistorial(r) {
     const mio = team(i);
     if (!s.bot) await premiar(s.pid, s.uid, t == null ? 'tablas' : t === mio ? 'victoria' : 'derrota');
     if (!s.uid) continue;
+    // torneo de truco: más puntos si del otro lado había alguna persona
+    if (t != null) await anotarTruco(s.uid, s.name, { gano: t === mio, contraPersonas: r.seats.some((x, j) => x && !x.bot && team(j) !== mio) }).catch(() => null);
     await registrarPartida(s.uid, {
       juego: 'truco',
       sala: r.code,

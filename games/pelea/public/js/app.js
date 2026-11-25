@@ -6,6 +6,7 @@ import { estiloBanner, avatarJugador } from '/comun/banners.js';
 import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNombre } from '/comun/sala.js';
 import { NPCS, POR_ID } from '/comun/npcs.js';
 import { Red } from '/comun/red.js';
+import { cadaTanto } from '/comun/reloj.js';
 import { crearEscena, COLOR_EQ } from './escena.js';
 import { crearCombate, pasoCombate, vistaDe, codificar, decodificar, codificarEntrada, decodificarEntrada } from './combate.js';
 import { ELEMENTOS, ARMAS, PASO, pensarBot } from './motor.js';
@@ -596,7 +597,7 @@ function abrirSala(code) {
       sala.enviar({ t: 'resultado', n: est.peleaN, ganador: c.ganador, victorias: c.victorias });
     }
   }
-  const sim = setInterval(simular, 1000 / 60);
+  const sim = cadaTanto(simular, 1000 / 60);
 
   let raf, antes = performance.now();
   function cuadro(ms) {
@@ -623,7 +624,7 @@ function abrirSala(code) {
   addEventListener('keydown', tecla, true);
   $('[data-menu]').onclick = () => tecla({ code: 'Escape', preventDefault() {}, stopPropagation() {}, target: document.body });
   window.__pelea = { get estado() { return est; }, get combate() { return c; }, get vista() { return vista; } };
-  limpiar.push(() => { sala.cerrar(); red.actual?.cerrar(); cancelAnimationFrame(raf); clearInterval(sim); clearInterval(esperarEscena); tec.destruir(); escena?.destruir(); removeEventListener('keydown', tecla, true); removeEventListener('keydown', abrirChat); delete window.__reiniciar; });
+  limpiar.push(() => { sala.cerrar(); red.actual?.cerrar(); cancelAnimationFrame(raf); sim(); clearInterval(esperarEscena); tec.destruir(); escena?.destruir(); removeEventListener('keydown', tecla, true); removeEventListener('keydown', abrirChat); delete window.__reiniciar; });
 }
 
 ruteo();

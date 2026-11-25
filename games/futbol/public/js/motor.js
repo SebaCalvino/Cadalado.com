@@ -77,7 +77,8 @@ function distSegmento(q, a, b) {
   const k = Math.max(0, Math.min(1, ((q.x - a.x) * vx + (q.z - a.z) * vz) / l));
   return Math.hypot(q.x - (a.x + vx * k), q.z - (a.z + vz * k));
 }
-function angDif(a, b) { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; }
+// diferencia de ángulos en (-π, π], de costo fijo (un bucle que resta vueltas de a una congela la página si el ángulo es enorme)
+function angDif(a, b) { const d = b - a; if (!Number.isFinite(d)) return 0; const v = Math.PI * 2; return d - v * Math.floor((d + Math.PI) / v); }
 
 // jugadores: [{ id, eq, npc }] (el primero de cada equipo es el arquero); humanos: [{ hid, eq, pid, cambia }]
 export function nuevoPartido({ formato = 5, jugadores, humanos = [], minutos = 4, golesMax = 0, dificultad = 1, penales = false }) {

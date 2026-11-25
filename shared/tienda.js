@@ -16,6 +16,10 @@ export const RAREZAS = {
 // Por ahora todas salen 500 fichas (la rareza queda para el color y lo exclusivo).
 // Cada una con su frase célebre, que sale en la portada.
 export const SKINS = [
+  // Míticas fijas (siempre a la venta, aparte de la rotación) y bastante caras. El Guardián además es el premio
+  // del 1º puesto del torneo de truco (ver shared/ranking-truco.js).
+  { id: 'guardian', rareza: 'mitica', precio: 25_000, frase: 'Yo… defenderé… el labo.', nuevo: true, fija: true },
+  { id: 'pedro', rareza: 'mitica', precio: 15_000, frase: '¡La paloma es la palabra!', nuevo: true, fija: true },
   { id: 'brunorot', rareza: 'mitica', precio: 500, frase: 'Le debo un palo a Dobro. Ya se lo pago.', nuevo: true },
   { id: 'bigjeff', rareza: 'legendaria', precio: 500, frase: 'Toto dibujó el mapa del tesoro de la isla.', nuevo: true },
   { id: 'charliekirk', rareza: 'legendaria', precio: 500, frase: 'Traje un cronómetro para el debate.', nuevo: true },
@@ -67,7 +71,11 @@ export const SECRETAS = [{ id: 'asman', rareza: 'secreta', precio: 0, frase: 'Fu
 // Skins de una sola cuenta: nadie más las puede tener, ni comprar, ni recibir de regalo.
 export const EXCLUSIVAS = { cyborg: ['elcreador'] };
 // Skins que no se venden: se ganan en un evento (y quedan para siempre). Se muestran solo si son tuyas.
-export const DE_EVENTO = [{ id: 'paloma', rareza: 'mitica', precio: 0, frase: 'Currucucú.', evento: 'Operativo Paloma Grinfeld' }];
+// Las que tienen `siempre` se ven en el casillero aunque no sean tuyas (con lo que hay que hacer en `mision`).
+export const DE_EVENTO = [
+  { id: 'paloma', rareza: 'mitica', precio: 0, frase: 'Currucucú.', evento: 'Operativo Paloma Grinfeld' },
+  { id: 'esteban', rareza: 'rara', precio: 0, frase: '¿Por qué todo es cuadrado?', evento: 'Misión Steve', mision: 'Gratis: mandá un mensaje en el muro de cadalado y es tuya.', siempre: true, nuevo: true },
+];
 // Skins que alguna cuenta tiene de regalo (las demás las compran)
 const REGALADAS = { paloma: ['elcreador'] };
 export const esDeLaCuenta = (id, u) => !EXCLUSIVAS[id] || EXCLUSIVAS[id].includes(String(u?.usuario || '').toLowerCase());
@@ -93,10 +101,11 @@ function mezclar(lista, semilla) {
   return a;
 }
 export const CUPOS = { mitica: 1, legendaria: 2, epica: 5, rara: 4 };
+export const FIJAS = SKINS.filter((x) => x.fija).map((x) => x.id);
 export function rotacion(dia = diaDeHoy()) {
   const elegir = (rareza, n, k) => {
-    const nuevas = mezclar(SKINS.filter((x) => x.rareza === rareza && x.nuevo), dia * 17 + k);
-    const viejas = mezclar(SKINS.filter((x) => x.rareza === rareza && !x.nuevo), dia * 31 + k);
+    const nuevas = mezclar(SKINS.filter((x) => x.rareza === rareza && x.nuevo && !x.fija), dia * 17 + k);
+    const viejas = mezclar(SKINS.filter((x) => x.rareza === rareza && !x.nuevo && !x.fija), dia * 31 + k);
     const primero = rareza === 'mitica' ? nuevas : nuevas.slice(0, 1); // una nueva por rareza (la mítica nueva siempre)
     return [...primero, ...viejas, ...nuevas.slice(primero.length)].slice(0, n);
   };
@@ -123,10 +132,12 @@ export async function tienda(pid, u) {
   return {
     cofre: await estadoCofre(q),
     saldo: await saldo(q), mias: tengo, rarezas: RAREZAS, cuenta: !!u, regalos: u ? await regalosNuevos(u) : [],
-    skins: [...SKINS, ...DE_EVENTO.filter((x) => tengo.includes(x.id)), ...RETIRADAS.filter((x) => tengo.includes(x.id)), ...SECRETAS.filter((x) => tengo.includes(x.id))],
+    skins: [...SKINS, ...DE_EVENTO.filter((x) => x.siempre || tengo.includes(x.id)), ...RETIRADAS.filter((x) => tengo.includes(x.id)), ...SECRETAS.filter((x) => tengo.includes(x.id))],
     deEvento: DE_EVENTO.map((x) => x.id), // las de evento: solo si te la ganaste
     retiradas: RETIRADAS.map((x) => x.id), // las que ya no se venden: solo si ya eran tuyas
     ...rot,
+    destacadas: [...FIJAS, ...rot.destacadas], // las fijas van siempre primero
+    fijas: FIJAS,
     renueva: (dia + 1) * DIA_MS + ARG_MS,
   };
 }
@@ -136,7 +147,7 @@ export async function comprar(pid, u, id) {
   const q = quien(pid, u?.id);
   const tengo = await mias(q);
   if (tengo.includes(id)) return { saldo: await saldo(q), mias: tengo };
-  if (!enVenta().includes(id)) throw Object.assign(new Error('Hoy no está en la tienda. Volvé mañana.'), { status: 400 });
+  if (!enVenta().includes(id) && !FIJAS.includes(id)) throw Object.assign(new Error('Hoy no está en la tienda. Volvé mañana.'), { status: 400 });
   const restan = await mover(q, -skin.precio); // si no alcanza, tira error y no descuenta
   const nuevas = [...tengo, id];
   await getStore().set(clave(q), JSON.stringify(nuevas));
@@ -149,7 +160,7 @@ export async function regalar(pid, u, id, para) {
   if (!u) throw err('Para regalar tenés que entrar con tu cuenta.', 401);
   const skin = SKINS.find((s) => s.id === id);
   if (!skin) throw err('Esa skin no existe', 404);
-  if (!enVenta().includes(id)) throw err('Hoy no está en la tienda. Volvé mañana.');
+  if (!enVenta().includes(id) && !FIJAS.includes(id)) throw err('Hoy no está en la tienda. Volvé mañana.');
   const otro = await usuarioPorNombre(String(para || ''));
   if (!otro || otro.id === u.id) throw err('Elegí a un amigo.', 404);
   if ((await getStore().hget(`amigos:${u.id}`, otro.id)) !== 'amigo') throw err('Solo se le regala a tus amigos.', 403);
@@ -197,8 +208,9 @@ async function regalosNuevos(u) {
 
 // ---------- códigos de creador: cada código se canjea una sola vez por cuenta ----------
 const CODIGOS = { opusreligioso: 40_000, ad1min: 100_000, quieneschapamax: 'todas-las-skins' };
-// quieneschapamax: todas las de la tienda, nunca las de evento (la paloma se gana con las misiones) ni las secretas
-function TODAS_DEL_CODIGO() { const no = new Set([...DE_EVENTO, ...SECRETAS].map((x) => x.id)); return SKINS.map((s) => s.id).filter((id) => !no.has(id)); }
+// quieneschapamax: todas las de la tienda (también las míticas fijas, Peter Griffin y Warden) y Steve; nunca la paloma
+// (se gana con las misiones) ni las secretas
+function TODAS_DEL_CODIGO() { const no = new Set([...DE_EVENTO.filter((x) => !x.siempre), ...SECRETAS].map((x) => x.id)); return [...SKINS.map((s) => s.id), ...DE_EVENTO.filter((x) => x.siempre).map((x) => x.id)].filter((id) => !no.has(id)); }
 export async function canjear(pid, u, codigo) {
   // ¿es la frase de una skin secreta?
   const h = await huella(codigo);

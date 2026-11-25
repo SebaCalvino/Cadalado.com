@@ -41,6 +41,69 @@ export const NPCS = [
     frases: ['¿Dónde están el Volcho, Sacho y el Olcho?', 'Chicha, dejá de romper las pelotas.', 'YA ESTÁ, Shmitz y Jávila.', 'Volcho y Olcho, vengan que Sacho ya está listo.'],
   },
   {
+    // Pedro Grinfeld (mítico, en la tienda). Su esqueleto no es de Mixamo: modelo3d.js le pasa la biblioteca
+    // de animaciones de todos (look.retarget), así juega a todo como el resto del elenco.
+    id: 'pedro', nombre: 'Peter Griffin',
+    look: { modelo: 'pedro', retarget: true, piel: '#e2bd9c', pelo: { estilo: 'corto', color: '#2e2118' }, ropa: { remera: '#2f4f8f', pantalon: '#26262c' } },
+    frases: [
+      'Jejejejeje… ¿vieron eso? Dobro perdió todas las fichas otra vez.',
+      '¿No escucharon? ¡La paloma es la palabra! La paloma, la paloma es la palabra.',
+      'Ssssss… ahhh. Me raspé la rodilla jugando a la pelota con el Volcho.',
+      '¿Saben qué me molesta? Cuando Steve dice que todo es cuadrado. ¡Yo soy redondo!',
+      'Esto es peor que la vez que Batata me ganó al Truco. Fue un capítulo entero.',
+      'Una vez le gané un debate a Charlie Kirk. Bueno, él se fue a buscar el cronómetro.',
+      'Jejeje, {jugador}, sos como La Parca pero sin la capucha.',
+      '¡Qué dulce! Digo… ¡qué dulce, Teo! ¿Dónde compraste esas medialunas?',
+      'Esto me recuerda a cuando Milei y yo nos peleamos con un pollo gigante. Duró como diez minutos.',
+      'Oh, oh, oh… ¡Volcho, mirá! ¡Soy un bot!',
+    ],
+  },
+  {
+    // El Guardián del labo (mítico, en la tienda y premio del torneo de truco). Bloques animados por piezas:
+    // trae sus propias animaciones (olfatear, caminar, ataque, rugido, onda sónica, baile, aparecer y desaparecer).
+    id: 'guardian', nombre: 'Warden',
+    look: {
+      modelo: 'guardian', girar: Math.PI, piel: '#1f3a44', pelo: { estilo: 'calvo', color: '#0c1a1f' }, ropa: { remera: '#123038', pantalon: '#0d2329' },
+      clips: { quieto: 'wardensniff.new', habla: 'wardensniff.new', saluda: 'wardensniff.new', camina: 'wardenwalk.new', trota: 'wardenwalk.new', corre: 'wardenwalk.new', corre2: 'wardenwalk.new', armaCorre: 'wardenwalk.new', armaCamina: 'wardenwalk.new', atras: 'wardenwalk.new', pina: 'wardenattack.new', patada: 'wardenmeleeattack.new', golpe: 'wardenattack.new', festeja: 'wardenscream.new', baila: 'wardenhopak.new', tiktok: 'wardenhopak.new', salto: 'wardenspawn.new', voltereta: 'wardenspawn.new', despierta: 'wardenspawn.new', muerto: 'wardendespawn.new', dispara: 'wardensonicboom.new', apunta: 'wardensonicboom.new' },
+      alBailar: ['Warden… baila… secreto.', 'Labo… fiesta… shhh.'],
+    },
+    frases: [
+      'Yo… defenderé… el labo.',
+      'Labo… mío.',
+      'Shhh… tubos… duermen.',
+      'Vos… ruido… mucho.',
+      'Warden… no… duerme. Warden… defiende.',
+      'Nadie… toca… pizarra.',
+      'Huelo… alumno… sin guardapolvo.',
+      '{jugador}… amigo? No… sé. Labo… primero.',
+      'Yo… soy… Warden. Yo… soy… Warden.',
+      'Mechero… apagado. Bien.',
+    ],
+  },
+  {
+    // Esteban: el de los cubitos. Skin gratis: se gana mandando un mensaje en el muro (ver shared/misiones.js).
+    // Su modelo tiene esqueleto propio (no Mixamo): la corrida viene en el GLB y el resto de las animaciones
+    // las arma modelo3d.js (clipsEsteban).
+    id: 'esteban', nombre: 'Steve',
+    look: {
+      modelo: 'esteban', medirPose: true, piel: '#c99a74', pelo: { estilo: 'corto', color: '#3a2716' }, ropa: { remera: '#2fb5b5', pantalon: '#3a3f9a' },
+      clips: { quieto: 'EstebanQuieto', habla: 'EstebanHabla', saluda: 'EstebanSaluda', camina: 'EstebanCamina', trota: 'ArmatureAction', corre: 'ArmatureAction', corre2: 'ArmatureAction', armaCorre: 'ArmatureAction', armaCamina: 'EstebanCamina', festeja: 'EstebanFesteja', baila: 'EstebanBaila', tiktok: 'EstebanBaila', salto: 'EstebanSalta', voltereta: 'EstebanSalta', pina: 'EstebanPina', patada: 'EstebanPatada', golpe: 'EstebanGolpe', muerto: 'EstebanCae' },
+      alBailar: ['¿Por qué bailo en bloques?', 'Paso cuadrado, como todo acá.'],
+    },
+    frases: [
+      '¿Por qué todo es cuadrado?',
+      '¿Alguien más ve todo en cubitos o soy yo?',
+      'Mi mamá dice que soy redondo. Mentira, soy cuadrado.',
+      'Che, ¿por qué el sol también es cuadrado?',
+      'Pegué un árbol y me dio madera. ¿Eso es normal?',
+      '¿Por qué ustedes tienen dedos y yo no?',
+      'Si todo es cuadrado, ¿la pelota también? Explica muchas cosas.',
+      'Esa pared es igual a mí. Somos parientes.',
+      '{jugador}, ¿vos también sos cuadrado o es la luz?',
+      'Me duermo y aparezco en mi cama. Siempre.',
+    ],
+  },
+  {
     id: 'batata', nombre: 'Batata',
     look: { modelo: 'batata', clips: { quieto: 'Idle_15', festeja: 'Hip_Hop_Dance_4', baila: 'Hip_Hop_Dance_1', corre: 'Running', salto: 'Run_and_Leap' }, piel: '#e4bf9d', pelo: { estilo: 'corto', color: '#403023' }, ropa: { remera: '#84bedd', pantalon: '#f3eee4' } },
     frases: [ 'Donald, vos y yo: socios. ¡Y viva la libertad, carajo!','Soy católico, apostólico y romano. ¡Amén!', '¡Qué alegría sería recibir al papa León XIV en Argentina!', 'Primero la misa, después alentar al Gasolero.', '¡Vamos Temperley, carajo!', 'Jugadores, pónganse las pilas, la puta madre.', 'Dios nos da paciencia, pero esa defensa me la gasta toda.', 'A mí me gusta Milei: banco que ponga las cuentas en orden.', '¡Peronismo del orto, dejen de vender humo!', 'Que la Virgen nos acompañe. Y que Temperley meta un gol.'],

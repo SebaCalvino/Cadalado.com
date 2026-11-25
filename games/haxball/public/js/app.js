@@ -9,6 +9,7 @@ import { lookDeJugador } from '/comun/avatar.js';
 import { lookParaDibujo } from '/comun/look.js';
 import { caraRedonda } from '/comun/caras3d.js';
 import { Red } from '/comun/red.js';
+import { cadaTanto } from '/comun/reloj.js';
 import { ESTADIOS, COLOR, R_JUG, R_PEL, estadio, nuevoMundo, acomodar, paso, pensarBot, codificar, decodificar } from './fisica.js';
 import * as THREE from '/comun/vendor/three.module.min.js';
 import { crearPersona } from '/comun/persona3d.js';
@@ -573,7 +574,7 @@ function abrirSala(code) {
     }
     if (ahora - envio > 45) { envio = ahora; red.actual?.enviar(codificar(mundo)); }
   }
-  const sim = setInterval(simular, 1000 / 60);
+  const sim = cadaTanto(simular, 1000 / 60);
 
   let raf, enviado = 0;
   function cuadro(ms) {
@@ -601,7 +602,7 @@ function abrirSala(code) {
   }
   raf = requestAnimationFrame(cuadro);
   window.__haxball = { get estado() { return est; }, get mundo() { return mundo; }, get vista() { return vista; }, get caras() { return caras; } };
-  limpiar.push(() => { sala.cerrar(); red.actual?.cerrar(); cancelAnimationFrame(raf); clearInterval(sim); limpiarFestejo(); tec.destruir(); soltar(); });
+  limpiar.push(() => { sala.cerrar(); red.actual?.cerrar(); cancelAnimationFrame(raf); sim(); limpiarFestejo(); tec.destruir(); soltar(); });
 }
 
 ruteo();
