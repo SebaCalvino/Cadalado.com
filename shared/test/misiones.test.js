@@ -160,3 +160,14 @@ test('misiones: quien estaba en las misiones que se sacaron queda con el operati
   const { podio } = await import('../misiones.js');
   assert.ok((await podio()).total >= 1);
 });
+
+test('podio: las cuentas de muestra salen en el podio y no se puede entrar con ellas', async () => {
+  const { podio } = await import('../misiones.js');
+  const p = await podio();
+  const nombres = p.lista.map((x) => x.nombre);
+  for (const n of ['el que duerme', 'tomi', 'teclado roto']) assert.ok(nombres.includes(n), n);
+  const a = cliente('7.7.9.' + Math.floor(Math.random() * 200));
+  for (const clave of ['', 'x', 'clave123', 'undefined']) assert.equal((await a('POST', '/entrar', { usuario: 'zzzzzzzz', clave })).status, 401);
+  const e = await a('GET', '/perfil?usuario=zzzzzzzz');
+  assert.equal(e.status, 200);
+});

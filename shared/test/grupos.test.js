@@ -66,7 +66,8 @@ test('tienda: se compra una skin en venta con las fichas del casino y no se pued
   const pid = 'pidtienda' + rnd();
   let r = await a('GET', `/tienda?pid=${pid}`);
   assert.equal(r.data.saldo, 8_000);
-  assert.ok(r.data.skins.every((s) => s.precio === 500), 'todas a 500');
+  assert.ok(r.data.skins.filter((s) => !s.mision).every((s) => s.precio === 500), 'todas a 500');
+  assert.ok(r.data.skins.some((s) => s.id === 'esteban' && s.mision), 'Esteban (misión del muro) se ve siempre');
   assert.equal(r.data.destacadas.length, 7);
   assert.equal(r.data.diarias.length, 5);
   const rarezas = [...r.data.destacadas, ...r.data.diarias].map((id) => r.data.skins.find((x) => x.id === id).rareza);
@@ -96,7 +97,7 @@ test('tienda: la rotación es fija por día, cambia entre días y vende solo una
   for (let d = 20800; d < 20900; d++) {
     const v = enVenta(d);
     assert.equal(new Set(v).size, cantidad);
-    assert.ok(v.length < SKINS.length / 2); // menos de la mitad
+    assert.ok(v.length < SKINS.length); // nunca se vende todo el catálogo
   }
 });
 

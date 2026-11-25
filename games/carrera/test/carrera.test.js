@@ -33,7 +33,7 @@ test('NPC: todos tienen look y frases; Mati aparece poco; las charlas son espaci
   for (let s = 0; s < 400; s++) if (elegirNpcs(7, s).includes('mati')) conMati++;
   assert.ok(conMati > 20 && conMati < 140, `mati en ${conMati}/400`);
   assert.deepEqual(elegirNpcs(5, 99), elegirNpcs(5, 99));
-  const c = charlas('glinsky', 7, 1, 200);
+  const c = charlas('dobro', 7, 1, 200);
   for (let i = 1; i < c.length; i++) assert.ok(c[i].t - c[i - 1].t >= 25);
   assert.ok(charlas('mati', 3, 0, 2000).some((x) => x.texto.includes('{jugador}')) || POR_ID.mati.frases.length);
 });
@@ -308,13 +308,13 @@ test('el anfitrión elige qué personajes entran y el resto se sortea', async ()
   const { elegirNpcs, limpiarElegidos } = await import('../../../shared/public/npcs.js');
   // sin elegidos, el sorteo es el de siempre (mismo resultado con la misma semilla)
   assert.deepEqual(elegirNpcs(6, 1234), elegirNpcs(6, 1234, []));
-  const lista = elegirNpcs(6, 1234, ['teo', 'marti', 'no-existe', 'teo']);
-  assert.deepEqual(lista.slice(0, 3), ['teo', 'marti', 'teo'], 'los elegidos van primero (se pueden repetir)');
+  const lista = elegirNpcs(6, 1234, ['teo', 'trump', 'no-existe', 'teo']);
+  assert.deepEqual(lista.slice(0, 3), ['teo', 'trump', 'teo'], 'los elegidos van primero (se pueden repetir)');
   assert.equal(lista.length, 6);
-  assert.ok(lista.slice(3).every((x) => x !== 'teo' && x !== 'marti'), 'los sorteados no repiten a los elegidos');
+  assert.ok(lista.slice(3).every((x) => x !== 'teo' && x !== 'trump'), 'los sorteados no repiten a los elegidos');
   assert.deepEqual(limpiarElegidos(['teo', 7, 'x', 'teo', 'mati'], 5), ['teo', 'teo', 'mati']);
   assert.deepEqual(limpiarElegidos(['teo', 'teo', 'teo'], 2), ['teo', 'teo'], 'respeta el tope');
-  assert.deepEqual(elegirNpcs(1, 5, ['teo', 'marti']), ['teo'], 'si hay menos lugares, entran los primeros');
+  assert.deepEqual(elegirNpcs(1, 5, ['teo', 'trump']), ['teo'], 'si hay menos lugares, entran los primeros');
 
   const A = 'npcsAnfitrion12345', B = 'npcsInvitado123456';
   const { code } = (await req('POST', '/crear', { pid: A, nombre: 'Anfi', opciones: { bots: 3 } })).data;
@@ -324,16 +324,16 @@ test('el anfitrión elige qué personajes entran y el resto se sortea', async ()
   let v = (await req('POST', `/salas/${code}`, { pid: A, ping: 1 })).data.estado;
   assert.deepEqual(v.npcElegidos, []);
   // el anfitrión elige 4 con 3 bots: la cantidad sube para que entren todos
-  await req('POST', `/salas/${code}`, { pid: A, msg: { t: 'npcs', ids: ['dobro', 'teo', 'marti', 'maica'] } });
+  await req('POST', `/salas/${code}`, { pid: A, msg: { t: 'npcs', ids: ['dobro', 'teo', 'trump', 'maica'] } });
   v = (await req('POST', `/salas/${code}`, { pid: A, ping: 1 })).data.estado;
-  assert.deepEqual(v.npcElegidos, ['dobro', 'teo', 'marti', 'maica']);
+  assert.deepEqual(v.npcElegidos, ['dobro', 'teo', 'trump', 'maica']);
   assert.equal(v.bots, 4);
-  assert.deepEqual(v.botNpc, ['dobro', 'teo', 'marti', 'maica']);
+  assert.deepEqual(v.botNpc, ['dobro', 'teo', 'trump', 'maica']);
   // con más bots, los elegidos siguen estando
   await req('POST', `/salas/${code}`, { pid: A, msg: { t: 'bots', n: 7 } });
   v = (await req('POST', `/salas/${code}`, { pid: A, ping: 1 })).data.estado;
   assert.equal(v.botNpc.length, 7);
-  assert.deepEqual(v.botNpc.slice(0, 4), ['dobro', 'teo', 'marti', 'maica']);
+  assert.deepEqual(v.botNpc.slice(0, 4), ['dobro', 'teo', 'trump', 'maica']);
 });
 
 test('reiniciar: solo el anfitrión, y la sala vuelve a la configuración (no larga sola)', async () => {

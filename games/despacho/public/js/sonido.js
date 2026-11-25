@@ -1,4 +1,4 @@
-// Sonidos del Despacho de Asman, sintetizados en el momento (no hay archivos de audio).
+// Sonidos de El escape de Jeffrey, sintetizados en el momento (no hay archivos de audio).
 let ctx = null, maestro = null, zumbido = null, zumbidoLuz = null;
 const silencio = () => { try { return localStorage.getItem('cadalado.audio') === 'silencio'; } catch { return false; } };
 export function iniciar() {

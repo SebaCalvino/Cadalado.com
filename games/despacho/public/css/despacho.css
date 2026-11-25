@@ -1,4 +1,4 @@
-/* El despacho de Asman: oscuro, con la tablet verdosa de cámaras viejas */
+/* El escape de Jeffrey: oscuro, con la tablet verdosa de cámaras viejas */
 :root { --lima: #c5f04a; --rojo: #ff3b3b; --tinta: #f1ede2; --gris: #9a9a8e; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #050505; color: var(--tinta); font-family: Barlow, system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
@@ -95,7 +95,7 @@ body.tablet-arriba .dp-tablet-btn, body.tablet-arriba .dp-botonera, body.tablet-
 @keyframes dp-aparece { from { opacity: 0; } }
 @keyframes dp-sube { from { transform: scale(1.3); } }
 
-/* menú principal: el despacho de fondo, con Asman en la puerta */
+/* menú principal: el despacho de fondo, con Trump en la puerta */
 .dp-menu { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 24px; padding: 6vh 7vw; background: linear-gradient(90deg, #000000ee 0%, #000000aa 45%, transparent 75%); }
 .dp-titulo small { font: 700 13px 'JetBrains Mono', monospace; letter-spacing: .3em; text-transform: uppercase; color: var(--gris); }
 .dp-titulo h1 { margin: 8px 0 10px; font: 900 clamp(56px, 9vw, 118px)/.85 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: -.01em; color: #f4efe0; text-shadow: 0 0 2px #fff, 3px 0 0 #ff2a3a66, -3px 0 0 #2affff44; animation: dp-glitch 4s infinite; }
