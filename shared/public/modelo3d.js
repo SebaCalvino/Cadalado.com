@@ -124,8 +124,35 @@ function clipsEsteban(THREE, raiz) {
     armar('EstebanPatada', .6, { ...quieto, piernaD: (k) => [['x', arco(k) * 1.3]], brazoI: (k) => [['x', arco(k) * .6]] }),
     armar('EstebanGolpe', .5, { ...quieto, torso: (k) => [['x', arco(k) * .35]], cabeza: (k) => [['x', arco(k) * .3]] }),
     armar('EstebanCae', 1, { raiz: (k) => [['x', cae(k) * 1.5]], brazoI: (k) => [['z', -cae(k) * 1.2]], brazoD: (k) => [['z', cae(k) * 1.2]] }),
+    // para Piña Final y La Canchita: guardia con gancho de izquierda, agacharse, mareado, levantarse y cabezazo
+    armar('EstebanGancho', .9, { brazoD: () => [['x', 1.1]], brazoI: (k) => [['x', 1.1 + (k > .15 && k < .7 ? Math.sin(((k - .15) / .55) * Math.PI) * .6 : 0)], ['z', k > .15 && k < .7 ? -Math.sin(((k - .15) / .55) * Math.PI) * .5 : 0]], torso: (k) => [['y', k > .15 && k < .7 ? Math.sin(((k - .15) / .55) * Math.PI) * .3 : 0]], piernaI: () => [['x', .15]], piernaD: () => [['x', -.15]] }),
+    armar('EstebanAgacha', 1, { brazoI: () => [['x', 1.0]], brazoD: () => [['x', 1.0]], torso: () => [['x', .35]], piernaI: () => [['x', .6]], piernaD: () => [['x', -.2]] }, { pos: () => -1.1 }),
+    armar('EstebanMareado', 2.4, { brazoI: (k) => [['z', -.3 - S(k) * .2]], brazoD: (k) => [['z', .3 + S(k) * .2]], cabeza: (k) => [['z', S(k, 2) * .35], ['x', .15]], torso: (k) => [['z', S(k) * .12]], piernaI: () => [], piernaD: () => [] }),
+    armar('EstebanLevanta', .8, { raiz: (k) => [['x', (1 - k) * 1.5]], brazoI: (k) => [['z', -(1 - k) * 1.2]], brazoD: (k) => [['z', (1 - k) * 1.2]] }),
+    armar('EstebanCabezazo', .5, { ...quieto, torso: (k) => [['x', arco(k) * .7]], cabeza: (k) => [['x', arco(k) * .3]] }),
   ];
 }
+// Esteban no tiene las animaciones de Mixamo que piden los juegos: cada nombre se traduce a la suya.
+const ALIAS_ESTEBAN = [
+  [/Left_Hook_from_Guard/, 'EstebanGancho'],
+  [/Head_Down_Charge/, 'EstebanCabezazo'],
+  [/Crouch/, 'EstebanAgacha'],
+  [/Wake_Up/, 'EstebanLevanta'],
+  [/Headache|Unsteady|Stagger/, 'EstebanMareado'],
+  [/Walk/, 'EstebanCamina'],
+  [/Run|run_fast/, 'ArmatureAction'],
+  [/Kick/, 'EstebanPatada'],
+  [/Punch|Hook|Elbow|Slash|Strike|Counter/, 'EstebanPina'],
+  [/Jump|Leap|Flip|Vault|Roll/, 'EstebanSalta'],
+  [/Blown_Back/, 'EstebanGolpe'],
+  [/Shot|Knock|dying|Fall/, 'EstebanCae'],
+  [/Dance|Breakdance/, 'EstebanBaila'],
+  [/Cheer|Hop|Muscle|Clap|Strut/, 'EstebanFesteja'],
+  [/Talk/, 'EstebanHabla'],
+  [/Wav/, 'EstebanSaluda'],
+  [/Idle|Breathe/, 'EstebanQuieto'],
+];
+const aliasEsteban = (nombre) => ALIAS_ESTEBAN.find(([re]) => re.test(String(nombre)))?.[1] || null;
 
 function cargar(url) {
   if (!cache.has(url)) {
@@ -300,7 +327,9 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
     // Mientras suena, animar('clip', dt) solo avanza el tiempo. Devuelve false si el modelo no la tiene.
     clip(nombres, { dur = 0, desde = 0, hasta = 1, vez = true, fundido = .1, congelar = false, ida = false } = {}) {
       if (!mixer) return false;
-      let c = (Array.isArray(nombres) ? nombres : [nombres]).map((n) => todas.get(n)).find(Boolean);
+      const lista = Array.isArray(nombres) ? nombres : [nombres];
+      let c = lista.map((n) => todas.get(n)).find(Boolean);
+      if (!c && look.modelo === 'esteban') c = lista.map((n) => todas.get(aliasEsteban(n))).find(Boolean);
       if (!c) return false;
       // en bucle sobre un pedazo del clip (ida y vuelta, como respirar en guardia): se arma un sub-clip
       if (!vez && !congelar && (desde > 0 || hasta < 1)) {
@@ -318,7 +347,7 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
       actual = a; estadoClip = 'clip';
       return true;
     },
-    tieneClip: (n) => todas.has(n),
+    tieneClip: (n) => todas.has(n) || (look.modelo === 'esteban' && todas.has(aliasEsteban(n))),
     gesto(id) { trav.pedir(id); },
     decir(texto, seg = 4.5) {
       if (globo) { grupo.remove(globo); liberarSprite(globo); }
