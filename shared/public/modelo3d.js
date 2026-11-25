@@ -66,9 +66,72 @@ const UNA_VEZ = new Set(['muerto', 'golpe', 'pina', 'patada', 'granada', 'recarg
 const QUEDA = new Set(['muerto']); // se queda en el último cuadro
 const alias = { idle: 'quieto', caminar: 'camina', correr: 'corre', morir: 'muerto', muerte: 'muerto', celebrar: 'festeja', disparar: 'dispara', recargar: 'recarga', curar: 'recarga', cura: 'recarga', cae: 'golpe', buceo: 'parkour' };
 
+// Esteban tiene su propio esqueleto (Principal → Peito → Cabeca, Braco.L/R, Perna.L/R): sus animaciones
+// se arman acá girando esos huesos sobre su pose de reposo (los brazos y las piernas se balancean en su eje X,
+// como en la corrida que trae el modelo). Devuelve clips con nombre 'Esteban…' (ver look.clips en npcs.js).
+function clipsEsteban(THREE, raiz) {
+  const huesos = {};
+  raiz.traverse((o) => {
+    if (!o.isBone) return;
+    const n = o.name;
+    if (/^Principal/.test(n)) huesos.raiz = o;
+    else if (/^Peito/.test(n)) huesos.torso = o;
+    else if (/^Cabeca/.test(n)) huesos.cabeza = o;
+    else if (/^Braco\.?L/.test(n)) huesos.brazoI = o;
+    else if (/^Braco\.?R/.test(n)) huesos.brazoD = o;
+    else if (/^Perna\.?L/.test(n)) huesos.piernaI = o;
+    else if (/^Perna\.?R/.test(n)) huesos.piernaD = o;
+  });
+  if (!huesos.brazoI || !huesos.brazoD) return [];
+  const EJE = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+  const q = new THREE.Quaternion();
+  // giros: { hueso: (k, t) => [[eje, ángulo], …] } (k va de 0 a 1 en la duración), muestreados a 30 cuadros por segundo
+  const armar = (nombre, dur, giros, { pos } = {}) => {
+    const n = Math.max(2, Math.round(dur * 30) + 1), tiempos = Array.from({ length: n }, (_, i) => (i / (n - 1)) * dur);
+    const pistas = [];
+    for (const [h, f] of Object.entries(giros)) {
+      const b = huesos[h];
+      if (!b) continue;
+      const reposo = b.quaternion.clone(), valores = [];
+      for (const t of tiempos) {
+        const r = reposo.clone();
+        for (const [eje, a] of f(t / dur, t)) r.multiply(q.setFromAxisAngle(EJE[eje], a));
+        valores.push(r.x, r.y, r.z, r.w);
+      }
+      pistas.push(new THREE.QuaternionKeyframeTrack(`${b.name}.quaternion`, tiempos, valores));
+    }
+    // saltitos: la raíz sube y baja
+    if (pos && huesos.raiz) {
+      const p0 = huesos.raiz.position.clone(), valores = [];
+      for (const t of tiempos) { const d = pos(t / dur, t); valores.push(p0.x, p0.y + d, p0.z); }
+      pistas.push(new THREE.VectorKeyframeTrack(`${huesos.raiz.name}.position`, tiempos, valores));
+    }
+    return new THREE.AnimationClip(nombre, dur, pistas);
+  };
+  const S = (k, f = 1) => Math.sin(k * Math.PI * 2 * f);
+  const quieto = { brazoI: (k) => [['x', S(k) * .05]], brazoD: (k) => [['x', -S(k) * .05]], piernaI: () => [], piernaD: () => [] };
+  const arco = (k) => Math.sin(k * Math.PI);
+  const cae = (k) => Math.min(1, k * 1.6);
+  return [
+    armar('EstebanQuieto', 3, { ...quieto, cabeza: (k) => [['y', S(k) * .25], ['x', S(k, 2) * .04]], torso: (k) => [['x', S(k, 2) * .015]] }),
+    armar('EstebanCamina', 1.1, { brazoI: (k) => [['x', S(k) * .55]], brazoD: (k) => [['x', -S(k) * .55]], piernaI: (k) => [['x', -S(k) * .5]], piernaD: (k) => [['x', S(k) * .5]], cabeza: () => [] }),
+    armar('EstebanHabla', 2.4, { ...quieto, brazoD: (k) => [['x', .7 + S(k, 2) * .25]], cabeza: (k) => [['x', S(k, 3) * .1], ['y', S(k) * .15]] }),
+    armar('EstebanSaluda', 1.6, { ...quieto, brazoD: (k) => [['z', 2.7 + S(k, 3) * .3]], cabeza: (k) => [['z', S(k) * .1]] }),
+    armar('EstebanFesteja', 1.2, { brazoI: (k) => [['z', -2.6 - S(k, 2) * .3]], brazoD: (k) => [['z', 2.6 + S(k, 2) * .3]], cabeza: (k) => [['x', -.15 + S(k, 2) * .1]], piernaI: () => [], piernaD: () => [] }, { pos: (k) => Math.abs(S(k, 2)) * .5 }),
+    armar('EstebanBaila', 2, { brazoI: (k) => [['x', S(k, 2) * 1.3]], brazoD: (k) => [['x', -S(k, 2) * 1.3]], piernaI: (k) => [['x', Math.max(0, S(k, 2)) * -.6]], piernaD: (k) => [['x', Math.max(0, -S(k, 2)) * -.6]], cabeza: (k) => [['z', S(k, 2) * .25], ['y', S(k) * .3]], torso: (k) => [['y', S(k) * .25]] }, { pos: (k) => Math.abs(S(k, 2)) * .25 }),
+    armar('EstebanSalta', .8, { brazoI: (k) => [['z', -arco(k) * 2.2]], brazoD: (k) => [['z', arco(k) * 2.2]], piernaI: (k) => [['x', -arco(k) * .5]], piernaD: (k) => [['x', -arco(k) * .5]], cabeza: () => [] }, { pos: (k) => arco(k) * 1.6 }),
+    armar('EstebanPina', .5, { ...quieto, brazoD: (k) => [['x', arco(k) * 1.6]], torso: (k) => [['y', -arco(k) * .35]] }),
+    armar('EstebanPatada', .6, { ...quieto, piernaD: (k) => [['x', arco(k) * 1.3]], brazoI: (k) => [['x', arco(k) * .6]] }),
+    armar('EstebanGolpe', .5, { ...quieto, torso: (k) => [['x', arco(k) * .35]], cabeza: (k) => [['x', arco(k) * .3]] }),
+    armar('EstebanCae', 1, { raiz: (k) => [['x', cae(k) * 1.5]], brazoI: (k) => [['z', -cae(k) * 1.2]], brazoD: (k) => [['z', cae(k) * 1.2]] }),
+  ];
+}
+
 function cargar(url) {
   if (!cache.has(url)) {
     cache.set(url, new Promise((ok, mal) => new GLTFLoader().load(url, (g) => {
+      // Esteban: su corrida empuja el cuerpo hacia adelante (el juego ya lo mueve): queda en el lugar
+      for (const clip of g.animations) clip.tracks = clip.tracks.filter((t) => !/^Principal[^.]*\.position$/.test(t.name));
       // Animaciones "en el lugar": la cadera no se desplaza (el juego mueve al personaje).
       for (const clip of g.animations) for (const t of clip.tracks) {
         if (!/Hips\.position$/.test(t.name)) continue;
@@ -123,15 +186,26 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
   const listo = Promise.all([cargar(url), cargarBiblioteca()]).then(([g, lib]) => {
     const m = clonarEsqueleto(g.scene);
     const caja = new THREE.Box3().setFromObject(m);
+    // modelos cuyo archivo trae la malla en otra escala que el esqueleto (Esteban): se mide como se ve armado
+    if (look.medirPose) {
+      m.updateMatrixWorld(true);
+      const posada = new THREE.Box3();
+      m.traverse((o) => { if (o.isSkinnedMesh) { o.computeBoundingBox(); posada.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
+      if (!posada.isEmpty()) caja.copy(posada);
+    }
     const k = ALTO / Math.max(.5, caja.max.y - caja.min.y);
     m.scale.setScalar(k);
     m.traverse((o) => {
       if (o.isMesh) { o.castShadow = sombras; o.frustumCulled = false; }
+      // el disco de sombra que trae el modelo de Esteban (ya ponemos la nuestra)
+      if (o.isMesh && !o.isSkinnedMesh && look.modelo === 'esteban') o.visible = false;
       if (o.isBone) huesos[o.name.replace(/^mixamorig:?/, '')] = o; // el cargador le saca los ':' al nombre
     });
     cuerpo.add(m);
     mixer = new THREE.AnimationMixer(m);
-    todas = new Map(lib); for (const a of g.animations) todas.set(a.name, a); // las propias primero
+    // Esteban no usa la biblioteca (sus huesos no son de Mixamo): solo su corrida y las que se le arman
+    todas = new Map(look.modelo === 'esteban' ? [] : lib); for (const a of g.animations) todas.set(a.name, a); // las propias primero
+    if (look.modelo === 'esteban') for (const c of clipsEsteban(THREE, m)) todas.set(c.name, c);
     for (const [estado, lista] of Object.entries(CLIPS)) {
       // la animación propia del personaje (look.clips) va primero; en los variados entran todas
       // (puede ser una lista: el personaje alterna entre sus propias animaciones, como los bailes de Ferchus)

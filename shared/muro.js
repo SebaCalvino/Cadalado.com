@@ -6,7 +6,7 @@ import { ErrorCuenta, esAdmin, fichasDe, publico, listaAdmins, usuarioPorNombre 
 import * as mod from './moderacion.js';
 export { esAdmin };
 import { limpiarLook } from './public/look.js';
-import { sumar as sumarMision } from './misiones.js';
+import { sumar as sumarMision, cumplirEsteban } from './misiones.js';
 
 const MAX_POSTS = 200;
 const MAX_SUG = 300;
@@ -175,6 +175,8 @@ export async function publicar(request, u, { nombre, texto, foto, zona }) {
   await podar(s, M);
   // misión del evento: hacer una publicación con foto y texto
   if (u && f && t && !oculta) await sumarMision(u.id, 'foto').catch(() => null);
+  // misión de Esteban: mandar un mensaje en el muro (con eso, la skin es tuya)
+  const esteban = u && t && !oculta ? await cumplirEsteban(u.id).catch(() => false) : false;
   if (p.revision) await avisoMod(await uidsAdmins(), `${p.nombre} subió una foto que quedó en revisión. Mirala y aprobala o borrala.`, p.id, 'Foto para revisar').catch(() => null);
   // a sus amigos les llega el aviso de que publicó (de la sección oculta, no)
   if (u && !oculta) {
@@ -182,7 +184,7 @@ export async function publicar(request, u, { nombre, texto, foto, zona }) {
     const amigos = Object.entries(rel).filter(([, e]) => e === 'amigo').map(([id]) => id);
     if (amigos.length) await notificar(amigos, { tipo: 'post', ts: p.t, post: p.id, texto: (t || 'Subió una foto').slice(0, 90), ...quienSoy(u) });
   }
-  return { post: vista(p, u, { likes: 0, respuestas: 0 }), clave };
+  return { post: vista(p, u, { likes: 0, respuestas: 0 }), clave, ...(esteban ? { premio: 'esteban' } : {}) };
 }
 
 // ---------------------------------------------------------------- notificaciones del muro
@@ -349,7 +351,9 @@ export async function responder(request, u, { id, nombre, texto, zona }) {
   if (otros.length) await notificar(otros, { tipo: 'hilo', ts: r.t, post: id, texto: t.slice(0, 90), ...de });
   const n = await s.incr(`${M}rc:${id}`);
   await s.hset(M + 'cuentas', `r:${id}`, String(Math.min(n, 100)));
-  return { respuesta: vista(r, u), respuestas: Math.min(n, 100) };
+  // misión de Esteban: un comentario en el muro también cuenta como mandar un mensaje
+  const esteban = u && zona !== 'x' ? await cumplirEsteban(u.id).catch(() => false) : false;
+  return { respuesta: vista(r, u), respuestas: Math.min(n, 100), ...(esteban ? { premio: 'esteban' } : {}) };
 }
 
 export async function respuestas(u, id, zona = '') {

@@ -44,7 +44,15 @@ export class Red {
   }
 
   crear(id, ofrezco) {
-    const pc = new RTCPeerConnection({ iceServers: ICE });
+    let pc;
+    try {
+      pc = new RTCPeerConnection({ iceServers: ICE });
+    } catch {
+      // navegador sin WebRTC (bloqueado por la red del colegio, una extensión…): todo va por el plan B
+      const par = { pc: { close() {}, connectionState: 'failed', signalingState: 'closed' }, dc: null, ok: false, desde: Date.now(), reintento: true };
+      this.pares.set(id, par);
+      return par;
+    }
     const par = { pc, dc: null, ok: false, desde: Date.now(), reintento: this.pares.get(id)?.reintento };
     this.pares.set(id, par);
     const engancharCanal = (dc) => {
@@ -154,12 +162,13 @@ export class Red {
   // Plan B: si hay alguien sin conexión directa, nos pasamos la posición por el servidor.
   async relevo() {
     const faltan = this.sinConexion();
-    if (!faltan.length || !this.ultimo || this.ocupado) return;
+    // sin nada propio para mandar (por ejemplo, alguien que solo mira) igual hay que recibir la partida
+    if (!faltan.length || this.ocupado) return;
     // con la sala en vivo (Cloudflare), la posición va por el WebSocket y la del resto llega sola
     const vivo = this.sala?.vivo;
     if (vivo?.abierta) {
       this.escucharVivo();
-      if (!this.cadaVivo) vivo.enviarPos(this.ultimo);
+      if (!this.cadaVivo && this.ultimo) vivo.enviarPos(this.ultimo);
       return;
     }
     // por HTTP: como mucho una vuelta cada `cadaHttp` ms (si el servidor ya contesta las posiciones al guardar, es un solo pedido)
@@ -167,21 +176,26 @@ export class Red {
     this.proximoRelevo = Date.now() + this.cadaHttp;
     this.ocupado = true;
     try {
-      const r0 = await fetchConTiempo(`${this.ruta}/pos?code=${encodeURIComponent(this.code)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: pid(), code: this.code, s: this.ultimo }) }, { ms: 4000 });
-      let pos = (await r0.json().catch(() => ({}))).pos;
+      let pos = null;
+      if (this.ultimo) {
+        const r0 = await fetchConTiempo(`${this.ruta}/pos?code=${encodeURIComponent(this.code)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: pid(), code: this.code, s: this.ultimo }) }, { ms: 4000 });
+        pos = (await r0.json().catch(() => ({}))).pos;
+      }
       if (!pos) {
         const r = await fetchConTiempo(`${this.ruta}/pos?code=${encodeURIComponent(this.code)}`, { cache: 'no-store' }, { ms: 4000, reintentos: 0 });
         pos = (await r.json()).pos;
       }
       for (const id of this.sinConexion()) if (pos?.[id]) this.alRecibir(id, pos[id]);
     } catch {}
-    this.ocupado = false;
+    finally {
+      this.ocupado = false;
+    }
   }
 
   escucharVivo() {
     if (this.sala.alPos === this.alPosVivo) return;
     this.alPosVivo = (pos) => {
-      for (const id of this.sinConexion()) if (pos?.[id]) this.alRecibir(id, pos[id]);
+      for (const id of this.sinConexion()) if (pos?.[id]) try { this.alRecibir(id, pos[id]); } catch (e) { console.error(e); }
     };
     this.sala.alPos = this.alPosVivo;
   }

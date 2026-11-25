@@ -1,6 +1,8 @@
 // Muro del club (publicaciones con texto y foto) y sugerencias. Se usan sin cuenta: lo que publicás
 // queda marcado en este navegador para poder borrarlo. Con cuenta salís con tu nombre y tu personaje.
-import { api, yo, esc, hace, pidDe } from './comun.js';
+import { api, yo, esc, hace, pidDe, toast } from './comun.js';
+// misión de Esteban: el primer mensaje en el muro (con cuenta) te da su skin
+const premioEsteban = (r) => { if (r?.premio === 'esteban') toast('¡Misión cumplida! Esteban ya es tuyo: ponételo en el casillero. ¿Por qué todo es cuadrado?'); };
 import { fotoDe, INSIGNIA } from '/comun/foto.js';
 
 const dispositivo = pidDe('cadalado.dispositivo');
@@ -161,6 +163,7 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
       if (form.nombre) guardar(NOMBRE, nombre);
       if (fotoElegida) boton.textContent = 'Revisando la foto…';
       const r = await api('/api/club/muro', conZ({ nombre, texto: form.texto.value, foto: fotoElegida }));
+      premioEsteban(r);
       if (r.post.revision) aviso($('[data-aviso]'), 'Publicado. La foto queda en revisión hasta que un admin la apruebe (mientras, solo la ves vos).', false);
       claves[r.post.id] = r.clave;
       guardar('cadalado.muro.claves', claves);
@@ -273,6 +276,7 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
         if (form.nombre) guardar(NOMBRE, nombre);
         try {
           const r = await api('/api/club/muro/responder', conZ({ id, nombre, texto: form.texto.value }));
+          premioEsteban(r);
           const p = posts.find((x) => x.id === id);
           if (p) p.respuestas = r.respuestas;
           art.querySelector('[data-resp] span').textContent = r.respuestas;

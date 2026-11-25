@@ -3,6 +3,12 @@
 import { POR_ID, frase } from './npcs.js';
 
 const DICHOS = {
+  esteban: {
+    saludo: ['Hola. ¿Por qué todo es cuadrado acá?', 'Llegué. Me caí de un bloque, pero llegué.'],
+    gana: ['¡Gané! ¿Me dan un diamante?', 'Victoria cuadrada, como todo.', 'Esto lo construí bloque por bloque.'],
+    pierde: ['Perdí. Igual, ¿por qué la pelota es redonda si todo es cuadrado?', 'Me voy a picar piedra un rato.', 'No es justo: ustedes tienen dedos.'],
+    turno: ['¿Puedo poner un bloque acá?', 'Pienso en cuadrado.'],
+  },
   glinsky: {
     saludo: ['Buenas, chicos. ¿Cómo viene esa tesina?', 'Llegué. Esto es exponencial.'],
     gana: ['¡Exponencial!', 'Esto lo vi venir. Tecnologías exponenciales.', '¡Aplausos para mí! Bueno, y para Julo.'],
@@ -35,8 +41,8 @@ const DICHOS = {
   },
   olcho: {
     saludo: ['Hola, soy la rata. Jaja.', 'Shana Tova Umeka.', 'Llegó la rata. La ratatata.'],
-    gana: ['¡La rata gana! Shimyz.', 'Esto se lo dedico a Trosman.', 'Shana Tova Umeka, perdedores.'],
-    pierde: ['La rata se escabulle y vuelve.', 'Javila…', 'Seguro fue culpa de Trosman.'],
+    gana: ['¡La rata gana! Shimyz.', 'Esto se lo dedico a La Parca.', 'Shana Tova Umeka, perdedores.'],
+    pierde: ['La rata se escabulle y vuelve.', 'Javila…', 'Seguro fue culpa de La Parca.'],
     turno: ['Shimyz.', 'Le toca a la rata.', 'Javila, javila.'],
   },
   sandra: {
