@@ -138,13 +138,13 @@ async function req(metodo, ruta, body) {
 }
 test('sala online: equipos con cupo, personaje, bots que completan y resultado', async () => {
   const A = 'pidCanchaHost0001', B = 'pidCanchaInv00002';
-  const { code } = await req('POST', '/crear', { pid: A, nombre: 'Ana', opciones: { personaje: 'julo', formato: 5 } });
+  const { code } = await req('POST', '/crear', { pid: A, nombre: 'Ana', opciones: { personaje: 'dobro', formato: 5 } });
   const accion = (pid, msg) => req('POST', `/salas/${code}`, { pid, ping: 1, msg });
   const ver = async (pid) => (await req('GET', `/salas/${code}?pid=${pid}&ping=1`)).estado;
   await accion(A, { t: 'join', nombre: 'Ana' });
   await accion(B, { t: 'join', nombre: 'Beto' });
   let e = await ver(A);
-  assert.equal(e.personaje[e.yo], 'julo');
+  assert.equal(e.personaje[e.yo], 'dobro');
   assert.ok((await accion(B, { t: 'personaje', id: 'nadie' })).error);
   await accion(B, { t: 'equipo', e: 'azul' });
   await accion(A, { t: 'empezar' });
@@ -163,7 +163,7 @@ test('sala online: equipos con cupo, personaje, bots que completan y resultado',
 import { armarEquipo, TRUCOS } from '../public/js/motor.js';
 
 test('armarEquipo respeta los puestos pedidos y el resto sale al azar', () => {
-  const personas = [{ id: 'a', npc: 'julo', rol: 'arquero' }, { id: 'b', npc: 'faur', rol: 'delantero' }, { id: 'c', npc: 'mati', rol: 'delantero' }];
+  const personas = [{ id: 'a', npc: 'dobro', rol: 'arquero' }, { id: 'b', npc: 'milei', rol: 'delantero' }, { id: 'c', npc: 'mati', rol: 'delantero' }];
   const lista = armarEquipo(5, 0, personas, ['olcho', 'dobro']);
   assert.equal(lista.length, 5);
   assert.equal(lista.find((j) => j.arquero).id, 'a', 'el que pidió arco ataja');
@@ -171,13 +171,13 @@ test('armarEquipo respeta los puestos pedidos y el resto sale al azar', () => {
   assert.equal(lista.find((j) => j.id === 'c').rol, 'delantero');
   assert.deepEqual(new Set(lista.filter((j) => !j.arquero).map((j) => j.slot)).size, 4, 'cada uno en un lugar distinto');
   // sin nadie al arco, ataja un bot
-  const otra = armarEquipo(6, 1, [{ id: 'x', npc: 'julo', rol: 'aleatorio' }], ['a', 'b', 'c', 'd', 'e']);
+  const otra = armarEquipo(6, 1, [{ id: 'x', npc: 'dobro', rol: 'aleatorio' }], ['a', 'b', 'c', 'd', 'e']);
   assert.ok(otra.find((j) => j.arquero).bot);
   assert.equal(otra.length, 6);
 });
 
 test('el arquero manejado por una persona se estira con la barrida', () => {
-  const lista = [...armarEquipo(5, 0, [{ id: 'yo', npc: 'julo', rol: 'arquero' }], ['a', 'b', 'c', 'd']), ...armarEquipo(5, 1, [], ['e', 'f', 'g', 'h', 'i'])];
+  const lista = [...armarEquipo(5, 0, [{ id: 'yo', npc: 'dobro', rol: 'arquero' }], ['a', 'b', 'c', 'd']), ...armarEquipo(5, 1, [], ['e', 'f', 'g', 'h', 'i'])];
   const m = nuevoPartido({ formato: 5, jugadores: lista, humanos: [{ hid: 'h', eq: 0, pid: 'yo', cambia: true }] });
   correr(m, 1.6);
   assert.equal(m.cambia.h, false, 'el arquero no cambia de jugador');
@@ -520,20 +520,20 @@ test('arquero: la que agarra afuera del área la tiene en los pies, no en las ma
 
 // ---------------------------------------------------------------- elegir los bots del equipo
 test('armarEquipo: el primer bot elegido ataja si nadie va al arco', () => {
-  const lista = armarEquipo(5, 0, [{ id: 'yo', npc: 'julo', rol: 'delantero' }], ['a', 'b', 'c', 'd']);
+  const lista = armarEquipo(5, 0, [{ id: 'yo', npc: 'dobro', rol: 'delantero' }], ['a', 'b', 'c', 'd']);
   assert.equal(lista.find((j) => j.arquero).npc, 'a');
   assert.deepEqual(lista.filter((j) => j.bot).map((j) => j.npc).sort(), ['a', 'b', 'c', 'd']);
 });
 test('sala online: cada equipo elige sus bots y el resto sale al azar', async () => {
   const A = 'pidCanchaHost0003', B = 'pidCanchaInv00004';
-  const { code } = await req('POST', '/crear', { pid: A, nombre: 'Ana', opciones: { personaje: 'julo', formato: 5 } });
+  const { code } = await req('POST', '/crear', { pid: A, nombre: 'Ana', opciones: { personaje: 'dobro', formato: 5 } });
   const accion = (pid, msg) => req('POST', `/salas/${code}`, { pid, ping: 1, msg });
   const ver = async (pid) => (await req('GET', `/salas/${code}?pid=${pid}&ping=1`)).estado;
   await accion(A, { t: 'join', nombre: 'Ana' });
   await accion(B, { t: 'join', nombre: 'Beto' });
   await accion(B, { t: 'equipo', e: 'azul' });
   const e0 = await ver(A);
-  const roster = (await import('../../../shared/public/npcs.js')).NPCS.filter((n) => n.look?.modelo).map((n) => n.id).filter((id) => id !== 'julo' && id !== e0.personaje[Object.keys(e0.personaje).find((k) => k !== e0.yo)]);
+  const roster = (await import('../../../shared/public/npcs.js')).NPCS.filter((n) => n.look?.modelo).map((n) => n.id).filter((id) => id !== 'dobro' && id !== e0.personaje[Object.keys(e0.personaje).find((k) => k !== e0.yo)]);
   const [x, y, z] = roster;
   assert.ok((await accion(B, { t: 'bots', eq: 'rojo', ids: [x] })).error, 'no elige los bots del otro equipo');
   await accion(A, { t: 'bots', eq: 'rojo', ids: [x, y, 'nadie'] });

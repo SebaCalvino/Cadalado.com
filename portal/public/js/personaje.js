@@ -102,7 +102,7 @@ function miniatura(id) {
     const m = motorMini;
     if (!m.p) {
       // un cuerpo cualquiera, todo blanco: solo se ve la pose (como los íconos de emotes)
-      m.p = crearPersona(THREE, { ...POR_ID.julo.look, travesuras: {} }, { sombras: false }); await m.p.listo;
+      m.p = crearPersona(THREE, { ...POR_ID.dobro.look, travesuras: {} }, { sombras: false }); await m.p.listo;
       const blanco = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#aebfdc' });
       m.p.grupo.traverse((o) => { if (o.isMesh) o.material = blanco; });
       m.e.add(m.p.grupo); m.p.grupo.rotation.y = -0.4;

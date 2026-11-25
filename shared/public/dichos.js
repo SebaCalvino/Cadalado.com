@@ -35,8 +35,8 @@ const DICHOS = {
   },
   olcho: {
     saludo: ['Hola, soy la rata. Jaja.', 'Shana Tova Umeka.', 'Llegó la rata. La ratatata.'],
-    gana: ['¡La rata gana! Shimyz.', 'Esto se lo dedico a Trosman.', 'Shana Tova Umeka, perdedores.'],
-    pierde: ['La rata se escabulle y vuelve.', 'Javila…', 'Seguro fue culpa de Trosman.'],
+    gana: ['¡La rata gana! Shimyz.', 'Esto se lo dedico a La Parca.', 'Shana Tova Umeka, perdedores.'],
+    pierde: ['La rata se escabulle y vuelve.', 'Javila…', 'Seguro fue culpa de La Parca.'],
     turno: ['Shimyz.', 'Le toca a la rata.', 'Javila, javila.'],
   },
   sandra: {
