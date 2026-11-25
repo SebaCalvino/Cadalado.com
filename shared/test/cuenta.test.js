@@ -220,3 +220,16 @@ test('perfil: el banner se valida (catálogo o la portada) y queda vacío si no 
   assert.equal(estiloBanner({}), '', 'sin banner no hay estilo');
   assert.ok(fondoBanner({ banner: 'portada', usuario: 'ana', portada: 3 }).includes('tipo=portada&v=3'));
 });
+
+test('fotos grandes (GIF de hasta 4 MB): se guardan en trozos y se leen enteras', async () => {
+  const { guardarEnTrozos, leerDeTrozos } = await import('../cuenta.js');
+  const { getStore } = await import('../store.js');
+  const s = getStore(), k = 'foto:trozos' + Math.random();
+  const grande = 'data:image/gif;base64,' + 'A'.repeat(5_000_000);
+  await guardarEnTrozos(s, k, grande);
+  assert.match(await s.get(k), /^trozos:\d+$/);
+  assert.equal(await leerDeTrozos(s, k), grande);
+  await guardarEnTrozos(s, k, 'data:image/png;base64,AAAA'); // una chica en el lugar: borra los trozos viejos
+  assert.equal(await leerDeTrozos(s, k), 'data:image/png;base64,AAAA');
+  assert.equal(await s.get(k + ':1'), null);
+});

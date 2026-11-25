@@ -243,6 +243,32 @@ const FONDOS = ['lima', 'noche', 'atardecer', 'cancha', 'casino', 'oceano', 'fue
 const JUEGOS_OK = ['royale', 'carrera', 'casino', 'haxball', 'pelea', 'futbol', 'picada', 'memes', 'truco', 'ajedrez'];
 const IMG_OK = /^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/;
 const MUESTRA_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+// GIF de perfil: hasta 4 MB de archivo (en base64 son ~5,4 millones de caracteres)
+const GIF_MAX_URL = 5_600_000;
+// Lo grande se guarda en trozos: cada valor guardado tiene un tope (en Cloudflare, ~2 MB). En la clave queda
+// "trozos:N" y las partes en clave:0, clave:1… Lo chico se guarda como siempre, en una sola clave.
+const TROZO = 1_400_000;
+export async function guardarEnTrozos(store, clave, dato) {
+  const antes = await store.get(clave);
+  const viejos = typeof antes === 'string' && antes.startsWith('trozos:') ? Number(antes.slice(7)) || 0 : 0;
+  if (!dato) { await store.del(clave); }
+  else if (dato.length <= TROZO) { await store.set(clave, dato); }
+  else {
+    const n = Math.ceil(dato.length / TROZO);
+    for (let i = 0; i < n; i++) await store.set(`${clave}:${i}`, dato.slice(i * TROZO, (i + 1) * TROZO));
+    await store.set(clave, `trozos:${n}`);
+    for (let i = n; i < viejos; i++) await store.del(`${clave}:${i}`);
+    return;
+  }
+  for (let i = 0; i < viejos; i++) await store.del(`${clave}:${i}`);
+}
+export async function leerDeTrozos(store, clave) {
+  const d = await store.get(clave);
+  if (typeof d !== 'string' || !d.startsWith('trozos:')) return d;
+  const partes = [];
+  for (let i = 0; i < (Number(d.slice(7)) || 0); i++) partes.push((await store.get(`${clave}:${i}`)) || '');
+  return partes.join('');
+}
 const texto = (t, max) => String(t ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
 export function limpiarPerfil(p) {
   const x = p && typeof p === 'object' ? p : {};
@@ -285,21 +311,22 @@ export async function guardarImagen(u, tipo, dato, muestras = []) {
   if (dato) {
     const gif = typeof dato === 'string' && dato.startsWith('data:image/gif');
     if (gif && tipo !== 'foto') throw new ErrorCuenta('Los GIF solo se pueden usar en la foto de perfil.');
-    const max = gif ? 1_300_000 : tipo === 'foto' ? 450_000 : 900_000;
-    if (typeof dato !== 'string' || dato.length > max) throw new ErrorCuenta(gif ? 'El GIF es muy pesado (hasta 950 KB).' : 'La imagen es muy pesada.');
+    const max = gif ? GIF_MAX_URL : tipo === 'foto' ? 450_000 : 900_000;
+    if (typeof dato !== 'string' || dato.length > max) throw new ErrorCuenta(gif ? 'El GIF es muy pesado (hasta 4 MB).' : 'La imagen es muy pesada.');
     if (!IMG_OK.test(dato)) throw new ErrorCuenta('Solo se pueden subir imágenes JPG, PNG, WebP o GIF.');
-    // restricciones y revisor automático (ver moderacion.js)
+    // restricciones y revisor automático (ver moderacion.js). Un GIF grande no se le manda entero al revisor
+    // (no lo acepta): para esos alcanzan los cuadros sueltos de abajo.
     const mod = await import('./moderacion.js');
     await mod.chequear(u.id, 'fotos', ErrorCuenta);
-    if ((await mod.revisarImagen(dato)) === 'mal') throw new ErrorCuenta(await mod.avisoRechazo(u.id), 422);
+    if ((!gif || dato.length < 1_300_000) && (await mod.revisarImagen(dato)) === 'mal') throw new ErrorCuenta(await mod.avisoRechazo(u.id), 422);
     if (gif) {
       const cuadros = (Array.isArray(muestras) ? muestras : []).filter((x) => typeof x === 'string' && x.length < 250_000 && MUESTRA_OK.test(x)).slice(0, 3);
       for (const m of cuadros) if ((await mod.revisarImagen(m)) === 'mal') throw new ErrorCuenta(await mod.avisoRechazo(u.id), 422);
     }
-    await store.set(`${tipo}:${u.id}`, dato);
+    await guardarEnTrozos(store, `${tipo}:${u.id}`, dato);
     p[tipo] = Date.now();
   } else {
-    await store.del(`${tipo}:${u.id}`);
+    await guardarEnTrozos(store, `${tipo}:${u.id}`, null);
     p[tipo] = 0;
   }
   u.perfil = p;
@@ -311,7 +338,7 @@ export async function leerImagen(usuario, tipo) {
   if (!['foto', 'portada'].includes(tipo)) return null;
   const u = await usuarioPorNombre(usuario);
   if (!u) return null;
-  const d = await getStore().get(`${tipo}:${u.id}`);
+  const d = await leerDeTrozos(getStore(), `${tipo}:${u.id}`);
   const m = d && IMG_OK.exec(d);
   return m ? { tipo: 'image/' + m[1], bytes: Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)) } : null;
 }
