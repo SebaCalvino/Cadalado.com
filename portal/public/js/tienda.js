@@ -18,7 +18,7 @@ let usando = lookActual().npc || '';
 const skin = (id) => datos.skins.find((s) => s.id === id);
 const nombre = (id) => POR_ID[id]?.nombre || id;
 const portada = (id) => `/img/tienda/${id}.webp`;
-const enVenta = (id) => datos.destacadas.includes(id) || datos.diarias.includes(id);
+const enVenta = (id) => datos.destacadas.includes(id) || datos.diarias.includes(id) || (datos.fijas || []).includes(id);
 
 function carta(id, donde, tam = '') {
   const s = skin(id); if (!s) return '';
@@ -42,15 +42,22 @@ function carta(id, donde, tam = '') {
   </button>`;
 }
 
+// Pone el HTML solo si cambió: la tienda se repinta cada vez que se actualizan las fichas o el cofre, y
+// reemplazar las cartas iguales hacía que volvieran a entrar (animación) y a cargar las imágenes: parpadeaban.
+function poner(el, html) { if (el && el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; } }
 function pintar() {
   $('[data-saldo]').textContent = fmt(datos.saldo);
   // la primera es la mítica del día (grande), después las legendarias (altas) y el resto chicas, de a dos
-  $('[data-destacadas]').innerHTML = datos.destacadas.map((id, i) => carta(id, 'dest', i === 0 ? 'heroe' : i < 3 ? 'alta' : 'chica')).join('');
+  // las míticas de colección (siempre a la venta): una fila propia arriba, así la grilla del día queda como siempre
+  const fijas = $('[data-fijas]');
+  fijas.hidden = !(datos.fijas || []).length;
+  poner(fijas, (datos.fijas || []).length ? `<h3 class="ti-fijas-tit">Míticas de colección <small>siempre a la venta</small></h3><div class="ti-fijas-grilla">${datos.fijas.map((id) => carta(id, 'dest', 'alta')).join('')}</div>` : '');
+  poner($('[data-destacadas]'), datos.destacadas.map((id, i) => carta(id, 'dest', i === 0 ? 'heroe' : i < 3 ? 'alta' : 'chica')).join(''));
   const linea = datos.destacadas.slice(0, 3).map((id) => `<b>${esc(nombre(id))}</b><em>${esc(datos.rarezas[skin(id)?.rareza]?.nombre || '')}</em>`).join('<i>✦</i>');
   const nuevas = datos.skins.filter((x) => x.nuevo && enVenta(x.id)).map((x) => `<b>¡Nuevo! ${esc(nombre(x.id))}</b>`).join('<i>✦</i>');
   const tira = `<span>Tienda del día</span><i>✦</i>${linea}<i>✦</i>${nuevas ? nuevas + '<i>✦</i>' : ''}<span>Se renueva a la medianoche</span><i>✦</i>`;
-  $('[data-marquesina]').innerHTML = tira.repeat(4);
-  $('[data-diarias]').innerHTML = datos.diarias.map((id) => carta(id, 'diario')).join('');
+  poner($('[data-marquesina]'), tira.repeat(4));
+  poner($('[data-diarias]'), datos.diarias.map((id) => carta(id, 'diario')).join(''));
   $('[data-nota]').innerHTML = datos.cuenta
     ? 'Ganás fichas jugando cualquier juego. Las skins quedan en tu cuenta.'
     : 'Ganás fichas jugando. Sin cuenta las skins quedan en este dispositivo: <a href="/entrar?volver=/tienda">entrá al club</a>.';

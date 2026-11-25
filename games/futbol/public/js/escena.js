@@ -14,6 +14,7 @@ export const CANCHAS = [
   { id: 'barrio', nombre: 'Barrio Chino', desc: 'Faroles, neones y sakura.' },
   { id: 'terraza', nombre: 'La Terraza', desc: 'Arriba de un edificio, con la ciudad prendida.' },
   { id: 'lluvia', nombre: 'Noche de lluvia', desc: 'Pasto mojado y relámpagos.' },
+  { id: 'profesional', nombre: 'Estadio Profesional', desc: 'Césped cortado en damero, tribunas gigantes, LED y luces de primera.' },
   { id: 'estadio', nombre: 'El Estadio', desc: 'Tribunas llenas y luces de noche.' },
   { id: 'playa', nombre: 'La Playa', desc: 'Arena, mar y atardecer.' },
   { id: 'potrero', nombre: 'El Potrero', desc: 'Tierra, ladrillos y lamparitas.' },
@@ -26,8 +27,14 @@ function cesped(L, A, oscuro = false, sup = 'pasto') {
   const t = lienzo(Math.min(W, 2048), Math.min(H, 2048 * H / W), (g, w, h) => {
     const k = w / (L + 6);
     const franjas = 12;
-    const colores = sup === 'arena' ? ['#dcc38e', '#d6bc86'] : sup === 'tierra' ? ['#8c6a46', '#86643f'] : oscuro ? ['#1f6a2c', '#1a5e26'] : ['#2f8a3a', '#287c33'];
-    for (let i = 0; i < franjas; i++) { g.fillStyle = colores[i % 2]; g.fillRect(i * w / franjas, 0, w / franjas + 1, h); }
+    const colores = sup === 'arena' ? ['#dcc38e', '#d6bc86'] : sup === 'tierra' ? ['#8c6a46', '#86643f'] : sup === 'pro' ? ['#2f9a3e', '#258533'] : oscuro ? ['#1f6a2c', '#1a5e26'] : ['#2f8a3a', '#287c33'];
+    const nf = sup === 'pro' ? 16 : franjas;
+    for (let i = 0; i < nf; i++) { g.fillStyle = colores[i % 2]; g.fillRect(i * w / nf, 0, w / nf + 1, h); }
+    // estadio profesional: el corte en damero (franjas cruzadas más suaves) y un brillo en el medio, como en la tele
+    if (sup === 'pro') {
+      for (let j = 0; j < 10; j++) if (j % 2) { g.fillStyle = 'rgba(255,255,255,.045)'; g.fillRect(0, j * h / 10, w, h / 10 + 1); }
+      const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * .6); gr.addColorStop(0, 'rgba(255,255,230,.08)'); gr.addColorStop(1, 'rgba(0,0,0,.14)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }
     const r = rng(9);
     for (let i = 0; i < 20000; i++) { g.fillStyle = r() < .5 ? 'rgba(0,0,0,.06)' : 'rgba(255,255,255,.05)'; g.fillRect(r() * w, r() * h, 1.5, 1.5); }
     // potrero: manchones de pasto; playa: huellas en la arena
@@ -35,7 +42,7 @@ function cesped(L, A, oscuro = false, sup = 'pasto') {
     if (sup === 'arena') for (let i = 0; i < 900; i++) { g.fillStyle = 'rgba(120,90,50,.18)'; g.beginPath(); g.ellipse(r() * w, r() * h, 3, 5, r() * 3, 0, 7); g.fill(); }
     // líneas
     const X = (x) => (x + L / 2 + 3) * k, Z = (z) => (z + A / 2 + 3) * k;
-    g.strokeStyle = sup === 'arena' ? 'rgba(30,90,200,.9)' : sup === 'tierra' ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.88)'; g.lineWidth = .1 * k;
+    g.strokeStyle = sup === 'arena' ? 'rgba(30,90,200,.9)' : sup === 'tierra' ? 'rgba(255,255,255,.55)' : sup === 'pro' ? '#ffffff' : 'rgba(255,255,255,.88)'; g.lineWidth = (sup === 'pro' ? .12 : .1) * k;
     g.strokeRect(X(-L / 2), Z(-A / 2), L * k, A * k);
     g.beginPath(); g.moveTo(X(0), Z(-A / 2)); g.lineTo(X(0), Z(A / 2)); g.stroke();
     g.beginPath(); g.arc(X(0), Z(0), 3 * k, 0, Math.PI * 2); g.stroke();
@@ -49,12 +56,13 @@ function cesped(L, A, oscuro = false, sup = 'pasto') {
     // esquinas
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.beginPath(); g.arc(X(sx * L / 2), Z(sz * A / 2), .6 * k, 0, Math.PI * 2); g.stroke(); }
   });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(L + 6, A + 6), new THREE.MeshStandardMaterial({ map: t, roughness: oscuro ? .35 : sup === 'pasto' ? .9 : 1, metalness: oscuro ? .15 : 0 }));
+  t.anisotropy = 8; // las franjas se ven nítidas también a lo lejos
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(L + 6, A + 6), new THREE.MeshStandardMaterial({ map: t, roughness: oscuro ? .35 : sup === 'pro' ? .78 : sup === 'pasto' ? .9 : 1, metalness: oscuro ? .15 : 0 }));
   m.rotation.x = -Math.PI / 2; m.receiveShadow = true;
   return m;
 }
 
-function tableros(raiz, L, A, arco) {
+function tableros(raiz, L, A, arco, anim = null) {
   const tex = PUBLICIDAD.map((texto, i) => lienzo(512, 64, (g, w, h) => {
     const c = ['#c5f04a', '#ff4a3a', '#3a8aff', '#ffcf4a', '#ff4fa3', '#7affc8'][i % 6];
     g.fillStyle = '#101014'; g.fillRect(0, 0, w, h);
@@ -65,7 +73,8 @@ function tableros(raiz, L, A, arco) {
   const borde = new THREE.MeshStandardMaterial({ color: '#1a1a20', roughness: .5 });
   let k = 0;
   const panel = (x, z, largo, rotY) => {
-    const mats = tex.map((t) => new THREE.MeshStandardMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .55, roughness: .4 }));
+    if (anim) for (const t of tex) t.wrapS = THREE.RepeatWrapping; // LED: el texto corre
+    const mats = tex.map((t) => new THREE.MeshStandardMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: anim ? .95 : .55, roughness: .4 }));
     const n = Math.max(1, Math.round(largo / 6));
     for (let i = 0; i < n; i++) {
       const l = largo / n;
@@ -75,6 +84,7 @@ function tableros(raiz, L, A, arco) {
       b.rotation.y = rotY; b.castShadow = true; raiz.add(b);
     }
   };
+  if (anim) anim.push((dt) => { for (const t of tex) t.offset.x = (t.offset.x + dt * .12) % 1; });
   panel(0, -A / 2 - .08, L, 0); // fondo (mirando a la cámara)
   panel(0, A / 2 + .08, L, Math.PI);
   for (const s of [-1, 1]) {
@@ -123,12 +133,13 @@ function alambrado(raiz, L, A) {
   for (let x = -L / 2; x <= L / 2 + .1; x += 4) for (const z of [-A / 2 - .3]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, alto + 1, 6), poste); p.position.set(x, (alto + 1) / 2, z); raiz.add(p); }
 }
 
-function torresDeLuz(raiz, anim, L, A, color = '#f4f8ff') {
+function torresDeLuz(raiz, anim, L, A, color = '#f4f8ff', alto = 11) {
   const fierro = new THREE.MeshStandardMaterial({ color: '#2a2c34', metalness: .7, roughness: .4 });
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
     const x = sx * (L / 2 + 2.2), z = sz * (A / 2 + 2.2);
-    const torre = new THREE.Mesh(new THREE.CylinderGeometry(.14, .2, 11, 8), fierro); torre.position.set(x, 5.5, z); raiz.add(torre);
-    const panel = new THREE.Group(); panel.position.set(x, 11, z); panel.lookAt(0, 0, 0); raiz.add(panel);
+    const torre = new THREE.Mesh(new THREE.CylinderGeometry(.14 * alto / 11, .2 * alto / 11, alto, 8), fierro); torre.position.set(x, alto / 2, z); raiz.add(torre);
+    const panel = new THREE.Group(); panel.position.set(x, alto, z); panel.lookAt(0, 0, 0); raiz.add(panel);
+    if (alto > 11) panel.scale.setScalar(1.5);
     const marco = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.3, .2), fierro); panel.add(marco);
     for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(new THREE.CircleGeometry(.24, 14), new THREE.MeshBasicMaterial({ color })); l.position.set(-.8 + (i % 3) * .8, i < 3 ? .3 : -.3, .11); panel.add(l); }
     const h = halo(color, 6, .45); h.position.set(0, 0, .5); panel.add(h);
@@ -145,10 +156,13 @@ export function construirCancha(id, escena, part, m) {
   const afuera = new THREE.Mesh(new THREE.PlaneGeometry(160, 120), new THREE.MeshStandardMaterial({ color: lluvioso ? '#1c1c22' : '#2a2a30', roughness: lluvioso ? .3 : .9, metalness: lluvioso ? .3 : 0 }));
   afuera.rotation.x = -Math.PI / 2; afuera.position.y = -.01; afuera.receiveShadow = true; raiz.add(afuera);
   raiz.add(cesped(L, A, lluvioso, id === 'playa' ? 'arena' : id === 'potrero' ? 'tierra' : 'pasto'));
-  tableros(raiz, L, A, arco);
+  const pro = id === 'profesional';
+  if (pro) raiz.children[raiz.children.length - 1].visible = false; // el césped común no: va el profesional
+  if (pro) raiz.add(cesped(L, A, false, 'pro'));
+  tableros(raiz, L, A, arco, pro ? anim : null);
   arcos(raiz, L, arco, altoArco);
-  alambrado(raiz, L, A);
-  torresDeLuz(raiz, anim, L, A, lluvioso ? '#dfe8ff' : '#fff6e0');
+  if (!pro) alambrado(raiz, L, A);
+  torresDeLuz(raiz, anim, L, A, lluvioso ? '#dfe8ff' : pro ? '#ffffff' : '#fff6e0', pro ? 20 : 11);
   // gente mirando del otro lado del alambrado
   const lugares = [];
   for (let x = -L / 2 + 1; x < L / 2; x += 1.5 + r() * .8) lugares.push([x, -A / 2 - 1.6 - r() * 1.6]);
@@ -161,7 +175,18 @@ export function construirCancha(id, escena, part, m) {
     techo.position.set(s * 8, 2.1, A / 2 + 2.3); raiz.add(techo);
   }
   let ambiente;
-  if (id === 'estadio') {
+  if (pro) {
+    // Estadio profesional: tribunas gigantes detrás de la cancha y de los dos arcos, techo, LED y noche de partido grande
+    escena.background = cieloCiudad('#020308', '#061026', '#123060', 60);
+    escena.fog = new THREE.Fog('#061026', 80, 220);
+    const hinchas = [tribunas(raiz, anim, L, A, r, 16)];
+    for (const sgn of [-1, 1]) {
+      const g = new THREE.Group(); g.rotation.y = sgn * Math.PI / 2; raiz.add(g);
+      hinchas.push(tribunas(g, anim, A, L + 4, r, 12));
+    }
+    neonTexto(raiz, anim, { x: 0, y: 19, z: -A / 2 - 30, texto: 'CADALADO ARENA', color: '#ffffff', ancho: 22, alto: 3.4, parpadea: false });
+    ambiente = { luz: ['#dce8ff', '#18301c', 1.35], clave: ['#ffffff', 3.1], borde: '#bcd4ff', exposicion: 1.12, relleno: .7, extra: { vitorear: (k) => hinchas.forEach((h) => h.vitorear(k)) } };
+  } else if (id === 'estadio') {
     escena.background = cieloCiudad('#03040a', '#0a1430', '#1a2a50', 90);
     escena.fog = new THREE.Fog('#0a1430', 60, 160);
     // tribunas con gente (instancias: cientos de hinchas que saltan con los goles)
@@ -214,9 +239,9 @@ export function construirCancha(id, escena, part, m) {
 }
 
 // Tribunas de estadio llenas: escalones de cemento y cientos de hinchas (instancias) que saltan
-function tribunas(raiz, anim, L, A, r) {
+function tribunas(raiz, anim, L, A, r, filas = 9) {
   const cemento = new THREE.MeshStandardMaterial({ color: '#4a4e58', roughness: .9 });
-  const filas = 9, fondo = -A / 2 - 4;
+  const fondo = -A / 2 - 4;
   for (let i = 0; i < filas; i++) {
     const e = new THREE.Mesh(new THREE.BoxGeometry(L + 30, .6, 1.3), cemento);
     e.position.set(0, .3 + i * .6, fondo - i * 1.3); e.receiveShadow = true; raiz.add(e);
@@ -375,6 +400,28 @@ export function crearEscena(lienzoCanvas, { cancha = 'barrio' } = {}) {
   const part = crearParticulas(escena, 700);
   let amb = null, clave = null, jug = new Map(), pelota = null, sombraPel = null, marca = null, ultimoEv = 0, reloj = 0, sacudida = 0;
   let charlaT = 4, camPos = new THREE.Vector3(0, 14, 30), camMira = new THREE.Vector3(), modo = 'tv', partido = null, hablaHasta = 0, camaraArquero = true;
+  // Calidad según la PC: 'alta' (resolución hasta 1,5x y sombras 2048), 'media' (1x, sombras 1024) o 'baja'
+  // (0,75x, sin sombras de los jugadores). En automático arranca según la máquina y baja sola si los cuadros no llegan.
+  const NIVELES = ['baja', 'media', 'alta'];
+  const pedida = (() => { try { return localStorage.getItem('futbol.calidad') || 'auto'; } catch { return 'auto'; } })();
+  let calidad = pedida !== 'auto' ? pedida : (navigator.hardwareConcurrency || 4) >= 8 && (navigator.deviceMemory || 8) >= 8 ? 'alta' : 'media';
+  let medicion = { t: 0, n: 0, espera: 4 };
+  function aplicarCalidad() {
+    renderer.setPixelRatio(calidad === 'alta' ? Math.min(devicePixelRatio, 1.5) : calidad === 'media' ? 1 : .75);
+    if (clave) {
+      const tam = calidad === 'alta' ? 2048 : 1024;
+      if (clave.shadow.mapSize.x !== tam) { clave.shadow.mapSize.set(tam, tam); clave.shadow.map?.dispose(); clave.shadow.map = null; }
+      clave.castShadow = calidad !== 'baja';
+    }
+  }
+  function medirCalidad(dt) {
+    if (pedida !== 'auto' || calidad === 'baja' || !dt) return;
+    medicion.espera -= dt; if (medicion.espera > 0) return; // los primeros segundos no cuentan (carga)
+    medicion.t += dt; medicion.n++;
+    if (medicion.t < 3) return;
+    const fps = medicion.n / medicion.t; medicion = { t: 0, n: 0, espera: 1 };
+    if (fps < 42) { calidad = NIVELES[Math.max(0, NIVELES.indexOf(calidad) - 1)]; aplicarCalidad(); }
+  }
 
   function armar(m, jugadores, { mios = [] } = {}) {
     partido = m;
@@ -387,6 +434,10 @@ export function crearEscena(lienzoCanvas, { cancha = 'barrio' } = {}) {
     Object.assign(clave.shadow.camera, { left: -m.L / 2 - 3, right: m.L / 2 + 3, top: m.A / 2 + 3, bottom: -m.A / 2 - 3, near: 1, far: 80 });
     escena.add(clave, clave.target);
     const borde = new THREE.DirectionalLight(amb.borde, .9); borde.position.set(m.L * .4, 10, -m.A); escena.add(borde);
+    // relleno suave desde el lado de la cámara: las caras y las camisetas no quedan a contraluz
+    const relleno = new THREE.DirectionalLight('#ffffff', amb.relleno ?? .45); relleno.position.set(0, 12, m.A * 1.5); escena.add(relleno);
+    clave.shadow.bias = -.0004; clave.shadow.normalBias = .02; clave.shadow.radius = 3;
+    aplicarCalidad();
     pelota = crearPelota(); escena.add(pelota);
     sombraPel = new THREE.Mesh(new THREE.CircleGeometry(.16, 16), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .35, depthWrite: false }));
     sombraPel.rotation.x = -Math.PI / 2; escena.add(sombraPel);
@@ -408,7 +459,8 @@ export function crearEscena(lienzoCanvas, { cancha = 'barrio' } = {}) {
       promesas.push(p.listo?.then(() => { L.listo = true; }));
       jug.set(j.id, L);
     }
-    return Promise.all(promesas.filter(Boolean));
+    // los shaders se compilan antes del saque (en paralelo si la placa lo permite): así el primer cuadro no traba la página
+    return Promise.all(promesas.filter(Boolean)).then(() => renderer.compileAsync?.(escena, camara)).catch(() => {});
   }
 
   const clip = (L, n, op) => L.p.clip?.(n, op);
@@ -577,6 +629,7 @@ export function crearEscena(lienzoCanvas, { cancha = 'barrio' } = {}) {
   }
 
   function actualizar(v, dt, { mios = [], nombres = {} } = {}) {
+    medirCalidad(dt);
     reloj += dt;
     for (const fn of amb?.anim || []) fn(dt, reloj);
     part.actualizar(dt);

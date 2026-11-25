@@ -303,7 +303,7 @@ async function cuadrosGif(archivo) {
 // achica y recorta la imagen en el navegador (la foto cuadrada, la portada apaisada)
 async function preparar(archivo, tipo) {
   if (tipo === 'foto' && archivo.type === 'image/gif') {
-    if (archivo.size > 950_000) throw new Error('El GIF es muy pesado: probá con uno de menos de 950 KB.');
+    if (archivo.size > 4_000_000) throw new Error('El GIF es muy pesado: probá con uno de menos de 4 MB.');
     muestrasGif.foto = await cuadrosGif(archivo);
     return leerComoUrl(archivo);
   }
