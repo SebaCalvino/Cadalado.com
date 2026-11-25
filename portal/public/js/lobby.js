@@ -243,6 +243,10 @@ export async function montarLobby(raiz) {
     },
   });
   jugarBtn.addEventListener('click', (e) => { e.preventDefault(); abrirElegir(); });
+  // el link "Juegos" de la barra (/#juegos) abre el selector de juegos de la lobby
+  const irAJuegos = () => { if (location.hash === '#juegos') { history.replaceState(null, '', location.pathname + location.search); abrirElegir(); } };
+  addEventListener('hashchange', irAJuegos);
+  setTimeout(irAJuegos, 700);
   $('[data-modo-caja]', raiz).addEventListener('click', abrirElegir);
 
   let ultimo = performance.now();
