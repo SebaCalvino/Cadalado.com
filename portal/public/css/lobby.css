@@ -245,3 +245,7 @@
   .lb-carta-jugar{display:none}
 }
 @media (prefers-reduced-motion:reduce){.lb-carta,.lb-elegir{animation:none}}
+
+/* selector de juegos: solo la portada completa (sin textos) */
+.lb-carta.solo-portada .lb-carta-jugar{top:auto;bottom:12px}
+.lb-carta.solo-portada{border-width:2px}
