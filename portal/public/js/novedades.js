@@ -27,13 +27,13 @@ const NOVEDADES = [
     id: 'canchita', etiqueta: 'Juego renovado', color: '#5ae07a',
     titulo: 'La Canchita, recargada',
     texto: 'Tiro potente, arqueros que atajan de verdad, penales para todos, pantalla completa y el gol con el nombre de quien la metió. Armá tu equipo con los personajes que quieras.',
-    imagenes: ['/img/futbol-poster.jpg'], accion: { texto: 'Jugar', href: '/futbol/' },
+    imagenes: ['/img/futbol-poster.jpg?v=4'], accion: { texto: 'Jugar', href: '/futbol/' },
   },
   {
     id: 'carrera', etiqueta: 'Carreras', color: '#ff6b2c',
     titulo: 'La Carrera de Elidiprimio',
     texto: 'Elegí con qué correr: de la banana a la silla del comedor. Y ojo con las palomas en la pista: si las atropellás, te dan fichas.',
-    imagenes: ['/img/picada-poster.jpg'], accion: { texto: 'Correr', href: '/picada/' },
+    imagenes: ['/img/picada-poster.jpg?v=4'], accion: { texto: 'Correr', href: '/picada/' },
   },
   {
     id: 'publicaciones', etiqueta: 'El club', color: '#7aa2ff',
