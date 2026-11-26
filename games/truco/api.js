@@ -1,13 +1,35 @@
-// API del truco: /api/truco/…
-//   POST /rooms                 crear sala           POST /quick   partida rápida
-//   GET  /lobby                 salas públicas       GET  /rooms/:code   info de una sala
-//   GET  /rooms/:code/poll      novedades de la sala (lo usa public/js/polling-socket.js)
-//   POST /rooms/:code/poll      mandar una acción y recibir novedades
+// API del truco (TRUKEADOS adentro de cadalado): /api/truco/…
+//   GET  /me                    tu cuenta de cadalado, tus skins y tu ELO del truco
+//   POST /rooms                 armar una mesa          POST /quick   partida rápida
+//   GET  /lobby                 mesas públicas          GET  /rooms/:code   info de una mesa
+//   GET  /rooms/:code/me        si seguís sentado en esa partida
+//   GET  /rooms/:code/poll      novedades de la mesa (public/js/polling-socket.js)
+//   POST /rooms/:code/poll      mandar un mensaje de la sala y recibir novedades
 import { json, readJson, serverError, subruta } from '../../shared/http.js';
 import { usuarioActual } from '../../shared/cuenta.js';
-import * as sala from './lib/sala.js';
+import { mias, puedeUsar } from '../../shared/tienda.js';
+import { quien } from '../casino/lib/fichas.js';
+import { MODES } from './public/js/config.js';
+import { eloDe } from './src/matches.js';
+import * as sala from './src/sala.js';
 
-const MODES = ['1v1', '2v2', '3v3'];
+// La cuenta de quien pide, con la forma de un perfil de TRUKEADOS. Sin cuenta se juega como invitado.
+async function perfil(request, pid, skin = null) {
+  const u = await usuarioActual(request);
+  const id = u ? `u:${u.id}` : `g:${pid}`;
+  const elo = await eloDe(id);
+  const skinOk = skin && typeof skin === 'string' && /^[a-z0-9_-]{1,40}$/.test(skin) && (await puedeUsar(pid, u, skin).catch(() => false));
+  const foto = u?.perfil?.foto ? `/api/club/perfil/imagen?usuario=${encodeURIComponent(u.usuario)}&tipo=foto&v=${u.perfil.foto}` : null;
+  return {
+    id,
+    username: String(u?.nombre || u?.usuario || `Invitado ${String(pid).slice(-3).toUpperCase()}`).slice(0, 20),
+    avatar: foto,
+    equipped: {},
+    skin: skinOk ? skin : null,
+    cuenta: !!u,
+    ...elo,
+  };
+}
 
 export async function handle(request) {
   try {
@@ -15,77 +37,54 @@ export async function handle(request) {
     const metodo = request.method;
     const url = new URL(request.url);
 
+    if (ruta === '/me' && metodo === 'GET') {
+      const pid = sala.cleanPid(url.searchParams.get('pid')) || 'sinpid000';
+      const u = await usuarioActual(request);
+      const p = await perfil(request, pid);
+      const skins = await mias(quien(pid, u?.id)).catch(() => []);
+      return json({ profile: p, skins, cuenta: !!u });
+    }
     if (ruta === '/rooms' && metodo === 'POST') {
       const b = await readJson(request);
       const pid = sala.cleanPid(b.pid);
       if (!pid) return json({ error: 'pid inválido' }, 400);
-      const u = await usuarioActual(request);
-      const code = await sala.crearSala({
-        mode: MODES.includes(b.mode) ? b.mode : '1v1',
-        target: Number(b.target) === 15 ? 15 : 30,
-        ayudas: !!b.ayudas,
-        isPublic: !!b.isPublic,
-        pid,
-        name: u?.nombre || b.name,
-        uid: u?.id,
-      });
-      return json({ code });
+      return json({ code: await sala.crear(b, await perfil(request, pid, b.skin)) });
     }
     if (ruta === '/quick' && metodo === 'POST') {
       const b = await readJson(request);
       const pid = sala.cleanPid(b.pid);
       if (!pid) return json({ error: 'pid inválido' }, 400);
-      const mode = MODES.includes(b.mode) ? b.mode : '1v1';
-      const found = await sala.buscarRapida(mode);
-      if (found) return json({ code: found, joined: true });
-      const u = await usuarioActual(request);
-      const code = await sala.crearSala({ mode, target: 30, ayudas: false, isPublic: true, pid, name: u?.nombre || b.name, uid: u?.id });
-      return json({ code, joined: false });
+      if (!MODES[b.mode]) b.mode = '1v1';
+      return json(await sala.rapida(b, await perfil(request, pid, b.skin)));
     }
-    if (ruta === '/lobby' && metodo === 'GET') {
-      return json(await sala.listarLobby(), 200, { 'access-control-allow-origin': '*' });
-    }
-    const info = ruta.match(/^\/rooms\/([A-Za-z0-9]{5})$/);
-    if (info && metodo === 'GET') return json(sala.info(await sala.cargar(sala.cleanCode(info[1]))));
+    if (ruta === '/lobby' && metodo === 'GET') return json(await sala.listarLobby());
 
-    const poll = ruta.match(/^\/rooms\/([A-Za-z0-9]{5})\/poll$/);
-    if (poll) return await encuesta(request, sala.cleanCode(poll[1]), metodo === 'POST' ? await readJson(request) : null, url);
+    const info = ruta.match(/^\/rooms\/(\d{5})$/);
+    if (info && metodo === 'GET') return json(await sala.info(info[1]));
+
+    const mine = ruta.match(/^\/rooms\/(\d{5})\/me$/);
+    if (mine && metodo === 'GET') {
+      const pid = sala.cleanPid(url.searchParams.get('pid'));
+      if (!pid) return json({ playing: false });
+      return json(await sala.mia(mine[1], await perfil(request, pid)));
+    }
+
+    const poll = ruta.match(/^\/rooms\/(\d{5})\/poll$/);
+    if (poll) {
+      const q = metodo === 'POST' ? await readJson(request) : Object.fromEntries(url.searchParams);
+      const pid = sala.cleanPid(q.pid);
+      const cursor = q.cursor === undefined || q.cursor === null || q.cursor === '' ? null : Number(q.cursor);
+      const msg = metodo === 'POST' && q.msg && typeof q.msg === 'object' ? q.msg : null;
+      if (!pid) return json({ msgs: [], cursor });
+      // la cuenta se lee al entrar o al sentarse (con la skin que eligió en el menú)
+      const p = msg && (msg.t === 'join' || msg.t === 'sit') ? await perfil(request, pid, msg.skin) : null;
+      const out = await sala.consulta(poll[1], { pid, cursor: Number.isFinite(cursor) ? cursor : null, msg }, p);
+      const { status, ...body } = out;
+      return json(body, status || 200);
+    }
 
     return json({ error: 'No encontrado' }, 404);
   } catch (e) {
     return serverError(e);
   }
-}
-
-async function encuesta(request, code, body, url) {
-  const q = body || Object.fromEntries(url.searchParams);
-  const pid = sala.cleanPid(q.pid);
-  const cursor = q.cursor === undefined || q.cursor === null || q.cursor === '' ? null : Number(q.cursor);
-  const msg = body?.msg || null;
-  if (!code) return json({ msgs: [{ t: 'notfound' }] }, 404);
-  if (pid && (q.ping || msg)) await sala.tocarPresencia(code, pid);
-
-  let r = await sala.cargar(code);
-  if (!r) return json({ msgs: [{ t: 'notfound' }] }, 404);
-  let pres = await sala.presencia(code);
-  const errores = [];
-
-  if (msg && pid) {
-    const u = msg.t === 'join' || msg.t === 'sit' || String(msg.t).startsWith('apuesta-') ? await usuarioActual(request) : null;
-    const res = await sala.mutar(code, (rm, ctx) => sala.accion(rm, msg, { pid, uid: u?.id, nombreCuenta: u?.nombre, ...ctx }));
-    if (res.notfound) return json({ msgs: [{ t: 'notfound' }] }, 404);
-    if (res.error) errores.push({ t: 'error', msg: res.error });
-    if (res.r) ({ r, pres } = res);
-  }
-  // Lo que antes hacía la alarma: bots, pausas entre manos y tiempos.
-  const now = Date.now();
-  if (now >= sala.proximoTick(r, now, pres)) {
-    const res = await sala.mutar(code, (rm, ctx) => sala.tick(rm, ctx.now, ctx.pres));
-    if (res.r) ({ r, pres } = res);
-  } else if (pid && sala.seatOf(r, pid) != null && Math.random() < 0.15) {
-    await sala.actualizarLobby(r, pres); // refresca "online" del lobby de vez en cuando
-  }
-  const out = sala.mensajes(r, pid, pres, { cursor, h: q.h || null, join: msg?.t === 'join' });
-  out.msgs.push(...errores);
-  return json(out);
 }

@@ -1,14 +1,29 @@
-import { crearPersona } from '/comun/persona3d.js';
-import { lookDeNombre } from '/comun/avatar.js';
-// Escena 3D del truco: salón, mesa con paño, personajes 3D del elenco compartido, cartas y cámara en primera persona.
+// Escena 3D del truco: salón, mesa con paño, personajes 2D (recortes), cartas y cámara en primera persona.
 import * as THREE from 'three';
-import { drawCharacter, lookFor, SENAS, W as CW, H as CH } from './characters.js';
+import { drawCharacter, lookFor, dressed, sleeveOf, biteAt, W as CW, H as CH } from './characters.js';
 import { drawHoldBack, drawHoldThumb, drawReach } from './hands.js';
+import { loadModel, Rig } from './models.js';
+import { cargarSkin, RigSkin, esSkin, skinDeLaMesa } from './skins.js';
+import { canvasTex, noise, seeded, toon, setAniso } from './draw3d.js';
+import { buildAmbiente, disposeAmbiente, AMBIENTE_IDS } from './ambientes.js';
+import { drawPano, paintBack } from './panos.js';
+
+const PANO_PX = 2048; // lado de la textura de los paños pintados
+import { SENAS, SENA_MS, SENA_GLANCE, TIMING, ROUTES, AMBIENTE_CACHE, AMBIENTE_FADE_MS } from './config.js';
+import { newDeck, cardName } from './engine.js';
+import { SCENE, CARD, FONT, COSMETIC_LOOK } from './theme.js';
+import { store, KEYS } from './dom.js';
 
 const CARD_W = 0.1;
 const CARD_H = CARD_W * (788 / 512);
+const TABLE_CARD_SCALE = 1.3; // en la mesa, un poco más grandes que en la vida real: se leen desde lejos
 const TABLE_Y = 0.74;
-const EYE_Y = 1.24;
+const labelsOn = () => store.get(KEYS.cardLabels, '1') === '1';
+// Modo liviano (espectadores y "Gráficos livianos" en Ajustes): cada personaje se redibuja menos y con menos detalle.
+const LIGHT_PIXEL_RATIO = 1.25;
+const LIGHT_POSE_TOL = 0.1; // radianes que puede cambiar el ángulo antes de redibujar
+const LIGHT_REDRAW_MS = 66;
+const EYE_Y = 1.46; // a la altura de los ojos de los demás personajes (cabeza en y = 214 de 1200 en el canvas)
 const CHAR_H = 1.8; // canvas de 512x1200: del piso (abajo) a la cabeza (arriba)
 const CHAR_W = CHAR_H * (CW / CH);
 
@@ -16,16 +31,31 @@ const texLoader = new THREE.TextureLoader();
 const texCache = new Map();
 let maxAniso = 4;
 
-function cardTex(id) {
+// Las barajas de la tienda son pixel art: de cerca, sin suavizar.
+function deckTex(deck, id) {
+  const key = `${deck}/${id}`;
+  if (!texCache.has(key)) {
+    const t = texLoader.load(ROUTES.deckCard(deck, id));
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.magFilter = THREE.NearestFilter;
+    t.anisotropy = maxAniso;
+    texCache.set(key, t);
+  }
+  return texCache.get(key);
+}
+const loadedDecks = new Set();
+
+function cardTex(id, deck = null) {
   const key = id || 'back';
+  if (deck && key !== 'blank') return deckTex(deck, key);
   if (key === 'blank' && !texCache.has(key)) {
     // carta de la que no se ve la cara (la de abajo de un tiro doble): blanca con el borde
     const c = document.createElement('canvas');
     c.width = 128;
     c.height = 197;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#fbfaf6';
-    ctx.strokeStyle = '#8d8a80';
+    ctx.fillStyle = CARD.blank;
+    ctx.strokeStyle = CARD.blankEdge;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.roundRect(1, 1, 126, 195, 8);
@@ -36,7 +66,7 @@ function cardTex(id) {
     texCache.set(key, t);
   }
   if (!texCache.has(key)) {
-    const t = texLoader.load(`/truco/cards/${key}.webp`);
+    const t = texLoader.load(ROUTES.card(key));
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = maxAniso;
     texCache.set(key, t);
@@ -45,63 +75,313 @@ function cardTex(id) {
 }
 
 export function preloadCards() {
-  const ids = ['back'];
-  for (const s of 'EBOC') for (const n of [1, 2, 3, 4, 5, 6, 7, 10, 11, 12]) ids.push(n + s);
-  ids.forEach(cardTex);
+  ['back', ...newDeck()].forEach((c) => cardTex(c)); // (forEach(cardTex) le pasaba el índice como baraja)
+}
+
+// Bordes carbonizados y manchas de quemado (transparente al centro) para la carta quemada.
+let burnTexCache = null;
+function burnTex() {
+  if (burnTexCache) return burnTexCache;
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 197;
+  const ctx = c.getContext('2d');
+  const edge = ctx.createRadialGradient(64, 98, 30, 64, 98, 112);
+  edge.addColorStop(0, 'rgba(0,0,0,0)');
+  edge.addColorStop(0.55, CARD.burnEmber);
+  edge.addColorStop(0.75, CARD.burnChar);
+  edge.addColorStop(1, CARD.burnChar);
+  ctx.fillStyle = edge;
+  ctx.fillRect(0, 0, 128, 197);
+  // manchas fijas (no al azar: todos ven la misma carta quemada)
+  for (const [x, y, rad] of [[20, 30, 22], [110, 60, 18], [96, 170, 26], [30, 150, 16], [70, 12, 14]]) {
+    const g = ctx.createRadialGradient(x, y, 2, x, y, rad);
+    g.addColorStop(0, CARD.burnChar);
+    g.addColorStop(0.7, CARD.burnEmber);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  burnTexCache = new THREE.CanvasTexture(c);
+  burnTexCache.colorSpace = THREE.SRGBColorSpace;
+  return burnTexCache;
+}
+
+// Marca una carta de la mesa como quemada: se oscurece y le aparecen bordes carbonizados.
+function burnCard(card) {
+  if (card.userData.burned) return;
+  card.userData.burned = true;
+  card.userData.front.material.color.set(CARD.burnTint);
+  card.userData.back.material.color.set(CARD.burnTint);
+  const mat = new THREE.MeshLambertMaterial({ map: burnTex(), transparent: true, depthWrite: false });
+  for (const side of [1, -1]) {
+    const scorch = new THREE.Mesh(cardGeo, mat);
+    scorch.position.z = 0.0006 * side;
+    if (side < 0) scorch.rotation.y = Math.PI;
+    card.add(scorch);
+  }
 }
 
 const cardGeo = new THREE.PlaneGeometry(CARD_W, CARD_H);
 
 // Carta con frente y dorso. El frente mira hacia +Z local.
-function makeCard(id, lit = true) {
+function makeCard(id, lit = true, deck = null) {
   const g = new THREE.Group();
   const Mat = lit ? THREE.MeshLambertMaterial : THREE.MeshBasicMaterial;
-  const front = new THREE.Mesh(cardGeo, new Mat({ map: cardTex(id), alphaTest: 0.5 }));
-  const back = new THREE.Mesh(cardGeo, new Mat({ map: cardTex('back'), alphaTest: 0.5 }));
+  const front = new THREE.Mesh(cardGeo, new Mat({ map: cardTex(id, deck), alphaTest: 0.5 }));
+  const back = new THREE.Mesh(cardGeo, new Mat({ map: cardTex('back', deck), alphaTest: 0.5 }));
   back.rotation.y = Math.PI;
   front.position.z = 0.0003;
   back.position.z = -0.0003;
   back.castShadow = lit; // solo una cara proyecta sombra (si no, la carta se sombrea a sí misma)
   g.add(front, back);
-  g.userData = { id, front, back };
+  g.userData = { id, front, back, deck };
   return g;
 }
 
 function setCardFace(card, id) {
   if (card.userData.id === id) return;
   card.userData.id = id;
-  card.userData.front.material.map = cardTex(id);
+  card.userData.front.material.map = cardTex(id, card.userData.deck);
   card.userData.front.material.needsUpdate = true;
 }
 
-function canvasTex(w, h, draw, repeat) {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = maxAniso;
-  if (repeat) {
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(repeat[0], repeat[1]);
-  }
-  return t;
+// Paño: franjas planas del color dado, costura, guarda escalonada y el nombre al centro.
+// Sigue la forma de la mesa (la textura cubre el polígono entero: ver las UV en setLayout).
+function feltTex(colors, sides = 4) {
+  return canvasTex(1024, 1024, (ctx, w, h) => {
+    const poly = (scale) => {
+      const pts = [];
+      for (let k = 0; k < sides; k++) {
+        const a = (k * Math.PI * 2) / sides + Math.PI / sides;
+        pts.push([w * (0.5 + 0.5 * scale * Math.sin(a)), h * (0.5 + 0.5 * scale * Math.cos(a))]);
+      }
+      return pts;
+    };
+    const fillPoly = (scale, color) => {
+      ctx.beginPath();
+      poly(scale).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    ctx.fillStyle = colors[2];
+    ctx.fillRect(0, 0, w, h);
+    fillPoly(0.9, colors[1]);
+    fillPoly(0.62, colors[0]);
+    // trama del paño
+    ctx.globalAlpha = 0.05;
+    ctx.fillStyle = '#000';
+    for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+    ctx.globalAlpha = 1;
+    noise(ctx, w, h, 7);
+    ctx.strokeStyle = SCENE.feltInk;
+    ctx.fillStyle = SCENE.feltInk;
+    // costura
+    ctx.lineWidth = 3;
+    ctx.setLineDash([14, 9]);
+    ctx.beginPath();
+    poly(0.965).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // guarda escalonada en el centro de cada lado
+    const pts = poly(0.8);
+    const period = [0, 1, 2, 3, 4, 3, 2, 1];
+    const unit = 9;
+    ctx.lineWidth = 5;
+    ctx.lineJoin = 'miter';
+    pts.forEach(([x0, y0], k) => {
+      const [x1, y1] = pts[(k + 1) % sides];
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      const ux = (x1 - x0) / len;
+      const uy = (y1 - y0) / len;
+      const nx = (w / 2 - (x0 + x1) / 2) / Math.hypot(w / 2 - (x0 + x1) / 2, h / 2 - (y0 + y1) / 2);
+      const ny = (h / 2 - (y0 + y1) / 2) / Math.hypot(w / 2 - (x0 + x1) / 2, h / 2 - (y0 + y1) / 2);
+      const margin = len * 0.24;
+      const steps = Math.floor((len - margin * 2) / unit);
+      const at = (t, o) => [x0 + ux * (margin + t * unit) + nx * o * unit, y0 + uy * (margin + t * unit) + ny * o * unit];
+      ctx.beginPath();
+      let prev = period[0];
+      ctx.moveTo(...at(0, prev));
+      for (let t = 1; t <= steps; t++) {
+        const cur = period[t % period.length];
+        ctx.lineTo(...at(t, prev));
+        ctx.lineTo(...at(t, cur));
+        prev = cur;
+      }
+      ctx.stroke();
+    });
+    // rombo con el nombre
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(w / 2, h / 2 - 120);
+    ctx.lineTo(w / 2 + 196, h / 2);
+    ctx.lineTo(w / 2, h / 2 + 120);
+    ctx.lineTo(w / 2 - 196, h / 2);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.font = `800 40px ${FONT}`;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '5px';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(SCENE.feltName.toUpperCase(), w / 2, h / 2 + 2);
+  });
 }
 
-function noise(ctx, w, h, amount, alpha) {
-  const img = ctx.getImageData(0, 0, w, h);
-  for (let i = 0; i < img.data.length; i += 4) {
-    const n = (Math.random() - 0.5) * amount;
-    img.data[i] += n;
-    img.data[i + 1] += n;
-    img.data[i + 2] += n;
-    img.data[i + 3] = alpha ?? img.data[i + 3];
+// Paño pintado a mano (panos.js): el dibujo entero en alta resolución, con la trama, los bordes y la costura.
+function drawnFeltTex(look, sides = 4) {
+  const tex = canvasTex(PANO_PX, PANO_PX, () => {});
+  drawPano(tex.image, look, sides);
+  tex.needsUpdate = true;
+  return tex;
+}
+// Los paños quedan armados (en la partida la mesa cambia al paño del que tiene el turno: pintarlo cada vez trabaría).
+const feltCache = new Map();
+function makeFelt(look, sides) {
+  const key = `${look?.draw || (look?.felt || SCENE.felt).join()}|${sides}`;
+  if (!feltCache.has(key)) feltCache.set(key, look?.draw ? drawnFeltTex(look, sides) : feltTex(look?.felt || SCENE.felt, sides));
+  return feltCache.get(key);
+}
+
+// Dorso de las cartas de la tienda: fondo, borde y rombos del color de la tinta, con el nombre al medio.
+function backCanvas([bg, ink]) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 394;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fbfaf6';
+  ctx.beginPath();
+  ctx.roundRect(0, 0, 256, 394, 16);
+  ctx.fill();
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.roundRect(12, 12, 232, 370, 10);
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.strokeStyle = ink;
+  ctx.globalAlpha = 0.28;
+  ctx.lineWidth = 2;
+  for (let k = -400; k < 400; k += 22) {
+    ctx.beginPath();
+    ctx.moveTo(k, 0);
+    ctx.lineTo(k + 394, 394);
+    ctx.moveTo(k + 394, 0);
+    ctx.lineTo(k, 394);
+    ctx.stroke();
   }
-  ctx.putImageData(img, 0, 0);
+  ctx.restore();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(24, 24, 208, 346);
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.ellipse(128, 197, 62, 40, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = ink;
+  ctx.font = `700 46px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('T', 128, 199);
+  return c;
+}
+
+// El dorso de la tienda al tamaño del de siempre: la textura de WebGL queda con el tamaño de la primera imagen
+// (512×788, fijo) y una más chica se pintaba solo en una esquina, mezclada con el dorso de siempre.
+const backImages = new Map();
+function backImage(dorso, look, orig) {
+  if (!backImages.has(dorso)) {
+    const src = look.backDraw ? paintBack(look.backDraw) : backCanvas(look.back);
+    const c = document.createElement('canvas');
+    c.width = orig.width;
+    c.height = orig.height;
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    backImages.set(dorso, c);
+  }
+  return backImages.get(dorso);
+}
+
+// Lo que cada uno tiene delante en la mesa (tienda, ranura "objeto"). colors: los de COSMETIC_LOOK.
+function tableObject(id) {
+  const col = COSMETIC_LOOK[id]?.colors;
+  if (!col) return null;
+  const g = new THREE.Group();
+  const std = (color, { transparent, opacity } = {}) => toon(color, transparent ? { transparent, opacity } : {});
+  if (id === 'mate') {
+    const cup = new THREE.Mesh(new THREE.SphereGeometry(0.045, 20, 16, 0, Math.PI * 2, 0.35, Math.PI * 0.7), std(col[0], { roughness: 0.7 }));
+    cup.position.y = 0.04;
+    const yerba = new THREE.Mesh(new THREE.CircleGeometry(0.038, 20), new THREE.MeshLambertMaterial({ color: col[1] }));
+    yerba.rotation.x = -Math.PI / 2;
+    yerba.position.y = 0.083;
+    const bomb = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.16), std(col[2], { metalness: 0.9, roughness: 0.2 }));
+    bomb.position.set(0.012, 0.11, 0);
+    bomb.rotation.z = -0.25;
+    g.add(cup, yerba, bomb);
+  } else if (id === 'cafe') {
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.055, 0.008, 24), std(col[0], { roughness: 0.3 }));
+    plate.position.y = 0.004;
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.026, 0.055, 20), std(col[2], { roughness: 0.3 }));
+    cup.position.y = 0.035;
+    const coffee = new THREE.Mesh(new THREE.CircleGeometry(0.029, 20), new THREE.MeshLambertMaterial({ color: col[1] }));
+    coffee.rotation.x = -Math.PI / 2;
+    coffee.position.y = 0.0625;
+    g.add(plate, cup, coffee);
+  } else if (id === 'porron') {
+    const bottle = new THREE.Mesh(
+      new THREE.LatheGeometry([[0, 0], [0.032, 0], [0.032, 0.15], [0.012, 0.21], [0.011, 0.25], [0, 0.25]].map(([x, y]) => new THREE.Vector2(x, y)), 20),
+      std(col[0], { roughness: 0.15, metalness: 0.1 }),
+    );
+    const label = new THREE.Mesh(new THREE.CylinderGeometry(0.0325, 0.0325, 0.06, 20, 1, true), std(col[1]));
+    label.position.y = 0.08;
+    g.add(bottle, label);
+  } else {
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.13, 20, 1, true), std(col[0], { roughness: 0.05, transparent: true, opacity: 0.3 }));
+    glass.position.y = 0.065;
+    const drink = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.029, 0.09, 20), std(col[1], { roughness: 0.2 }));
+    drink.position.y = 0.047;
+    const foam = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.033, 0.018, 20), std(col[2], { roughness: 0.9 }));
+    foam.position.y = 0.1;
+    g.add(glass, drink, foam);
+  }
+  g.traverse((o) => (o.castShadow = true));
+  return g;
 }
 
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+// Acerca `cur` a `target` de forma suave e independiente de los FPS (rate: cuán rápido, en 1/s).
+const damp = (cur, target, rate, dt) => cur + (target - cur) * (1 - Math.exp(-rate * dt));
+const CAM_RATE = 14; // suavizado de la cámara
+const CAM_MODES = ['first', 'front']; // primera persona y segunda (de frente: te ves la cara)
+const CAM_FRONT = { dist: 1.05, up: 0.05 };
+const RIG_BACK = 0.42; // los personajes 3D: cuánto más atrás del borde de la mesa se sientan
+const SELF_NECK = { back: 0.16, down: 0.16 }; // tu personaje 3D en primera persona: el cuello, respecto de los ojos
+const SELF_HAND_REACH = 0.6; // tu mano izquierda: qué parte del camino de los ojos a las cartas
+const SELF_LEAN = 0.25; // cuánto de lo que se inclina la cámara al mirar para abajo sigue el cuerpo (más, se sube a la mesa)
+// sin cartas: dónde apoya las manos (adelante de los ojos, a cada costado y apenas arriba del paño), en metros
+const SELF_REST = { forward: 0.34, side: 0.3, up: 0.03 };
+const HEAD_RATE = 9; // suavizado del giro de cabeza de los personajes
+const THROW_MS = 360; // carta de la mano a la mesa
+// Campo de visión (grados, vertical). Más amplio = ves más mesa y a los costados.
+const FOV = { landscape: 70, portrait: 84, zoom: 0.38 };
+// La mano se diseñó con estos FOV: al abrir el campo se acerca a la cámara para verse del mismo tamaño.
+const HAND_DESIGN_FOV = { landscape: 62, portrait: 78 };
+const HAND_DEPTH = 0.62; // distancia de la mano a los ojos (antes de compensar el FOV)
+const tanHalf = (deg) => Math.tan(THREE.MathUtils.degToRad(deg / 2));
+const FLY_MS = 260; // carta del mazo a cada jugador
+const FOLD_MS = 420; // irse al mazo: cada carta vuela hasta el mazo
+const FOLD_GAP = 90;
+
+// dónde quedan tus cartas en la mesa (fracción del radio desde el centro) y la mano en pantalla
+const MY_TABLE_START = 0.42;
+const MY_TABLE_SIDE = -0.12; // y corridas a la izquierda (la mano está abajo al centro)
+const SHOWN_GAP = 1.08; // las cartas que mostrás: en fila, separadas por esto (en anchos de carta)
+const HAND_X = 0.05;
 
 export class TableScene {
   constructor(container) {
@@ -111,25 +391,32 @@ export class TableScene {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMapping = THREE.NoToneMapping;
     maxAniso = this.renderer.capabilities.getMaxAnisotropy();
+    setAniso(maxAniso);
     container.appendChild(this.renderer.domElement);
+    this.pendingLabels = true;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#1a120c');
-    this.scene.fog = new THREE.Fog('#1a120c', 7, 16);
-    this.camera = new THREE.PerspectiveCamera(62, 1, 0.02, 40);
+    this.scene.background = new THREE.Color(SCENE.background);
+    this.scene.fog = new THREE.Fog(SCENE.fog, 7, 16);
+    this.camera = new THREE.PerspectiveCamera(FOV.landscape, 1, 0.02, 40);
     this.scene.add(this.camera);
 
-    this.yaw = 0;
-    this.pitch = -0.32;
+    this.yaw = this.tYaw = 0; // actual y objetivo: la cámara se acerca al objetivo suavemente
+    this.pitch = this.tPitch = -0.32;
     this.n = 2;
     this.me = 0;
     this.spectator = false;
     this.R = 0.9;
     this.chars = new Map(); // seat -> { mesh, canvas, ctx, tex, look, state }
     this.tableCards = new Map(); // "seat:idx" -> card
+    // cartelito con el nombre de cada carta de la mesa: un rato al tirarla y cuando le pasás el mouse
+    this.cardLabels = document.createElement('div');
+    this.cardLabels.className = 'card-labels';
+    this.cardLabelEls = new Map(); // "seat:idx" -> elemento
+    this.hoverTable = null; // la carta de la mesa que tiene el mouse encima
+    this.seatDecks = []; // la baraja de la tienda de cada asiento
     this.handCards = [];
     this.selected = null;
     this.hover = null;
@@ -143,107 +430,136 @@ export class TableScene {
 
     this.handGroup = new THREE.Group();
     this.camera.add(this.handGroup);
+    // vista: 'first' (primera persona) o 'front' (segunda: de frente, te ves la cara)
+    this.camMode = CAM_MODES.includes(store.get(KEYS.camMode)) ? store.get(KEYS.camMode) : 'first';
+    this.headPos = new THREE.Vector3(0, EYE_Y, 1);
 
-    this.buildRoom();
+    this.setAmbiente('bar');
     this.tableGroup = new THREE.Group();
     this.scene.add(this.tableGroup);
     this.bindControls();
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this.clock = new THREE.Clock();
-    this.renderer.setAnimationLoop(() => this.frame());
+    this.applyQuality();
+    this.renderer.setAnimationLoop(() => this.safeFrame());
   }
 
-  // ------------------------------------------------------------ salón
-  buildRoom() {
-    const s = this.scene;
-    s.add(new THREE.HemisphereLight('#ffe9cb', '#75634f', 1.3));
-    const lamp = new THREE.SpotLight('#ffd9a0', 38, 7, Math.PI / 3.2, 0.55, 1.6);
-    lamp.position.set(0, 2.55, 0);
-    lamp.target.position.set(0, 0, 0);
-    lamp.castShadow = true;
-    lamp.shadow.mapSize.set(2048, 2048);
-    lamp.shadow.bias = -0.0004;
-    s.add(lamp, lamp.target);
-    const fill = new THREE.PointLight('#ffb070', 6, 9, 1.4);
-    fill.position.set(-2.5, 2.2, -2);
-    s.add(fill);
+  applyQuality() {
+    this.light = this.spectator || store.get(KEYS.lowGfx, '0') === '1';
+    const ratio = Math.min(window.devicePixelRatio, this.light ? LIGHT_PIXEL_RATIO : 2);
+    if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
+    this.renderer.shadowMap.autoUpdate = !this.light; // en liviano, la sombra solo cambia cuando se mueve algo
+    this.shadowDirty = true;
+  }
 
-    // lámpara colgante
-    const shade = new THREE.Mesh(
-      new THREE.ConeGeometry(0.34, 0.26, 32, 1, true),
-      new THREE.MeshStandardMaterial({ color: '#2f4f3a', side: THREE.DoubleSide, roughness: 0.6, metalness: 0.3 })
-    );
-    shade.position.set(0, 2.62, 0);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), new THREE.MeshBasicMaterial({ color: '#fff3d0' }));
-    bulb.position.set(0, 2.55, 0);
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1.2), new THREE.MeshBasicMaterial({ color: '#111' }));
-    cord.position.set(0, 3.3, 0);
-    s.add(shade, bulb, cord);
+  // Se frena el dibujo cuando la escena no está a la vista (hay una para jugar y otra para las revisiones).
+  pause() {
+    this.renderer.setAnimationLoop(null);
+  }
 
-    // piso de madera
-    const floorTex = canvasTex(512, 512, (ctx, w, h) => {
-      for (let i = 0; i < 8; i++) {
-        const tone = 70 + Math.random() * 30;
-        ctx.fillStyle = `rgb(${tone + 40},${tone + 10},${tone - 20})`;
-        ctx.fillRect(0, (i * h) / 8, w, h / 8);
-        ctx.fillStyle = 'rgba(0,0,0,0.35)';
-        ctx.fillRect(0, (i * h) / 8, w, 2);
-        const off = Math.random() * w;
-        ctx.fillRect(off, (i * h) / 8, 2, h / 8);
+  resume() {
+    this.clock.getDelta();
+    this.applyQuality();
+    this.renderer.setAnimationLoop(() => this.safeFrame());
+  }
+
+  // ------------------------------------------------------------ ambiente (bar, café, parque...: ambientes.js)
+  // Los ambientes armados quedan guardados (AMBIENTE_CACHE como mucho): en la partida la mesa cambia al mapa del que
+  // tiene el turno, y armar uno de nuevo cada vez trabaría la mesa. fade: un fundido corto a negro al cambiar.
+  setAmbiente(id, { fade = false } = {}) {
+    const want = AMBIENTE_IDS.includes(id) ? id : 'bar';
+    if (this.ambiente === want) return;
+    this.ambiente = want;
+    if (fade && this.envGroup) {
+      this.fadeTo = want;
+      this.fadeT0 = performance.now();
+      return;
+    }
+    this.showAmbiente(want);
+  }
+
+  envFor(id) {
+    this.envCache ||= new Map();
+    let env = this.envCache.get(id);
+    if (!env) {
+      env = buildAmbiente(id);
+      this.envCache.set(id, env);
+    }
+    // el más viejo se libera (el que se está mostrando nunca)
+    this.envCache.delete(id);
+    this.envCache.set(id, env);
+    while (this.envCache.size > AMBIENTE_CACHE) {
+      const [old, e] = this.envCache.entries().next().value;
+      if (e.group === this.envGroup) break;
+      this.envCache.delete(old);
+      disposeAmbiente(e.group);
+    }
+    return env;
+  }
+
+  showAmbiente(id) {
+    const env = this.envFor(id);
+    if (this.envGroup === env.group) return;
+    if (this.envGroup) this.scene.remove(this.envGroup);
+    this.envGroup = env.group;
+    this.envUpdate = env.update;
+    this.scene.add(env.group);
+    this.scene.background = new THREE.Color(env.background);
+    this.scene.fog = new THREE.Fog(env.fog[0], env.fog[1], env.fog[2]);
+    this.shadowDirty = true;
+  }
+
+  /** Arma de a uno, cuando la página está libre, los mapas que pueden tocar en la partida (los de los jugadores). */
+  prepareAmbientes(ids) {
+    this.envCache ||= new Map();
+    const todo = [...new Set(ids)].filter((id) => AMBIENTE_IDS.includes(id) && !this.envCache.has(id)).slice(0, AMBIENTE_CACHE - 1);
+    if (!todo.length || this.preparing) return;
+    this.preparing = true;
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 200));
+    const next = () => {
+      const id = todo.shift();
+      if (!id) return void (this.preparing = false);
+      if (!this.envCache.has(id)) {
+        try {
+          const env = buildAmbiente(id);
+          this.envCache.set(id, env);
+          // el que se está mostrando queda último (es el más nuevo en uso)
+          const showing = [...this.envCache].find(([, e]) => e.group === this.envGroup);
+          if (showing) {
+            this.envCache.delete(showing[0]);
+            this.envCache.set(...showing);
+          }
+        } catch (err) {
+          console.error('ambiente', err);
+        }
       }
-      noise(ctx, w, h, 22);
-    }, [6, 6]);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshLambertMaterial({ map: floorTex }));
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    s.add(floor);
+      idle(next, { timeout: 1500 });
+    };
+    idle(next, { timeout: 1500 });
+  }
 
-    // paredes con zócalo
-    const wallTex = canvasTex(256, 512, (ctx, w, h) => {
-      ctx.fillStyle = '#6b3b2a';
-      ctx.fillRect(0, 0, w, h);
-      for (let x = 0; x < w; x += 32) {
-        ctx.fillStyle = x % 64 ? 'rgba(255,220,180,0.05)' : 'rgba(0,0,0,0.05)';
-        ctx.fillRect(x, 0, 32, h * 0.7);
+  // El fundido a negro del cambio de mapa (un velo pegado a la cámara).
+  updateFade(now) {
+    if (!this.fadeTo && !this.veil?.visible) return;
+    if (!this.veil) {
+      this.veil = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false }));
+      this.veil.position.z = -0.05;
+      this.veil.renderOrder = 999;
+      this.camera.add(this.veil);
+    }
+    const t = (now - this.fadeT0) / AMBIENTE_FADE_MS;
+    this.veil.visible = true;
+    if (this.fadeTo) {
+      this.veil.material.opacity = Math.min(1, t * 2);
+      if (t >= 0.5) {
+        this.showAmbiente(this.fadeTo);
+        this.fadeTo = null;
       }
-      ctx.fillStyle = '#3b2416';
-      ctx.fillRect(0, h * 0.7, w, h * 0.3);
-      ctx.fillStyle = '#c9a36b';
-      ctx.fillRect(0, h * 0.7, w, 6);
-      noise(ctx, w, h, 14);
-    }, [10, 1]);
-    const walls = new THREE.Mesh(
-      new THREE.CylinderGeometry(6, 6, 4.2, 48, 1, true),
-      new THREE.MeshLambertMaterial({ map: wallTex, side: THREE.BackSide })
-    );
-    walls.position.y = 2.1;
-    s.add(walls);
-
-    // cuadros en la pared
-    const frames = [
-      ['Boca vs. River', '#1d3b6e', '#f2c230'],
-      ['Gardel', '#2a2a2a', '#e8e0cf'],
-      ['Mate & Truco', '#2f5d3a', '#e8d29b'],
-      ['Mar del Plata', '#3e7fae', '#f4e6c4'],
-    ];
-    frames.forEach(([text, bg, fg], i) => {
-      const t = canvasTex(256, 192, (ctx, w, h) => {
-        ctx.fillStyle = '#5a3a1a';
-        ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = bg;
-        ctx.fillRect(14, 14, w - 28, h - 28);
-        ctx.fillStyle = fg;
-        ctx.font = 'bold 28px Georgia';
-        ctx.textAlign = 'center';
-        ctx.fillText(text, w / 2, h / 2 + 10);
-      });
-      const a = Math.PI * 0.25 + i * (Math.PI / 2);
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.9), new THREE.MeshLambertMaterial({ map: t }));
-      m.position.set(Math.sin(a) * 5.9, 2.0, Math.cos(a) * 5.9);
-      m.lookAt(0, 2.0, 0);
-      s.add(m);
-    });
+    } else {
+      this.veil.material.opacity = Math.max(0, 2 - t * 2);
+      if (t >= 1) this.veil.visible = false;
+    }
   }
 
   // ------------------------------------------------------------ mesa según cantidad de jugadores
@@ -252,58 +568,36 @@ export class TableScene {
     this.n = n;
     this.me = me ?? 0;
     this.spectator = !!spectator;
+    this.applyQuality();
     this.R = n === 2 ? 0.78 : n === 4 ? 0.95 : 1.18;
     this.tableBuilt = true;
     const g = this.tableGroup;
     while (g.children.length) g.remove(g.children[0]);
-    for (const c of this.chars.values()) { c.persona?.dispose(); this.scene.remove(c.mesh,c.chair); }
+    for (const c of this.chars.values()) this.dropCharacter(c);
     this.chars.clear();
     for (const c of this.tableCards.values()) this.scene.remove(c);
     this.tableCards.clear();
 
     const R = this.R;
     // paño: verde con trama, costura alrededor y el nombre al centro
-    const felt = canvasTex(1024, 1024, (ctx, w, h) => {
-      const grd = ctx.createRadialGradient(w / 2, h / 2, 60, w / 2, h / 2, w / 2);
-      grd.addColorStop(0, '#2e7344');
-      grd.addColorStop(0.8, '#225a35');
-      grd.addColorStop(1, '#1a4529');
-      ctx.fillStyle = grd;
-      ctx.fillRect(0, 0, w, h);
-      ctx.globalAlpha = 0.06;
-      ctx.strokeStyle = '#000';
-      for (let y = 0; y < h; y += 3) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-      noise(ctx, w, h, 14);
-      ctx.strokeStyle = 'rgba(230,214,170,0.12)';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(w / 2, h / 2, w * 0.16, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(230,214,170,0.13)';
-      ctx.font = 'italic 46px Georgia';
-      ctx.textAlign = 'center';
-      ctx.fillText('cadalado', w / 2, h / 2 + 14);
-    });
+    const felt = makeFelt(this.feltLook, n === 6 ? 6 : 4);
     // madera con veta
     const woodTex = canvasTex(512, 128, (ctx, w, h) => {
-      ctx.fillStyle = '#5b3418';
+      const r = seeded(5);
+      ctx.fillStyle = SCENE.wood;
       ctx.fillRect(0, 0, w, h);
-      for (let i = 0; i < 46; i++) {
-        const y = Math.random() * h;
-        ctx.strokeStyle = Math.random() < 0.5 ? 'rgba(30,15,5,0.3)' : 'rgba(140,90,50,0.25)';
-        ctx.lineWidth = 1 + Math.random() * 2.5;
+      for (let i = 0; i < 14; i++) {
+        const y = r() * h;
+        const x = r() * w;
+        const len = 120 + r() * 260;
+        ctx.fillStyle = SCENE.woodStreak[i % 2];
         ctx.beginPath();
-        ctx.moveTo(0, y);
-        for (let x = 0; x <= w; x += 32) ctx.lineTo(x, y + Math.sin(x / 50 + i) * 4);
-        ctx.stroke();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + len / 2, y + 2.5, x + len, y);
+        ctx.quadraticCurveTo(x + len / 2, y - 2.5, x, y);
+        ctx.fill();
       }
-      noise(ctx, w, h, 10);
+      noise(ctx, w, h, 5);
     }, [6, 1]);
     // Mesa de bar: cuadrada para 2 y 4 (cada uno en un lado), hexagonal para 6.
     // Marco de madera con canto redondeado y paño adentro.
@@ -338,12 +632,14 @@ export class TableScene {
     const uv = feltGeo.attributes.uv;
     const span = (R / Math.cos(Math.PI / sides)) * 2;
     for (let k = 0; k < pos.count; k++) uv.setXY(k, pos.getX(k) / span + 0.5, pos.getY(k) / span + 0.5);
-    const top = new THREE.Mesh(feltGeo, new THREE.MeshLambertMaterial({ map: felt }));
+    const top = new THREE.Mesh(feltGeo, toon(null, { map: felt }));
+    this.feltMesh = top;
+    this.seatObjs = new Map(); // la mesa es nueva: los objetos de cada uno se vuelven a poner
     top.rotation.x = -Math.PI / 2;
     top.position.y = TABLE_Y;
     top.receiveShadow = true;
-    const wood = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.38, metalness: 0.03 });
-    const woodDark = new THREE.MeshStandardMaterial({ map: woodTex, color: '#8a6a55', roughness: 0.5 });
+    const wood = toon(null, { map: woodTex });
+    const woodDark = toon(SCENE.woodDark, { map: woodTex });
     // marco: forma de afuera con el agujero del paño, extruido con bisel
     const outer = polyShape(R + frameW, 0.18);
     outer.holes.push(polyShape(R - 0.002, 0.16));
@@ -375,14 +671,14 @@ export class TableScene {
     }
 
     // vaso de vino y botella para ambientar
-    const glassMat = new THREE.MeshStandardMaterial({ color: '#dfe8ec', roughness: 0.05, transparent: true, opacity: 0.3 });
+    const glassMat = toon(SCENE.glass, { transparent: true, opacity: 0.3 });
     const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.026, 0.1, 20, 1, true), glassMat);
-    const wine = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.025, 0.05, 20), new THREE.MeshStandardMaterial({ color: '#4a0d18', roughness: 0.2 }));
+    const wine = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.025, 0.05, 20), toon(SCENE.wine));
     glass.position.set(-R * 0.55, TABLE_Y + 0.05, R * 0.5);
     wine.position.set(-R * 0.55, TABLE_Y + 0.026, R * 0.5);
     const bottle = new THREE.Mesh(
       new THREE.LatheGeometry([[0, 0], [0.04, 0], [0.04, 0.2], [0.015, 0.26], [0.014, 0.32], [0, 0.32]].map(([x, y]) => new THREE.Vector2(x, y)), 20),
-      new THREE.MeshStandardMaterial({ color: '#173a22', roughness: 0.15, metalness: 0.1 })
+      toon(SCENE.bottle)
     );
     bottle.position.set(-R * 0.66, TABLE_Y, -R * 0.5);
     bottle.castShadow = glass.castShadow = true;
@@ -390,7 +686,9 @@ export class TableScene {
 
     // mazo: dos mitades para poder animar el mezclado y el corte
     this.deck = new THREE.Group();
-    const side = new THREE.MeshLambertMaterial({ color: '#efece4' });
+    this.muestraId = undefined; // el mazo es nuevo: hay que volver a poner la muestra
+    this.muestraCard = null;
+    const side = toon(SCENE.deckSide);
     const half = () => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(CARD_W, 0.01, CARD_H), [side, side, new THREE.MeshLambertMaterial({ map: cardTex('back') }), side, side, side]);
       m.castShadow = true;
@@ -405,12 +703,12 @@ export class TableScene {
 
     // mate de decoración
     const mate = new THREE.Group();
-    const cup = new THREE.Mesh(new THREE.SphereGeometry(0.045, 20, 16, 0, Math.PI * 2, 0.35, Math.PI * 0.7), new THREE.MeshStandardMaterial({ color: '#6b4a2a', roughness: 0.7 }));
+    const cup = new THREE.Mesh(new THREE.SphereGeometry(0.045, 20, 16, 0, Math.PI * 2, 0.35, Math.PI * 0.7), toon(SCENE.mate));
     cup.position.y = 0.04;
-    const yerba = new THREE.Mesh(new THREE.CircleGeometry(0.038, 20), new THREE.MeshLambertMaterial({ color: '#6f8f3a' }));
+    const yerba = new THREE.Mesh(new THREE.CircleGeometry(0.038, 20), new THREE.MeshLambertMaterial({ color: SCENE.yerba }));
     yerba.rotation.x = -Math.PI / 2;
     yerba.position.y = 0.083;
-    const bomb = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.16), new THREE.MeshStandardMaterial({ color: '#d9d9d9', metalness: 0.9, roughness: 0.2 }));
+    const bomb = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.16), toon(SCENE.bombilla));
     bomb.position.set(0.012, 0.11, 0);
     bomb.rotation.z = -0.25;
     mate.add(cup, yerba, bomb);
@@ -418,11 +716,8 @@ export class TableScene {
     mate.traverse((o) => (o.castShadow = true));
     g.add(mate);
 
-    // personajes (todos menos yo, salvo que sea espectador)
-    for (let s = 0; s < n; s++) {
-      if (!this.spectator && s === this.me) continue;
-      this.addCharacter(s);
-    }
+    // personajes: todos (el tuyo solo se ve en segunda persona, o con un personaje 3D)
+    for (let s = 0; s < n; s++) this.addCharacter(s);
     this.placeCamera();
   }
 
@@ -437,16 +732,23 @@ export class TableScene {
   }
 
   addCharacter(seat) {
-    const persona = crearPersona(THREE,lookDeNombre('?'),{sombras:true});
-    const mesh = persona.grupo;
-    mesh.scale.setScalar(.9);
+    const canvas = document.createElement('canvas');
+    canvas.width = CW;
+    canvas.height = CH;
+    const ctx = canvas.getContext('2d');
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = maxAniso;
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(CHAR_W, CHAR_H),
+      new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide })
+    );
     const d = this.seatDir(seat);
-    const r = this.R + .42;
-    mesh.position.set(d.x*r,0,d.z*r);
-    mesh.rotation.y = this.seatAngle(seat);
+    const r = this.R + 0.3;
+    mesh.position.set(d.x * r, CHAR_H / 2, d.z * r);
     this.scene.add(mesh);
     // silla
-    const wood = new THREE.MeshStandardMaterial({ color: '#4a2a14', roughness: 0.6 });
+    const wood = toon(SCENE.chair);
     const chair = new THREE.Group();
     const seatM = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.44), wood);
     seatM.position.y = 0.46;
@@ -463,33 +765,255 @@ export class TableScene {
     chair.position.set(d.x * cr, 0, d.z * cr);
     chair.rotation.y = this.seatAngle(seat);
     this.scene.add(chair);
-    const c = { seat, mesh, chair, persona, look: lookFor('?', seat), name: '?', state: { expr: 'neutral', talking: false, cards: 0 }, gaze: 'table', exprUntil: 0, talkUntil: 0, dirty: true };
+    const self = !this.spectator && seat === this.me;
+    const c = { seat, self, mesh, chair, canvas, ctx, tex, look: lookFor('?', seat), name: '?', state: { expr: 'neutral', talking: false, cards: 0 }, gaze: 'table', exprUntil: 0, talkUntil: 0, dirty: true, present: false, skin: null, rig: null };
+    if (self) mesh.visible = false;
     this.chars.set(seat, c);
   }
 
+  dropCharacter(c) {
+    this.scene.remove(c.mesh, c.chair);
+    this.setRig(c, null);
+  }
+
+  // ------------------------------------------------------------ personajes 3D (tienda, ranura "personaje")
+  // id: el del personaje (COSMETIC_LOOK[id].model) o null. Mientras baja el modelo se ve el de siempre.
+  setRig(c, id) {
+    if (c.skin === id) return;
+    c.skin = id;
+    if (c.rig) {
+      this.scene.remove(c.rig.root);
+      c.rig.dispose();
+      c.rig = null;
+      c.handBacks = null;
+      c.dirty = true;
+    }
+    // las skins de cadalado (skins.js); si no, un personaje 3D de TRUKEADOS
+    const spec = id && !esSkin(id) && COSMETIC_LOOK[id]?.model;
+    if (!spec && !(id && esSkin(id))) return;
+    (spec ? loadModel(spec.url).then((tpl) => () => new Rig(tpl, { scale: spec.scale })) : cargarSkin(id).then((m) => () => new RigSkin(m)))
+      .then((hacer) => {
+        if (c.skin !== id || this.chars.get(c.seat) !== c) return;
+        c.rig = hacer();
+        this.scene.add(c.rig.root);
+        this.shadowDirty = true;
+      })
+      .catch((e) => console.warn('personaje 3D', id, e));
+  }
+
+  // Dónde está tu cabeza (aunque la cámara esté atrás o adelante).
+  myHead() {
+    return this.headPos.clone();
+  }
+
+  // Las cartas que tiene en la mano un personaje 3D (de dorso: es lo que ven los demás).
+  syncHandBacks(c) {
+    const n = c.state.cards;
+    const deck = this.seatDecks[c.seat] || null;
+    if (c.handBacks && c.handBacks.n === n && c.handBacks.deck === deck) return;
+    if (c.handBacks) c.rig.root.remove(c.handBacks.group);
+    const group = new THREE.Group();
+    for (let i = 0; i < n; i++) {
+      const card = makeCard('back', true, deck);
+      const a = ((n - 1) / 2 - i) * 0.28;
+      card.position.set(-Math.sin(a) * 0.05, Math.cos(a) * 0.05, i * 0.002);
+      card.rotation.set(0, 0, a);
+      card.traverse((o) => (o.castShadow = true));
+      group.add(card);
+    }
+    c.rig.root.add(group);
+    c.handBacks = { group, n, deck };
+  }
+
+  updateRig(c, now, dt) {
+    const r = c.rig;
+    const d = this.seatDir(c.seat);
+    r.root.visible = c.present;
+    if (!c.present) return;
+    r.root.position.set(d.x * (this.R + RIG_BACK), 0, d.z * (this.R + RIG_BACK));
+    // el tuyo, en primera persona, sigue a la cámara (cuello justo abajo de los ojos, también al inclinarte). Ese
+    // cuerpo lo ves solo vos: los demás te ven sentado en tu silla.
+    if (c.self) {
+      c.selfOff ||= new THREE.Vector3();
+      if (this.camMode !== 'first') c.selfOff.multiplyScalar(0.8);
+      r.root.position.add(c.selfOff);
+    }
+    r.root.rotation.y = Math.atan2(-d.x, -d.z); // mira al centro de la mesa
+    r.root.updateMatrixWorld(true);
+    const first = c.self && this.camMode === 'first';
+    // a dónde mira: la cabeza sigue a la cámara (el tuyo) o a quien mira (los demás)
+    let yaw = 0;
+    let down = 0;
+    if (c.self) {
+      yaw = this.yaw;
+      down = THREE.MathUtils.clamp(-this.pitch, 0, 1);
+    } else {
+      const t = c.gaze;
+      let target = null;
+      if (t === 'table' || t == null) down = 1;
+      else if (!this.spectator && t === this.me) target = this.myHead();
+      else if (this.chars.get(t)) target = this.chars.get(t).mesh.position.clone();
+      if (target) {
+        // el ángulo del objetivo visto desde el personaje (positivo = a su izquierda)
+        const local = r.root.worldToLocal(target.clone());
+        yaw = Math.atan2(local.x, local.z);
+      }
+    }
+    c.hy = c.hy === undefined ? yaw : damp(c.hy, yaw, HEAD_RATE, dt);
+    c.hd = c.hd === undefined ? down : damp(c.hd, down, HEAD_RATE, dt);
+    // manos: la izquierda con las cartas, la derecha tira
+    let left = null;
+    let right = null;
+    if (first && this.handCards.length && this.palm) {
+      // la mano va en la misma dirección (vista desde los ojos) que las cartas, pero al alcance del brazo:
+      // las cartas se dibujan encima de todo, así que se ve sosteniéndolas
+      const cam = this.camera.position;
+      const palm = this.palm.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, -0.05, 0));
+      left = cam.clone().lerp(palm, SELF_HAND_REACH);
+      // la derecha, al lado de las cartas (lista para tirar)
+      const side = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
+      right = cam.clone().lerp(palm.clone().addScaledVector(side, 0.17).add(new THREE.Vector3(0, -0.06, 0)), SELF_HAND_REACH);
+    } else if (first) {
+      // sin cartas en la mano: las dos apoyadas en el borde de la mesa, a los costados (si no, la pose de siempre
+      // las deja levantadas delante de los ojos y tapan toda la pantalla)
+      const flat = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+      const side = new THREE.Vector3().crossVectors(flat, new THREE.Vector3(0, 1, 0));
+      const base = this.camera.position.clone().addScaledVector(flat, SELF_REST.forward);
+      base.y = TABLE_Y + SELF_REST.up;
+      left = base.clone().addScaledVector(side, -SELF_REST.side);
+      right = base.clone().addScaledVector(side, SELF_REST.side);
+    }
+    const rch = c.reach;
+    if (rch && now < rch.until) {
+      const t = THREE.MathUtils.clamp((now - rch.t0) / (rch.until - rch.t0), 0, 1);
+      const to = rch.follow ? rch.follow.getWorldPosition(new THREE.Vector3()) : rch.to.clone();
+      const rest = right ? right.clone() : r.local(-0.2, TABLE_Y + 0.03, 0.4);
+      const k = rch.follow ? Math.min(1, t * 3) * (t < 0.8 ? 1 : (1 - t) / 0.2) : Math.sin(Math.PI * t);
+      right = rest.lerp(to.setY(Math.max(to.y, TABLE_Y + 0.02)), k);
+    } else c.reach = null;
+    r.pose({ tableY: TABLE_Y, headYaw: c.hy, headDown: c.hd, left, right, hideHead: first, breathe: Math.sin(now / 900 + c.seat) });
+    if (c.self && first) {
+      // cuánto le falta al cuello para quedar justo abajo y atrás de los ojos: se corrige de a poco
+      const flat = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+      // el cuerpo sigue apenas a la cámara cuando te inclinás para mirar la mesa (SELF_LEAN): si la siguiera entera, se subía a la mesa
+      const eyes = this.headPos.clone().lerp(this.camera.position, SELF_LEAN);
+      const want = eyes.addScaledVector(flat, -SELF_NECK.back).add(new THREE.Vector3(0, -SELF_NECK.down, 0));
+      c.selfOff.addScaledVector(want.sub(r.at('Neck')), 0.5);
+      if (c.selfOff.length() > 1) c.selfOff.setLength(1);
+    }
+    // las cartas en la mano (no en la tuya en primera persona: esas son las de abajo de la pantalla)
+    if (!first) {
+      this.syncHandBacks(c);
+      const g = c.handBacks.group;
+      g.position.copy(r.root.worldToLocal(r.at('LeftHand'))).add(new THREE.Vector3(0, 0.04, 0.02)).add(r.cardsOffset);
+      g.rotation.set(-0.35, 0, 0);
+      g.visible = c.state.cards > 0;
+    } else if (c.handBacks) {
+      r.root.remove(c.handBacks.group);
+      c.handBacks = null;
+    }
+    // señas en la cara
+    const expr = now < c.exprUntil ? c.state.expr : 'neutral';
+    const talking = now < c.talkUntil && Math.floor(now / 130) % 2 === 0;
+    r.face?.set(expr, talking, expr === 'bite' ? biteAt(now) : 1);
+    // de reojo no se ve la seña: solo mirándolo (tu propia cara, de frente, siempre)
+    if (r.face?.on) r.face.fade(c.self ? 1 : this.glance(r.at('Head')));
+  }
+
+  // Cuánto se ve una seña en ese punto: 1 en el centro de la vista, 0 de reojo (SENA_GLANCE).
+  glance(at) {
+    const fwd = this.camera.getWorldDirection(new THREE.Vector3());
+    const to = at.sub(this.camera.getWorldPosition(new THREE.Vector3())).normalize();
+    const deg = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(fwd.dot(to), -1, 1)));
+    const t = THREE.MathUtils.clamp((deg - SENA_GLANCE.clear) / (SENA_GLANCE.gone - SENA_GLANCE.clear), 0, 1);
+    return 1 - t * t * (3 - 2 * t);
+  }
+
+  // ------------------------------------------------------------ vistas (primera y segunda persona)
+  setCamMode(mode) {
+    if (!CAM_MODES.includes(mode)) return;
+    this.camMode = mode;
+    store.set(KEYS.camMode, mode);
+    this.applyCamera();
+  }
+
+  cycleCamMode() {
+    this.setCamMode(CAM_MODES[(CAM_MODES.indexOf(this.camMode) + 1) % CAM_MODES.length]);
+    return this.camMode;
+  }
+
+  // La baraja de cada asiento (tienda): las cartas que tira se ven con esa.
+  setDecks(seats) {
+    this.seatDecks = seats.map((p) => p?.cos?.baraja || null);
+    for (const deck of new Set(this.seatDecks)) {
+      if (!deck || loadedDecks.has(deck)) continue;
+      loadedDecks.add(deck);
+      ['back', ...newDeck()].forEach((id) => cardTex(id, deck));
+    }
+  }
+
   setPlayers(seats, handCounts) {
+    seats.forEach((p, seat) => this.setSeatObject(seat, p?.cos?.objeto));
     for (const [seat, c] of this.chars) {
       const p = seats[seat];
       const name = p?.name || '';
-      if (name !== c.name) {
+      const key = name + JSON.stringify(p?.cos || {});
+      if (key !== c.key) {
+        c.key = key;
         c.name = name;
-        c.look = lookFor(name, seat);
-        const pos=c.mesh.position.clone(),rot=c.mesh.rotation.y;
-        c.persona.dispose();
-        c.persona=crearPersona(THREE,lookDeNombre(name.replace(/\s*\(bot\)$/i,'')),{sombras:true});
-        c.mesh=c.persona.grupo;c.mesh.scale.setScalar(.9);c.mesh.position.copy(pos);c.mesh.rotation.y=rot;this.scene.add(c.mesh);
-        c.cards3d=[];
-        for(let i=0;i<3;i++){const card=new THREE.Mesh(new THREE.PlaneGeometry(.1,.155),new THREE.MeshLambertMaterial({map:cardTex('back'),side:THREE.DoubleSide}));card.position.set((i-1)*.05,-.06,-.03);card.rotation.set(.2,0,(i-1)*.18);c.persona.manos.izquierda.add(card);c.cards3d.push(card);}
+        c.look = dressed(lookFor(name, seat), p?.cos);
         c.dirty = true;
       }
-      c.mesh.visible = !!p;
+      c.present = !!p;
+      c.mesh.visible = !!p && !c.self;
+      this.setRig(c, skinDeLaMesa(p));
       const cards = handCounts ? handCounts[seat] ?? 0 : 0;
       if (cards !== c.state.cards) {
         c.state.cards = cards;
-        c.cards3d?.forEach((card,i)=>card.visible=i<cards);
         c.dirty = true;
       }
     }
+  }
+
+  // Lo que tiene delante cada uno (tienda): a la derecha de su lugar, sobre el paño.
+  setSeatObject(seat, id) {
+    const cur = this.seatObjs?.get(seat);
+    if ((cur?.id || null) === (id || null) || !this.seatObjs) return;
+    if (cur) this.tableGroup.remove(cur.obj);
+    this.seatObjs.delete(seat);
+    this.shadowDirty = true;
+    const obj = id && tableObject(id);
+    if (!obj) return;
+    const d = this.seatDir(seat);
+    const side = new THREE.Vector3(-d.z, 0, d.x); // a la derecha de quien está sentado ahí
+    const p = d.clone().multiplyScalar(this.R * 0.72).add(side.multiplyScalar(this.R * 0.42));
+    obj.position.set(p.x, TABLE_Y, p.z);
+    this.tableGroup.add(obj);
+    this.seatObjs.set(seat, { id, obj });
+  }
+
+  // El paño y el dorso del mazo de la mesa (los del que tiene el turno: tableLook). null = los de siempre.
+  setTable({ pano = null, dorso = null } = {}) {
+    const look = COSMETIC_LOOK[pano] || null;
+    if (this.feltLook !== look) {
+      this.feltLook = look;
+      if (this.feltMesh) {
+        this.feltMesh.material.map = makeFelt(look, this.n === 6 ? 6 : 4);
+        this.feltMesh.material.needsUpdate = true;
+      }
+    }
+    const backLook = COSMETIC_LOOK[dorso] || null;
+    const back = backLook?.back || null;
+    if (this.backKey === (dorso || null)) return;
+    const t = cardTex('back');
+    // el dorso de siempre es una imagen que puede no haber llegado todavía: se espera
+    if (!t.userData.orig) {
+      if (!t.image?.complete) return setTimeout(() => this.setTable({ pano, dorso }), 300);
+      t.userData.orig = t.image;
+    }
+    this.backKey = dorso || null;
+    t.image = dorso && (back || backLook?.backDraw) ? backImage(dorso, backLook, t.userData.orig) : t.userData.orig;
+    t.needsUpdate = true;
   }
 
   setGaze(seat, target) {
@@ -499,7 +1023,7 @@ export class TableScene {
     c.dirty = true;
   }
 
-  showSena(seat, sena, ms = 2200) {
+  showSena(seat, sena, ms = SENA_MS) {
     const c = this.chars.get(seat);
     const s = SENAS[sena];
     if (!c || !s) return;
@@ -535,9 +1059,9 @@ export class TableScene {
     let down = 0;
     if (t === 'table' || t === null || t === undefined) {
       down = 1;
-    } else if (!this.spectator && t === this.me) {
-      target = this.camera.position.clone();
-    } else if (this.chars.get(t)) {
+    } else if (!this.spectator && t === this.me && t !== c.seat) {
+      target = this.myHead();
+    } else if (this.chars.get(t) && t !== c.seat) {
       target = this.chars.get(t).mesh.position.clone();
     }
     let headYaw = bodyYaw;
@@ -550,26 +1074,47 @@ export class TableScene {
     return { bodyYaw, headYaw, down };
   }
 
-  updateCharacter(c, now, dt) {
-    c.persona.animar('sentado',dt);
-    const target=c.gaze==='table'||c.gaze==null?null:(!this.spectator&&c.gaze===this.me?this.camera.position:this.chars.get(c.gaze)?.mesh.position);
-    let wanted=0;
-    if(target){const dx=target.x-c.mesh.position.x,dz=target.z-c.mesh.position.z;wanted=Math.atan2(-dx,-dz)-c.mesh.rotation.y;wanted=Math.atan2(Math.sin(wanted),Math.cos(wanted));}
-    c.headAngle=(c.headAngle||0)+(THREE.MathUtils.clamp(wanted,-1.1,1.1)-(c.headAngle||0))*Math.min(1,dt*7);
-    c.persona.cabeza.rotation.y=c.headAngle;c.persona.cabeza.rotation.x=target?0:-.12;
-    c.persona.expresar(now<c.exprUntil?c.state.expr:'neutral',now<c.talkUntil);
+  updateCharacter(c, now, dt = 1 / 60) {
+    const expr = now < c.exprUntil ? c.state.expr : 'neutral';
+    const talking = now < c.talkUntil && Math.floor(now / 130) % 2 === 0;
+    const pose = this.poseFor(c);
+    const st = c.state;
+    st.bodyYaw = pose.bodyYaw;
+    const near = (a, b, tol = 0.015) => Math.abs(a - b) < tol;
+    const poseTol = this.light ? LIGHT_POSE_TOL : 0.015;
+    const settled = near(st.headYaw ?? 99, pose.headYaw, poseTol) && near(st.down ?? 99, pose.down);
+    const bite = expr === 'bite' ? biteAt(now) : 1;
+    if (!c.dirty && settled && bite === c.drawnBite && expr === c.drawnExpr && talking === c.drawnTalk && near(c.drawnBody ?? 99, pose.bodyYaw, poseTol)) return;
+    if (this.light) {
+      if (!c.dirty && now - (c.drawnAt ?? 0) < LIGHT_REDRAW_MS) return;
+      if (this.redrawsLeft-- <= 0) return; // uno por frame: el resto espera al siguiente
+      if (c.drawnAt) dt = Math.min(0.2, (now - c.drawnAt) / 1000);
+    }
+    // la cabeza gira suave
+    st.headYaw = st.headYaw === undefined ? pose.headYaw : damp(st.headYaw, pose.headYaw, HEAD_RATE, dt);
+    st.down = st.down === undefined ? pose.down : damp(st.down, pose.down, HEAD_RATE, dt);
+    if (near(st.headYaw, pose.headYaw)) st.headYaw = pose.headYaw;
+    if (near(st.down, pose.down)) st.down = pose.down;
+    drawCharacter(c.ctx, c.look, { ...st, expr, talking, bite });
+    c.tex.needsUpdate = true;
+    c.drawnBite = bite;
+    c.drawnExpr = expr;
+    c.drawnTalk = talking;
+    c.drawnBody = pose.bodyYaw;
+    c.drawnAt = now;
+    c.dirty = false;
   }
 
   // ------------------------------------------------------------ cámara
   placeCamera() {
     if (this.spectator) {
       this.camera.position.set(0, 2.3, this.R + 1.6);
-      this.yaw = 0;
-      this.pitch = -0.55;
+      this.yaw = this.tYaw = 0;
+      this.pitch = this.tPitch = -0.55;
     } else {
       this.camera.position.set(0, EYE_Y, this.R + 0.24);
-      this.yaw = 0;
-      this.pitch = -0.2;
+      this.yaw = this.tYaw = 0;
+      this.pitch = this.tPitch = -0.3; // más alto: se mira un poco más para abajo para ver la mesa
     }
     this.applyCamera();
   }
@@ -582,8 +1127,7 @@ export class TableScene {
       this.camera.lookAt(0, TABLE_Y + this.pitch * 0.6 + 0.3, 0);
       return;
     }
-    this.yaw = THREE.MathUtils.clamp(this.yaw, -2.0, 2.0);
-    this.pitch = THREE.MathUtils.clamp(this.pitch, -1.25, 0.35);
+    this.clampView();
     this.camera.rotation.set(0, 0, 0);
     this.camera.rotation.order = 'YXZ';
     this.camera.rotation.y = this.yaw;
@@ -591,42 +1135,54 @@ export class TableScene {
     // al mirar para abajo te inclinás sobre la mesa, como en la vida real
     const lean = THREE.MathUtils.smoothstep(-this.pitch, 0.3, 1.0);
     this.camera.position.set(-Math.sin(this.yaw) * 0.12 * lean, EYE_Y + 0.2 * lean, this.R + 0.24 - 0.42 * lean);
+    this.headPos.set(0, EYE_Y, this.R + 0.24);
+    if (this.camMode === 'front') {
+      // segunda persona: adelante tuyo, mirándote a la cara
+      const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+      this.camera.position.copy(this.headPos).addScaledVector(fwd, CAM_FRONT.dist).add(new THREE.Vector3(0, CAM_FRONT.up, 0));
+      this.camera.lookAt(this.headPos.clone().add(new THREE.Vector3(0, -0.12, 0)));
+    }
+  }
+
+  // Límites de hacia dónde se puede mirar (sentado no se da vuelta del todo).
+  clampView() {
+    if (this.spectator) return;
+    const { clamp } = THREE.MathUtils;
+    this.tYaw = clamp(this.tYaw, -2.0, 2.0);
+    this.tPitch = clamp(this.tPitch, -1.25, 0.35);
+    this.yaw = clamp(this.yaw, -2.0, 2.0);
+    this.pitch = clamp(this.pitch, -1.25, 0.35);
   }
 
   lookAtSeat(seat) {
     if (this.spectator) return;
     if (seat === 'table') {
-      this.animateView(this.yaw * 0.3, -0.78);
+      this.animateView(this.tYaw * 0.3, -0.78);
       return;
     }
     const c = this.chars.get(seat);
     if (!c) return;
-    const p = c.mesh.position.clone().sub(this.camera.position);
+    const p = c.mesh.position.clone().sub(this.headPos);
     const yaw = Math.atan2(-p.x, -p.z);
     this.animateView(yaw, -0.12);
   }
 
+  // Gira la cabeza hacia (yaw, pitch); el frame la lleva hasta ahí con suavidad.
   animateView(yaw, pitch) {
-    const y0 = this.yaw;
-    const p0 = this.pitch;
-    this.tween(320, (t) => {
-      this.yaw = y0 + (yaw - y0) * ease(t);
-      this.pitch = p0 + (pitch - p0) * ease(t);
-      this.applyCamera();
-    });
+    this.tYaw = yaw;
+    this.tPitch = pitch;
+    this.clampView();
   }
 
   computeLookTarget() {
     if (this.spectator) return null;
     if (this.pitch < -0.55) return 'table';
-    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
-    fwd.y = 0;
-    fwd.normalize();
+    const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     let best = null;
     let bestA = 0.34;
     for (const [seat, c] of this.chars) {
-      if (!c.mesh.visible) continue;
-      const d = c.mesh.position.clone().sub(this.camera.position);
+      if (c.self || !c.present) continue;
+      const d = c.mesh.position.clone().sub(this.headPos);
       d.y = 0;
       d.normalize();
       const a = Math.acos(THREE.MathUtils.clamp(fwd.dot(d), -1, 1));
@@ -645,7 +1201,7 @@ export class TableScene {
     el.addEventListener('pointerdown', (e) => {
       this.setPointer(e);
       const card = this.pickHand();
-      down = { x: e.clientX, y: e.clientY, yaw: this.yaw, pitch: this.pitch, card };
+      down = { x: e.clientX, y: e.clientY, yaw: this.tYaw, pitch: this.tPitch, card };
       moved = 0;
       el.setPointerCapture(e.pointerId);
     });
@@ -664,13 +1220,12 @@ export class TableScene {
         return;
       }
       const k = 2.6 / el.clientWidth;
-      this.yaw = down.yaw - dx * k * (this.spectator ? 1.4 : 1);
-      this.pitch = down.pitch - dy * k;
-      this.applyCamera();
+      this.tYaw = down.yaw - dx * k * (this.spectator ? 1.4 : 1);
+      this.tPitch = down.pitch - dy * k;
+      this.clampView();
     });
     const up = (e) => {
       if (down && moved <= 6) this.click(e);
-      if (this.dragging) this.onReorder?.(this.handCards.map((c) => c.userData.id));
       this.dragging = null;
       down = null;
       this.updateHover();
@@ -680,14 +1235,15 @@ export class TableScene {
       down = null;
       this.dragging = null;
     });
+    el.addEventListener('pointerleave', () => (this.hoverTable = null));
     el.addEventListener('dblclick', (e) => {
       this.setPointer(e);
       const card = this.pickHand();
       if (card && this.onCardDouble) this.onCardDouble(card.userData.id);
     });
     el.addEventListener('wheel', (e) => {
-      this.pitch -= e.deltaY * 0.0015;
-      this.applyCamera();
+      this.tPitch -= e.deltaY * 0.0015;
+      this.clampView();
     }, { passive: true });
     this.keys = new Set();
     window.addEventListener('keydown', (e) => {
@@ -713,6 +1269,7 @@ export class TableScene {
   }
 
   setPointer(e) {
+    this.pointerPx = { x: e.clientX, y: e.clientY };
     const r = this.renderer.domElement.getBoundingClientRect();
     this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   }
@@ -736,18 +1293,101 @@ export class TableScene {
     const card = this.pickHand();
     this.hover = card;
     this.renderer.domElement.style.cursor = card ? 'grab' : 'default';
+    this.hoverTable = card ? null : this.pickTable();
+  }
+
+  // Carta de la mesa bajo el puntero (la más cercana a la cámara, o sea la de arriba).
+  pickTable() {
+    if (!this.tableCards.size) return null;
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const hit = this.raycaster.intersectObjects([...this.tableCards.values()], true)[0];
+    let o = hit?.object;
+    while (o && !o.userData.front) o = o.parent;
+    return o || null;
+  }
+
+  // En el celular no hay mouse: tocar una carta muestra su cartelito un rato.
+  showCardTip(card) {
+    if (card) card.userData.labelUntil = performance.now() + TIMING.cardLabel;
+  }
+
+  // Cartelitos de las cartas de la mesa: quedan sobre la parte de la carta que no tapa la siguiente.
+  updateCardLabels() {
+    if (this.pendingLabels) {
+      this.pendingLabels = false;
+      this.container.appendChild(this.cardLabels);
+    }
+    const now = performance.now();
+    const p = new THREE.Vector3();
+    for (const [key, el] of this.cardLabelEls) {
+      if (this.tableCards.has(key)) continue;
+      el.remove();
+      this.cardLabelEls.delete(key);
+    }
+    for (const [key, card] of this.tableCards) {
+      const { id, faceDown, burned } = card.userData;
+      let el = this.cardLabelEls.get(key);
+      const [seat, idx] = key.split(':').map(Number);
+      // dos encimadas: la de abajo no se ve, no lleva cartel
+      const top = this.tableCards.get(`${seat}:${idx + 1}`);
+      const covered = top && top.position.distanceTo(card.position) < CARD_H * 0.2;
+      if (!id || id === 'back' || id === 'blank' || faceDown || covered) {
+        if (el) el.style.display = 'none';
+        continue;
+      }
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'card-label';
+        this.cardLabels.appendChild(el);
+        this.cardLabelEls.set(key, el);
+      }
+      const name = cardName(id);
+      const text = name[0].toUpperCase() + name.slice(1) + (burned ? ' · quemada' : '');
+      if (el.textContent !== text) el.textContent = text;
+      p.copy(card.position).addScaledVector(this.seatDir(seat), CARD_H * TABLE_CARD_SCALE * 0.28).project(this.camera);
+      const visible = p.z < 1 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1 && (now < (card.userData.labelUntil || 0) || this.hoverTable === card);
+      el.style.display = visible ? '' : 'none';
+      if (visible) el.style.transform = `translate(calc(${((p.x + 1) / 2) * this.viewW}px - 50%), calc(${((1 - p.y) / 2) * this.viewH}px - 50%))`;
+    }
+  }
+
+  // Irse al mazo: las cartas que le quedaban a cada uno vuelan boca abajo hasta el mazo.
+  // list: [{ seat, cards }] (cuántas tenía); para las tuyas, salen desde donde estaban en tu mano.
+  foldCards(list) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !this.deck) return;
+    const deck = this.deck.getWorldPosition(new THREE.Vector3()).setY(TABLE_Y + 0.03);
+    const mine = Object.values(this.lastHandPos || {});
+    list.forEach(({ seat, cards }) => {
+      for (let i = 0; i < cards; i++) {
+        const start = !this.spectator && seat === this.me && mine[i] ? mine[i].clone() : this.handOrigin(seat);
+        setTimeout(() => {
+          const card = makeCard('back', true, this.seatDecks[seat] || null);
+          card.rotation.set(Math.PI / 2, 0, this.seatAngle(seat));
+          card.position.copy(start);
+          this.scene.add(card);
+          this.tween(FOLD_MS, (t) => {
+            const e = easeOut(t);
+            card.position.lerpVectors(start, deck, e);
+            card.position.y += Math.sin(Math.PI * e) * 0.14;
+            card.rotation.z = this.seatAngle(seat) + e * 1.4;
+          }, () => this.scene.remove(card));
+        }, i * FOLD_GAP);
+      }
+    });
   }
 
   click(e) {
     this.setPointer(e);
     const card = this.pickHand();
     if (card && this.onCardClick) this.onCardClick(card.userData.id);
+    // en el celular no hay hover: tocar una carta de la mesa muestra su nombre un momento
+    if (!card && e.pointerType !== 'mouse') this.showCardTip(this.pickTable());
   }
 
   // ------------------------------------------------------------ mis cartas (en la mano, pegadas a la cámara)
   // Colores de tu propia mano y manga (los de tu personaje).
   setMyLook(look) {
-    const sleeve = look.shirt === 'jacket' ? look.cloth2 : look.cloth;
+    const sleeve = sleeveOf(look);
     const key = look.skin[0] + sleeve;
     if (this.handKey === key) return;
     this.handKey = key;
@@ -768,7 +1408,9 @@ export class TableScene {
   }
 
   setMyCards(cards, selected) {
-    const ids = cards.join(',');
+    // tu mano también se ve con la baraja que tenés puesta (y se rearma si la cambiás)
+    const deck = this.spectator ? null : this.seatDecks[this.me] || null;
+    const ids = `${deck || ''}|${cards.join(',')}`;
     if (ids !== this.handIds) {
       this.handIds = ids;
       // guardo dónde estaba cada carta para que la mano la lleve desde ahí hasta la mesa
@@ -784,7 +1426,7 @@ export class TableScene {
         return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
       });
       this.handCards = sorted.map((id) => {
-        const c = makeCard(id, false);
+        const c = makeCard(id, false, deck);
         c.scale.setScalar(1.1);
         c.traverse((o) => {
           if (o.material) {
@@ -797,7 +1439,11 @@ export class TableScene {
       });
     }
     this.selected = selected;
-    this.choosing = null;
+  }
+
+  // Píxeles de abajo de la pantalla tapados por la interfaz (en celular el panel va a todo el ancho).
+  setBottomInset(px) {
+    this.bottomInset = Math.max(0, px || 0);
   }
 
   layoutHand(dt) {
@@ -805,11 +1451,17 @@ export class TableScene {
     if (this.handCards.length) this.handOrder = this.handCards.map((c) => c.userData.id);
     // cuanto más mirás para abajo, más se baja la mano (para ver la mesa)
     const lowered = THREE.MathUtils.clamp((-this.pitch - 0.35) / 0.45, 0, 1);
-    const pivot = new THREE.Vector3(0.03, -0.32 - lowered * 0.1, -0.62);
+    // si la interfaz tapa la parte de abajo, la mano sube lo justo (suave)
+    const h = this.renderer.domElement.clientHeight || 1;
+    const depth = HAND_DEPTH * this.handGroup.scale.z; // profundidad real después de compensar el FOV
+    const lift = ((this.bottomInset || 0) / h) * 2 * tanHalf(this.camera.fov) * depth;
+    this.handLift = damp(this.handLift || 0, lift, 10, dt);
+    // la mano va un poco a la derecha: así no tapa las cartas que tiraste (quedan adelante tuyo, al centro)
+    const pivot = new THREE.Vector3(HAND_X, -0.32 - lowered * 0.1 + this.handLift, -HAND_DEPTH);
     const mid = (n - 1) / 2;
     this.handCards.forEach((c, i) => {
       const a = (mid - i) * 0.3;
-      const isSel = this.selected === c.userData.id || this.choosingTopId === c.userData.id;
+      const isSel = this.selected === c.userData.id;
       const isHover = this.hover === c || this.dragging === c;
       const len = 0.1 + (isSel ? 0.05 : isHover ? 0.02 : 0);
       const target = new THREE.Vector3(pivot.x - Math.sin(a) * len, pivot.y + Math.cos(a) * len, pivot.z + i * 0.002);
@@ -818,7 +1470,10 @@ export class TableScene {
       c.traverse((o) => (o.renderOrder = 10 + i));
     });
     if (this.palm) {
+      // con un personaje 3D, tus manos son las del modelo: las dibujadas no se ven (pero siguen marcando dónde va la mano)
+      const rigHands = !this.spectator && !!this.chars.get(this.me)?.rig;
       this.palm.visible = this.thumb.visible = n > 0;
+      this.palm.material.opacity = this.thumb.material.opacity = rigHands ? 0 : 1;
       this.palm.position.set(pivot.x - 0.035, pivot.y - 0.035, pivot.z - 0.01);
       this.thumb.position.set(pivot.x - 0.05, pivot.y + 0.0, pivot.z + 0.01);
       this.thumb.rotation.z = 0.1;
@@ -827,7 +1482,13 @@ export class TableScene {
 
   // Mano derecha que acompaña a la carta hasta la mesa y después se retira.
   reachWith(card, ms) {
-    if (!this.reachTex) return;
+    const mine = this.spectator ? null : this.chars.get(this.me);
+    if (mine?.rig) {
+      const now = performance.now();
+      mine.reach = { t0: now, until: now + ms + 260, follow: card };
+      return;
+    }
+    if (!this.reachTex || this.camMode !== 'first') return;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: this.reachTex, transparent: true, alphaTest: 0.05, depthTest: false }));
     m.renderOrder = 50;
     this.scene.add(m);
@@ -856,8 +1517,9 @@ export class TableScene {
   }
 
   // ------------------------------------------------------------ cartas en la mesa
-  // table: por asiento, lista de {c, faceDown, stacked}. reveal: mostrar las tapadas (fin de mano).
+  // table: por asiento, lista de { c, faceDown, under, burned } (ver engine.viewFor).
   syncTable(table, { animate = true } = {}) {
+    this.shadowDirty = true;
     const seen = new Set();
     table.forEach((list, seat) => {
       const poses = this.tablePoses(seat, list);
@@ -868,7 +1530,9 @@ export class TableScene {
         const face = p.c || (p.faceDown ? 'back' : 'blank');
         const pose = poses[idx];
         if (!card) {
-          card = makeCard(face, true);
+          card = makeCard(face, true, this.seatDecks[seat] || null);
+          card.userData.labelUntil = animate && labelsOn() ? performance.now() + THROW_MS + TIMING.cardLabel : 0;
+          card.scale.setScalar(TABLE_CARD_SCALE);
           card.userData.faceDown = p.faceDown;
           this.scene.add(card);
           this.tableCards.set(key, card);
@@ -878,14 +1542,21 @@ export class TableScene {
           if (animate) {
             const mine = !this.spectator && seat === this.me;
             const start = (mine && this.lastHandPos?.[p.c]) || this.handOrigin(seat);
-            if (mine) this.reachWith(card, 420);
+            if (mine) this.reachWith(card, THROW_MS);
+            else {
+              const ch = this.chars.get(seat);
+              if (ch?.rig) {
+                const now = performance.now();
+                ch.reach = { t0: now - 120, until: now + THROW_MS + 200, to: pose.pos.clone() };
+              }
+            }
             const q0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.4, this.seatAngle(seat), 0));
             card.position.copy(start);
             card.quaternion.copy(q0);
-            this.tween(420, (t) => {
-              const e = ease(t);
+            this.tween(THROW_MS, (t) => {
+              const e = easeOut(t);
               card.position.lerpVectors(start, pose.pos, e);
-              card.position.y += Math.sin(Math.PI * t) * 0.12;
+              card.position.y += Math.sin(Math.PI * e) * 0.08;
               card.quaternion.slerpQuaternions(q0, endQ, e);
             });
           } else {
@@ -894,7 +1565,20 @@ export class TableScene {
           }
         } else {
           setCardFace(card, face);
+          if (card.userData.faceDown && !p.faceDown) {
+            // se dio vuelta (mostró los tantos): queda boca arriba
+            card.userData.faceDown = false;
+            card.userData.labelUntil = labelsOn() ? performance.now() + 500 + TIMING.cardLabel : 0;
+            const q0 = card.quaternion.clone();
+            const q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), pose.rot));
+            const y0 = card.position.y;
+            this.tween(500, (t) => {
+              card.quaternion.slerpQuaternions(q0, q1, t);
+              card.position.y = y0 + Math.sin(Math.PI * t) * 0.06;
+            });
+          }
         }
+        if (p.burned) burnCard(card);
       });
     });
     for (const [key, card] of this.tableCards) {
@@ -906,26 +1590,48 @@ export class TableScene {
   }
 
   // Como en la mesa de verdad: cada carta nueva va encima de la anterior, corrida hacia el centro,
-  // así se ve un pedazo de la de primera y de segunda. La "encimada" casi la tapa entera.
+  // así se ve un pedazo de la de primera y de segunda. Dos encimadas: la de arriba casi alineada.
   tablePoses(seat, list) {
     const d = this.seatDir(seat);
     const a = this.seatAngle(seat);
     const tangent = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
-    const start = this.R * (this.n === 2 ? 0.55 : 0.62);
-    const step = CARD_H * 0.36;
+    // las tuyas, más hacia el centro: si no, la mano (que se dibuja encima de todo) las tapa
+    const mine = !this.spectator && seat === this.me;
+    const start = this.R * (mine ? MY_TABLE_START : this.n === 2 ? 0.55 : 0.62);
+    const step = CARD_H * TABLE_CARD_SCALE * 0.36;
     const jitter = [0, 0.006, -0.005];
     const tilt = [0.02, -0.05, 0.04];
     const out = [];
     let radial = start;
     let side = 0;
     let rot = a;
+    // las que mostrás (los tantos o "mostrá lo que tenías") van en fila, una al lado de la otra, para que se lean
+    // todas; arrancan después de las que ya tiraste
+    const shown = list.filter((p) => p.shown);
+    const playedN = list.length - shown.length;
+    const gap = CARD_W * TABLE_CARD_SCALE * SHOWN_GAP;
+    const rowRadial = start - step * Math.max(0, playedN - 1) - (playedN ? CARD_H * TABLE_CARD_SCALE * 1.05 : 0);
+    let k = 0;
     list.forEach((p, idx) => {
+      if (p.shown) {
+        const off = (k++ - (shown.length - 1) / 2) * gap;
+        const pos = d.clone().multiplyScalar(rowRadial).addScaledVector(tangent, off + (mine ? MY_TABLE_SIDE : 0));
+        pos.y = TABLE_Y + 0.002 + idx * 0.0018;
+        out.push({ pos, rot: a });
+        return;
+      }
       if (idx > 0) {
-        if (p.over) {
-          // tiro doble: la de arriba casi tapa la de abajo, pero se nota un poquito
-          radial -= 0.013;
-          side += 0.009;
-          rot += 0.075;
+        if (p.over && !this.spectator && seat === this.me) {
+          // tus dos encimadas, en tu pantalla: la de arriba corrida para que veas que abajo hay otra
+          // (los demás las siguen viendo casi alineadas)
+          radial -= step * 0.45;
+          side += 0.035;
+          rot += 0.14;
+        } else if (p.over) {
+          // dos encimadas: la de arriba queda casi alineada con la de abajo (apenas se nota)
+          radial -= 0.003;
+          side += 0.002;
+          rot += 0.02;
         } else {
           radial -= step;
           side = jitter[idx % 3];
@@ -934,7 +1640,7 @@ export class TableScene {
       } else {
         rot = a + tilt[0];
       }
-      const pos = d.clone().multiplyScalar(radial).addScaledVector(tangent, side);
+      const pos = d.clone().multiplyScalar(radial).addScaledVector(tangent, side + (mine ? MY_TABLE_SIDE : 0));
       pos.y = TABLE_Y + 0.002 + idx * 0.0018;
       out.push({ pos, rot });
     });
@@ -942,6 +1648,8 @@ export class TableScene {
   }
 
   handOrigin(seat) {
+    const ch = this.chars.get(seat);
+    if (ch?.rig && ch.present && !(ch.self && this.camMode === 'first')) return ch.rig.at('RightHand');
     if (!this.spectator && seat === this.me) {
       return new THREE.Vector3(0, 1.0, this.R + 0.25);
     }
@@ -960,15 +1668,42 @@ export class TableScene {
   setDealer(seat) {
     if (!this.deck || seat == null || this.dealingAnim) return;
     const { pos, rot } = this.deckSpot(seat);
+    this.shadowDirty = true;
     this.deck.position.copy(pos);
     this.deck.rotation.y = rot;
     this.deck.visible = true;
+    this.resetDeck();
+  }
+
+  // Las dos mitades del mazo, una arriba de la otra, sin desplazamientos: el mazo entero.
+  // La muestra: boca arriba debajo del mazo, cruzada, asomando la mitad (se mueve con el mazo).
+  setMuestra(id) {
+    if (!this.deck || this.muestraId === id) return;
+    this.muestraId = id;
+    if (this.muestraCard) {
+      this.deck.remove(this.muestraCard);
+      this.muestraCard = null;
+    }
+    if (!id) return;
+    const card = makeCard(id, true);
+    card.rotation.set(-Math.PI / 2, 0, Math.PI / 2); // acostada y cruzada respecto del mazo
+    card.position.set(CARD_H * 0.32, 0.0004, 0);
+    this.muestraCard = card;
+    this.deck.add(card);
+  }
+
+  resetDeck() {
+    this.deckLow.position.set(0, 0.005, 0);
+    this.deckHigh.position.set(0, 0.015, 0);
+    this.deckLow.rotation.set(0, 0, 0);
+    this.deckHigh.rotation.set(0, 0, 0);
   }
 
   // Animación de una mano nueva (dura lo mismo que la pausa del servidor):
   // el mazo pasa al que reparte, se mezcla, corta el de la izquierda y se reparte de a una
   // hacia la derecha empezando por la mano. onCard(asiento) se llama cuando llega cada carta.
-  dealAnim({ dealer, cutter, mano, n, onCard, onDone }) {
+  // seats: a quiénes se reparte (todos, salvo en un duelo de pica-pica)
+  dealAnim({ dealer, cutter, mano, n, seats = null, onCard, onDone }) {
     if (!this.deck) return;
     this.dealingAnim = true;
     const d = this.deck;
@@ -978,11 +1713,10 @@ export class TableScene {
     const fromRot = d.rotation.y;
     const D = this.deckSpot(dealer);
     const C = this.deckSpot(cutter);
-    lo.position.set(0, 0.005, 0);
-    hi.position.set(0, 0.015, 0);
+    this.resetDeck();
     d.visible = true;
     // 1) el mazo llega al que reparte y se mezcla (dos mitades que se separan y se intercalan)
-    this.tween(1100, (t) => {
+    this.tween(TIMING.shuffle, (t) => {
       const k = Math.min(1, t * 4);
       d.position.lerpVectors(from, D.pos, ease(k));
       d.rotation.y = fromRot + (D.rot - fromRot) * ease(k);
@@ -996,11 +1730,9 @@ export class TableScene {
         lo.rotation.z = -f * 0.25;
       }
     }, () => {
-      lo.position.set(0, 0.005, 0);
-      hi.position.set(0, 0.015, 0);
-      hi.rotation.z = lo.rotation.z = 0;
+      this.resetDeck();
       // 2) corta el de la izquierda: el mazo va hasta él, levanta la mitad de arriba y la pone abajo
-      this.tween(800, (t) => {
+      this.tween(TIMING.cut, (t) => {
         if (t < 0.3) d.position.lerpVectors(D.pos, C.pos, ease(t / 0.3));
         else if (t < 0.55) {
           const k = (t - 0.3) / 0.25;
@@ -1011,20 +1743,21 @@ export class TableScene {
           hi.position.set(0.13 * (1 - ease(k)), 0.015 - 0.01 * ease(k), 0);
         } else d.position.lerpVectors(C.pos, D.pos, ease((t - 0.75) / 0.25));
       }, () => {
-        const ly = lo.position.y;
-        lo.position.y = hi.position.y;
-        hi.position.y = ly;
+        // la mitad que se levantó quedó abajo: se intercambian los nombres y el mazo queda entero
         [this.deckLow, this.deckHigh] = [hi, lo];
+        d.position.copy(D.pos);
+        this.resetDeck();
         // 3) reparte de a una, hacia la derecha, empezando por la mano
-        const total = n * 3;
+        const order = Array.from({ length: n }, (_, k) => (mano + k) % n).filter((s) => !seats || seats.includes(s));
+        const total = order.length * 3;
         for (let k = 0; k < total; k++) {
-          const seat = (mano + (k % n)) % n;
-          setTimeout(() => this.flyCard(D.pos, seat, () => onCard?.(seat)), k * 170);
+          const seat = order[k % order.length];
+          setTimeout(() => this.flyCard(D.pos, seat, () => onCard?.(seat)), k * TIMING.dealStep);
         }
         setTimeout(() => {
           this.dealingAnim = false;
           onDone?.();
-        }, total * 170 + 260);
+        }, total * TIMING.dealStep + TIMING.dealTail);
       });
     });
   }
@@ -1037,8 +1770,8 @@ export class TableScene {
     const end = this.handOrigin(seat);
     card.position.copy(start);
     this.scene.add(card);
-    this.tween(240, (t) => {
-      card.position.lerpVectors(start, end, ease(t));
+    this.tween(FLY_MS, (t) => {
+      card.position.lerpVectors(start, end, easeOut(t));
       card.position.y += Math.sin(Math.PI * t) * 0.06;
     }, () => {
       this.scene.remove(card);
@@ -1056,20 +1789,39 @@ export class TableScene {
     if (!this.spectator && seat === this.me) return null;
     const c = this.chars.get(seat);
     if (!c) return null;
+    if (c.rig) {
+      const p = c.rig.at('HeadTop_End').add(new THREE.Vector3(0, 0.08, 0)).project(this.camera);
+      const behind = p.z > 1;
+      return { x: ((p.x + 1) / 2) * this.viewW, y: ((1 - p.y) / 2) * this.viewH, behind, visible: !behind && Math.abs(p.x) < 1.15 && Math.abs(p.y) < 1.2 };
+    }
     const p = c.mesh.position.clone();
     p.y = 1.66; // un poco arriba de la cabeza
     p.project(this.camera);
     const behind = p.z > 1;
-    const r = this.renderer.domElement.getBoundingClientRect();
-    return { x: ((p.x + 1) / 2) * r.width, y: ((1 - p.y) / 2) * r.height, behind, visible: !behind && Math.abs(p.x) < 1.15 && Math.abs(p.y) < 1.2 };
+    return { x: ((p.x + 1) / 2) * this.viewW, y: ((1 - p.y) / 2) * this.viewH, behind, visible: !behind && Math.abs(p.x) < 1.15 && Math.abs(p.y) < 1.2 };
   }
 
   resize() {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h);
+    this.viewW = w;
+    this.viewH = h;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+  }
+
+  // Un error en un cuadro no puede cortar el ciclo de dibujo: si lo corta, la mesa queda congelada (con las
+  // cartas que estaban volando pegadas a la cámara) aunque el juego siga.
+  safeFrame() {
+    try {
+      this.frame();
+    } catch (err) {
+      console.error('cuadro', err);
+      try {
+        this.renderer.render(this.scene, this.camera);
+      } catch {}
+    }
   }
 
   frame() {
@@ -1079,43 +1831,98 @@ export class TableScene {
     const k = this.keys;
     if (k && k.size) {
       const sp = 1.8 * dt;
-      if (k.has('a') || k.has('arrowleft')) this.yaw += sp;
-      if (k.has('d') || k.has('arrowright')) this.yaw -= sp;
-      if (k.has('w') || k.has('arrowup')) this.pitch += sp * 0.8;
-      if (k.has('s') || k.has('arrowdown')) this.pitch -= sp * 0.8;
+      if (k.has('a') || k.has('arrowleft')) this.tYaw += sp;
+      if (k.has('d') || k.has('arrowright')) this.tYaw -= sp;
+      if (k.has('w') || k.has('arrowup')) this.tPitch += sp * 0.8;
+      if (k.has('s') || k.has('arrowdown')) this.tPitch -= sp * 0.8;
+      this.clampView();
+    }
+    // la cámara sigue al objetivo con suavidad (sin saltos al arrastrar ni al elegir a quién mirar)
+    if (Math.abs(this.tYaw - this.yaw) > 1e-4 || Math.abs(this.tPitch - this.pitch) > 1e-4) {
+      this.yaw = damp(this.yaw, this.tYaw, CAM_RATE, dt);
+      this.pitch = damp(this.pitch, this.tPitch, CAM_RATE, dt);
       this.applyCamera();
+    }
+    // lo que se mueve en el ambiente (nubes, estrellas, pétalos, faroles): si falla, la mesa sigue
+    try {
+      this.updateFade(now);
+      this.envUpdate?.(now, dt);
+    } catch (err) {
+      console.error('ambiente', err);
+      this.envUpdate = null;
     }
     // las animaciones que se encadenan (en done) se agregan a la lista nueva, no se pierden
     const running = this.tweens;
     this.tweens = [];
     const keep = running.filter((tw) => {
       const t = Math.min(1, (now - tw.t0) / tw.ms);
-      tw.fn(t);
-      if (t >= 1) {
-        tw.done?.();
+      // una animación que falla se descarta (y la carta queda donde termina): no frena a las demás
+      try {
+        tw.fn(t);
+        if (t >= 1) {
+          tw.done?.();
+          return false;
+        }
+      } catch (err) {
+        console.error('animación', err);
+        try {
+          tw.fn(1);
+          tw.done?.();
+        } catch {}
         return false;
       }
       return true;
     });
     this.tweens = keep.concat(this.tweens);
     // zoom temporal manteniendo Z (o el botón de zoom)
-    const baseFov = this.camera.aspect < 1 ? 78 : 62;
-    const wantFov = (k && k.has('z')) || this.zoomHeld ? baseFov * 0.38 : baseFov;
+    const orient = this.camera.aspect < 1 ? 'portrait' : 'landscape';
+    const baseFov = FOV[orient];
+    const wantFov = (k && k.has('z')) || this.zoomHeld ? baseFov * FOV.zoom : baseFov;
+    // acercar la mano solo en profundidad: con el FOV más amplio se sigue viendo del mismo tamaño
+    this.handGroup.scale.z = tanHalf(HAND_DESIGN_FOV[orient]) / tanHalf(baseFov);
     if (Math.abs(this.camera.fov - wantFov) > 0.05) {
       this.camera.fov += (wantFov - this.camera.fov) * Math.min(1, dt * 12);
       this.camera.updateProjectionMatrix();
     }
-    this.handGroup.visible = this.camera.fov > baseFov * 0.7;
+    this.handGroup.visible = this.camera.fov > baseFov * 0.7 && this.camMode !== 'front';
     this.layoutHand(dt);
+    this.redrawsLeft = 1;
     for (const c of this.chars.values()) {
-      this.updateCharacter(c, now, dt);
+      if (c.rig) {
+        c.mesh.visible = false;
+        try {
+          this.updateRig(c, now, dt);
+        } catch (err) {
+          console.error('personaje 3D', c.seat, err);
+        }
+        continue;
+      }
+      // el tuyo (dibujado) solo se ve en segunda persona (de frente)
+      if (c.self) {
+        c.mesh.visible = c.present && this.camMode !== 'first';
+        if (!c.mesh.visible) continue;
+      }
+      // billboard: el recorte siempre mira a la cámara (solo gira en Y)
+      c.mesh.rotation.y = Math.atan2(this.camera.position.x - c.mesh.position.x, this.camera.position.z - c.mesh.position.z);
+      // respira un poquito
+      c.mesh.position.y = CHAR_H / 2 + Math.sin(now / 900 + c.seat) * 0.003;
+      try {
+        this.updateCharacter(c, now, dt);
+      } catch (err) {
+        console.error('personaje', c.seat, err);
+      }
     }
     const target = this.computeLookTarget();
     if (target !== this.lookTarget) {
       this.lookTarget = target;
       this.onLook?.(target);
     }
+    if (this.light && (this.shadowDirty || running.length)) {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.shadowDirty = false;
+    }
     this.onFrame?.();
     this.renderer.render(this.scene, this.camera);
+    this.updateCardLabels();
   }
 }

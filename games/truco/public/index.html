@@ -1,93 +1,105 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-AR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Truco · cadalado</title>
-  <meta name="description" content="Truco argentino online en 3D: 1 vs 1, 2 vs 2 y 3 vs 3, con señas, chat y salas privadas.">
-  <meta name="theme-color" content="#1a120c">
+  <meta name="description" content="Truco argentino online en 3D en cadalado: 1 vs 1, 2 vs 2 y 3 vs 3, con señas de verdad, envido, flor, pica-pica y tus skins de cadalado en la mesa.">
+  <meta name="theme-color" content="#121212">
   <link rel="icon" href="/truco/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500;1,700&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..800&family=Barlow+Condensed:wght@700;800;900&display=swap">
   <link rel="stylesheet" href="/truco/css/truco.css">
-  <script type="importmap">{ "imports": { "three": "/truco/vendor/three.module.min.js" } }</script>
-<link rel="stylesheet" href="/comun/animaciones.css"><script src="/comun/animar.js"></script></head>
+  <link rel="stylesheet" href="/truco/css/cadalado.css">
+  <!-- el mismo three.js que el resto de cadalado: las skins se leen con su GLTFLoader -->
+  <script type="importmap">{ "imports": { "three": "/comun/vendor/three.module.min.js" } }</script>
+</head>
 <body>
-  <!-- ============ MENÚ ============ -->
-  <section id="menu" class="screen">
-    <div class="menu-fondo" aria-hidden="true"><img src="/img/truco-poster.webp" alt=""><span class="menu-pausa"><i></i><i></i>En pausa</span></div>
-    <header class="menu-head">
-      <a href="/" class="back-link">← cadalado</a>
-      <h1>Truco <span>argentino</span></h1>
-      <p class="tag">En 3D, online, con señas de verdad. Sin flor.</p>
-      <button class="btn primary torneo-btn" type="button" id="torneo-btn">🏆 Torneo de Truco · 100.000 fichas · Ver ranking</button>
+  <!-- ============ MENÚ (cadalado) ============ -->
+  <section id="menu" class="screen hidden ct">
+    <div class="ct-fondo" aria-hidden="true"></div>
+    <header class="ct-head">
+      <a href="/" class="ct-volver">← cadalado</a>
+      <div class="ct-titulo">
+        <h1>Truco <span>· Trukeados</span></h1>
+        <p>Truco argentino en 3D, con señas de verdad. Sentate con tu skin de cadalado.</p>
+      </div>
+      <button class="ct-torneo" type="button" id="torneo-btn"><b>Torneo de Truco</b><small>100.000 fichas en premios · ver ranking</small></button>
     </header>
 
-    <div class="menu-grid">
-      <div class="panel">
-        <label class="field">Tu nombre
-          <input id="name" maxlength="20" placeholder="¿Cómo te llaman en la mesa?" autocomplete="nickname">
-        </label>
-
-        <h2>Partida rápida</h2>
-        <p class="hint">Te sienta en una mesa pública que esté esperando gente, o abre una nueva.</p>
-        <div class="row three" id="quick">
-          <button class="btn big" data-mode="1v1">1 vs 1</button>
-          <button class="btn big" data-mode="2v2">2 vs 2</button>
-          <button class="btn big" data-mode="3v3">3 vs 3</button>
-        </div>
-
-        <h2>Unirte con código</h2>
-        <form id="join-form" class="row">
-          <input id="join-code" maxlength="5" placeholder="ABCDE" autocomplete="off" spellcheck="false">
-          <button class="btn primary">Entrar</button>
-        </form>
-        <p class="hint">También podés entrar con el enlace que te pasen: <code>/truco/sala/CÓDIGO</code></p>
+    <div class="ct-grilla">
+      <div class="ct-card ct-skin">
+        <h2>Tu personaje</h2>
+        <div class="ct-yo"><span id="me-av"></span><span><b id="me-name">…</b><small id="me-sub"></small></span></div>
+        <div class="ct-skin-vista"><img id="skin-foto" alt=""><b id="skin-nombre"></b></div>
+        <div class="ct-skins" id="skins" role="listbox" aria-label="Elegí tu skin"></div>
+        <p class="ct-nota" id="skin-nota"></p>
       </div>
 
-      <div class="panel">
-        <h2>Crear sala</h2>
-        <form id="create-form">
-          <div class="field">Modo
-            <div class="seg" data-name="mode">
-              <button type="button" data-v="1v1" class="on">1 vs 1</button>
-              <button type="button" data-v="2v2">2 vs 2</button>
-              <button type="button" data-v="3v3">3 vs 3</button>
-            </div>
+      <div class="ct-card ct-jugar">
+        <div class="ct-bloque" id="quick">
+          <h2>Partida rápida <small>contra gente, por ELO</small></h2>
+          <div class="ct-modos">
+            <button type="button" data-mode="1v1"><b>1 vs 1</b><small id="quick-elo-1v1"></small></button>
+            <button type="button" data-mode="2v2"><b>2 vs 2</b><small id="quick-elo-2v2"></small></button>
+            <button type="button" data-mode="3v3"><b>3 vs 3</b><small id="quick-elo-3v3"></small></button>
           </div>
-          <div class="field">Puntos
-            <div class="seg" data-name="target">
-              <button type="button" data-v="30" class="on">30 (malas y buenas)</button>
-              <button type="button" data-v="15">15</button>
-            </div>
+        </div>
+        <div class="ct-bloque" id="practice">
+          <h2>Contra bots <small>para practicar</small></h2>
+          <div class="ct-modos chicos">
+            <button type="button" data-mode="1v1"><b>1 vs 1</b></button>
+            <button type="button" data-mode="2v2"><b>2 vs 2</b></button>
+            <button type="button" data-mode="3v3"><b>3 vs 3</b></button>
           </div>
-          <div class="field">Sala
-            <div class="seg" data-name="isPublic">
-              <button type="button" data-v="0" class="on">Privada (con código)</button>
-              <button type="button" data-v="1">Pública</button>
-            </div>
+        </div>
+        <div class="ct-bloque">
+          <h2>Con amigos <small>tus reglas, tu mesa</small></h2>
+          <div class="ct-fila">
+            <button class="ct-btn primario" id="create" type="button">Armar una mesa</button>
+            <form id="join-form" class="ct-codigo">
+              <input id="join-code" maxlength="5" placeholder="Código" inputmode="numeric" pattern="[0-9]*" autocomplete="off" spellcheck="false" aria-label="Código de la mesa">
+              <button class="ct-btn">Entrar</button>
+            </form>
           </div>
-          <label class="check"><input type="checkbox" id="ayudas"> Mostrar quién ganó cada ronda (más fácil, pero arruina las cartas encimadas)</label>
-          <div class="row">
-            <button class="btn primary big" type="submit">Crear sala</button>
-            <button class="btn big" type="button" id="practice">Practicar con bots</button>
-          </div>
-        </form>
+        </div>
       </div>
 
-      <div class="panel wide">
-        <div class="row between">
-          <h2>Mesas públicas</h2>
-          <button class="btn small" id="refresh">Actualizar</button>
-        </div>
-        <div id="public-list" class="room-list"><p class="hint">Cargando…</p></div>
+      <div class="ct-card ct-mesas" id="public-wrap">
+        <h2>Mesas públicas <small id="public-count"></small></h2>
+        <div id="public-list" class="m-tables"></div>
+        <p class="muted hidden" id="public-none">No hay mesas abiertas ahora. Probá una partida rápida.</p>
+        <p class="ct-nota"><a href="/truco/como-jugar/" target="_blank" rel="noopener">Cómo se juega</a> · <button type="button" class="a-link" id="credits-btn">Créditos</button></p>
       </div>
     </div>
-    <footer class="credits">
-      Cartas: diseño “Naipes Libres” de Basquetteur (Wikimedia Commons), <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>, vectorizadas por gjenkins20.
-    </footer>
   </section>
+
+  <dialog id="create-dialog" class="dl">
+    <form method="dialog" id="create-form">
+      <h2>Armar una mesa</h2>
+      <fieldset><legend>Puntuación</legend><div class="dl-seg"><label><input type="radio" name="rated" value="1"><span>Por ELO</span></label><label><input type="radio" name="rated" value="0" checked><span>Sin puntuar</span></label></div><p class="dl-hint">Por ELO solo cuenta si no hay bots en la mesa.</p></fieldset>
+      <fieldset><legend>Jugadores</legend><div class="dl-seg"><label><input type="radio" name="mode" value="1v1" checked><span>1 vs 1</span></label><label><input type="radio" name="mode" value="2v2"><span>2 vs 2</span></label><label><input type="radio" name="mode" value="3v3"><span>3 vs 3</span></label></div></fieldset>
+      <fieldset><legend>Puntos</legend><div class="dl-seg"><label><input type="radio" name="target" value="15"><span>A 15</span></label><label><input type="radio" name="target" value="30" checked><span>A 30</span></label></div></fieldset>
+      <fieldset><legend>Quién entra</legend><div class="dl-seg"><label><input type="radio" name="isPublic" value="0" checked><span>Con código</span></label><label><input type="radio" name="isPublic" value="1"><span>Pública</span></label></div></fieldset>
+      <p class="dl-hint">La flor, la muestra y las trampas se eligen adentro.</p>
+      <div class="dl-foot"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Crear mesa</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="credits-dialog" class="dl cr-dialog" aria-labelledby="credits-title">
+    <form method="dialog">
+      <h2 id="credits-title">Créditos</h2>
+      <p class="dl-hint">El truco de cadalado es <a href="https://github.com/TRUKEADOS/TRUKEADOS" target="_blank" rel="noopener">Trukeados</a>, adentro de cadalado.</p>
+      <dl class="cr-list">
+        <div><dt>Cartas</dt><dd>“Naipes Libres” de Basquetteur (Wikimedia Commons), vectorizadas por gjenkins20. <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></dd></div>
+        <div><dt>Voces</dt><dd>Generadas con Piper y sherpa-onnx, voz davefx (CC0). <a href="/truco/voz/LICENCIAS.txt" target="_blank" rel="noopener">Licencias</a></dd></div>
+        <div><dt>3D</dt><dd>three.js, licencia MIT. <a href="/truco/vendor/three.LICENSE.txt" target="_blank" rel="noopener">Licencia</a></dd></div>
+        <div><dt>Tipografía</dt><dd>Hanken Grotesk, de Hanken Design Co. (Google Fonts), SIL Open Font License.</dd></div>
+      </dl>
+      <div class="dl-foot"><button class="btn primary" value="ok" autofocus>Listo</button></div>
+    </form>
+  </dialog>
 
   <!-- ============ PARTIDA ============ -->
   <section id="game" class="screen hidden">
@@ -97,56 +109,69 @@
     <div id="topbar">
       <button class="btn small ghost" id="leave" title="Salir">✕</button>
       <button class="code-chip" id="code-chip" title="Copiar enlace"><span>Sala</span><b id="room-code">-----</b></button>
-            <div class="spacer"></div>
+      <div class="spacer"></div>
       <span id="spect" class="muted"></span>
       <button class="btn small ghost" id="voice-toggle" title="Voz de los cantos">Voz: sí</button>
+      <button class="btn small ghost" id="cam-btn" title="Cambiar la vista: primera persona o de frente (segunda persona, te ves la cara). Tecla V">Vista: 1ª</button>
       <button class="btn small ghost" id="zoom-btn" title="Mantené apretada la tecla Z (o este botón) para hacer zoom">Zoom <kbd>Z</kbd></button>
       <button class="btn small ghost" id="help-btn" title="Ayuda">?</button>
       <button class="btn small ghost" id="chat-toggle" title="Chat">Chat<i id="chat-badge" class="badge hidden"></i></button>
+      <button class="btn small danger hidden" id="surrender-btn" type="button" title="Abandonar la partida: tu equipo la pierde">Rendirse</button>
     </div>
 
-    <div id="status-line"></div>
     <div id="anotador" title="Anotador"></div>
-
     <div id="look-bar"></div>
 
-    <div id="bottom">
-      <div id="tools">
-        <div class="dropdown" id="senas-dd">
-          <button class="btn" id="senas-btn">Señas</button>
-          <div class="menu hidden" id="senas-menu"></div>
-        </div>
-        <div class="dropdown" id="trampa-dd">
-          <button class="btn danger" id="trampa-btn">Mostrá las dos</button>
-          <div class="menu hidden" id="trampa-menu"></div>
+    <!-- abajo a la izquierda: señas y trampa -->
+    <div id="tools">
+      <button class="btn" id="wheel-btn" type="button" title="Tirar una frase (F)">Frases</button>
+      <div class="dropdown" id="senas-dd">
+        <button class="btn" id="senas-btn">Señas</button>
+        <div class="menu hidden" id="senas-menu"></div>
+      </div>
+      <div class="dropdown" id="trampa-dd">
+        <button class="btn danger" id="trampa-btn">Mostrá las dos</button>
+        <div class="menu hidden" id="trampa-menu"></div>
+      </div>
+    </div>
+
+    <!-- abajo a la derecha: qué pasa y qué podés hacer. El centro queda libre para tu mano. -->
+    <aside id="panel" class="hidden">
+      <div id="status-line"></div>
+      <div id="card-actions" class="hidden">
+        <span class="lbl">Carta elegida</span>
+        <div class="btns">
+          <button class="btn primary" data-play="normal">Tirar</button>
+          <button class="btn" data-play="double" title="Trampa: tapás tu carta con otra. La de abajo juega ahora; la de arriba es tu carta de la ronda siguiente: si la de abajo mata vale normal, si no se quema (vale un 4). Al terminar la ronda se ve si se quemó y te pueden pedir que muestres las dos.">Dos encimadas</button>
+          <button class="btn" data-play="down" title="Boca abajo: se quema y vale como un 4">Tapada</button>
+          <button class="btn danger hidden" data-play="burn" title="No es tu turno: la carta se quema y vale como un 4 en esta ronda">Tirarla igual (se quema)</button>
         </div>
       </div>
       <div id="actions"></div>
-      <div id="card-actions" class="hidden">
-        <button class="btn primary" data-play="normal">Tirar</button>
-        <button class="btn" data-play="double" title="Tirás dos juntas: la de abajo juega ahora y la de arriba (la que se ve) en la ronda siguiente. Te pueden pedir que las muestres.">Tirar dos encimadas</button>
-        <button class="btn" data-play="down" title="Boca abajo: no gana la ronda">Tirar tapada</button>
-      </div>
-    </div>
+    </aside>
 
     <canvas id="mirror" width="240" height="240" class="hidden" title="Así te ven"></canvas>
 
     <aside id="chat" class="hidden">
       <div class="chat-head"><b>Chat</b><button class="btn small ghost" id="chat-close">✕</button></div>
+      <div class="chat-tabs hidden" id="chat-tabs"><button type="button" data-chat="spec">Espectadores</button><button type="button" data-chat="mesa">Mesa</button></div>
+      <div id="chat-muted" class="hidden"></div>
       <div id="chat-log"></div>
-      <div id="quick-phrases"></div>
+      <div id="chat-spec-log" class="hidden"></div>
       <form id="chat-form"><input id="chat-input" maxlength="280" placeholder="Escribí algo…" autocomplete="off"><button class="btn primary small">Enviar</button></form>
     </aside>
 
-    <div id="waiting" class="overlay hidden"></div>
+    <!-- sala de espera: el escenario con los personajes (party.js) y, encima, la interfaz -->
+    <div id="waiting" class="overlay pl hidden"><div class="pl-stage" id="pl-stage"></div><div class="pl-ui" id="pl-ui"></div></div>
     <div id="toast-area"></div>
+    <!-- en equipo: el pedido para rendirse (lo tienen que aceptar los compañeros) -->
+    <div id="surrender-vote" class="sv hidden" role="alertdialog" aria-live="assertive"></div>
     <div id="result" class="hidden"></div>
     <div id="help" class="overlay hidden"></div>
+    <div id="wheel" class="hidden" role="dialog" aria-label="Frases"></div>
   </section>
 
   <script type="module" src="/truco/js/main.js"></script>
   <script type="module">import { menuEsc } from "/comun/menu-esc.js"; menuEsc({ juego: "Truco", volver: "/truco/" });</script>
-<script type="module">document.getElementById("torneo-btn")?.addEventListener("click", () => import("/js/novedades.js").then((m) => m.abrirRankingTruco()));</script>
-<style>.torneo-btn{margin-top:12px;background:#f2c94c;color:#1a1408;border-color:#f2c94c;font-weight:800}</style>
 </body>
 </html>
