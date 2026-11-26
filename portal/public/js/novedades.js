@@ -6,9 +6,15 @@ import { visorSkin } from './visor-skin.js';
 import { fotoDe } from '/comun/foto.js';
 
 // La primera es la más nueva. Cambiar VERSION cuando se agreguen novedades (así se vuelve a mostrar).
-const VERSION = '2026-11-26b';
+const VERSION = '2026-11-26c';
 const CLAVE = 'cadalado.novedades.vistas';
 const NOVEDADES = [
+  {
+    id: 'truco-nuevo', etiqueta: 'Juego nuevo', color: '#c5f04a',
+    titulo: 'Nuevo Truco: llegó Trukeados',
+    texto: 'El Truco de cadalado es otro: ahora es Trukeados, en 3D, con señas que solo ve el que te está mirando, envido, flor, muestra, pica-pica y bots que aprenden cómo jugás. Y te sentás a la mesa con cualquiera de tus skins de cadalado. Partida rápida, contra bots o armá una mesa con tus amigos: cada partida suma al torneo.',
+    imagenes: ['/img/truco-poster.webp'], accion: { texto: 'Jugar al Truco', href: '/truco/' },
+  },
   {
     id: 'torneo-truco', etiqueta: 'Torneo · 2 semanas', color: '#f2c94c',
     titulo: 'Torneo de Truco: 100.000 fichas',
