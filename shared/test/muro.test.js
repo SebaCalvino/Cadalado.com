@@ -228,3 +228,28 @@ test('moderación: avisos por fotos que no pasan el filtro, revisión, denuncias
   assert.equal((await ad('POST', '/muro/moderar', { id, accion: 'borrar' })).status, 200);
   assert.ok(!(await a('GET', '/muro')).data.posts.some((p) => p.id === id));
 });
+
+test('muro: responder un comentario queda colgado de ese comentario y le avisa a quien lo escribió', async () => {
+  const a = cliente('10.9.1.' + Math.floor(Math.random() * 200)), b = cliente('10.9.2.' + Math.floor(Math.random() * 200));
+  const ub = 'rb' + rnd();
+  await a('POST', '/registro', { usuario: 'ra' + rnd(), nombre: 'Ana', clave: 'secreta1' });
+  await b('POST', '/registro', { usuario: ub, nombre: 'Beto', clave: 'secreta1' });
+  const { post } = (await a('POST', '/muro', { texto: 'una publicación' })).data;
+  const c1 = (await b('POST', '/muro/responder', { id: post.id, texto: 'comentario de Beto' })).data.respuesta;
+  let r = await a('POST', '/muro/responder', { id: post.id, texto: 'te respondo, Beto', aId: c1.id });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(r.data.respuesta.raiz, c1.id);
+  assert.equal(r.data.respuesta.a.nombre, 'Beto');
+  // una respuesta a la respuesta queda colgada del comentario de arriba de todo
+  const r2 = (await b('POST', '/muro/responder', { id: post.id, texto: 'gracias', aId: r.data.respuesta.id })).data.respuesta;
+  assert.equal(r2.raiz, c1.id);
+  assert.equal(r2.a.nombre, 'Ana');
+  assert.equal((await a('POST', '/muro/responder', { id: post.id, texto: 'x', aId: 'noexiste123' })).status, 404);
+  // a Beto le llegó "te respondieron tu comentario"
+  const notis = (await b('GET', '/amigos')).data.muro;
+  assert.ok(notis.some((n) => n.tipo === 'respcom' && n.post === post.id));
+  // la vista previa del muro muestra solo comentarios de arriba (no respuestas)
+  const visto = (await a('GET', '/muro')).data.posts.find((p) => p.id === post.id);
+  assert.ok(visto.primeras.every((x) => !x.raiz));
+  assert.equal(visto.respuestas, 3);
+});
