@@ -136,7 +136,7 @@ export async function leerMuro(u, { antes, zona } = {}) {
   const resps = await Promise.all(conResp.map(async (p) => (await s.lrange(`${M}resp:${p.id}`, 0, 99)).map(parse).filter(Boolean)));
   const todas = await alDia(resps.flat());
   let k = 0;
-  const primeras = new Map(conResp.map((p, i) => { const r = todas.slice(k, k + resps[i].length); k += resps[i].length; return [p.id, ordenar(r).slice(0, PRIMERAS).map((x) => vista(x, u))]; }));
+  const primeras = new Map(conResp.map((p, i) => { const r = todas.slice(k, k + resps[i].length); k += resps[i].length; return [p.id, ordenar(r.filter((x) => !x.raiz)).slice(0, PRIMERAS).map((x) => vista(x, u))]; }));
   return {
     posts: (await alDia(ver)).map((p) => vista(p, u, { likes: Number(cuentas[`l:${p.id}`] || 0), respuestas: Number(cuentas[`r:${p.id}`] || 0), primeras: primeras.get(p.id) || [] })),
     mas: false,
@@ -330,7 +330,7 @@ export async function likear(request, { id, dispositivo, zona }) {
   return { likes: n, diste };
 }
 
-export async function responder(request, u, { id, nombre, texto, zona }) {
+export async function responder(request, u, { id, nombre, texto, zona, aId }) {
   const M = pre(zona);
   const t = limpiarTexto(texto, 300);
   if (!t) throw err('Escribí tu comentario.');
@@ -342,12 +342,18 @@ export async function responder(request, u, { id, nombre, texto, zona }) {
   await frenar(request, u, 'resp', 5, 30);
   const r = { id: nuevoId(), ...autor(u, nombre), texto: t, t: Date.now() };
   const antes = (await s.lrange(`${M}resp:${id}`, 0, 99)).map(parse).filter(Boolean);
+  // respuesta a un comentario: queda colgada del comentario de arriba de todo (`raiz`) y dice a quién le responde
+  const padre = aId ? antes.find((x) => x.id === aId) : null;
+  if (aId && !padre) throw err('Ese comentario ya no está.', 404);
+  if (padre) { r.raiz = padre.raiz || padre.id; r.a = { id: padre.id, nombre: padre.nombre }; }
   await s.lpush(`${M}resp:${id}`, JSON.stringify(r), 100);
   // avisos: a quien publicó ("te comentaron") y a los que ya habían comentado ("te respondieron")
   const de = u ? quienSoy(u) : { de: r.nombre, usuario: '', foto: 0, look: null, admin: false };
   const yo = u?.id;
   if (post.uid && post.uid !== yo) await notificar([post.uid], { tipo: 'resp', ts: r.t, post: id, texto: t.slice(0, 90), ...de });
-  const otros = antes.map((x) => x.uid).filter((x) => x && x !== yo && x !== post.uid);
+  // a quien escribió el comentario que respondiste: "te respondió tu comentario"
+  if (padre?.uid && padre.uid !== yo && padre.uid !== post.uid) await notificar([padre.uid], { tipo: 'respcom', ts: r.t, post: id, texto: t.slice(0, 90), ...de });
+  const otros = antes.map((x) => x.uid).filter((x) => x && x !== yo && x !== post.uid && x !== padre?.uid);
   if (otros.length) await notificar(otros, { tipo: 'hilo', ts: r.t, post: id, texto: t.slice(0, 90), ...de });
   const n = await s.incr(`${M}rc:${id}`);
   await s.hset(M + 'cuentas', `r:${id}`, String(Math.min(n, 100)));

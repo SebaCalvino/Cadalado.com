@@ -188,7 +188,13 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
   const abiertos = new Set();
 
   // un comentario (el mismo dibujo en la vista previa y en el hilo completo)
-  const respHtml = (r) => `<div class="mu-resp">${cara(r, 'mu-av-chico')}<div><p>${firma(r)} <span class="mu-meta">${fecha(r.t)}${r.puedeBorrar ? ` · <button class="mu-borrar" data-borrar-resp="${r.id}">Borrar</button>` : ''}</span></p><p class="mu-resp-texto">${esc(r.texto)}</p></div></div>`;
+  const respHtml = (r, hijo = false) => `<div class="mu-resp ${hijo ? 'mu-resp-hijo' : ''}" data-com="${r.id}">${cara(r, 'mu-av-chico')}<div>${r.a ? `<p class="mu-resp-a">Respondiendo a <b>${esc(r.a.nombre)}</b></p>` : ''}<p>${firma(r)} <span class="mu-meta">${fecha(r.t)} · <button class="mu-borrar mu-responder-a" data-responder-a="${r.id}" data-nombre-a="${esc(r.nombre)}">Responder</button>${r.puedeBorrar ? ` · <button class="mu-borrar" data-borrar-resp="${r.id}">Borrar</button>` : ''}</span></p><p class="mu-resp-texto">${esc(r.texto)}</p></div></div>`;
+  // el hilo: cada comentario con sus respuestas abajo (si el comentario de arriba se borró, la respuesta queda suelta)
+  const hiloHtml = (lista) => {
+    const ids = new Set(lista.map((r) => r.id));
+    const raices = lista.filter((r) => !r.raiz || !ids.has(r.raiz));
+    return raices.map((r) => respHtml(r) + lista.filter((x) => x.raiz === r.id).sort((a, b) => a.t - b.t).map((x) => respHtml(x, true)).join('')).join('');
+  };
   const tarjeta = (p) => `<article class="mu-post ${p.fijado ? 'fijado' : ''}" data-id="${p.id}">
       ${p.fijado ? '<span class="mu-fijado">Fijado por un admin</span>' : ''}
       <header>${cara(p)}<div>${firma(p)}<span class="mu-meta">${fecha(p.t)}${p.editado ? ' · editado' : ''}</span></div></header>
@@ -268,32 +274,41 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
     if (!hilo.dataset.listo || recargar) {
       hilo.dataset.listo = '1';
       hilo.innerHTML = `<div class="mu-resps"><p class="muted">Cargando…</p></div>
-        <form class="mu-responder">${u ? '' : `<input class="mu-input" name="nombre" maxlength="30" placeholder="Tu nombre" value="${esc(guardado(NOMBRE, ''))}">`}<input class="mu-input" name="texto" maxlength="300" placeholder="Escribí un comentario…" required><button class="button primary">Enviar</button></form>`;
+        <form class="mu-responder"><p class="mu-respondiendo" data-respondiendo hidden><span></span><button type="button" class="mu-borrar" data-cancelar-a aria-label="Cancelar la respuesta">×</button></p>${u ? '' : `<input class="mu-input" name="nombre" maxlength="30" placeholder="Tu nombre" value="${esc(guardado(NOMBRE, ''))}">`}<input class="mu-input" name="texto" maxlength="300" placeholder="Escribí un comentario…" required><button class="button primary">Enviar</button></form>`;
       const form = hilo.querySelector('form');
       form.onsubmit = async (e) => {
         e.preventDefault();
         const nombre = form.nombre?.value.trim() || '';
         if (form.nombre) guardar(NOMBRE, nombre);
         try {
-          const r = await api('/api/club/muro/responder', conZ({ id, nombre, texto: form.texto.value }));
+          const r = await api('/api/club/muro/responder', conZ({ id, nombre, texto: form.texto.value, ...(form.dataset.a ? { aId: form.dataset.a } : {}) }));
           premioEsteban(r);
           const p = posts.find((x) => x.id === id);
           if (p) p.respuestas = r.respuestas;
           art.querySelector('[data-resp] span').textContent = r.respuestas;
           form.texto.value = '';
+          responderA(form, null);
           cargarResps(id, hilo);
         } catch (err) {
           alert(err.message);
         }
       };
+      form.querySelector('[data-cancelar-a]').onclick = () => responderA(form, null);
       cargarResps(id, hilo);
     }
+  }
+  // "Responder" en un comentario: el formulario del hilo pasa a responderle a esa persona
+  function responderA(form, com, nombre = '') {
+    const chip = form.querySelector('[data-respondiendo]');
+    if (!com) { delete form.dataset.a; chip.hidden = true; form.texto.placeholder = 'Escribí un comentario…'; return; }
+    form.dataset.a = com; chip.hidden = false; chip.querySelector('span').innerHTML = `Respondiendo a <b>${esc(nombre)}</b>`;
+    form.texto.placeholder = `Respondele a ${nombre}…`; form.texto.focus();
   }
   async function cargarResps(id, hilo) {
     try {
       const { respuestas } = await api('/api/club/muro/respuestas?id=' + id + (Z ? '&' + Z : ''));
       hilo.querySelector('.mu-resps').innerHTML = respuestas.length
-        ? respuestas.map(respHtml).join('')
+        ? hiloHtml(respuestas)
         : '<p class="mu-meta">Sin comentarios todavía.</p>';
     } catch (err) {
       hilo.querySelector('.mu-resps').innerHTML = `<p class="mu-meta">${esc(err.message)}</p>`;
@@ -336,6 +351,14 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
         art.querySelector('[data-hilo] input[name=texto]')?.focus();
       }
       art.querySelector('[data-resp]').setAttribute('aria-expanded', abiertos.has(id));
+      return;
+    }
+    const ra = e.target.closest('[data-responder-a]');
+    if (ra) {
+      // abre el hilo (si estaba en la vista previa) y deja el formulario respondiéndole a ese comentario
+      if (!abiertos.has(id)) { abiertos.add(id); art.querySelector('.mu-previa')?.remove(); await abrirHilo(id); art.querySelector('[data-resp]')?.setAttribute('aria-expanded', 'true'); }
+      const form = art.querySelector('[data-hilo] form');
+      if (form) responderA(form, ra.dataset.responderA, ra.dataset.nombreA);
       return;
     }
     const br = e.target.closest('[data-borrar-resp]');

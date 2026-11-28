@@ -167,3 +167,12 @@
 @keyframes hk-tiembla{0%{transform:translate(0)}25%{transform:translate(-2px,1px)}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,0)}}
 @keyframes hk-rgb{0%,100%{transform:none;filter:none}20%{transform:translateX(-3px);filter:drop-shadow(3px 0 #ff003c) drop-shadow(-3px 0 #00e5ff)}40%{transform:translateX(2px) skewX(-2deg)}60%{transform:translateX(-1px);filter:drop-shadow(-2px 0 #ff003c)}80%{transform:translateX(1px)}}
 @media (prefers-reduced-motion:reduce){.hk-glitch *,.lb-muro-x h2,.hk-sacude .lb-muro-c{animation:none!important}.hk-glitch{animation:hk-capa .7s linear forwards!important}}
+
+/* respuestas a comentarios: debajo del comentario, con sangría y una línea */
+.mu-resp-hijo{margin-left:34px;padding-left:12px;border-left:2px solid #3a4034}
+.mu-resp-a{margin:0 0 2px!important;font-size:11.5px!important;color:#8d9483}
+.mu-resp-a b{color:#c5f04a;font-weight:700}
+.mu-respondiendo{flex-basis:100%;display:flex;align-items:center;gap:8px;margin:0;font-size:12.5px;color:#b9bfae}
+.mu-respondiendo b{color:#c5f04a}
+.mu-respondiendo .mu-borrar{margin:0;padding:0 4px;font-size:16px;text-decoration:none}
+.mu-responder-a{margin:0;padding:0;font-size:12px}
