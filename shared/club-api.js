@@ -3,6 +3,7 @@ import { json, readJson, serverError, subruta } from './http.js';
 import * as c from './cuenta.js';
 import * as muro from './muro.js';
 import * as grupos from './grupos.js';
+import { voz } from './voz.js';
 import * as tienda from './tienda.js';
 
 const necesitaCuenta = async (request) => {
@@ -161,6 +162,10 @@ export async function handle(request) {
       if (ruta === '/grupos') return json(await grupos.listarGrupos(yo));
       if (metodo === 'GET') return json({ now: Date.now(), grupo: await grupos.miGrupo(yo), invitaciones: await grupos.invitaciones(yo, Number(datos.desde) || 0) });
       return json({ now: Date.now(), grupo: await grupos.accionGrupo(yo, body) });
+    }
+    // Chat de voz de la lobby (con o sin cuenta)
+    if (ruta === '/voz' && metodo === 'POST') {
+      return json(await voz(grupos.quien(await c.usuarioActual(request), body), body));
     }
     // Muro y sugerencias: se usan sin cuenta (con cuenta salen con tu nombre y tu personaje).
     if (ruta === '/muro/foto' && metodo === 'GET') {

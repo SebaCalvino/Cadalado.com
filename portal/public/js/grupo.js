@@ -334,6 +334,7 @@ export function montarGrupo(opciones = {}) {
     return unico.api;
   }
   const { usuario = null, nombre = () => localStorage.getItem('cadalado.nombre') || 'Invitado' } = opciones;
+  import('/comun/voz.js').then((m) => m.montarVoz()).catch(() => {}); // chat de voz de la lobby
   const estado = { oyentes: new Set(), irA: opciones.irA || ((url) => (location.href = url)) };
   if (opciones.alCambiar) estado.oyentes.add(opciones.alCambiar);
   const avisar = () => estado.oyentes.forEach((f) => { try { f(grupo); } catch {} });

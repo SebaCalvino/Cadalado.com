@@ -84,6 +84,7 @@ const juegosDelClub = () => (juegosCache ??= import('/js/datos.js').then((m) => 
 let abierto = null;
 export function menuEsc({ juego = 'Juego', volver = '/', boton = true } = {}) {
   estilos();
+  import('./voz.js').then((m) => m.montarVoz()).catch(() => {}); // chat de voz de la lobby
   const idActual = location.pathname.split('/')[1] || '';
   const cerrar = () => { abierto?.remove(); abierto = null; };
   const abrir = async ({ enfocarJuegos = false } = {}) => {
