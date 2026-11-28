@@ -12,7 +12,7 @@ export function destinoDe(clave) {
   return 'club';
 }
 // Candados, presencia y posiciones duran segundos: viven solo en memoria (no gastan escrituras).
-const SOLO_MEMORIA = /^(lock|pres|pos):/;
+const SOLO_MEMORIA = /^(lock|pres|pos|voz):/; // voz: quién está en el chat de voz y sus señales (duran segundos)
 // Tope de memoria del caché: lo grande (fotos, listas largas) no se guarda en memoria y, si lo guardado
 // pasa el tope, se vacía. Un objeto tiene 128 MB: si el caché crece sin control, Cloudflare lo reinicia
 // y los pedidos en curso fallan ("No se pudo completar la operación").

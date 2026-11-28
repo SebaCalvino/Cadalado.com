@@ -9,6 +9,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { usarAlmacen } from '../shared/store.js';
 import { avisos as avisosGrupo } from '../shared/grupos.js';
+import { avisosVoz } from '../shared/voz.js';
 import { ponerRevisor, revisorWorkersAI, hayRevisor } from '../shared/moderacion.js';
 import { idPublico } from '../shared/salas.js';
 import { AlmacenLocal, almacenRuteado, OPERACIONES } from './almacen.js';
@@ -28,6 +29,7 @@ import { handle as club } from '../shared/club-api.js';
 const contexto = new AsyncLocalStorage();
 usarAlmacen(() => contexto.getStore()?.store);
 avisosGrupo.alCambiar = (g) => contexto.getStore()?.objeto?.avisarGrupo(g);
+avisosVoz.alCambiar = (gid, para) => contexto.getStore()?.objeto?.avisarVoz(gid, para);
 
 const API = [['/api/royale/', royale], ['/api/carrera/', carrera], ['/api/casino/', casino], ['/api/memes/', memes], ['/api/haxball/', haxball], ['/api/pelea/', pelea], ['/api/futbol/', futbol], ['/api/picada/', picada], ['/api/truco/', truco], ['/ajedrez/api/', ajedrez], ['/api/club/', club]];
 const JUEGOS_SALA = new Set(['memes', 'casino', 'carrera', 'royale', 'haxball', 'pelea', 'futbol', 'picada']);
@@ -180,6 +182,7 @@ export class Objeto extends DurableObject {
         r = await res.json().catch(() => null);
         if (this.consulta) this.avanzar(a, r);
         if (!this.consulta && ruta === '/api/club/grupo' && r?.grupo?.id) a.grupo = r.grupo.id;
+        if (!this.consulta && ruta === '/api/club/voz' && r) { a.vozId = r.miId || null; a.vozGrupo = r.grupo || null; }
         ws.serializeAttachment(a);
       } catch (e) {
         if (e?.message !== 'ruta') console.error(e);
@@ -272,6 +275,14 @@ export class Objeto extends DurableObject {
 
   // ------------------------------------------------------------ club: avisos de lobbys
   // Se avisa solo si cambió algo que se ve (no por el "sigo acá" de cada miembro).
+  // Voz: a quien le llegó una señal (para) o, si alguien entró o salió de la voz, a toda la lobby.
+  avisarVoz(gid, para) {
+    const msg = JSON.stringify({ aviso: 'voz' });
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws.deserializeAttachment();
+      if (para ? a?.vozId === para : a?.vozGrupo === gid) try { ws.send(msg); } catch {}
+    }
+  }
   avisarGrupo(g) {
     const firma = hash(JSON.stringify({ ...g, miembros: g.miembros.map(({ visto, ...m }) => m) }));
     if (this.firmasGrupo.get(g.id) === firma) return;
