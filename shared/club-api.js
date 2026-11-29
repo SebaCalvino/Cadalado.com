@@ -218,6 +218,7 @@ const LISTAS_DE_SALAS = {
   pelea: ['/api/pelea/lobby', () => import('../games/pelea/api.js')],
   futbol: ['/api/futbol/lobby', () => import('../games/futbol/api.js')],
   picada: ['/api/picada/lobby', () => import('../games/picada/api.js')],
+  basket: ['/api/basket/lobby', () => import('../games/basket/api.js')],
   memes: ['/api/memes/lobby', () => import('../games/memes/api.js')],
   truco: ['/api/truco/lobby', () => import('../games/truco/api.js')],
   ajedrez: ['/ajedrez/api/lobby', () => import('../games/chessort/api.js')],

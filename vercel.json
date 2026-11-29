@@ -43,6 +43,10 @@
       "destination": "/api/juegos/futbol?ruta=:ruta*"
     },
     {
+      "source": "/api/basket/:ruta*",
+      "destination": "/api/juegos/basket?ruta=:ruta*"
+    },
+    {
       "source": "/api/picada/:ruta*",
       "destination": "/api/juegos/picada?ruta=:ruta*"
     },
@@ -64,6 +68,14 @@
     },
     {
       "source": "/haxball/sala/:code",
+      "destination": "/haxball/index"
+    },
+    {
+      "source": "/haxball/local",
+      "destination": "/haxball/index"
+    },
+    {
+      "source": "/haxball/entrenar",
       "destination": "/haxball/index"
     },
     {
@@ -93,6 +105,14 @@
     {
       "source": "/futbol/local",
       "destination": "/futbol/index"
+    },
+    {
+      "source": "/basket/sala/:code",
+      "destination": "/basket/index"
+    },
+    {
+      "source": "/basket/jugar",
+      "destination": "/basket/index"
     },
     {
       "source": "/memes/sala/:code",
