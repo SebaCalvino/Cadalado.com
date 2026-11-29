@@ -1,6 +1,10 @@
 // Muro del club (publicaciones con texto y foto) y sugerencias. Se usan sin cuenta: lo que publicás
 // queda marcado en este navegador para poder borrarlo. Con cuenta salís con tu nombre y tu personaje.
 import { api, yo, esc, hace, pidDe, toast } from './comun.js';
+import { conMenciones, instalarMenciones } from '/comun/menciones.js';
+instalarMenciones();
+// publicaciones largas: se ven recortadas con "Ver más"
+document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-ver-mas]'); if (!b) return; const t = b.previousElementSibling; const abierto = t.classList.toggle('abierto'); b.textContent = abierto ? 'Ver menos' : 'Ver más'; });
 // misión de Esteban: el primer mensaje en el muro (con cuenta) te da su skin
 const premioEsteban = (r) => { if (r?.premio === 'esteban') toast('¡Misión cumplida! Steve ya es tuyo: ponételo en el casillero. ¿Por qué todo es cuadrado?'); };
 import { fotoDe, INSIGNIA } from '/comun/foto.js';
@@ -104,7 +108,7 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
       <span data-yo-av></span>
       <div class="mu-campos">
         ${u ? `<p class="mu-como">Publicás como <b>${esc(u.nombre)}</b></p>` : `<input class="mu-input mu-nombre-in" name="nombre" maxlength="30" placeholder="Tu nombre (opcional)" autocomplete="nickname" value="${esc(guardado(NOMBRE, ''))}">`}
-        <textarea class="mu-input" name="texto" maxlength="600" rows="2" placeholder="¿Qué onda? Contá algo, subí una foto, tirá un chiste…"></textarea>
+        <textarea class="mu-input" name="texto" maxlength="2000" rows="2" placeholder="¿Qué onda? Contá algo, subí una foto, tirá un chiste… (con @ nombrás a alguien)"></textarea>
         <div class="mu-previa" data-previa hidden><img alt="Foto elegida"><button type="button" class="mu-quitar" data-quitar aria-label="Sacar la foto">×</button></div>
         <div class="mu-barra">
           ${u || zona === 'x' ? `<label class="mu-boton" data-foto-btn>${ICONO.foto}<span>Foto</span><input type="file" accept="image/*" data-archivo hidden></label>` : `<a class="mu-boton" href="/entrar" title="Para subir fotos tenés que entrar con tu cuenta">${ICONO.foto}<span>Entrá para subir fotos</span></a>`}
@@ -188,7 +192,7 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
   const abiertos = new Set();
 
   // un comentario (el mismo dibujo en la vista previa y en el hilo completo)
-  const respHtml = (r, hijo = false) => `<div class="mu-resp ${hijo ? 'mu-resp-hijo' : ''}" data-com="${r.id}">${cara(r, 'mu-av-chico')}<div>${r.a ? `<p class="mu-resp-a">Respondiendo a <b>${esc(r.a.nombre)}</b></p>` : ''}<p>${firma(r)} <span class="mu-meta">${fecha(r.t)} · <button class="mu-borrar mu-responder-a" data-responder-a="${r.id}" data-nombre-a="${esc(r.nombre)}">Responder</button>${r.puedeBorrar ? ` · <button class="mu-borrar" data-borrar-resp="${r.id}">Borrar</button>` : ''}</span></p><p class="mu-resp-texto">${esc(r.texto)}</p></div></div>`;
+  const respHtml = (r, hijo = false) => `<div class="mu-resp ${hijo ? 'mu-resp-hijo' : ''}" data-com="${r.id}">${cara(r, 'mu-av-chico')}<div>${r.a ? `<p class="mu-resp-a">Respondiendo a <b>${esc(r.a.nombre)}</b></p>` : ''}<p>${firma(r)} <span class="mu-meta">${fecha(r.t)} · <button class="mu-borrar mu-responder-a" data-responder-a="${r.id}" data-nombre-a="${esc(r.nombre)}">Responder</button>${r.puedeBorrar ? ` · <button class="mu-borrar" data-borrar-resp="${r.id}">Borrar</button>` : ''}</span></p><p class="mu-resp-texto">${conMenciones(esc(r.texto))}</p></div></div>`;
   // el hilo: cada comentario con sus respuestas abajo (si el comentario de arriba se borró, la respuesta queda suelta)
   const hiloHtml = (lista) => {
     const ids = new Set(lista.map((r) => r.id));
@@ -198,7 +202,7 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
   const tarjeta = (p) => `<article class="mu-post ${p.fijado ? 'fijado' : ''}" data-id="${p.id}">
       ${p.fijado ? '<span class="mu-fijado">Fijado por un admin</span>' : ''}
       <header>${cara(p)}<div>${firma(p)}<span class="mu-meta">${fecha(p.t)}${p.editado ? ' · editado' : ''}</span></div></header>
-      ${p.texto ? `<p class="mu-texto">${esc(p.texto)}</p>` : ''}
+      ${p.texto ? `<p class="mu-texto ${p.texto.length > 480 || p.texto.split('\n').length > 8 ? 'largo' : ''}">${conMenciones(esc(p.texto))}</p>${p.texto.length > 480 || p.texto.split('\n').length > 8 ? '<button type="button" class="mu-ver-mas" data-ver-mas>Ver más</button>' : ''}` : ''}
       ${p.oculto ? `<p class="mu-estado mal">Oculta por denuncias${p.denuncias ? ` (${p.denuncias})` : ''}: ${p.puedeModerar ? 'solo la ven los admins y quien la publicó.' : 'un admin la va a revisar.'}</p>` : ''}
       ${p.revision && (p.tuyo || p.puedeModerar) ? `<p class="mu-estado">Foto en revisión: ${p.puedeModerar ? 'aprobala o borrala.' : 'solo la ven vos y los admins hasta que la aprueben.'}</p>` : ''}
       ${p.foto ? `<button class="mu-foto" data-ver><img src="/api/club/muro/foto?id=${p.id}${p.revision || p.oculto ? '&privada=1' : ''}${Z ? '&' + Z : ''}" alt="Foto de ${esc(p.nombre)}" loading="lazy"></button>` : ''}
@@ -274,7 +278,7 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
     if (!hilo.dataset.listo || recargar) {
       hilo.dataset.listo = '1';
       hilo.innerHTML = `<div class="mu-resps"><p class="muted">Cargando…</p></div>
-        <form class="mu-responder"><p class="mu-respondiendo" data-respondiendo hidden><span></span><button type="button" class="mu-borrar" data-cancelar-a aria-label="Cancelar la respuesta">×</button></p>${u ? '' : `<input class="mu-input" name="nombre" maxlength="30" placeholder="Tu nombre" value="${esc(guardado(NOMBRE, ''))}">`}<input class="mu-input" name="texto" maxlength="300" placeholder="Escribí un comentario…" required><button class="button primary">Enviar</button></form>`;
+        <form class="mu-responder"><p class="mu-respondiendo" data-respondiendo hidden><span></span><button type="button" class="mu-borrar" data-cancelar-a aria-label="Cancelar la respuesta">×</button></p>${u ? '' : `<input class="mu-input" name="nombre" maxlength="30" placeholder="Tu nombre" value="${esc(guardado(NOMBRE, ''))}">`}<input class="mu-input" name="texto" maxlength="1000" placeholder="Escribí un comentario… (con @ nombrás a alguien)" required><button class="button primary">Enviar</button></form>`;
       const form = hilo.querySelector('form');
       form.onsubmit = async (e) => {
         e.preventDefault();
@@ -378,7 +382,7 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
       if (art.querySelector('.mu-editar')) return;
       const form = document.createElement('form');
       form.className = 'mu-editar';
-      form.innerHTML = `<textarea class="mu-input" maxlength="600" rows="3" aria-label="Editar la publicación"></textarea>
+      form.innerHTML = `<textarea class="mu-input" maxlength="2000" rows="3" aria-label="Editar la publicación"></textarea>
         <div><small>Enter guarda · Esc cancela · Shift+Enter baja de renglón</small><button type="button" class="mu-borrar" data-cancelar>Cancelar</button><button class="button primary">Guardar</button></div>`;
       const area = form.querySelector('textarea');
       area.value = p.texto || '';

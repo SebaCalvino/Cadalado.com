@@ -555,6 +555,8 @@ export async function escribirChat(request, u, con, texto) {
   const { key, max } = await claveChat(u, con);
   const msg = { id: randomId(6), de: u.id, usuario: u.usuario, nombre: u.nombre, texto: t, ts: Date.now() };
   await getStore().lpush(key, JSON.stringify(msg), max);
+  // @menciones en el chat: les llega un aviso
+  if (t.includes('@')) await (await import('./muro.js')).avisarMenciones(u, t, { con: con === 'general' ? 'general' : u.usuario }).catch(() => null);
   const { de, ...pub } = msg;
   return { ...pub, mio: true };
 }

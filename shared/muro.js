@@ -145,9 +145,18 @@ export async function leerMuro(u, { antes, zona } = {}) {
   };
 }
 
+// @menciones: a cada cuenta nombrada (hasta 5, sin vos) le llega un aviso
+export async function avisarMenciones(u, texto, { post = '', con = '' } = {}) {
+  if (!u || !texto?.includes('@')) return;
+  const nombres = [...new Set([...String(texto).matchAll(/(^|[\s(¡¿"'“])@([A-Za-z0-9._-]{2,24})/g)].map((m) => m[2].toLowerCase()))].slice(0, 5);
+  const uids = [];
+  for (const n of nombres) { const otro = await usuarioPorNombre(n).catch(() => null); if (otro && otro.id !== u.id && !otro.ficticia) uids.push(otro.id); }
+  if (uids.length) await notificar(uids, { tipo: 'mencion', ts: Date.now(), post, con, texto: String(texto).slice(0, 90), ...quienSoy(u) });
+}
+
 export async function publicar(request, u, { nombre, texto, foto, zona }) {
   const M = pre(zona);
-  const t = limpiarTexto(texto, 600);
+  const t = limpiarTexto(texto, 2000);
   let f = null;
   if (foto) {
     if (typeof foto !== 'string' || foto.length > MAX_FOTO) throw err('La foto es muy pesada. Probá con otra.');
@@ -183,6 +192,7 @@ export async function publicar(request, u, { nombre, texto, foto, zona }) {
     const rel = await s.hgetall(`amigos:${u.id}`);
     const amigos = Object.entries(rel).filter(([, e]) => e === 'amigo').map(([id]) => id);
     if (amigos.length) await notificar(amigos, { tipo: 'post', ts: p.t, post: p.id, texto: (t || 'Subió una foto').slice(0, 90), ...quienSoy(u) });
+    await avisarMenciones(u, t, { post: p.id }).catch(() => null);
   }
   return { post: vista(p, u, { likes: 0, respuestas: 0 }), clave, ...(esteban ? { premio: 'esteban' } : {}) };
 }
@@ -332,7 +342,7 @@ export async function likear(request, { id, dispositivo, zona }) {
 
 export async function responder(request, u, { id, nombre, texto, zona, aId }) {
   const M = pre(zona);
-  const t = limpiarTexto(texto, 300);
+  const t = limpiarTexto(texto, 1000);
   if (!t) throw err('Escribí tu comentario.');
   const s = getStore();
   const post = await postDe(s, id, M);
@@ -357,6 +367,7 @@ export async function responder(request, u, { id, nombre, texto, zona, aId }) {
   if (otros.length) await notificar(otros, { tipo: 'hilo', ts: r.t, post: id, texto: t.slice(0, 90), ...de });
   const n = await s.incr(`${M}rc:${id}`);
   await s.hset(M + 'cuentas', `r:${id}`, String(Math.min(n, 100)));
+  if (zona !== 'x' && u) await avisarMenciones(u, t, { post: id }).catch(() => null);
   // misión de Esteban: un comentario en el muro también cuenta como mandar un mensaje
   const esteban = u && zona !== 'x' ? await cumplirEsteban(u.id).catch(() => false) : false;
   return { respuesta: vista(r, u), respuestas: Math.min(n, 100), ...(esteban ? { premio: 'esteban' } : {}) };
@@ -386,7 +397,7 @@ export async function editar(u, { id, texto, zona }) {
   const s = getStore();
   const p = await postDe(s, id, M);
   if (!u || !((p.uid && p.uid === u.id) || esAdmin(u))) throw err('Solo quien la publicó o un admin puede editarla.', 403);
-  const t = limpiarTexto(texto, 600);
+  const t = limpiarTexto(texto, 2000);
   if (!t && !p.foto) throw err('Escribí algo.');
   p.texto = t;
   p.editado = Date.now();
