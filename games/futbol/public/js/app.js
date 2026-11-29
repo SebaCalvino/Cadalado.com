@@ -450,7 +450,9 @@ function crearHud(raiz, jugadores, personas = {}) {
       const pat = v.jug.find((j) => j.id === v.pen.pateador), arq = v.jug.find((j) => j.id === v.pen.arquero);
       const yoPateo = Object.entries(v.mando || {}).some(([h, id]) => mios.includes(h) && id === v.pen.pateador);
       const yoAtajo = Object.entries(v.mando || {}).some(([h, id]) => mios.includes(h) && id === v.pen.arquero);
-      const html = `<h4>Tanda de penales</h4>${fila(0)}${fila(1)}<p>Patea <b>${esc(nombre(pat?.id))}</b> · ataja <b>${esc(nombre(arq?.id))}</b></p>${yoPateo ? '<small>Apretá para un costado para elegir el palo y mantené <kbd>K</kbd> para patear</small>' : yoAtajo ? '<small>Apretá <kbd>L</kbd> y un costado para tirarte</small>' : ''}`;
+      // la mira (de palo a palo) y la potencia, como en el FIFA
+      const arco = yoPateo && v.pen.estado === 'listo' ? `<div class="fu-pen-arco"><i class="mira" style="left:${50 + (v.pen.mira || 0) * 46}%"></i></div><div class="fu-pen-pot"><i style="width:${Math.round((v.pen.cargando ? v.pen.carga : 0) * 100)}%"></i><u></u></div>` : '';
+      const html = `<h4>Tanda de penales</h4>${fila(0)}${fila(1)}<p>Patea <b>${esc(nombre(pat?.id))}</b> · ataja <b>${esc(nombre(arq?.id))}</b></p>${arco}${yoPateo ? '<small>Apuntá con los costados, mantené <kbd>K</kbd> para la potencia y soltá. Pasado de la raya roja se va por arriba</small>' : yoAtajo ? (v.pen.estirada ? '<small>Ya te tiraste</small>' : '<small>Te tirás <b>una sola vez</b>: <kbd>L</kbd> + un costado (o solo <kbd>L</kbd> para quedarte en el medio). Antes del remate adivinás; después llegás solo a los flojos</small>') : ''}`;
       if (pen.dataset.h !== html) { pen.dataset.h = html; pen.innerHTML = html; }
     }
     // la vuelta olímpica: cartel de campeones cuando el capitán levanta la copa

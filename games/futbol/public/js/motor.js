@@ -254,7 +254,7 @@ function prepararPenal(m) {
   const deEq = (e) => humanos.filter((h) => buscar(m, h.pid)?.eq === e);
   const hidPat = duenioDe.get(pat.id) ?? deEq(eq)[turno % Math.max(1, deEq(eq).length)]?.hid;
   const hidArq = duenioDe.get(arq.id) ?? deEq(1 - eq)[P.tiros[eq].length % Math.max(1, deEq(1 - eq).length)]?.hid;
-  Object.assign(P, { pateador: pat.id, arquero: arq.id, estado: 'prepara', t: 0, resuelto: false, pateo: false });
+  Object.assign(P, { pateador: pat.id, arquero: arq.id, estado: 'prepara', t: 0, resuelto: false, pateo: false, mira: 0, carga: 0, cargando: false, tiro: null, estirada: null, atajada: false });
   const sx = puntoPenal(m, pat.s);
   // los demás miran desde la mitad de la cancha
   let k = 0;
@@ -271,19 +271,61 @@ function prepararPenal(m) {
   if (hidArq) m.mando[hidArq] = arq.id;
 }
 // el penal del bot: a un palo, con error según su nivel (los buenos casi no la tiran afuera)
-function patearPenal(m, j, lado) {
-  const p = m.pel, N = nivelDe(m, j);
+// Los penales como en el FIFA: el pateador apunta (mira de -1 a 1, de palo a palo) y elige la potencia
+// (0 a 1): más fuerte va más rápido y más alto, y pasado de rosca se desvía o se va por arriba.
+function pegarPenal(m, j, mira, potencia) {
+  const p = m.pel, P = m.pen;
   const gx = j.s * m.L / 2;
-  const z = clamp(lado * m.arco * (.22 + Math.random() * .2) + (Math.random() - .5) * N.error * .32 * m.arco, -m.arco, m.arco);
-  const ang = Math.atan2(z - j.z, gx - j.x), v = 18 + Math.random() * 8;
+  // el error crece con la potencia (y con los nervios del bot malo)
+  const nervios = j.humano ? 0 : nivelDe(m, j).error * .25;
+  const err = (.03 + Math.max(0, potencia - .8) * 1.4 + nervios) * (Math.random() - .5) * 2;
+  const z = clamp((mira * .86 + err) * (m.arco / 2), -m.arco, m.arco); // el borde de la mira es adentro del palo
+  const alto = .15 + potencia * potencia * 1.7 + Math.max(0, potencia - .88) * 9 * Math.random(); // pasado de rosca: al cielo
+  const v = 13 + potencia * 15;
+  const d = Math.hypot(gx - p.x, z - p.z), T = d / v;
   soltar(m, j);
-  p.vx = Math.cos(ang) * v; p.vz = Math.sin(ang) * v; p.vy = 1.2 + Math.random() * 2.2;
+  const ang = Math.atan2(z - p.z, gx - p.x);
+  p.vx = Math.cos(ang) * v; p.vz = Math.sin(ang) * v; p.vy = (alto - p.y + .5 * G * T * T) / T;
+  P.tiro = { z, y: alto, T, t0: P.reloj || 0, v };
   j.est = 'patea'; j.t = 0;
-  evento(m, { k: 'remate', a: j.id, fuerza: .8 });
+  evento(m, { k: 'remate', a: j.id, fuerza: potencia });
+}
+function patearPenal(m, j, lado) {
+  // el bot: a un palo, con más o menos riesgo según su nivel
+  const N = nivelDe(m, j);
+  pegarPenal(m, j, lado * (.45 + Math.random() * .5), .6 + Math.random() * (.2 + (1 - N.error) * .1));
+}
+// el arquero se tira UNA vez: lado (-1, 0, 1) en coordenadas del arco
+function tirarse(m, arq, lado, anticipa = false) {
+  const P = m.pen;
+  if (P.estirada) return;
+  P.estirada = { lado, t: P.reloj || 0, antes: !P.pateo || anticipa };
+  arq.est = 'vuela'; arq.t = 0; arq.cd = 2; arq.lado = lado || 1; arq.altoVuelo = lado ? .35 + Math.random() * .6 : .05;
+  arq.vz = lado * 6.4; arq.vx = 0;
+  if (lado) evento(m, { k: 'estirada', a: arq.id, lado });
+}
+// ¿la ataja? se calcula cuando la pelota llega a la línea: dónde está el arquero en ese momento y hasta dónde llega
+function resolverAtajada(m, arq) {
+  const P = m.pen, T = P.tiro;
+  if (!T) return false;
+  const e = P.estirada;
+  const llega = P.tiro.t0 + T.T; // cuándo cruza la línea
+  let zArq = 0, alcance = .55, altoMax = 1.9;
+  if (e) {
+    const reaccion = e.antes ? 0 : .22; // si se tira después del remate, tarda en reaccionar
+    const vuelo = Math.max(0, llega - Math.max(e.t, P.tiro.t0) - reaccion);
+    zArq = e.lado * Math.min(2.2, vuelo * 5.6);
+    alcance = e.lado ? .7 : .6;
+    altoMax = e.lado ? 2.1 - Math.abs(zArq) * .18 : 2.3;
+  }
+  const zArco = T.z;
+  // un cañonazo al ángulo casi siempre entra (pero a veces el arquero la saca con la punta de los dedos)
+  const imposible = T.v > 23 && Math.abs(T.z) > m.arco * .34 && Math.random() < .62;
+  return Math.abs(zArco - zArq) < alcance && T.y < altoMax && !imposible;
 }
 function pasoPenales(m, entradas) {
   const P = m.pen, p = m.pel;
-  P.t += PASO;
+  P.t += PASO; P.reloj = (P.reloj || 0) + PASO;
   const pat = buscar(m, P.pateador), arq = buscar(m, P.arquero);
   const hidPat = Object.keys(m.mando).find((h) => m.mando[h] === pat.id);
   const hidArq = Object.keys(m.mando).find((h) => m.mando[h] === arq.id);
@@ -294,8 +336,13 @@ function pasoPenales(m, entradas) {
     // el pateador: quieto en el punto, elige el palo y carga
     if (hidPat) {
       const inp = entradas.get(hidPat) || NADA;
-      controlar(m, pat, { x: 0, z: inp.z || 0, tiro: inp.tiro || P.t > 8 });
-      if (P.t > 8.3 && p.duenio === pat.id) rematar(m, pat, .7, 0, Math.random() < .5 ? -1 : 1);
+      // la mira se mueve de palo a palo; mantener el tiro carga la potencia y al soltar patea
+      if (!P.cargando) P.mira = clamp(P.mira + (inp.z || 0) * PASO * 1.6, -1, 1);
+      if (inp.tiro && !P.cargando && P.t > .2) { P.cargando = true; P.carga = 0; }
+      if (P.cargando) {
+        P.carga = Math.min(1, P.carga + PASO / .95);
+        if (!inp.tiro || P.carga >= 1) { P.cargando = false; pegarPenal(m, pat, P.mira, P.carga); }
+      } else if (P.t > 9) pegarPenal(m, pat, P.mira, .6);
     } else if (P.t > 1.4 + (P.botEspera ??= Math.random() * 1.2)) {
       // el bot elige palo (si te conoce como arquero, va al otro lado) y patea
       patearPenal(m, pat, Math.random() < .5 ? -1 : 1);
@@ -313,19 +360,39 @@ function pasoPenales(m, entradas) {
           if (pref.n && Math.random() < .5 + .45 * confianza(pref.n, m.dificultad)) lado = Math.sign(-pref.lado * arq.s) || lado;
         }
         if (Math.random() < .12) lado = 0; // a veces se queda parado en el medio
-        arq.est = 'vuela'; arq.t = 0; arq.cd = 2; arq.lado = lado || 1; arq.altoVuelo = .2 + Math.random() * .9;
-        arq.vz = lado * 6.2 * (.85 + N.reflejo * .3); arq.vx = 0;
-        if (lado) evento(m, { k: 'estirada', a: arq.id, lado });
+        // el bueno espera un poquito y lee el tiro; el malo se tira a cualquier lado
+        if (Math.random() < .08 + N.reflejo * .2 && P.tiro) lado = Math.sign(P.tiro.z) || lado;
+        tirarse(m, arq, lado, true);
       }
     }
   }
   // el arquero: persona (se tira con L) o bot (reacciona al tiro)
-  const inpArq = hidArq ? (entradas.get(hidArq) || NADA) : { x: 0, z: 0 };
-  controlar(m, arq, P.estado === 'listo' && hidArq ? { x: 0, z: inpArq.z || 0 } : inpArq);
-  arq.x = clamp(arq.x, pat.s * (m.L / 2 - 1.2), pat.s * (m.L / 2 - .2)) || arq.x;
-  if (Math.sign(arq.x) !== pat.s) arq.x = pat.s * (m.L / 2 - .35);
+  // el arquero persona: quieto en la línea (como en el FIFA) y se tira una sola vez con L + para dónde
+  const inpArq = hidArq ? (entradas.get(hidArq) || NADA) : NADA;
+  if (hidArq && (P.estado === 'listo' || P.estado === 'vuela') && inpArq.barrida && !P.estirada) {
+    tirarse(m, arq, Math.abs(inpArq.z || 0) > .3 ? Math.sign(inpArq.z) : 0);
+  }
+  if (arq.est === 'vuela') controlar(m, arq, NADA);
+  else { arq.vx = arq.vz = 0; arq.z = 0; }
+  arq.x = pat.s * (m.L / 2 - .35);
   if (P.estado === 'vuela') {
+    // la atajada se decide cuando la pelota llega al arquero (y no hay forma de taparlo todo apretando a lo loco)
+    if (P.tiro && !P.atajada && !P.resuelto && P.reloj >= P.tiro.t0 + P.tiro.T - .06) {
+      P.atajada = true;
+      if (Math.abs(p.z) < m.arco / 2 && p.y < m.altoArco && resolverAtajada(m, arq)) {
+        p.vx = -p.vx * .25; p.vz = (P.estirada?.lado || (Math.random() < .5 ? -1 : 1)) * 4; p.vy = 2;
+        P.resuelto = true; P.estado = 'resultado'; P.t = 0;
+        P.tiros[pat.eq].push(false);
+        evento(m, { k: 'penal', eq: pat.eq, a: pat.id, gol: false, ataja: true });
+        return;
+      }
+    }
+    if (!P.atajada) arq.z = arq.est === 'vuela' ? arq.z : 0;
+    // hasta que llega, la pelota no choca con el arquero (lo decide la cuenta de arriba)
+    // (si la cuenta dijo que no la ataja, tampoco la toca después: la decisión es una sola)
+    const arqX = arq.x; arq.x = pat.s * 99;
     pelota(m);
+    arq.x = arqX;
     const lx = m.L / 2;
     const entro = Math.abs(p.x) > lx + R_PEL && Math.abs(p.z) < m.arco / 2 && p.y < m.altoArco;
     const fallo = !entro && (P.t > 2.4 || p.duenio === arq.id || (P.t > .4 && Math.hypot(p.vx, p.vz) < 1.2) || Math.sign(p.vx) !== pat.s && P.t > .3);
@@ -1123,7 +1190,7 @@ export function codificar(m) {
     m.jug.map((j) => [r2(j.x), r2(j.z), r2(j.ang), ESTADOS.indexOf(j.est), r2(j.t), r2(j.vx), r2(j.vz), r2(j.carga), r2(j.energia), r2(j.fatiga || 0)]),
     [r2(p.x), r2(p.y), r2(p.z), r2(p.vx), r2(p.vy), r2(p.vz), p.duenio ? m.jug.findIndex((j) => j.id === p.duenio) : -1],
     m.ev.slice(-8).map((e) => ({ ...e, t: undefined })), m.mando, m.ganador,
-    m.pen ? [m.pen.turno, m.pen.estado, m.pen.tiros.map((t) => t.map((x) => (x ? 1 : 0)).join('')), m.pen.pateador, m.pen.arquero, r2(m.pen.t)] : 0,
+    m.pen ? [m.pen.turno, m.pen.estado, m.pen.tiros.map((t) => t.map((x) => (x ? 1 : 0)).join('')), m.pen.pateador, m.pen.arquero, r2(m.pen.t), r2(m.pen.mira || 0), r2(m.pen.cargando ? m.pen.carga : 0), m.pen.estirada ? 1 : 0] : 0,
     m.copa ? [m.copa.eq, m.copa.capitan] : 0,
   ]);
 }
@@ -1135,7 +1202,7 @@ export function decodificar(s, base) {
     v.jug = base.jug.map((j, i) => { const f = d[4][i] || []; return { ...j, x: f[0], z: f[1], ang: f[2], est: ESTADOS[f[3]] || 'quieto', t: f[4], vx: f[5], vz: f[6], carga: f[7], energia: f[8], fatiga: f[9] || 0, velocidad: Math.hypot(f[5], f[6]) }; });
     const b = d[5];
     v.pel = { x: b[0], y: b[1], z: b[2], vx: b[3], vy: b[4], vz: b[5], duenio: b[6] >= 0 ? base.jug[b[6]]?.id : null };
-    if (d[9]) { const t = d[9][2].map((x) => [...x].map((c) => c === '1')); v.pen = { turno: d[9][0], estado: d[9][1], tiros: t, goles: t.map((x) => x.filter(Boolean).length), pateador: d[9][3], arquero: d[9][4], t: d[9][5] }; }
+    if (d[9]) { const t = d[9][2].map((x) => [...x].map((c) => c === '1')); v.pen = { turno: d[9][0], estado: d[9][1], tiros: t, goles: t.map((x) => x.filter(Boolean).length), pateador: d[9][3], arquero: d[9][4], t: d[9][5], mira: d[9][6] || 0, carga: d[9][7] || 0, cargando: (d[9][7] || 0) > 0, estirada: d[9][8] ? {} : null }; }
     if (d[10]) v.copa = { eq: d[10][0], capitan: d[10][1] };
     return v;
   } catch {

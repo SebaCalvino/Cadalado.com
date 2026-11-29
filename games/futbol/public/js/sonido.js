@@ -52,9 +52,19 @@ const SONIDOS = {
   cursor: (a) => tono(a, { f: 600, dur: .05, vol: .08, forma: 'square' }),
   elegir: (a) => { tono(a, { f: 400, f2: 900, dur: .2, vol: .15, forma: 'triangle' }); },
 };
+// Freno: cada sonido como mucho cada tanto y pocos a la vez. Si se piden cientos por segundo (la pelota trabada
+// contra una pared o el palo, piques seguidos) el audio del navegador se satura y congela la página.
+const ultimo = new Map();
+const MINIMO = { pique: .09, pared: .1, palo: .4, quite: .08, pase: .05, remate: .05, truco: .1, trueno: 1, cursor: .03 };
+let ventana = 0, enVentana = 0;
 export function sfx(nombre, k) {
   const a = audio();
   if (!a || !SONIDOS[nombre]) return;
+  const t = a.currentTime;
+  if (t - (ultimo.get(nombre) ?? -9) < (MINIMO[nombre] ?? .06)) return;
+  if (t - ventana > .25) { ventana = t; enVentana = 0; }
+  if (++enVentana > 8) return;
+  ultimo.set(nombre, t);
   try { SONIDOS[nombre](a, k); } catch {}
 }
 // murmullo de la tribuna, de fondo, todo el partido
