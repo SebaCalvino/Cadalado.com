@@ -6,9 +6,15 @@ import { visorSkin } from './visor-skin.js';
 import { fotoDe } from '/comun/foto.js';
 
 // La primera es la más nueva. Cambiar VERSION cuando se agreguen novedades (así se vuelve a mostrar).
-const VERSION = '2026-11-26c';
+const VERSION = '2026-11-29a';
 const CLAVE = 'cadalado.novedades.vistas';
 const NOVEDADES = [
+  {
+    id: 'basket', etiqueta: 'Juego nuevo', color: '#ff3a1a',
+    titulo: 'El basket de Poppy',
+    texto: 'Llegó el básquet a cadalado: 5 contra 5 en 3D con los personajes del club y tiros como el 2K (soltá en la franja verde). Triples, volcadas, alley-oops, tapones, robos y jugadores en llamas. Y si te animás, bajá al inframundo: los cinco contra Poppy, que mide cuatro metros, vuela desde la línea y no perdona. Elegí su nivel, de Fácil a El 23. Contiene sustos.',
+    imagenes: ['/img/basket-poster.jpg?v=1', '/img/basket-clasico.jpg?v=1'], accion: { texto: 'Jugar', href: '/basket/' },
+  },
   {
     id: 'truco-nuevo', etiqueta: 'Juego nuevo', color: '#c5f04a',
     titulo: 'Nuevo Truco: llegó Trukeados',
