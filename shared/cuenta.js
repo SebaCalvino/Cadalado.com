@@ -240,7 +240,7 @@ export async function cambiarNombre(u, nombre) {
 // solo la versión (para que el navegador no muestre una vieja).
 const COLOR_OK = /^#[0-9a-fA-F]{6}$/;
 const FONDOS = ['lima', 'noche', 'atardecer', 'cancha', 'casino', 'oceano', 'fuego', 'violeta'];
-const JUEGOS_OK = ['royale', 'carrera', 'casino', 'haxball', 'pelea', 'futbol', 'picada', 'memes', 'truco', 'ajedrez'];
+const JUEGOS_OK = ['royale', 'carrera', 'casino', 'haxball', 'pelea', 'futbol', 'picada', 'memes', 'truco', 'ajedrez', 'basket'];
 const IMG_OK = /^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/;
 const MUESTRA_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 // GIF de perfil: hasta 4 MB de archivo (en base64 son ~5,4 millones de caracteres)

@@ -1,0 +1,206 @@
+/* El basket de Poppy: menú, armado, cancha y HUD. El modo inframundo tiñe todo de rojo. */
+:root { --bk: #ff7a1a; --infierno: #ff2a1a; }
+body.infierno { background: #0d0302; }
+
+/* ---------------- menú */
+.bk-menu .menu-hero h1 em { color: var(--bk); }
+.bk-hero h1 { line-height: .92; }
+.bk-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.bk-chips span { padding: 4px 11px; border-radius: 99px; background: var(--carbon-3); box-shadow: inset 0 0 0 1px var(--borde); font: 700 12px var(--mono); letter-spacing: .04em; }
+.bk-chips span.rojo { background: #3a0904; color: #ff8a6a; box-shadow: inset 0 0 0 1px #7a1a0c; }
+.bk-modos { display: grid; gap: 10px; }
+.bk-modo { display: grid; gap: 4px; padding: 16px; border-radius: 14px; background: var(--carbon-3); box-shadow: inset 0 0 0 1px var(--borde); color: inherit; text-decoration: none; transition: transform .15s, box-shadow .15s; }
+.bk-modo:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 2px var(--bk); }
+.bk-modo b { font: 800 22px var(--titulo, 'Barlow Condensed'), sans-serif; text-transform: uppercase; letter-spacing: .01em; }
+.bk-modo span { color: var(--blanco-2); font-size: 15px; }
+.bk-modo small { color: var(--gris); font: 600 12px var(--mono); }
+.bk-modo.infierno { background: radial-gradient(120% 140% at 100% 100%, #5a0d05 0, #1e0604 55%, #140403 100%); box-shadow: inset 0 0 0 1px #6a1308; }
+.bk-modo.infierno b { color: #ff6a3a; text-shadow: 0 0 18px #ff2a0088; }
+.bk-modo.infierno:hover { box-shadow: inset 0 0 0 2px var(--infierno), 0 0 34px #ff2a0040; }
+.bk-fila { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.bk-fila select { width: auto; flex: 1; min-width: 180px; padding: 9px 10px; }
+.bk-fila label { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.bk-teclas { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; font-size: 14px; color: var(--blanco-2); align-items: start; }
+.bk-teclas > span:nth-child(odd) { white-space: nowrap; }
+kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 6px; background: var(--carbon-4); box-shadow: inset 0 -2px 0 #0006, inset 0 0 0 1px var(--borde-2); font: 700 12px var(--mono); text-align: center; color: var(--blanco); }
+.bk-tiros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bk-tiros span { padding: 10px 12px; border-radius: 11px; background: var(--carbon-3); font-size: 13px; color: var(--blanco-2); display: grid; gap: 2px; }
+.bk-tiros b { color: var(--blanco); font-size: 14px; }
+
+/* ---------------- armado y sala */
+.bk-armado { max-width: 1060px; margin: 0 auto; padding: 30px 16px 120px; display: grid; gap: 18px; }
+.bk-armado header h1 { font-size: clamp(36px, 6vw, 64px); line-height: .95; }
+.bk-armado header p { color: var(--blanco-2); max-width: 560px; margin-top: 8px; }
+.bk-kicker { font: 700 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--bk); }
+.bk-armado.infierno .bk-kicker { color: #ff5a3a; }
+.bk-armado.infierno h1 { color: #ffd7c8; text-shadow: 0 0 2px #fff, 0 0 28px #ff2a00aa; }
+.bk-armado h2 { font-size: 20px; }
+.bk-grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.bk-grilla.chica { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.bk-cara { position: relative; display: grid; gap: 4px; padding: 6px 6px 8px; border: 0; border-radius: 14px; background: var(--carbon-3); box-shadow: inset 0 0 0 1px var(--borde); color: inherit; cursor: pointer; transition: transform .12s, box-shadow .12s; }
+.bk-cara img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--carbon-2); }
+.bk-cara span { font: 700 13px var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-cara:hover { transform: translateY(-2px); }
+.bk-cara.on { box-shadow: inset 0 0 0 3px var(--lima), 0 6px 20px #c5f04a33; }
+.bk-armado.infierno .bk-cara.on { box-shadow: inset 0 0 0 3px var(--infierno), 0 6px 26px #ff2a1a55; }
+.bk-cara.azar { place-items: center; align-content: center; }
+.bk-dado { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 12px; background: var(--carbon-4); font: 900 28px var(--titulo, 'Barlow Condensed'); }
+.bk-ajustes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; padding: 18px; border-radius: 18px; background: var(--carbon-2); box-shadow: inset 0 0 0 1px var(--borde); }
+.bk-armado.infierno .bk-ajustes { background: #1c0705; box-shadow: inset 0 0 0 1px #5a1208; }
+.bk-grupo { display: grid; gap: 6px; }
+.bk-grupo > span { font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--gris); }
+.bk-seg { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 12px; background: var(--carbon); box-shadow: inset 0 0 0 1px var(--borde); }
+.bk-seg button { flex: 1; padding: 8px 10px; border: 0; border-radius: 9px; background: transparent; color: var(--blanco-2); font: 700 14px var(--texto); cursor: pointer; white-space: nowrap; }
+.bk-seg button.on { background: var(--bk); color: #1a0b02; }
+.bk-armado.infierno .bk-seg button.on { background: var(--infierno); color: #fff; box-shadow: 0 0 16px #ff2a1a88; }
+.bk-seg button:disabled { cursor: default; }
+.bk-modo-sel .bk-seg { max-width: 560px; }
+.bk-nota { grid-column: 1 / -1; color: var(--blanco-2); font-size: 14px; }
+.bk-armado.infierno .bk-nota { color: #ffb4a0; font-style: italic; }
+.bk-pie { position: sticky; bottom: 0; display: flex; gap: 10px; justify-content: flex-end; align-items: center; padding: 14px 0; background: linear-gradient(transparent, var(--carbon) 30%); }
+body.infierno .bk-pie { background: linear-gradient(transparent, #0d0302 30%); }
+.bk-armado.infierno .btn-lima { --f: var(--infierno); --t: #fff; --b: #7a0e06; }
+.bk-espera { color: var(--gris); font-size: 14px; }
+.bk-cab { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.bk-final { font: 900 34px var(--titulo, 'Barlow Condensed'); }
+.bk-equipos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.bk-eq { display: grid; gap: 8px; align-content: start; padding: 14px; border-radius: 16px; background: var(--carbon-2); box-shadow: inset 0 0 0 1px var(--borde), inset 4px 0 0 var(--c); }
+.bk-eq header { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; }
+.bk-eq header b { font: 800 20px var(--titulo, 'Barlow Condensed'); text-transform: uppercase; color: var(--c); }
+.bk-eq header span { color: var(--gris); font-size: 12px; }
+.bk-eq ol { list-style: none; display: grid; gap: 6px; }
+.bk-eq li { display: flex; gap: 10px; align-items: center; padding: 5px; border-radius: 10px; background: var(--carbon-3); }
+.bk-eq li.yo { box-shadow: inset 0 0 0 2px var(--lima); }
+.bk-eq li img, .bk-eq li .bk-dado { width: 38px; height: 38px; border-radius: 9px; object-fit: cover; font-size: 18px; }
+.bk-eq li span { display: grid; line-height: 1.2; }
+.bk-eq li small { color: var(--gris); font-size: 12px; }
+.bk-eq li.bot { opacity: .6; }
+.bk-aca { color: var(--lima); font: 700 12px var(--mono); }
+.bk-eq.poppy { --c: var(--infierno); background: radial-gradient(130% 120% at 80% 100%, #4a0905, #160403); box-shadow: inset 0 0 0 1px #6a1308, inset 4px 0 0 var(--infierno); }
+.bk-poppy-carta { display: grid; gap: 6px; padding: 10px; }
+.bk-poppy-carta b { font: 900 54px var(--titulo, 'Barlow Condensed'); color: #ff4a2a; text-shadow: 0 0 24px #ff2a00; line-height: 1; }
+.bk-poppy-carta span { color: #ffb4a0; }
+.bk-mirando { color: var(--gris); font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+/* ---------------- la cancha */
+body.en-cancha { overflow: hidden; }
+body.en-cancha { background: #000; }
+.bk { position: fixed; inset: 56px 0 0; overflow: hidden; background: #000; --cerca: 0; user-select: none; }
+.bk-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.bk::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.5)); }
+.bk.infierno::after { background: radial-gradient(ellipse at center, transparent calc(48% - var(--cerca) * 20%), rgba(80,0,0,calc(.55 + var(--cerca) * .35))); }
+.bk-cargando { position: absolute; inset: 0; display: grid; place-items: center; background: #0b0d14; font: 800 28px var(--titulo, 'Barlow Condensed'); text-transform: uppercase; letter-spacing: .04em; z-index: 20; }
+.bk.infierno .bk-cargando { background: #120302; color: #ff5a3a; text-shadow: 0 0 22px #ff2a00; }
+/* marcador estilo transmisión */
+.bk-marcador { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: stretch; z-index: 5; filter: drop-shadow(0 8px 24px #0009); font-family: var(--titulo, 'Barlow Condensed'); }
+.bk-marcador .eq { display: flex; align-items: center; gap: 12px; padding: 0 16px; background: #101218ee; border-bottom: 4px solid var(--c); }
+.bk-marcador .eq:first-child { border-radius: 12px 0 0 12px; }
+.bk-marcador .eq:last-child { border-radius: 0 12px 12px 0; }
+.bk-marcador .eq span { font: 800 18px inherit; letter-spacing: .08em; color: #cfd3dc; }
+.bk-marcador .eq b { font: 900 40px/1 inherit; min-width: 44px; text-align: center; }
+.bk-marcador .medio { display: grid; grid-template-columns: auto auto; gap: 0 10px; align-items: center; padding: 6px 14px; background: #1c2030f0; }
+.bk-marcador .medio span { font: 700 14px var(--mono); color: #9aa3b8; grid-row: span 2; }
+.bk-marcador time { font: 700 24px var(--mono); color: #ffd34a; }
+.bk-marcador .medio i { font: 700 13px var(--mono); font-style: normal; color: #ff9a4a; text-align: right; }
+.bk-marcador .medio i.poco { color: #ff3a2a; animation: bk-late .5s steps(2) infinite; }
+.bk.infierno .bk-marcador .eq { background: #1a0605ee; }
+.bk.infierno .bk-marcador .medio { background: #2a0806f0; }
+.bk.infierno .bk-marcador .eq:last-child b, .bk.infierno .bk-marcador .eq:last-child span { color: #ff4a2a; text-shadow: 0 0 14px #ff2a00; }
+@keyframes bk-late { 50% { opacity: .35; } }
+/* medidor de tiro */
+.bk-medidor { position: absolute; left: 0; top: 0; width: 16px; height: 96px; border-radius: 9px; background: #0d0f15d0; box-shadow: 0 0 0 2px #fff6, 0 6px 18px #0008; opacity: 0; transition: opacity .08s; z-index: 6; pointer-events: none; overflow: visible; }
+.bk-medidor.on { opacity: 1; }
+.bk-medidor i { position: absolute; left: 3px; right: 3px; bottom: 3px; border-radius: 6px; background: linear-gradient(#fff, #ffd34a); max-height: calc(100% - 6px); }
+.bk-medidor i.verde { background: #5aff6a; box-shadow: 0 0 14px #5aff6a; }
+.bk-medidor u { position: absolute; left: -4px; right: -4px; height: 14%; border-radius: 3px; background: #3adf5a55; box-shadow: inset 0 0 0 2px #5aff6a; }
+.bk-medidor small { position: absolute; left: 24px; bottom: 0; white-space: nowrap; font: 800 15px var(--titulo, 'Barlow Condensed'); text-transform: uppercase; letter-spacing: .04em; text-shadow: 0 2px 6px #000; }
+.bk-timing { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(.8); font: 900 34px var(--titulo, 'Barlow Condensed'); text-transform: uppercase; opacity: 0; z-index: 6; pointer-events: none; text-shadow: 0 3px 12px #000; }
+.bk-timing.on { animation: bk-pop .9s ease-out; }
+.bk-timing.perfecto { color: #5aff6a; font-size: 52px; }
+.bk-timing.bueno { color: #ffd34a; }
+.bk-timing.temprano, .bk-timing.tarde { color: #ff7a5a; }
+@keyframes bk-pop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); } 70% { opacity: 1; transform: translate(-50%, -60%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -80%) scale(1); } }
+/* carteles de jugada */
+.bk-aviso { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); text-align: center; font: 900 clamp(40px, 7vw, 86px)/.9 var(--titulo, 'Barlow Condensed'); text-transform: uppercase; color: #fff; opacity: 0; z-index: 6; pointer-events: none; text-shadow: 0 4px 0 #0008, 0 0 30px #000a; letter-spacing: -.01em; }
+.bk-aviso small { display: block; font: 700 18px var(--texto); text-transform: none; color: #e8e4da; margin-top: 8px; letter-spacing: 0; }
+.bk-aviso.on { animation: bk-aviso 1.7s cubic-bezier(.2,.8,.2,1) forwards; }
+.bk-aviso.rojo { color: #ffd0c8; text-shadow: 0 4px 0 #a01a0c, 0 0 30px #e2483a; }
+.bk-aviso.azul { color: #d0e2ff; text-shadow: 0 4px 0 #1a3a9a, 0 0 30px #3f7ee8; }
+.bk-aviso.fuego { color: #ffe38a; text-shadow: 0 4px 0 #a03a00, 0 0 34px #ff6a00; }
+.bk-aviso.poppy { color: #ff3a1a; text-shadow: 0 4px 0 #3a0000, 0 0 40px #ff0000; animation-name: bk-aviso-poppy; }
+@keyframes bk-aviso { 0% { opacity: 0; transform: translateX(-50%) scale(1.6); } 12% { opacity: 1; transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-14px); } }
+@keyframes bk-aviso-poppy { 0% { opacity: 0; transform: translateX(-50%) scale(2.2) skewX(-8deg); } 10% { opacity: 1; transform: translateX(-49%) scale(1) skewX(4deg); } 14% { transform: translateX(-51%) skewX(-4deg); } 18% { transform: translateX(-50%); } 85% { opacity: 1; } 100% { opacity: 0; } }
+.bk-yo { position: absolute; left: 18px; bottom: 22px; z-index: 5; display: grid; gap: 6px; min-width: 170px; padding: 10px 12px; border-radius: 12px; background: #101218d8; }
+.bk-yo b { font: 800 18px var(--titulo, 'Barlow Condensed'); text-transform: uppercase; }
+.bk-aire { height: 7px; border-radius: 9px; background: #ffffff1a; overflow: hidden; }
+.bk-aire i { display: block; height: 100%; background: linear-gradient(90deg, #4ac0ff, #c5f04a); border-radius: inherit; }
+.bk-fuego { position: absolute; left: 18px; bottom: 96px; z-index: 5; padding: 6px 12px; border-radius: 9px; background: linear-gradient(90deg, #ff3a00, #ffb000); font: 900 18px var(--titulo, 'Barlow Condensed'); color: #fff; letter-spacing: .06em; opacity: 0; transform: translateY(8px); transition: .2s; box-shadow: 0 0 24px #ff6a00; }
+.bk-fuego.on { opacity: 1; transform: none; animation: bk-late 1s infinite; }
+.bk-boton { position: absolute; right: 16px; top: 14px; z-index: 7; padding: 8px 12px; border-radius: 10px; border: 0; background: #101218c8; color: #fff; font: 700 13px var(--texto); cursor: pointer; }
+.bk-ayuda { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: max-content; max-width: 96vw; padding: 2px 10px 0; font-size: 11px; color: #ffffffa0; z-index: 4; text-align: center; pointer-events: none; }
+.bk-ayuda kbd { font-size: 10px; padding: 0 4px; }
+@media (max-height: 640px) { .bk-ayuda { display: none; } }
+/* el susto */
+.bk-susto { position: absolute; inset: 0; z-index: 30; pointer-events: none; opacity: 0; mix-blend-mode: hard-light; }
+.bk-susto.on { animation: bk-susto 1.65s steps(1) forwards; }
+@keyframes bk-susto {
+  0% { opacity: 1; background: #ff000088; } 6% { background: #ffffffaa; } 9% { background: #ff000066; } 14% { background: transparent; }
+  22% { background: #00000044; } 30% { background: #ff000055; } 36% { background: transparent; } 80% { opacity: 1; } 100% { opacity: 0; background: #000; }
+}
+.bk:has(.bk-susto.on) .bk-lienzo { animation: bk-sacude .08s steps(2) infinite; filter: contrast(1.5) saturate(1.6); }
+@keyframes bk-sacude { 0% { transform: translate(6px, -4px) scale(1.03); } 50% { transform: translate(-6px, 4px) scale(1.05); } }
+/* pausa y final */
+.bk-capa { position: absolute; inset: 0; z-index: 25; overflow: auto; background: #0b0d14e8; backdrop-filter: blur(4px); }
+.bk-capa:has(.bk-caja) { display: grid; place-items: center; padding: 20px; }
+.bk.infierno .bk-capa { background: #140302ec; }
+.bk-caja { width: min(520px, 100%); display: grid; gap: 14px; padding: 22px; border-radius: 18px; background: var(--carbon-2); box-shadow: inset 0 0 0 1px var(--borde), 0 20px 60px #000a; }
+.bk-caja.ancha { width: min(820px, 100%); }
+.bk-caja h2 { font-size: 32px; }
+.bk-caja p { color: var(--blanco-2); font-size: 14px; }
+.bk-ayuda-caja { line-height: 2; }
+.bk-opc { display: grid; gap: 8px; }
+.bk-opc button, .bk-opc a { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--carbon-3); color: inherit; text-decoration: none; cursor: pointer; font: 600 15px var(--texto); box-shadow: inset 0 0 0 1px var(--borde); }
+.bk-opc button:hover, .bk-opc a:hover { box-shadow: inset 0 0 0 2px var(--bk); }
+.bk-opc small { color: var(--gris); font-size: 12px; }
+.bk-festejo { display: grid; gap: 4px; text-align: center; }
+.bk-festejo b { font: 900 clamp(40px, 6vw, 64px)/1 var(--titulo, 'Barlow Condensed'); text-transform: uppercase; color: var(--lima); }
+.bk-festejo.poppy b { color: #ff3a1a; text-shadow: 0 0 30px #ff0000; }
+.bk-festejo span { color: var(--blanco-2); font-size: 18px; }
+.bk-tablas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.bk-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
+.bk-tabla th { text-align: right; font: 700 11px var(--mono); color: var(--gris); padding: 4px 6px; border-bottom: 2px solid var(--c); }
+.bk-tabla th:first-child { text-align: left; color: var(--c); font-size: 13px; }
+.bk-tabla td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--borde); font-family: var(--mono); }
+.bk-tabla td:first-child { text-align: left; font-family: var(--texto); font-weight: 700; }
+.bk-tabla td small { color: var(--gris); font-weight: 400; }
+/* chat de la sala */
+.bk-chat { position: absolute; right: 14px; bottom: 90px; width: min(300px, 40vw); z-index: 8; display: grid; gap: 6px; }
+.bk-chat .log { max-height: 140px; overflow: auto; display: grid; gap: 3px; font-size: 13px; text-shadow: 0 1px 3px #000; }
+.bk-chat .log .sis { color: #ffd34a; }
+.bk-chat .log .bot { color: #bcd0ff; }
+.bk-chat .entrada { padding: 8px 10px; font-size: 13px; background: #0b0d14c8; }
+.bk-capa:not(:has(.bk-caja)) ~ .bk-chat, .bk-capa[data-panel='1']:not(.hidden) ~ .bk-chat { z-index: 26; }
+/* táctil */
+.bk-tactil { display: none; }
+@media (pointer: coarse) {
+  .bk-tactil { display: block; position: absolute; inset: auto 0 0 0; height: 200px; z-index: 9; pointer-events: none; }
+  .bk-joy { position: absolute; left: 26px; bottom: 70px; width: 120px; height: 120px; border-radius: 50%; background: #ffffff18; box-shadow: inset 0 0 0 2px #ffffff40; pointer-events: auto; touch-action: none; }
+  .bk-joy i { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%; background: #ffffffa0; }
+  .bk-btns { position: absolute; right: 16px; bottom: 64px; display: grid; grid-template-columns: repeat(3, 64px); gap: 8px; pointer-events: auto; }
+  .bk-btns button { height: 56px; border: 0; border-radius: 16px; background: #101218c0; color: #fff; font: 800 13px var(--texto); box-shadow: inset 0 0 0 2px #ffffff38; touch-action: none; display: grid; place-content: center; }
+  .bk-btns button small { font-size: 9px; color: #ffffff90; font-weight: 600; }
+  .bk-btns button.grande { background: #ff7a1ad0; }
+  .bk-btns button.on { background: #c5f04a; color: #111; }
+  .bk-ayuda, .bk-yo { display: none; }
+}
+@media (max-width: 760px) {
+  .bk-tiros, .bk-equipos, .bk-tablas { grid-template-columns: 1fr; }
+  .bk-marcador .eq b { font-size: 30px; min-width: 32px; }
+  .bk-marcador .eq span { font-size: 14px; }
+  .bk-marcador { bottom: auto; top: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .bk-aviso.on, .bk-timing.on { animation-duration: .01s; } .bk:has(.bk-susto.on) .bk-lienzo { animation: none; } }
+/* durante el susto no hay marcador ni ayuda: solo Poppy */
+.bk:has(.bk-susto.on) :is(.bk-marcador, .bk-yo, .bk-ayuda, .bk-boton, .bk-aviso, .bk-chat, .bk-fuego) { visibility: hidden; }
+.bk-credito { margin-top: 18px; font-size: 12px; color: var(--gris); }
+.bk-credito a { color: var(--blanco-2); }
