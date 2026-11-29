@@ -357,3 +357,14 @@
 .ti-fijas-grilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; height: clamp(440px, 56vh, 600px); }
 .ti-fijas-grilla .ti-carta { height: 100%; }
 @media (max-width: 960px) { .ti-fijas-grilla { height: auto; } }
+
+/* En pantallas grandes la tienda usa el ancho (antes quedaba encajonada y no se llegaba a ver todo) */
+.tienda .contenedor { max-width: min(1560px, 100%); }
+/* Las míticas fijas, abajo de los destacados del día y más bajas (antes tapaban toda la primera pantalla) */
+.ti-fijas { margin: 0; }
+.ti-fijas-grilla { height: clamp(260px, 36vh, 400px); }
+.ti-fijas-grilla .ti-carta .ti-img { object-position: center 38% !important; }
+/* Los nombres no se cortan con "…": bajan a una segunda línea */
+.ti-nombre { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; font-size: clamp(17px, 1.5vw, 24px); line-height: .95; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ti-carta.heroe .ti-nombre { font-size: clamp(30px, 3vw, 52px); }
+@media (min-width: 1400px) { .ti-dest-grilla { height: clamp(560px, 66vh, 720px); } }
