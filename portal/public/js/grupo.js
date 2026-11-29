@@ -7,6 +7,7 @@
 // Habla con /api/club/grupo, /api/club/grupos, /api/club/amigos y /api/club/sugeridos.
 import { api, esc, toast } from './comun.js';
 import { fotoDe, nombreCon } from '/comun/foto.js';
+import { conMenciones, instalarMenciones } from '/comun/menciones.js';
 import { JUEGOS } from './datos.js';
 import { pedirClub, clubEnVivo, alCambiarLobby } from '/comun/club-vivo.js';
 import { SALAS } from '/comun/juegos-lobby.js';
@@ -328,6 +329,7 @@ function sonarAviso() {
 
 let unico = null;
 export function montarGrupo(opciones = {}) {
+  instalarMenciones(); // @menciones en el chat del club
   if (unico) {
     if (opciones.alCambiar) { unico.oyentes.add(opciones.alCambiar); opciones.alCambiar(unico.api.grupo); }
     if (opciones.irA) unico.irA = opciones.irA;
@@ -354,8 +356,8 @@ export function montarGrupo(opciones = {}) {
   const marcarMuroVisto = () => { const t = notisMuro[0]?.ts || 0; if (t > muroVisto()) { try { localStorage.setItem(MURO_VISTO, String(t)); } catch {} } };
   const irAlPost = (id) => { const destino = '/#post-' + id; if (location.pathname === '/') { location.hash = 'post-' + id; } else location.href = destino; };
   const veces = (n) => (n.veces > 1 ? ` ${n.veces} veces` : '');
-  const textoNotiMuro = (n) => n.tipo === 'mod' ? esc(n.texto) : n.tipo === 'respcom' ? `<b>${esc(n.de)}</b> respondió${veces(n)} tu comentario: “${esc(n.texto)}”` : n.tipo === 'fichas' ? `<b>${esc(n.de)}</b> te regaló <b>${Number(n.monto || 0).toLocaleString('es-AR')} fichas</b>.` : n.tipo === 'post' ? `<b>${esc(n.de)}</b> hizo una publicación: “${esc(n.texto)}”` : n.tipo === 'resp' ? `<b>${esc(n.de)}</b> comentó${veces(n)} tu publicación: “${esc(n.texto)}”` : `<b>${esc(n.de)}</b> respondió${veces(n)} en una publicación donde comentaste: “${esc(n.texto)}”`;
-  const tituloNotiMuro = (n) => n.tipo === 'mod' ? (n.titulo || 'Moderación') : n.tipo === 'respcom' ? 'Te respondieron' : n.tipo === 'fichas' ? 'Te regalaron fichas' : n.tipo === 'post' ? 'Nueva publicación' : n.tipo === 'resp' ? 'Te comentaron' : 'Te respondieron';
+  const textoNotiMuro = (n) => n.tipo === 'mencion' ? `<b>${esc(n.de)}</b> te mencionó${n.con ? ' en el chat' : ''}: “${esc(n.texto)}”` : n.tipo === 'mod' ? esc(n.texto) : n.tipo === 'respcom' ? `<b>${esc(n.de)}</b> respondió${veces(n)} tu comentario: “${esc(n.texto)}”` : n.tipo === 'fichas' ? `<b>${esc(n.de)}</b> te regaló <b>${Number(n.monto || 0).toLocaleString('es-AR')} fichas</b>.` : n.tipo === 'post' ? `<b>${esc(n.de)}</b> hizo una publicación: “${esc(n.texto)}”` : n.tipo === 'resp' ? `<b>${esc(n.de)}</b> comentó${veces(n)} tu publicación: “${esc(n.texto)}”` : `<b>${esc(n.de)}</b> respondió${veces(n)} en una publicación donde comentaste: “${esc(n.texto)}”`;
+  const tituloNotiMuro = (n) => n.tipo === 'mencion' ? 'Te mencionaron' : n.tipo === 'mod' ? (n.titulo || 'Moderación') : n.tipo === 'respcom' ? 'Te respondieron' : n.tipo === 'fichas' ? 'Te regalaron fichas' : n.tipo === 'post' ? 'Nueva publicación' : n.tipo === 'resp' ? 'Te comentaron' : 'Te respondieron';
   // las invitaciones de los últimos 10 minutos (las que ya viste en esta pestaña no se repiten)
   let desde = Math.max(Date.now() - 10 * 60_000, Number(sessionStorage.getItem('cadalado.inv.desde')) || 0), irVisto = Number(sessionStorage.getItem('cadalado.grupo.ir')) || 0, abierto = false, pestana = 'amigos';
   const invitaciones = []; // { ts, de, grupo, ... } que todavía no contestaste
@@ -470,7 +472,7 @@ export function montarGrupo(opciones = {}) {
       if (!primera) for (const n of notisMuro.filter((x) => x.ts > muroVisto() && !previas.has(x.tipo + x.ts)).slice(0, 3).reverse()) avisoGrande({
         clave: 'muro:' + n.tipo + n.usuario + n.post, persona: { nombre: n.de, usuario: n.usuario, foto: n.foto, look: n.look }, titulo: tituloNotiMuro(n),
         texto: textoNotiMuro(n),
-        botones: n.tipo === 'mod' && !n.post ? [['Entendido', 'lima', () => marcarMuroVisto()]] : n.tipo === 'fichas' ? [['Genial', 'lima', () => { marcarMuroVisto(); dispatchEvent(new Event('focus')); }], ['Devolverle el favor', '', () => menuPersona({ usuario: n.usuario, nombre: n.de, foto: n.foto, look: n.look }, null, 'fichas')]] : [['Ver', 'lima', () => { marcarMuroVisto(); irAlPost(n.post); }]],
+        botones: n.tipo === 'mencion' && n.con ? [['Ver el chat', 'lima', () => { marcarMuroVisto(); chatCon = n.con; mostrar(true, 'chats'); }]] : n.tipo === 'mod' && !n.post ? [['Entendido', 'lima', () => marcarMuroVisto()]] : n.tipo === 'fichas' ? [['Genial', 'lima', () => { marcarMuroVisto(); dispatchEvent(new Event('focus')); }], ['Devolverle el favor', '', () => menuPersona({ usuario: n.usuario, nombre: n.de, foto: n.foto, look: n.look }, null, 'fichas')]] : [['Ver', 'lima', () => { marcarMuroVisto(); irAlPost(n.post); }]],
       });
       const claves = new Set([
         ...social.recibidas.map((p) => 'sol:' + p.usuario),
@@ -825,7 +827,7 @@ export function montarGrupo(opciones = {}) {
     return `<div class="sc-chat con-otro">${lista}
       <div class="sc-conversa">
         <header><button class="sc-btn" data-chat-volver style="padding:6px 9px">‹</button>${general ? `<span class="sc-gen" style="width:32px;height:32px">${IC_GEN}</span>Chat general` : `${fotoDe(otro || { usuario: chatCon, nombre: chatCon })}${nombreCon(otro || { nombre: chatCon })}`}</header>
-        <div class="sc-msgs">${chatMsgs.length ? chatMsgs.map((m) => `<div class="sc-msg ${m.mio ? 'mio' : ''}">${m.mio ? `<time>${horaMsg(m.ts)}</time>` : fotoDe(m)}<div>${!m.mio && general ? `<small>${nombreCon(m)}</small>` : ''}${esc(m.texto)}</div>${m.mio ? '' : `<time>${horaMsg(m.ts)}</time>`}</div>`).join('') : '<p class="sc-vacio" style="margin:auto">Todavía no hay mensajes. Escribí el primero.</p>'}</div>
+        <div class="sc-msgs">${chatMsgs.length ? chatMsgs.map((m) => `<div class="sc-msg ${m.mio ? 'mio' : ''}">${m.mio ? `<time>${horaMsg(m.ts)}</time>` : fotoDe(m)}<div>${!m.mio && general ? `<small>${nombreCon(m)}</small>` : ''}${conMenciones(esc(m.texto))}</div>${m.mio ? '' : `<time>${horaMsg(m.ts)}</time>`}</div>`).join('') : '<p class="sc-vacio" style="margin:auto">Todavía no hay mensajes. Escribí el primero.</p>'}</div>
         <form class="sc-escribir" data-chat-form><input data-chat-texto maxlength="500" placeholder="Escribí un mensaje…" autocomplete="off" value="${esc(borrador)}"><button class="sc-btn lima">Enviar</button></form>
       </div></div>`;
   }

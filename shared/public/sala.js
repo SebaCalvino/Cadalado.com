@@ -131,6 +131,10 @@ export class Sala {
     };
     if (data.estado) {
       this.estado = data.estado;
+      // para las @menciones del chat: quiénes están en la sala y quién soy
+      const js = data.estado.jugadores || [];
+      window.__mencionables = () => js.filter((j) => j.id !== data.estado.yo).map((j) => ({ nombre: j.nombre, usuario: j.usuario || '' }));
+      window.__mencionYo = () => { const me = js.find((j) => j.id === data.estado.yo); return me ? { nombre: me.nombre, usuario: me.usuario || '' } : null; };
       seguro(this.o.onEstado, data.estado, this);
     }
     for (const e of data.eventos || []) {
@@ -311,6 +315,7 @@ export function sonar(tipo = 'clic') {
 // ---------------------------------------------------------------- barra superior común
 export async function marco({ juego, color = '#c5f04a', volver = null }) {
   import('./menu-esc.js').then((m) => m.menuEsc({ juego, volver: volver || '/' }));
+  import('./menciones.js').then((m) => m.instalarMenciones()).catch(() => {}); // @menciones en el chat de la sala
   import('./seguir-grupo.js').then((m) => m.seguirGrupo()).catch(() => {});
   const barra = document.createElement('header');
   barra.className = 'cl-barra';

@@ -135,6 +135,16 @@ export async function handle(request) {
       const u = await c.usuarioActual(request);
       return json(await (await import('./misiones.js')).estado(u?.id));
     }
+    if (ruta === '/menciones' && metodo === 'GET') {
+      // para el autocompletado de @menciones: cuentas cuyo usuario empieza con lo que escribiste
+      const q = String(url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 24);
+      if (q.length < 1) return json({ usuarios: [] });
+      const s = (await import('./store.js')).getStore();
+      const claves = (await s.claves(`uname:${q}`)).slice(0, 8);
+      const usuarios = [];
+      for (const k of claves) { const u = await c.usuarioPorNombre(k.slice(6)).catch(() => null); if (u && !u.ficticia) usuarios.push({ usuario: u.usuario, nombre: u.nombre }); }
+      return json({ usuarios });
+    }
     if (ruta === '/amigos' && metodo === 'GET') {
       const u = await necesitaCuenta(request);
       return json({ ...(await c.amigos(u)), muro: await muro.notisDe(u.id) });

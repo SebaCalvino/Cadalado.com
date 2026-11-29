@@ -176,3 +176,9 @@
 .mu-respondiendo b{color:#c5f04a}
 .mu-respondiendo .mu-borrar{margin:0;padding:0 4px;font-size:16px;text-decoration:none}
 .mu-responder-a{margin:0;padding:0;font-size:12px}
+
+/* publicaciones largas: recortadas con "Ver más"; menciones */
+.mu-texto{white-space:pre-wrap;overflow-wrap:anywhere}
+.mu-texto.largo:not(.abierto){display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden;mask-image:linear-gradient(180deg,#000 70%,transparent)}
+.mu-ver-mas{margin:-4px 0 8px;padding:0;border:0;background:none;color:#c5f04a;font:700 14px inherit;cursor:pointer}
+.mu-resp-texto{white-space:pre-wrap;overflow-wrap:anywhere}
