@@ -136,7 +136,7 @@ body.mira-izq .dp-botonera.centro, body.mira-der .dp-botonera.centro, body.table
 @keyframes dp-alerta { 50% { box-shadow: 0 6px 0 #0a0a0a, 0 0 34px #ff2a1acc, inset 0 -6px 0 #0004; } }
 /* más miedo: viñeta más cerrada, grano de película y un leve tambaleo cuando estás a oscuras */
 body::after { background: radial-gradient(ellipse at center, transparent 32%, rgba(0, 0, 0, .9)); }
-.dp-grano { position: fixed; inset: -50%; z-index: 3; pointer-events: none; opacity: .07; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); animation: dp-grano 0.6s steps(6) infinite; }
+.dp-grano { position: fixed; inset: -50%; z-index: 3; pointer-events: none; opacity: .07; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); animation: dp-grano 0.6s steps(6) infinite; will-change: transform; }
 @keyframes dp-grano { 0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); } 40% { transform: translate(2%, -3%); } 60% { transform: translate(-2%, -1%); } 80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); } }
 body.sin-luz .dp-grano { opacity: .16; }
 body.sin-luz .dp-lienzo { animation: dp-tambaleo 4s ease-in-out infinite; }
