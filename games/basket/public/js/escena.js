@@ -5,8 +5,8 @@ import * as THREE from '/comun/vendor/three.module.min.js';
 import { GLTFLoader } from '/comun/vendor/GLTFLoader.js';
 import { crearPersona } from '/comun/persona3d.js';
 import { POR_ID } from '/comun/npcs.js';
-import { MeshoptDecoder } from './vendor/meshopt_decoder.js';
-import { L, A, HX, ARO_Y, ARO_R, R_PEL, TABLERO_X, TABLERO_W, TABLERO_Y0, TABLERO_Y1, TRIPLE, TRIPLE_ESQ, ALTO_POPPY, MEDIDOR } from './motor.js?v=2';
+import { MeshoptDecoder } from '/comun/vendor/meshopt_decoder.js';
+import { L, A, HX, ARO_Y, ARO_R, R_PEL, TABLERO_X, TABLERO_W, TABLERO_Y0, TABLERO_Y1, TRIPLE, TRIPLE_ESQ, ALTO_POPPY, MEDIDOR } from './motor.js?v=3';
 
 export const COLOR_EQ = ['#e2483a', '#3f7ee8'];
 export const COLOR_POPPY = '#2a6fd6';
@@ -271,10 +271,10 @@ function crearPelota() {
 // ---------------------------------------------------------------- Poppy (solo en el inframundo)
 let promesaPoppy = null;
 function cargarPoppy() {
-  promesaPoppy ??= new Promise((ok, mal) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('/basket/modelos/poppy.glb?v=1', ok, undefined, mal));
+  promesaPoppy ??= new Promise((ok, mal) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('/comun/modelos/poppy.glb?v=2', ok, undefined, mal));
   return promesaPoppy;
 }
-async function crearPoppy(escena) {
+async function crearPoppy(escena, alto = ALTO_POPPY) {
   const g = await cargarPoppy();
   // hay una sola Poppy: se usa la escena del archivo tal cual (sin clonar el esqueleto)
   const raiz = new THREE.Group(), m = g.scene;
@@ -282,21 +282,12 @@ async function crearPoppy(escena) {
   raiz.add(m);
   m.updateMatrixWorld(true);
   const caja = new THREE.Box3().setFromObject(m);
-  const k = ALTO_POPPY / Math.max(0.5, caja.max.y - caja.min.y);
+  const k = alto / Math.max(0.5, caja.max.y - caja.min.y);
   m.scale.setScalar(k); m.position.y = -caja.min.y * k;
   m.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; if (o.material) { o.material.envMapIntensity = 0.6; } } });
-  // las corridas traen el movimiento de la cadera hacia adelante: se deja en el lugar (lo mueve el juego)
+  // (el avance de la caminata ya viene fijado en el archivo: lo mueve el juego)
   const clips = {};
-  for (const a of g.animations) {
-    const c = a.clone();
-    for (const tr of c.tracks) {
-      if (!tr.name.endsWith('.position')) continue;
-      const v = tr.values; let rango = 0;
-      for (let i = 3; i < v.length; i += 3) rango = Math.max(rango, Math.abs(v[i] - v[0]), Math.abs(v[i + 2] - v[2]));
-      if (rango > 0.2) for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; }
-    }
-    clips[c.name] = c;
-  }
+  for (const a of g.animations) clips[a.name] = a;
   const mixer = new THREE.AnimationMixer(m);
   const acciones = Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, mixer.clipAction(c)]));
   acciones.susto.setLoop(THREE.LoopOnce); acciones.susto.clampWhenFinished = true;
@@ -316,9 +307,14 @@ async function crearPoppy(escena) {
   // sombra y luz roja que lo sigue (los ojos)
   const sombra = new THREE.Mesh(new THREE.CircleGeometry(1.2, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.45, depthWrite: false }));
   sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.02; raiz.add(sombra);
-  const luz = new THREE.PointLight('#ff2010', 14, 9, 1.6); luz.position.set(0, ALTO_POPPY * 0.85, 0.6); raiz.add(luz);
+  const luz = new THREE.PointLight(alto >= 6 ? '#bfe3ff' : '#ff2010', alto >= 6 ? 22 : 14, alto >= 6 ? 14 : 9, 1.6); luz.position.set(0, alto * 0.85, 0.6); raiz.add(luz);
+  // Imposible: el aura del ultra instinto (llamas plateadas que suben alrededor)
+  let aura = null;
+  if (alto >= 6) {
+    aura = llamas(140, 1.3, alto * 1.05, 0.55); aura.material.color.set('#d8ecff'); raiz.add(aura);
+  }
   escena.add(raiz);
-  return { raiz, m, mixer, poner, acciones, cabeza, mano, luz, actualDe: () => actual };
+  return { raiz, m, mixer, poner, acciones, cabeza, mano, luz, aura, alto, actualDe: () => actual };
 }
 
 // ---------------------------------------------------------------- todo junto
@@ -360,7 +356,7 @@ export function crearEscena(canvas, { modo = 'clasico', calidad = 1 } = {}) {
       aro.rotation.x = -Math.PI / 2; aro.position.y = 0.025; pivote.add(aro);
       const Lj = { j, pivote, aro, listo: false, clave: '', t: 0 };
       if (j.poppy) {
-        promesas.push(crearPoppy(escena).then((pp) => { poppy = pp; Lj.poppy = pp; Lj.listo = true; }).catch((e) => console.error(e)));
+        promesas.push(crearPoppy(escena, j.alto || ALTO_POPPY).then((pp) => { poppy = pp; Lj.poppy = pp; Lj.listo = true; }).catch((e) => console.error(e)));
       } else {
         const look = { ...(POR_ID[j.npc]?.look || {}), travesuras: {}, alBailar: null, alGesto: null };
         const p = crearPersona(THREE, look, { sombras: false });
@@ -420,6 +416,11 @@ export function crearEscena(canvas, { modo = 'clasico', calidad = 1 } = {}) {
     const pp = Lj.poppy; if (!pp) return;
     if (susto) return; // durante el susto lo maneja el susto
     const v = Math.hypot(j.vx || 0, j.vz || 0);
+    if (pp.aura) animarLlamas(pp.aura, dt);
+    // te baila: da vueltas y rebota (con la caminata a toda velocidad)
+    if (j.accion === 'baile') { pp.poner('camina', 0.1, 2.6); pp.baile = (pp.baile || 0) + dt; pp.raiz.rotation.y += pp.baile * 0.25; pp.raiz.position.y = Math.abs(Math.sin(pp.baile * 9)) * 0.35; pp.mixer.update(dt); return; }
+    pp.baile = 0;
+    if (j.accion === 'jueguitos') { pp.poner('quieto', 0.2, 1.6); pp.mixer.update(dt); return; }
     if (j.accion === 'volcada' || j.y > 0.3) pp.poner('corre3', 0.12, 1.4);
     else if (v > 6) pp.poner('corre4', 0.2, Math.min(1.8, v / 6));
     else if (v > 3) pp.poner('corre2', 0.2, Math.min(1.6, v / 4));
@@ -461,7 +462,11 @@ export function crearEscena(canvas, { modo = 'clasico', calidad = 1 } = {}) {
       // la mano de verdad (el hueso), si el modelo ya cargó
       const hueso = dueno.poppy ? Lj?.poppy?.mano : Lj?.listo ? Lj.p?.manos?.derecha : null;
       if (hueso) hueso.getWorldPosition(_w); else _w.set(dueno.x + Math.cos(dueno.ang) * 0.35, (dueno.poppy ? ALTO_POPPY * 0.4 : 0.9) + dueno.y, dueno.z + Math.sin(dueno.ang) * 0.35);
-      if (dueno.cargando || p.estado === 'volcada' || dueno.y > 0.2) {
+      if (dueno.accion === 'jueguitos') {
+        // jueguitos: la pelota sube y baja arriba de la mano, cada vez más alto
+        Lj.jg = (Lj.jg || 0) + dt;
+        pelota.position.set(_w.x, _w.y + 0.2 + Math.abs(Math.sin(Lj.jg * 6)) * (0.8 + Math.min(1.6, Lj.jg)), _w.z);
+      } else if (dueno.cargando || p.estado === 'volcada' || dueno.y > 0.2) {
         // en las manos: mientras se carga el tiro sube de la mano a arriba de la cabeza (la forma de tiro)
         const cab = dueno.poppy ? Lj?.poppy?.cabeza : Lj?.listo ? Lj.p?.cabeza : null;
         if (cab) cab.getWorldPosition(_v); else _v.set(dueno.x, (dueno.poppy ? ALTO_POPPY : 1.75) + dueno.y, dueno.z);
@@ -540,8 +545,9 @@ export function crearEscena(canvas, { modo = 'clasico', calidad = 1 } = {}) {
     if (modoCam === 'tv') {
       // la de la tele: de costado, siguiendo la pelota (más baja en el inframundo, da más miedo)
       const x = Math.max(-L / 2 + 5, Math.min(L / 2 - 5, p.x * 0.9));
-      camPos.set(x, infierno ? 6.8 : 7.4, infierno ? 14.5 : 15.5);
-      camObj.set(x * 1.03, 1.2, p.z * 0.25 - 0.4);
+      const gigante = v.jug.some((j) => j.poppy && j.alto > 5); // en Imposible Poppy mide 6 m: la cámara se aleja
+      camPos.set(x, (infierno ? 6.8 : 7.4) + (gigante ? 1.6 : 0), (infierno ? 14.5 : 15.5) + (gigante ? 3 : 0));
+      camObj.set(x * 1.03, gigante ? 2 : 1.2, p.z * 0.25 - 0.4);
     } else {
       // atrás de tu jugador, mirando al aro que atacás
       const j = yo || v.jug.find((o) => o.id === v.pel.duenio) || v.jug[0];

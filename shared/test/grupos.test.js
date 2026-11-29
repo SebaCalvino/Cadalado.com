@@ -306,7 +306,8 @@ test('tienda: el código quierolaskin da todas las skins conseguibles (con la pa
   const { canjear, SKINS, DE_EVENTO, SECRETAS } = await import('../tienda.js');
   const u = { id: 'qls' + rnd(), usuario: 'qls' };
   const r = await canjear('pidqls' + rnd(), u, 'QuieroLaSkin');
-  for (const s of [...SKINS, ...DE_EVENTO]) if (s.id !== 'cyborg') assert.ok(r.mias.includes(s.id), `tiene ${s.id}`);
+  for (const s of [...SKINS, ...DE_EVENTO]) if (s.id !== 'cyborg' && s.id !== 'poppy') assert.ok(r.mias.includes(s.id), `tiene ${s.id}`);
+  assert.ok(!r.mias.includes('poppy'), 'Poppy solo se gana ganándole en Imposible');
   for (const s of SECRETAS) assert.ok(!r.mias.includes(s.id), `no tiene la secreta ${s.id}`);
   assert.ok(r.mias.includes('paloma') && r.mias.includes('guardian') && r.mias.includes('esteban'));
   await assert.rejects(canjear('pidqls2', u, 'quierolaskin'), /Ya canjeaste/);

@@ -6,13 +6,13 @@ import { visorSkin } from './visor-skin.js';
 import { fotoDe } from '/comun/foto.js';
 
 // La primera es la más nueva. Cambiar VERSION cuando se agreguen novedades (así se vuelve a mostrar).
-const VERSION = '2026-11-29a';
+const VERSION = '2026-11-29b';
 const CLAVE = 'cadalado.novedades.vistas';
 const NOVEDADES = [
   {
     id: 'basket', etiqueta: 'Juego nuevo', color: '#ff3a1a',
     titulo: 'El basket de Poppy',
-    texto: 'Llegó el básquet a cadalado: 5 contra 5 en 3D con los personajes del club y tiros como el 2K (soltá en la franja verde). Triples, volcadas, alley-oops, tapones, robos y jugadores en llamas. Y si te animás, bajá al inframundo: los cinco contra Poppy, que mide cuatro metros, vuela desde la línea y no perdona. Elegí su nivel, de Fácil a El 23. Contiene sustos.',
+    texto: 'Llegó el básquet a cadalado: 5 contra 5 en 3D con los personajes del club y tiros como el 2K (soltá en la franja verde). Triples, volcadas, alley-oops, tapones, robos y jugadores en llamas. Y si te animás, bajá al inframundo: los cinco contra Poppy, que mide cuatro metros, vuela desde la línea y no perdona. Elegí su nivel, de Fácil a Imposible (seis metros y ultra instinto). Si le ganás en Imposible: 50.000 fichas, la skin de Poppy y tu nombre en la leyenda. Contiene sustos.',
     imagenes: ['/img/basket-poster.jpg?v=1', '/img/basket-clasico.jpg?v=1'], accion: { texto: 'Jugar', href: '/basket/' },
   },
   {
@@ -30,9 +30,9 @@ const NOVEDADES = [
   {
     id: 'esteban', etiqueta: 'Skin gratis', color: '#2fb5b5',
     titulo: 'Llegó Steve',
-    texto: 'Es de cubitos, corre como loco y no entiende por qué todo es cuadrado. Es gratis para todos: mandá un mensaje en el muro de cadalado (una publicación o un comentario, con tu cuenta) y es tuyo.',
+    texto: 'Es de cubitos, corre como loco y no entiende por qué todo es cuadrado. Ahora se gana con la Misión Steve: ganale a Poppy en Normal o más, meté 15 triples en El basket de Poppy, ganá 5 partidas online y contalo en el muro.',
     modelo: 'esteban', fondo: '/img/tienda/esteban.webp', mini: '/img/personajes/esteban.webp',
-    imagenes: ['/img/tienda/esteban.webp'], accion: { texto: 'Ir al muro', href: '/#muro' },
+    imagenes: ['/img/tienda/esteban.webp'], accion: { texto: 'Ver misiones', misiones: true },
   },
   {
     id: 'paloma', etiqueta: 'Evento · 12 días', color: '#5ae07a',
@@ -183,7 +183,7 @@ function podioHtml(p) {
 }
 export async function abrirMisiones() {
   // desde otras páginas (el panel) puede no estar cargado el estilo
-  if (!document.querySelector('link[href*="novedades.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="/css/novedades.css?v=5">');
+  if (!document.querySelector('link[href*="novedades.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="/css/novedades.css?v=6">');
   const capa = document.createElement('div');
   capa.className = 'nv nv-mis';
   capa.setAttribute('role', 'dialog');
@@ -208,15 +208,47 @@ export async function abrirMisiones() {
       <p class="mis-sub">${d.hecha ? '¡Completaste el operativo! <b>La Paloma del Urito ya es tuya</b>: ponétela en el casillero.' : `Completá las ${d.pasos.length} misiones, en orden, y ganás la skin mítica de <b>La Paloma del Urito</b>. ${hechas}/${d.pasos.length} completas.`}</p>
       ${d.cuenta ? '' : '<p class="mis-aviso"><a href="/entrar">Entrá con tu cuenta</a> para sumar avance: sin cuenta no se puede guardar.</p>'}
       ${d.evento.activo ? '' : '<p class="mis-aviso">El evento no está activo en este momento.</p>'}
-      ${d.esteban ? `<ol class="mis-lista mis-esteban"><li class="${d.esteban.hecha ? 'hecho' : 'actual'}"><span class="mis-n">${d.esteban.hecha ? '✓' : '★'}</span><div><b>Skin gratis · ${esc(d.esteban.texto)}</b><small style="display:block;opacity:.75">Premio: Steve (siempre activa, no depende del evento)</small></div><span class="mis-cuenta">${d.esteban.hecha ? 'Hecha' : '<a href="/#muro">Ir al muro</a>'}</span></li></ol>` : ''}
+
       <ol class="mis-lista">${d.pasos.map((p, k) => `<li class="${p.estado}"><span class="mis-n">${p.estado === 'hecho' ? '✓' : k + 1}</span><div><b>${esc(p.texto)}</b><i class="mis-barra"><i style="width:${(p.progreso / p.meta) * 100}%"></i></i></div><span class="mis-cuenta">${p.estado === 'bloqueado' ? 'Bloqueada' : `${p.progreso}/${p.meta}`}</span></li>`).join('')}</ol>
       <div class="mis-botones">${d.hecha ? '<a class="nv-seguir" href="/personaje">Ir al casillero</a>' : '<a class="nv-seguir" href="/royale/">Jugar Battle Shmitz</a>'}<button class="nv-accion" data-cerrar>Cerrar</button></div>
     </div>
-    ${podioHtml(d.podio)}`;
+    ${podioHtml(d.podio)}
+    ${steveHtml(d.esteban)}
+    ${leyendaHtml(d.leyenda)}`;
   caja.querySelectorAll('[data-cerrar]').forEach((b) => (b.onclick = cerrar));
   // la skin del premio en 3D, girable
   const premio = caja.querySelector('[data-premio]');
   visorSkin(premio, d.evento.premio, { zoom: 1.3 }).then((v) => { if (cerrada) v.destruir(); else { visor = v; premio.classList.add('en-3d'); } }).catch(() => {});
+}
+
+// Misión Steve: siempre activa, cuatro misiones en orden
+function steveHtml(e) {
+  if (!e?.pasos) return '';
+  const hechas = e.pasos.filter((p) => p.estado === 'hecho').length;
+  return `<section class="mis-steve">
+    <img src="/img/personajes/esteban.webp" alt="">
+    <div><h3>${esc(e.nombre)} <span>${e.hecha ? 'Steve es tuyo' : `${hechas}/${e.pasos.length} · premio: Steve`}</span></h3>
+    <ol class="mis-lista">${e.pasos.map((p, k) => `<li class="${p.estado}"><span class="mis-n">${p.estado === 'hecho' ? '✓' : k + 1}</span><div><b>${esc(p.texto)}</b><i class="mis-barra"><i style="width:${(p.progreso / p.meta) * 100}%"></i></i></div><span class="mis-cuenta">${p.estado === 'bloqueado' ? 'Bloqueada' : p.estado === 'actual' && p.ir ? `<a href="${p.ir}">${p.progreso}/${p.meta} · Ir</a>` : `${p.progreso}/${p.meta}`}</span></li>`).join('')}</ol></div>
+  </section>`;
+}
+// La leyenda del inframundo: el altar de los que le ganaron a Poppy en Imposible y los rankings
+function leyendaHtml(l) {
+  if (!l) return '';
+  const fecha = (t) => new Date(t).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const persona = (x) => `<a class="mis-pod-av" ${x.usuario ? `href="/perfil?u=${encodeURIComponent(x.usuario)}"` : ''} title="${esc(x.nombre)}">${fotoDe({ usuario: x.usuario, foto: x.foto || 0, nombre: x.nombre, look: x.look })}</a>`;
+  const altar = l.campeones.length
+    ? `<div class="ley-altar">${l.campeones.map((c, i) => `<div class="ley-campeon ${i ? '' : 'primero'}"><span class="ley-corona">♛</span>${persona(c)}<b>${esc(c.nombre)}</b><small>${i ? 'También venció a Poppy' : 'El primero en vencer a Poppy'}</small><em>${c.marcador ? `${c.marcador[0]} a ${c.marcador[1]}` : ''} · ${c.pts} puntos · ${esc(fecha(c.cuando))}</em><span class="ley-velas"><i></i><i></i></span></div>`).join('')}</div><p class="ley-gloria">Gloria eterna a quienes bajaron al inframundo y volvieron.</p>`
+    : '<div class="ley-vacio"><b>El altar está vacío</b><span>Nadie le ganó a Poppy en Imposible. El primero se lleva 50.000 fichas, la skin de Poppy y este lugar para siempre.</span></div>';
+  return `<section class="mis-leyenda">
+    <div class="ley-cabeza"><img src="/img/tienda/poppy.webp" alt=""><div><span class="nv-tag" style="--c:#ff3a1a">Siempre activa · la más difícil</span><h3>${esc(l.nombre)}</h3>
+      <p>${l.soyCampeon ? '<b>Sos leyenda.</b> Le ganaste a Poppy en Imposible: la skin de Poppy ya es tuya.' : `${esc(l.texto)}, en El basket de Poppy. Premio: <b>${Number(l.fichas).toLocaleString('es-AR')} fichas</b>, la skin de Poppy y tu nombre en el altar.`}</p>
+      <a class="nv-seguir" href="/basket/jugar?modo=inframundo">Bajar al inframundo</a></div></div>
+    ${altar}
+    <div class="ley-rankings">
+      <div><h4>Los que más le metieron</h4>${l.individual.length ? `<ol>${l.individual.map((x) => `<li>${persona(x)}<b>${esc(x.nombre)}</b><span>${x.pts} pts${x.gano ? ' · ganó' : ''}</span></li>`).join('')}</ol>` : '<p>Todavía nadie jugó en Imposible.</p>'}</div>
+      <div><h4>Los equipos que más le metieron</h4>${l.equipos.length ? `<ol>${l.equipos.map((e) => `<li><b>${e.nombres.map(esc).join(', ')}</b><span>${e.total} a ${e.poppy}${e.gano ? ' · ganaron' : ''}</span></li>`).join('')}</ol>` : '<p>Todavía nadie jugó en Imposible.</p>'}</div>
+    </div>
+  </section>`;
 }
 
 // En la lobby: se abre sola si hay novedades sin ver; botones para volver a verlas y para las misiones.
@@ -240,7 +272,7 @@ export async function montarNovedades() {
 
 // ---------------------------------------------------------------- torneo de truco (ranking de dos semanas)
 export async function abrirRankingTruco() {
-  if (!document.querySelector('link[href*="novedades.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="/css/novedades.css?v=5">');
+  if (!document.querySelector('link[href*="novedades.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="/css/novedades.css?v=6">');
   const capa = document.createElement('div');
   capa.className = 'nv nv-mis';
   capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-modal', 'true'); capa.setAttribute('aria-label', 'Torneo de Truco');
