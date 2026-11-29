@@ -203,7 +203,7 @@ function armarDespacho(escena) {
   pantalla.position.set(0.18, 0.62, 0.12); pantalla.rotation.z = -0.9; pie.add(pantalla);
   const lampara = new THREE.SpotLight('#ffc77a', 34, 9, 0.85, 0.55, 1.6);
   lampara.position.set(-0.85, 1.42, -1.18); lampara.target.position.set(0.1, 0.8, -0.95); g.add(lampara, lampara.target);
-  lampara.castShadow = true; lampara.shadow.mapSize.set(1024, 1024); lampara.shadow.bias = -0.0015; lampara.shadow.camera.near = 0.1; lampara.shadow.camera.far = 9;
+  lampara.castShadow = true; lampara.shadow.mapSize.set(512, 512); lampara.shadow.bias = -0.0015; lampara.shadow.camera.near = 0.1; lampara.shadow.camera.far = 9;
   const foco = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffe2b0' })); foco.position.copy(lampara.position); g.add(foco);
   const relleno = new THREE.PointLight('#ff9e5a', 1.4, 7, 1.8); relleno.position.set(-0.6, 1.3, -0.6); g.add(relleno);
   const ambiente = new THREE.AmbientLight('#2a2a3a', 0.12); g.add(ambiente);
@@ -297,7 +297,7 @@ function armarDespacho(escena) {
 // ---------------------------------------------------------------- todo junto
 export async function crearEscena(lienzoEl) {
   const renderer = new THREE.WebGLRenderer({ canvas: lienzoEl, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -361,10 +361,17 @@ export async function crearEscena(lienzoEl) {
     pz.t.needsUpdate = true;
   }
   pizarra(0);
+  // compilar de antemano los shaders del despacho y de un cuarto (así el primer cambio de cámara no traba)
+  try {
+    for (const [id, c] of Object.entries(cuartos)) c.g.visible = id === 'profes';
+    despacho.g.visible = false; renderer.compile(escena, cuartos.profes.camara);
+    for (const c of Object.values(cuartos)) c.g.visible = false;
+    despacho.g.visible = true; renderer.compile(escena, ojo);
+  } catch {}
 
   let yaw = 0, camId = null, tiempo = 0, temblor = 0, sustoActivo = null;
   let relampago = 0, parpadeo = 0, ojosTrump = 0, luzDespachoOn = true;
-  const _v = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Vector3(), ARRIBA = new THREE.Vector3(0, 1, 0);
+  const _base = new THREE.Vector3(), _dir = new THREE.Vector3(), _delante = new THREE.Vector3(), _v = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Vector3(), ARRIBA = new THREE.Vector3(0, 1, 0);
   // los ojos siguen la cabeza de cada personaje visible (adelante y un poco arriba del hueso de la cabeza)
   function moverOjos(cam) {
     for (const [id, par] of Object.entries(ojos)) {
@@ -393,6 +400,12 @@ export async function crearEscena(lienzoEl) {
       sustoActivo = { id, t: 0 };
       p.grupo.visible = true;
       camId = null;
+    },
+    // al empezar otra noche (o volver al menú): se termina el susto y se calma la cámara
+    calmar() {
+      if (sustoActivo) { const p = pjs[sustoActivo.id]; if (p) p.grupo.visible = false; }
+      sustoActivo = null; temblor = 0; relampago = 0; parpadeo = 0; camId = null;
+      ojo.position.set(0, 1.45, 1.75);
     },
     luzDespacho(v) { luzDespachoOn = !!v; despacho.lampara.intensity = v ? 34 : 0; despacho.relleno.intensity = v ? 1.4 : 0; despacho.luzColgante.intensity = v ? 1.6 : 0; despacho.bombita.material.color.set(v ? '#ffd9a0' : '#1a1410'); despacho.foco.visible = !!v; despacho.ambiente.intensity = v ? 0.12 : 0.015; },
     // un relámpago: la ventana se pone blanca y la luna ilumina todo un instante
@@ -441,11 +454,16 @@ export async function crearEscena(lienzoEl) {
         d.bPuerta.material.emissive.set(puertas[lado] ? '#ff2020' : '#000'); d.bLuz.material.emissive.set(luces[lado] ? '#ffffff' : '#000');
       }
       let cam = ojo;
-      if (camId && cuartos[camId]) {
+      // solo se dibuja lo que se ve: el despacho o el cuarto de la cámara (cada cuarto trae sus luces, y
+      // tenerlas todas prendidas a la vez hacía que cada pixel calculara más de 20 luces: de ahí el lag)
+      const activo = !sustoActivo && camId && cuartos[camId] ? camId : null;
+      despacho.g.visible = !activo;
+      for (const [id, c] of Object.entries(cuartos)) c.g.visible = id === activo;
+      if (activo) {
         const c = cuartos[camId];
         // las cámaras paneo lento de un lado al otro
         const pan = Math.sin(tiempo * 0.35) * 0.28;
-        const dir = new THREE.Vector3(Math.sin(c.base + pan), 0, Math.cos(c.base + pan));
+        const dir = _dir.set(Math.sin(c.base + pan), 0, Math.cos(c.base + pan));
         const p = c.camara.position;
         c.camara.lookAt(c.g.position.x + p.x + dir.x * 4, c.mira.y, c.g.position.z + p.z + dir.z * 4);
         cam = c.camara;
@@ -456,17 +474,19 @@ export async function crearEscena(lienzoEl) {
       if (sustoActivo) {
         const p = pjs[sustoActivo.id]; sustoActivo.t += dt;
         const k = Math.min(1, sustoActivo.t / 0.25);
-        const delante = new THREE.Vector3(0, 0, -1).applyEuler(ojo.rotation);
+        const delante = _delante.set(0, 0, -1).applyEuler(ojo.rotation);
         p.grupo.position.copy(ojo.position).addScaledVector(delante, 1.6 - k * 0.95); p.grupo.position.y = 1.45 - 1.65;
         p.grupo.rotation.y = Math.atan2(ojo.position.x - p.grupo.position.x, ojo.position.z - p.grupo.position.z) + Math.PI; // de frente a vos
         p.animar('g-festeja', dt * 2.2);
         temblor = 0.06;
         cam = ojo;
       }
-      if (temblor > 0) { cam.position.x += (Math.random() - 0.5) * temblor; cam.position.y += (Math.random() - 0.5) * temblor; temblor *= 0.9; if (temblor < 0.002) temblor = 0; }
+      // el temblor se aplica solo para este cuadro y después la cámara vuelve a su lugar (antes se iba corriendo)
+      _base.copy(cam.position);
+      if (temblor > 0) { cam.position.x += (Math.random() - 0.5) * temblor; cam.position.y += (Math.random() - 0.5) * temblor; temblor *= Math.pow(0.9, dt * 60); if (temblor < 0.002) temblor = 0; }
       moverOjos(cam);
       renderer.render(escena, cam);
-      if (cam === ojo) ojo.position.set(0, 1.45, 1.75);
+      cam.position.copy(_base);
     },
     medir,
   };

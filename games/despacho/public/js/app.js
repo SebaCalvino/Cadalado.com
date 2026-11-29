@@ -1,8 +1,8 @@
 // El escape de Jeffrey: Jeffrey se quedó encerrado en la dirección del colegio y de noche la escuela se llena
 // de presidentes. Aguantá de 00:00 a 06:00 (cuando el portero abre) con dos puertas, dos luces, las
 // cámaras del colegio y una batería que no alcanza para todo.
-import { crearEscena, CAMARAS } from './escena.js';
-import * as son from './sonido.js';
+import { crearEscena, CAMARAS } from './escena.js?v=3';
+import * as son from './sonido.js?v=3';
 
 const $ = (s) => document.querySelector(s);
 const GIRO = 1.22; // cuánto se gira para ver cada puerta (radianes)
@@ -249,7 +249,9 @@ function perder(id) {
   son.cortarTodo(); son.susto(); esc.luzDespacho(true);
   esc.ubicar(id, 'oculto'); esc.asustar(id);
   document.body.classList.add('susto');
+  const esta = J;
   setTimeout(() => {
+    if (J !== esta) return; // ya empezó otra noche o volvió al menú
     document.body.classList.remove('susto', 'sin-luz');
     const p = $('[data-fin]');
     p.innerHTML = `<div class="dp-perdiste"><small>Noche ${J.noche} · ${reloj()}</small><h2>Te agarró ${NOMBRES[id]}</h2><p>${FRASE_FINAL[id]}</p>
@@ -369,12 +371,14 @@ const LLAMADAS = {
   4: ['Raúl. Dobro anda suelto por el comedor contando fichas.', 'Si la puerta este está abierta cuando llega, no te mata: te cobra batería. Y la batería no vuelve.', 'A partir de hoy todos se mueven más rápido. Suerte, la vas a necesitar.'],
   5: ['…', 'No me llames más. Yo ya me fui a casa.'],
 };
+let llamadaT = 0;
 function llamada(noche = 1) {
   const lineas = LLAMADAS[noche]; if (!lineas) return;
   const c = $('[data-llamada]'); let i = 0;
   const mostrar = () => { if (i >= lineas.length) return cerrar(); c.querySelector('p').textContent = lineas[i]; c.querySelector('small').textContent = `Llamada entrante · ${i + 1}/${lineas.length}`; };
   const cerrar = () => { c.hidden = true; clearInterval(t); };
-  const t = setInterval(() => { if (!J || J.pausa) return; i++; mostrar(); }, 7000);
+  clearInterval(llamadaT);
+  const t = llamadaT = setInterval(() => { if (!J || J.pausa) return; i++; mostrar(); }, 7000);
   c.hidden = false; mostrar();
   c.querySelector('[data-cortar]').onclick = cerrar;
 }
@@ -383,6 +387,8 @@ function llamada(noche = 1) {
 function empezar(noche) {
   son.iniciar(); son.cortarTodo();
   J = nuevaPartida(noche);
+  clearInterval(llamadaT); $('[data-llamada]').hidden = true; corte = 0;
+  esc.calmar(); esc.verCamara(null);
   esc.luzDespacho(true); esc.pizarra(0);
   for (const id of ['milei', 'vicky', 'trump', 'netanyahu', 'charliekirk', 'dobro', 'olcho']) esc.ubicar(id, 'oculto');
   esc.ojosRetrato(0); esc.rejilla(false, false);
@@ -391,10 +397,11 @@ function empezar(noche) {
   const intro = $('[data-intro]');
   intro.innerHTML = `<b>00:00</b><span>Noche ${noche}${noche === 6 ? ' · pesadilla' : ''}</span>`; intro.hidden = false;
   J.pausa = true;
-  setTimeout(() => { intro.hidden = true; if (!J) return; J.pausa = false; son.ambiente(true); son.lluvia(true); llamada(noche); }, 2600);
+  const esta = J;
+  setTimeout(() => { if (J !== esta) return; intro.hidden = true; J.pausa = false; son.ambiente(true); son.lluvia(true); llamada(noche); }, 2600);
 }
 function menu() {
-  J = null; son.cortarTodo();
+  J = null; son.cortarTodo(); esc.calmar(); clearInterval(llamadaT);
   for (const id of ['milei', 'vicky', 'netanyahu', 'charliekirk', 'dobro', 'olcho']) esc.ubicar(id, 'oculto');
   esc.ubicar('trump', 'puertaDer'); esc.ojosRetrato(1); esc.despacho.puertas.der.luz.intensity = 4; esc.luzDespacho(true);
   $('[data-fin]').hidden = true; $('[data-pausa]').hidden = true; $('[data-llamada]').hidden = true;
