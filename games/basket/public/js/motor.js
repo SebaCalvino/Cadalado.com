@@ -23,11 +23,11 @@ export const NIVELES = [
 ];
 // Lo que puede Poppy en cada nivel (velocidad, tiro, tapón, robo, cuánto tarda en reaccionar y si vuela desde la línea)
 const POPPY = [
-  { vel: 5.2, tiro: 0.42, tapon: 0.22, robo: 0.05, reac: 0.55, vuelo: 0, triple: 0.0, giro: 0.2 },
-  { vel: 6.3, tiro: 0.55, tapon: 0.38, robo: 0.1, reac: 0.38, vuelo: 0.1, triple: 0.08, giro: 0.35 },
-  { vel: 7.3, tiro: 0.68, tapon: 0.55, robo: 0.17, reac: 0.24, vuelo: 0.3, triple: 0.18, giro: 0.5 },
-  { vel: 8.4, tiro: 0.8, tapon: 0.72, robo: 0.26, reac: 0.14, vuelo: 0.55, triple: 0.3, giro: 0.7 },
-  { vel: 9.4, tiro: 0.9, tapon: 0.86, robo: 0.36, reac: 0.07, vuelo: 0.85, triple: 0.42, giro: 0.9 },
+  { vel: 5.2, tiro: 0.42, tapon: 0.22, robo: 0.14, reac: 0.55, vuelo: 0, triple: 0.0, giro: 0.2 },
+  { vel: 6.3, tiro: 0.55, tapon: 0.38, robo: 0.2, reac: 0.38, vuelo: 0.1, triple: 0.08, giro: 0.35 },
+  { vel: 7.3, tiro: 0.68, tapon: 0.55, robo: 0.28, reac: 0.24, vuelo: 0.3, triple: 0.18, giro: 0.5 },
+  { vel: 8.4, tiro: 0.8, tapon: 0.72, robo: 0.36, reac: 0.14, vuelo: 0.55, triple: 0.3, giro: 0.7 },
+  { vel: 9.4, tiro: 0.9, tapon: 0.86, robo: 0.45, reac: 0.07, vuelo: 0.85, triple: 0.42, giro: 0.9 },
 ];
 // Bots comunes: fácil, normal, difícil, leyenda
 const BOT = [
@@ -182,7 +182,9 @@ function empezarTiro(m, j, inp) {
 }
 function soltarTiro(m, j) {
   const p = m.pel, tipo = j.tipoTiro || 'media';
-  j.cargando = false;
+  j.cargando = false; j.accionT = 0;
+  // los tiros en suspensión saltan (las bandejas y volcadas tienen su propio vuelo)
+  if (j.y === 0 && ['media', 'triple', 'fadeaway', 'gancho', 'carrera'].includes(tipo)) j.vy = j.poppy ? 3 : 2.6;
   const ax = aroX(j.eq), d = dist(j.x, j.z, ax, 0);
   const { pts } = puntosDesde(j.eq, j.x, j.z);
   const val = j.carga;
@@ -449,7 +451,7 @@ function jugar(m, j, entrada, dt) {
     j.accion = null;
   }
   moverJugador(m, j, inp, dt);
-  if (j.accion === 'pase' && j.accionT > 0.25) j.accion = null;
+  if ((j.accion === 'pase' && j.accionT > 0.25) || (j.accion === 'tiro' && !j.cargando && j.accionT > 0.5) || (j.accion === 'robo' && j.accionT > 0.3)) j.accion = null;
   if (tengo) {
     j.x = clamp(j.x, -L / 2 + 0.3, L / 2 - 0.3); j.z = clamp(j.z, -A / 2 + 0.3, A / 2 - 0.3);
     p.x = j.x + Math.cos(j.ang) * 0.35; p.z = j.z + Math.sin(j.ang) * 0.35;
@@ -500,18 +502,21 @@ function movimiento(m, j, inp) {
   evento(m, { k: 'mov', id: j.id, mov: j.accion });
 }
 function robar(m, j) {
-  j.sinRobo = 0.9; j.accion = 'robo'; j.accionT = 0;
+  j.sinRobo = esDeHumano(m, j.id) ? 0.55 : 0.9; j.accion = 'robo'; j.accionT = 0;
   const p = m.pel, dueno = porId(m, p.duenio);
   if (!dueno || dueno.eq === j.eq) return;
   const d = dist(dueno.x, dueno.z, j.x, j.z);
-  if (d > 1.3 + (j.poppy ? 0.9 : 0)) return;
-  const chance = (j.poppy ? POPPY[m.nivel].robo : 0.08 + 0.14 * j.vir.robo) * (1.15 - dueno.vir.manejo * 0.5) * (dueno.cargando ? 1.3 : 1);
+  if (d > 1.5 + (j.poppy ? 1 : 0)) return;
+  // de frente se roba mejor que de atrás; una persona que aprieta J tiene buena chance (los bots, según el nivel)
+  const humano = esDeHumano(m, j.id);
+  const base = j.poppy ? POPPY[m.nivel].robo : humano ? 0.3 + 0.2 * j.vir.robo : 0.1 + 0.15 * j.vir.robo;
+  const chance = base * (1.2 - dueno.vir.manejo * 0.5) * (dueno.cargando ? 1.4 : 1) * (dueno.poppy ? 0.75 : 1) * (d < 1 ? 1.15 : 1);
   if (m.azar() < chance) {
     p.duenio = null; p.estado = 'suelta'; p.vx = (j.x - dueno.x) * 1.5 + (m.azar() - 0.5); p.vz = (j.z - dueno.z) * 1.5 + (m.azar() - 0.5); p.vy = 1.6;
     p.ultimo = j.id; p.ultimoEq = j.eq; dueno.cargando = false;
     m.stats[j.id].rob += 1;
-    evento(m, { k: 'robo', id: j.id, a: dueno.id });
-  }
+    evento(m, { k: 'robo', id: j.id, a: dueno.id, poppy: j.poppy });
+  } else evento(m, { k: 'manotazo', id: j.id });
 }
 function volcando(m, j, dt) {
   const v = j.volcada, ax = aroX(j.eq), p = m.pel;
@@ -764,7 +769,7 @@ export function pensarBot(m, j, dt) {
     if (ia.saltar <= 0) { inp.salto = true; ia.saltar = null; }
   } else ia.saltar = null;
   // intenta robar de vez en cuando
-  if (conPelota && dist(conPelota.x, conPelota.z, j.x, j.z) < 1.25 && m.azar() < dt * 0.35 * B.robo) inp.robo = true;
+  if (conPelota && dist(conPelota.x, conPelota.z, j.x, j.z) < 1.4 && m.azar() < dt * (conPelota.poppy ? 0.9 : 0.45) * B.robo) inp.robo = true;
   return inp;
 }
 function atacarConPelota(m, j, B, dt) {
@@ -854,7 +859,7 @@ export function pensarPoppy(m, j, dt) {
     ia.saltar = (ia.saltar ?? P.reac * (0.5 + m.azar())) - dt;
     if (ia.saltar <= 0) { inp.salto = true; ia.saltar = null; }
   } else ia.saltar = null;
-  if (dueno && dist(dueno.x, dueno.z, j.x, j.z) < 2 && m.azar() < dt * (0.25 + P.robo * 2)) inp.robo = true;
+  if (dueno && dist(dueno.x, dueno.z, j.x, j.z) < 2.3 && m.azar() < dt * (0.6 + P.robo * 2.5)) inp.robo = true;
   return inp;
 }
 
