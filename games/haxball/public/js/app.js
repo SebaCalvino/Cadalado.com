@@ -323,7 +323,7 @@ function abrirLocal(entrenar) {
     acomodar(mundo, 'rojo');
     if (entrenar) mundo.saque = null;
     marcador = { rojo: 0, azul: 0 }; inicio = performance.now()+3500; jugando = true;
-    $('[data-panel]').classList.add('hidden');
+    $('[data-panel]').classList.add('hidden'); document.activeElement?.blur?.();
     $('[data-pie]').innerHTML = entrenar ? 'WASD (mover) · ESPACIO / SHIFT Izq / CTRL Izq (patada) | ESC menú' : '<i class="hx-pt rojo"></i> J1 (Rojo): WASD · ESPACIO / SHIFT Izq / CTRL Izq  |  <i class="hx-pt azul"></i> J2 (Azul): Flechas · ENTER / SHIFT Der / CTRL Der  |  ESC menú';
   }
   function terminar() {
@@ -399,7 +399,7 @@ function menuEsc($, { terminar, puedeTerminar = () => true, salir = '/haxball/' 
   el.innerHTML = `<div><header><span>Haxball · pausa</span><button data-volver aria-label="Cerrar">×</button></header><h3>¿Qué querés hacer?</h3><p>El partido sigue para los demás mientras tenés abierto este menú.</p>
     <div class="hx-esc-opciones"><button data-volver><b>▶ Seguir jugando</b><small>Volvé a la cancha.</small></button><button data-copiar><b>↗ Invitar a alguien</b><small>Copiá el enlace de la sala.</small></button><button data-audio><b>♪ Sonido</b><small>${localStorage.getItem('cadalado.audio')==='silencio'?'Apagado':'Activado'}</small></button><button data-full><b>⛶ Pantalla completa</b><small>Ampliá la cancha.</small></button>${terminar ? '<button data-terminar><b>■ Terminar partido</b><small>Solo el anfitrión puede cerrar esta partida.</small></button>' : ''}<a href="${salir}" data-ir><b>↩ Salir de Haxball</b><small>Volvé al menú del juego.</small></a></div>
     <div class="hx-esc-ayuda"><b>Controles</b> · WASD o flechas para moverte · Espacio, Shift, Ctrl o X para patear · Enter para chatear.</div></div>`;
-  el.querySelectorAll('[data-volver]').forEach(b=>b.onclick = () => mostrar(false));
+  el.querySelectorAll('[data-volver]').forEach(b=>b.onclick = () => { b.blur(); mostrar(false); });
   el.querySelector('[data-copiar]').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);el.querySelector('[data-copiar] small').textContent='¡Enlace copiado!';}catch{el.querySelector('[data-copiar] small').textContent='Copiá la URL del navegador';}};
   el.querySelector('[data-audio]').onclick=()=>{const silencio=localStorage.getItem('cadalado.audio')==='silencio';localStorage.setItem('cadalado.audio',silencio?'activo':'silencio');el.querySelector('[data-audio] small').textContent=silencio?'Activado':'Apagado';};
   el.querySelector('[data-full]').onclick=()=>document.fullscreenElement?document.exitFullscreen?.():document.documentElement.requestFullscreen?.().catch(()=>{});
@@ -408,7 +408,7 @@ function menuEsc($, { terminar, puedeTerminar = () => true, salir = '/haxball/' 
   opciones.insertAdjacentHTML('beforeend', '<button data-reiniciar class="hidden"><b>↻ Reiniciar partida</b><small>Todos vuelven a la configuración de la partida.</small></button><button data-cambiar-juego class="hidden"><b>⇄ Cambiar de juego</b><small></small></button>');
   el.querySelector('[data-reiniciar]').onclick = () => { if (confirm('¿Reiniciar la partida? Todos vuelven a la configuración.')) { mostrar(false); window.__reiniciar?.hacer?.(); } };
   el.querySelector('[data-cambiar-juego]').onclick = () => { mostrar(false); import('/comun/cambiar-juego.js').then((m) => m.abrirCambiarJuego()); };
-  $('[data-menu]').onclick = () => mostrar(el.classList.contains('hidden'));
+  $('[data-menu]').onclick = (e) => { e.currentTarget.blur(); mostrar(el.classList.contains('hidden')); }; // sin foco: si no, Espacio (patear) abría y cerraba el menú
   // Haxball tiene su propio menú de pausa: el Esc lo atiende acá y el menú común no se abre encima
   const tecla = (e) => { if (e.code === 'Escape' && !e.target.closest?.('input') && !document.querySelector('.cj-capa, .en-capa')) { e.preventDefault(); mostrar(el.classList.contains('hidden')); } };
   addEventListener('keydown', tecla, true);
@@ -435,6 +435,8 @@ function abrirSala(code) {
     return online.includes(est.host) ? est.host : online.sort()[0];
   };
   const soyAnfitrion = () => !!est && idAnfitrion() === est.yo;
+  // la cuenta regresiva termina con el reloj de la sala: no esperamos (hasta 1 s) a que el servidor diga "partida"
+  const faseYa = () => (fase === 'cuenta' && est && sala.ahora() >= est.inicio ? 'partida' : fase);
   const nombreDe = (id) => (String(id).startsWith('bot') ? est?.botNombres?.[+String(id).slice(3)] : est?.jugadores.find((j) => j.id === id)?.nombre) || '—';
   const lookDe = (id) => (String(id).startsWith('bot') ? { ...POR_ID[est.botNpc[+String(id).slice(3)]]?.look } : lookDeJugador(est.jugadores.find((j) => j.id === id), id, '#7aa2ff'));
   function pedirCara(id) {
@@ -465,7 +467,7 @@ function abrirSala(code) {
     onEstado: (e) => {
       const antes = est;
       est = e;
-      red.actual ??= new Red({ sala, code, miId: e.yo, alRecibir: recibir, alMensaje: () => {}, ruta: '/api/haxball', accionPlanB: 'mensaje' });
+      red.actual ??= new Red({ sala, code, miId: e.yo, alRecibir: recibir, alMensaje: () => {}, ruta: '/api/haxball', accionPlanB: 'mensaje', cadaHttp: 300, cadaVivo: 40 });
       red.actual.sincronizar(e.jugadores.filter((j) => j.online && j.id !== e.yo).map((j) => j.id));
       if (antes && e.goles.length > (antes.goles?.length || 0)) golesLocales = Math.max(0, golesLocales - (e.goles.length - antes.goles.length));
       // gol en contra propio: alguien te susurra algo
@@ -557,9 +559,10 @@ function abrirSala(code) {
     const ahora = performance.now();
     const dtS = Math.min(0.5, (ahora - ultSim) / 1000); ultSim = ahora;
     if (!est || !soyAnfitrion() || !(fase === 'partida' || fase === 'cuenta')) { acum = 0; return; }
+    if (fase === 'cuenta' && faseYa() !== 'partida') acum = 0;
     if (!mundo.jug.size) armarMundo();
     entradas.set(est.yo, miEntrada());
-    if (fase !== 'partida') return;
+    if (faseYa() !== 'partida') return;
     acum += dtS;
     while (acum >= 1 / 60) {
       acum -= 1 / 60;
@@ -576,22 +579,36 @@ function abrirSala(code) {
   }
   const sim = cadaTanto(simular, 1000 / 60);
 
-  let raf, enviado = 0;
+  let raf, enviado = 0, ultEntrada = '';
   function cuadro(ms) {
     raf = requestAnimationFrame(cuadro);
     if (!est) return;
     const t = (sala.ahora() - est.inicio) / 1000;
     const restante=Math.max(0,Math.ceil(-t));
-    $('[data-cuenta-inicio]').classList.toggle('hidden',fase!=='cuenta');
-    if(fase==='cuenta')$('[data-cuenta-inicio]').textContent=`El partido empieza en ${restante}`;
-    $('[data-tiempo]').textContent = fase === 'cuenta' ? `00:00` : fase === 'partida' ? mmss(Math.max(0, t)) : '00:00';
+    const f = faseYa();
+    $('[data-cuenta-inicio]').classList.toggle('hidden',f!=='cuenta');
+    if(f==='cuenta')$('[data-cuenta-inicio]').textContent=`El partido empieza en ${restante}`;
+    $('[data-tiempo]').textContent = fase === 'cuenta' ? `00:00` : f === 'partida' ? mmss(Math.max(0, t)) : '00:00';
     let m = mundo;
     if (!soyAnfitrion()) {
-      if (fase === 'partida' && est.participantes.includes(est.yo) && ms - enviado > 45) { enviado = ms; const e = miEntrada(); red.actual?.enviar(`I${e.x.toFixed(2)},${e.y.toFixed(2)},${e.patea ? 1 : 0}`); }
-      if (vista && fase === 'partida') {
-        const k = Math.min(0.1, (performance.now() - vista.llego) / 1000) * 60;
-        m = { est: estadio(est.estadio), pelota: { ...vista.pelota, x: vista.pelota.x + vista.pelota.vx * k, y: vista.pelota.y + vista.pelota.vy * k }, jug: new Map() };
-        for (const [id, j] of vista.jug) m.jug.set(id, { ...j, x: j.x + j.vx * k, y: j.y + j.vy * k });
+      if (f === 'partida' && est.participantes.includes(est.yo)) {
+        // la tecla sale apenas cambia (y si no, cada 45 ms): así no se pierden los toques cortos de patada
+        const e = miEntrada(), txt = `I${e.x.toFixed(2)},${e.y.toFixed(2)},${e.patea ? 1 : 0}`;
+        if (txt !== ultEntrada || ms - enviado > 45) { enviado = ms; ultEntrada = txt; red.actual?.enviar(txt); }
+      }
+      if (vista && f === 'partida') {
+        // predicción: desde la última foto del anfitrión corremos la misma física unos cuadros, con tus teclas
+        // y los bots pensando acá; así la pelota rebota y choca bien entre foto y foto (antes se movía en línea recta)
+        const pasos = Math.min(8, Math.floor(((performance.now() - vista.llego) / 1000) * 60));
+        m = { est: estadio(est.estadio), pelota: { ...vista.pelota }, jug: new Map(), saque: null, gol: 'x' };
+        for (const [id, j] of vista.jug) m.jug.set(id, { ...j, pateo: true });
+        const ent = new Map();
+        for (let i = 0; i < pasos; i++) {
+          for (const id of m.jug.keys()) if (id.startsWith('bot')) ent.set(id, pensarBot(m, id, ms / 1000));
+          if (m.jug.has(est.yo)) ent.set(est.yo, miEntrada());
+          for (const j of m.jug.values()) j.pateo = true; // las patadas las decide el anfitrión
+          paso(m, ent);
+        }
         // si el anfitrión se va, el que sigue arranca desde lo último que vio
         mundo = { ...nuevoMundo(est.estadio), pelota: { ...vista.pelota }, jug: new Map([...vista.jug].map(([id, j]) => [id, { ...j }])), saque: null };
       } else if (fase !== 'partida' && fase !== 'cuenta') m = { est: estadio(est.estadio), pelota: { x: 0, y: 0 }, jug: new Map() };
