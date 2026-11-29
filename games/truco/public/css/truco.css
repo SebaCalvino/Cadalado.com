@@ -1570,3 +1570,26 @@ img.w-av.photo { object-fit: cover; padding: 0; display: block; background: var(
 .a-faq dd { margin: 2px 0 0; }
 .a-more a { color: var(--text); text-underline-offset: 3px; }
 @media (max-width: 420px) { .a-feats { grid-template-columns: 1fr; } }
+
+/* Tanteador más visible: el anotador más grande y una barra fija arriba al medio */
+#anotador { min-width: 132px; padding: 10px 12px 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); border-color: var(--line-2); }
+#anotador .an-head span { font-size: 13px; color: var(--text); }
+#anotador .an-foot { font-size: 30px; line-height: 1.1; }
+#anotador .an-foot b:first-child { color: #c5f04a; }
+#anotador svg { width: 34px; height: auto; }
+#marcador-top { position: absolute; top: 10px; left: 200px; z-index: 3; display: flex; align-items: stretch; pointer-events: none; filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.6)); }
+#marcador-top:empty { display: none; }
+#marcador-top .mt-eq { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 10px; padding: 4px 12px; background: rgba(12, 12, 12, 0.88); border: 1px solid var(--line-2); }
+#marcador-top .mt-eq.nos { border-radius: 14px 0 0 14px; border-right: 0; }
+#marcador-top .mt-eq.ellos { border-radius: 0 14px 14px 0; border-left: 0; grid-template-columns: auto auto; direction: rtl; }
+#marcador-top .mt-eq span { font: 700 13px var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); direction: ltr; }
+#marcador-top .mt-eq b { grid-row: span 2; font: 800 34px/1 var(--font); color: #fff; min-width: 46px; text-align: center; direction: ltr; }
+#marcador-top .mt-eq.nos b { color: #c5f04a; }
+#marcador-top .mt-eq small { font-size: 11px; color: var(--muted); direction: ltr; white-space: nowrap; }
+#marcador-top .mt-a { display: grid; place-items: center; padding: 0 10px; font: 700 12px var(--font); font-style: normal; text-transform: uppercase; letter-spacing: .1em; color: var(--text-dim); background: rgba(30, 30, 30, 0.92); border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); }
+#marcador-top .mt-eq.suma { animation: mt-suma 1.3s ease-out; }
+#marcador-top .mt-eq.suma b { animation: mt-num 1.3s ease-out; }
+@keyframes mt-suma { 0% { background: rgba(197, 240, 74, 0.55); } 100% { background: rgba(12, 12, 12, 0.88); } }
+@keyframes mt-num { 0% { transform: scale(1.6); } 40% { transform: scale(1); } }
+@media (max-width: 1100px) { #marcador-top { top: 56px; left: 50%; transform: translateX(-50%); } }
+@media (max-width: 700px) { #marcador-top { top: 52px; } #marcador-top .mt-eq b { font-size: 28px; min-width: 32px; } #marcador-top .mt-eq small { display: none; } }

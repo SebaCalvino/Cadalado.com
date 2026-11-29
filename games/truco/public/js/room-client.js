@@ -836,8 +836,20 @@ export class RoomClient {
     const el = $('#anotador');
     const muestra = st.game?.h?.muestra || null;
     const key = `${score}|${target}|${order}|${muestra}`;
+    $('#marcador-top')?.classList.toggle('hidden', !st.game || st.room.status !== 'playing');
     if (el.dataset.key === key) return;
+    // destello cuando alguien suma
+    const antes = el.dataset.score ? el.dataset.score.split(',').map(Number) : null;
+    el.dataset.score = String(score);
     el.dataset.key = key;
+    // el marcador grande de arriba (siempre a la vista): nosotros, ellos, a cuánto y malas/buenas
+    const top = $('#marcador-top');
+    if (top) {
+      const etapa = (p) => (target === 30 ? (p >= 15 ? 'buenas' : 'malas') : '');
+      const falta = (p) => Math.max(0, target - p);
+      top.innerHTML = order.map((t, i) => `<div class="mt-eq t${t} ${i ? 'ellos' : 'nos'}"><span>${names[i]}</span><b>${score[t]}</b><small>${etapa(score[t]) ? `${etapa(score[t])} · ` : ''}faltan ${falta(score[t])}</small></div>`).join('<i class="mt-a">a ' + target + '</i>');
+      if (antes) order.forEach((t, i) => { if (score[t] > antes[t]) { const e = top.querySelectorAll('.mt-eq')[i]; e.classList.add('suma'); setTimeout(() => e.classList.remove('suma'), 1400); } });
+    }
     el.innerHTML = `
       <div class="an-head">${order.map((t, i) => `<span class="t${t}">${names[i]}</span>`).join('')}</div>
       <div class="an-body">${order.map((t) => palitos(score[t], target)).join('<i class="an-sep"></i>')}</div>
