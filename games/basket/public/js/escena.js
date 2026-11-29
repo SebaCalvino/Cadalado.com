@@ -6,7 +6,7 @@ import { GLTFLoader } from '/comun/vendor/GLTFLoader.js';
 import { crearPersona } from '/comun/persona3d.js';
 import { POR_ID } from '/comun/npcs.js';
 import { MeshoptDecoder } from './vendor/meshopt_decoder.js';
-import { L, A, HX, ARO_Y, ARO_R, R_PEL, TABLERO_X, TABLERO_W, TABLERO_Y0, TABLERO_Y1, TRIPLE, TRIPLE_ESQ, ALTO_POPPY } from './motor.js';
+import { L, A, HX, ARO_Y, ARO_R, R_PEL, TABLERO_X, TABLERO_W, TABLERO_Y0, TABLERO_Y1, TRIPLE, TRIPLE_ESQ, ALTO_POPPY, MEDIDOR } from './motor.js?v=2';
 
 export const COLOR_EQ = ['#e2483a', '#3f7ee8'];
 export const COLOR_POPPY = '#2a6fd6';
@@ -311,14 +311,14 @@ async function crearPoppy(escena) {
   };
   poner('quieto', 0);
   // la cabeza (para la cámara del susto y los ojos)
-  let cabeza = null;
-  m.traverse((o) => { if (o.isBone && /head/i.test(o.name) && !cabeza) cabeza = o; });
+  let cabeza = null, mano = null;
+  m.traverse((o) => { if (!o.isBone) return; if (!cabeza && /^head_\d/i.test(o.name)) cabeza = o; if (!mano && /^hand_r_\d/i.test(o.name)) mano = o; });
   // sombra y luz roja que lo sigue (los ojos)
   const sombra = new THREE.Mesh(new THREE.CircleGeometry(1.2, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.45, depthWrite: false }));
   sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.02; raiz.add(sombra);
   const luz = new THREE.PointLight('#ff2010', 14, 9, 1.6); luz.position.set(0, ALTO_POPPY * 0.85, 0.6); raiz.add(luz);
   escena.add(raiz);
-  return { raiz, m, mixer, poner, acciones, cabeza, luz, actualDe: () => actual };
+  return { raiz, m, mixer, poner, acciones, cabeza, mano, luz, actualDe: () => actual };
 }
 
 // ---------------------------------------------------------------- todo junto
@@ -375,29 +375,43 @@ export function crearEscena(canvas, { modo = 'clasico', calidad = 1 } = {}) {
     await renderer.compileAsync?.(escena, camara).catch(() => {});
   }
 
-  // animación de cada personaje según lo que hace
+  // animación de cada personaje según lo que hace. La velocidad del paso sigue a la de la persona (no patina),
+  // para atrás camina de espaldas, el tiro sube los brazos a medida que se carga el medidor y en el aire los brazos van arriba.
   const clip = (Lj, n, op) => Lj.p.clip?.(n, op);
+  function claveDe(j, celebra) {
+    const v = Math.hypot(j.vx || 0, j.vz || 0);
+    const ang = j.ang ?? 0, adelante = (j.vx || 0) * Math.cos(ang) + (j.vz || 0) * Math.sin(ang);
+    if (j.accion === 'volcada') return 'volcada';
+    if (j.cargando) return 'carga';
+    if (j.accion === 'tiro') return 'suelta';
+    if (j.y > 0.2) return 'salta';
+    if (j.accion === 'robo') return 'roba';
+    if (j.accion === 'giro' || j.accion === 'cruce') return 'pique';
+    if (j.accion === 'pasoAtras') return 'atras';
+    if (j.mareado > 0) return 'mareado';
+    if (celebra && v < 2) return 'festeja';
+    if (v > 0.5 && adelante < -0.55 * v) return v > 3 ? 'atrasRapido' : 'atras';
+    return v > 5.6 ? 'pique' : v > 4.1 ? 'corre' : v > 2.3 ? 'trota' : v > 0.45 ? 'camina' : 'quieto';
+  }
   function animarPersona(Lj, j, dt, celebra) {
     if (!Lj.listo || !Lj.p.clip) { Lj.p.animar?.('quieto', dt); return; }
-    const v = Math.hypot(j.vx || 0, j.vz || 0);
-    let clave = v > 5.2 ? 'pique' : v > 2.4 ? 'corre' : v > 0.4 ? 'camina' : 'quieto';
-    if (j.accion === 'tiro' && j.cargando) clave = 'tira';
-    else if (j.accion === 'volcada') clave = 'volcada';
-    else if (j.y > 0.25) clave = 'salta';
-    else if (j.accion === 'giro' || j.accion === 'cruce') clave = 'pique';
-    else if (j.accion === 'robo') clave = 'roba';
-    else if (j.mareado > 0) clave = 'mareado';
-    else if (celebra) clave = 'festeja';
+    const clave = claveDe(j, celebra);
     if (clave !== Lj.clave) {
-      if (clave === 'quieto') clip(Lj, ['Short_Breathe_and_Look_Around', 'Idle'], { vez: false, fundido: 0.25 });
-      else if (clave === 'camina') clip(Lj, ['Walking'], { vez: false, fundido: 0.2 });
-      else if (clave === 'corre') clip(Lj, ['Running'], { vez: false, dur: 0.7, fundido: 0.15 });
-      else if (clave === 'pique') clip(Lj, ['RunFast', 'run_fast_2', 'Running'], { vez: false, dur: 0.52, fundido: 0.12 });
-      else if (clave === 'tira') clip(Lj, ['Hop_with_Arms_Raised', 'Cheer_with_Both_Hands'], { congelar: true, desde: 0.28, fundido: 0.08 });
-      else if (clave === 'salta' || clave === 'volcada') clip(Lj, ['Hop_with_Arms_Raised', 'Jump_Over_Obstacle'], { congelar: true, desde: 0.42, fundido: 0.06 });
-      else if (clave === 'roba') clip(Lj, ['Punch_Combo', 'Left_Hook_from_Guard', 'Running'], { desde: 0.1, hasta: 0.4, dur: 0.3, fundido: 0.05 });
-      else if (clave === 'mareado') clip(Lj, ['Unsteady_Walk', 'Headache_Relief', 'Walking'], { vez: false, fundido: 0.1 });
-      else if (clave === 'festeja') clip(Lj, [Lj.p.look?.clips?.festeja, 'Hop_with_Arms_Raised', 'Cheer_with_Both_Hands'].flat().filter(Boolean), { vez: false, fundido: 0.2 });
+      const dur = (MEDIDOR[j.tipoTiro] || 0.6) * 0.82;
+      if (clave === 'quieto') clip(Lj, ['Short_Breathe_and_Look_Around', 'Idle'], { vez: false, fundido: 0.3 });
+      else if (clave === 'camina') clip(Lj, ['Walking'], { vez: false, dur: 1.05, fundido: 0.25 });
+      else if (clave === 'trota') clip(Lj, ['Running'], { vez: false, dur: 0.82, fundido: 0.2 });
+      else if (clave === 'corre') clip(Lj, ['Running'], { vez: false, dur: 0.64, fundido: 0.18 });
+      else if (clave === 'pique') clip(Lj, ['RunFast', 'run_fast_2', 'Running'], { vez: false, dur: 0.5, fundido: 0.15 });
+      else if (clave === 'atras' || clave === 'atrasRapido') clip(Lj, ['Walk_Backward', 'Walk_Backward_inplace', 'Walking'], { vez: false, dur: clave === 'atras' ? 1 : 0.7, fundido: 0.2 });
+      // el tiro: de agacharse a los brazos arriba mientras se llena el medidor, y al soltar termina el salto
+      else if (clave === 'carga') clip(Lj, ['Hop_with_Arms_Raised', 'Cheer_with_Both_Hands'], { desde: 0.08, hasta: 0.42, dur, fundido: 0.08 });
+      else if (clave === 'suelta') clip(Lj, ['Hop_with_Arms_Raised', 'Cheer_with_Both_Hands'], { desde: 0.42, hasta: 0.8, dur: 0.42, fundido: 0.05 });
+      else if (clave === 'salta') clip(Lj, ['Hop_with_Arms_Raised', 'Jump_Over_Obstacle'], { desde: 0.25, hasta: 0.62, dur: 0.55, fundido: 0.06 });
+      else if (clave === 'volcada') clip(Lj, ['Hop_with_Arms_Raised', 'Jump_Over_Obstacle'], { desde: 0.2, hasta: 0.6, dur: 0.6, fundido: 0.05 });
+      else if (clave === 'roba') clip(Lj, ['Punch_Combo', 'Left_Hook_from_Guard', 'Running'], { desde: 0.05, hasta: 0.3, dur: 0.26, fundido: 0.05 });
+      else if (clave === 'mareado') clip(Lj, ['Unsteady_Walk', 'Headache_Relief', 'Walking'], { vez: false, fundido: 0.12 });
+      else if (clave === 'festeja') clip(Lj, [Lj.p.look?.clips?.festeja, 'Hop_with_Arms_Raised', 'Cheer_with_Both_Hands'].flat().filter(Boolean), { vez: false, fundido: 0.25 });
       Lj.clave = clave;
     }
     Lj.p.animar('clip', dt);
@@ -415,7 +429,7 @@ export function crearEscena(canvas, { modo = 'clasico', calidad = 1 } = {}) {
   }
 
   const _v = new THREE.Vector3(), _w = new THREE.Vector3();
-  let mio = null, ultimoMarcador = '', publicoSalto = 0;
+  let mio = null, ultimoMarcador = '', publicoSalto = 0, alPicar = null;
   function actualizar(v, dt, { mios = [], celebra = null } = {}) {
     reloj += dt;
     if (!v) { render(dt); return; }
@@ -442,19 +456,30 @@ export function crearEscena(canvas, { modo = 'clasico', calidad = 1 } = {}) {
     if (yo) { marca.position.set(yo.x, 0.03, yo.z); flecha.position.set(yo.x, (yo.poppy ? ALTO_POPPY : 2.2) + 0.45 + Math.sin(reloj * 5) * 0.06 + yo.y, yo.z); flecha.rotation.y += dt * 2; }
     // pelota: si la tiene alguien, picando al costado (o arriba, si está por tirar)
     const p = v.pel, dueno = v.jug.find((j) => j.id === p.duenio);
-    if (dueno && (p.estado === 'control')) {
+    if (dueno && (p.estado === 'control' || p.estado === 'volcada')) {
       const Lj = jug.get(dueno.id);
-      if (dueno.cargando) {
-        const mano = Lj?.p?.manos?.derecha;
-        if (mano && Lj.listo) { mano.getWorldPosition(_v); pelota.position.copy(_v); pelota.position.y += 0.12; }
-        else pelota.position.set(p.x, (dueno.poppy ? ALTO_POPPY : 1.85) * 1.05 + dueno.y, p.z);
+      // la mano de verdad (el hueso), si el modelo ya cargó
+      const hueso = dueno.poppy ? Lj?.poppy?.mano : Lj?.listo ? Lj.p?.manos?.derecha : null;
+      if (hueso) hueso.getWorldPosition(_w); else _w.set(dueno.x + Math.cos(dueno.ang) * 0.35, (dueno.poppy ? ALTO_POPPY * 0.4 : 0.9) + dueno.y, dueno.z + Math.sin(dueno.ang) * 0.35);
+      if (dueno.cargando || p.estado === 'volcada' || dueno.y > 0.2) {
+        // en las manos: mientras se carga el tiro sube de la mano a arriba de la cabeza (la forma de tiro)
+        const cab = dueno.poppy ? Lj?.poppy?.cabeza : Lj?.listo ? Lj.p?.cabeza : null;
+        if (cab) cab.getWorldPosition(_v); else _v.set(dueno.x, (dueno.poppy ? ALTO_POPPY : 1.75) + dueno.y, dueno.z);
+        _v.y += dueno.poppy ? 0.45 : 0.32; _v.x += Math.cos(dueno.ang) * 0.18; _v.z += Math.sin(dueno.ang) * 0.18;
+        const k = dueno.cargando ? Math.min(1, (dueno.carga || 0) * 1.6) : 1;
+        pelota.position.copy(_w).lerp(_v, k);
       } else {
-        const fr = Math.hypot(dueno.vx, dueno.vz) > 3 ? 9 : 6.5;
-        const altoMano = dueno.poppy ? 1.6 : 0.9;
-        const pique = Math.abs(Math.cos(reloj * fr + dueno.id.length));
-        const lado = 0.32 + (dueno.poppy ? 0.3 : 0);
-        const a = dueno.ang + Math.PI / 2 * 0.6;
-        pelota.position.set(dueno.x + Math.cos(a) * lado, 0.13 + pique * altoMano + dueno.y, dueno.z + Math.sin(a) * lado);
+        // picando: de la mano al piso y vuelta, al ritmo de los pasos (más rápido corriendo)
+        const v = Math.hypot(dueno.vx, dueno.vz);
+        Lj.pique = (Lj.pique || 0) + dt * (v > 3 ? 2.6 : v > 0.5 ? 2 : 1.6);
+        const f = Lj.pique % 1;
+        const baja = f < 0.45 ? f / 0.45 : 1 - (f - 0.45) / 0.55; // baja rápido, sube un poco más lento
+        const altoMano = Math.max(0.35, _w.y - 0.12);
+        // la pelota va un poco adelante de la mano, en la dirección en la que corre
+        const ax = Math.cos(dueno.ang), az = Math.sin(dueno.ang);
+        pelota.position.set(_w.x + ax * 0.1 * baja + dueno.vx * 0.04, R_PEL + (altoMano - R_PEL) * (1 - baja), _w.z + az * 0.1 * baja + dueno.vz * 0.04);
+        if (baja > 0.97 && !Lj.sonoPique) { Lj.sonoPique = true; alPicar?.(dueno.poppy ? 1 : 0.55); }
+        if (baja < 0.5) Lj.sonoPique = false;
       }
     } else pelota.position.set(p.x, p.y, p.z);
     pelota.rotation.x += dt * 8; pelota.rotation.z += dt * 3;
@@ -560,6 +585,7 @@ export function crearEscena(canvas, { modo = 'clasico', calidad = 1 } = {}) {
     get enSusto() { return !!susto; },
     cambiarCamara() { modoCam = modoCam === 'tv' ? 'atras' : 'tv'; return modoCam; },
     ponerCamara(c) { modoCam = c === 'atras' ? 'atras' : 'tv'; },
+    alPicar(f) { alPicar = f; },
     canasta(eq, swish) { const a = aros[eq === 0 ? 0 : 1]; a.sacude = swish ? 1 : 0.7; publicoSalto = 1; },
     temblar(k = 0.15) { temblor = Math.max(temblor, k); },
     // posición en pantalla de un punto (para el medidor de tiro)

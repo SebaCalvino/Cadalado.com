@@ -31,8 +31,19 @@ function tono(a, { f = 200, f2 = null, dur = 0.2, vol = 0.3, forma = 'sine', at 
   o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.05);
 }
 
+// cada sonido como mucho cada tanto, y pocos a la vez: si se piden cientos por segundo (la pelota apoyada en el
+// aro, piques muy seguidos) el audio del navegador se satura y traba toda la página
+const ultimo = new Map();
+const MINIMO = { pique: 0.09, aro: 0.12, aroFuerte: 0.3, tablero: 0.12, zapatilla: 0.08, medidor: 0.05, latido: 0.25, publico: 0.6, risa: 1.5, grito: 3 };
+let ventana = 0, enVentana = 0;
 export function sfx(n, k = 1) {
   const a = audio(); if (!a) return;
+  const t = a.currentTime;
+  if (t - (ultimo.get(n) ?? -9) < (MINIMO[n] ?? 0.06)) return;
+  if (t - ventana > 0.25) { ventana = t; enVentana = 0; }
+  if (++enVentana > 8 && n !== 'grito') return;
+  ultimo.set(n, t);
+  window.__sfx = (window.__sfx || 0) + 1;
   switch (n) {
     case 'pique': tono(a, { f: 130, f2: 60, dur: 0.09, vol: 0.32 * k }); ruido(a, { f: 400, dur: 0.05, vol: 0.12 * k }); break;
     case 'aro': tono(a, { f: 880, f2: 760, dur: 0.35, vol: 0.12, forma: 'triangle' }); tono(a, { f: 1320, dur: 0.25, vol: 0.06, forma: 'square' }); ruido(a, { f: 3000, dur: 0.08, vol: 0.12 }); break;

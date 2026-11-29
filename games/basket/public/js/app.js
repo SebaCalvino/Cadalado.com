@@ -5,9 +5,9 @@ import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNom
 import { NPCS, POR_ID } from '/comun/npcs.js';
 import { Red } from '/comun/red.js';
 import { cadaTanto } from '/comun/reloj.js';
-import { crearEscena, COLOR_EQ } from './escena.js?v=1';
-import { nuevoPartido, paso, PASO, codificar, decodificar, codificarEntrada, decodificarEntrada, NIVELES, TIPOS, VERDE, HX, puntosDesde } from './motor.js?v=1';
-import { sfx, ambiente } from './sonido.js?v=1';
+import { crearEscena, COLOR_EQ } from './escena.js?v=2';
+import { nuevoPartido, paso, PASO, codificar, decodificar, codificarEntrada, decodificarEntrada, NIVELES, TIPOS, VERDE, HX, puntosDesde } from './motor.js?v=2';
+import { sfx, ambiente } from './sonido.js?v=2';
 
 const app = document.querySelector('#app');
 const COLOR_JUEGO = '#ff7a1a';
@@ -310,7 +310,8 @@ function crearHud(raiz, escena, jugadores, { mios, sustos = 'aveces', inf, perso
           break;
         }
         case 'tapon': aviso(`¡TAPÓN!<small>${esc(nombre(e.id))}</small>`, e.poppy ? 'poppy' : ''); sfx('tapon'); escena.temblar(0.08); if (e.poppy && inf) sfx('risa'); break;
-        case 'robo': aviso(`¡ROBO!<small>${esc(nombre(e.id))}</small>`); sfx('zapatilla'); break;
+        case 'robo': aviso(`¡ROBO!<small>${esc(nombre(e.id))}${e.a ? ` le sacó la pelota a ${esc(nombre(e.a))}` : ' cortó el pase'}</small>`, e.poppy ? 'poppy' : ''); sfx('tapon'); if (e.poppy && inf) sfx('risa'); break;
+        case 'manotazo': if (mio) sfx('zapatilla'); break;
         case 'tobillos': aviso(`¡LE ROMPIÓ LOS TOBILLOS!<small>${esc(nombre(e.id))} a ${esc(nombre(e.a))}</small>`, 'fuego'); sfx('publico', 1); break;
         case 'aro': sfx(e.fuerte ? 'aroFuerte' : 'aro'); break;
         case 'tablero': sfx('tablero'); break;
@@ -364,6 +365,7 @@ async function jugar({ conf, jugadores, alVolver }) {
   ambiente(conf.modo);
   const miNombre = cuenta?.nombre || nombreGuardado() || 'Vos';
   const personas = { yo: miNombre };
+  escena.alPicar((k) => sfx('pique', k));
   const hud = crearHud(app, escena, m.jug, { mios: ['p1'], sustos: conf.sustos, inf, personas });
   const capa = $('[data-capa]');
   const menuPausa = () => {
@@ -502,6 +504,7 @@ function abrirSala(code) {
     await escena.armar(m.jug).catch(() => {});
     $('[data-cargando]').classList.add('hidden');
     const personas = Object.fromEntries(humanos.map((h) => [h.hid, nombreDe(h.hid)]));
+    escena.alPicar((k) => sfx('pique', k));
     hud = crearHud(app, escena, m.jug, { mios: [est.yo], sustos: est.sustos, inf: est.modo === 'inframundo', personas });
     ambiente(est.modo);
   }
