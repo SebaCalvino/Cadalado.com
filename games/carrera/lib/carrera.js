@@ -320,8 +320,9 @@ export const carrera = crearJuego({
       if (!pid || !/^[A-Z0-9-]{3,16}$/.test(code) || typeof b.s !== 'string' || b.s.length > 200) return json({ error: 'inválido' }, 400);
       await getStore().hset(`pos:carrera:${code}`, idPublico(pid), `${Date.now()}|${b.s}`, 600);
     }
-    const code = String((request.method === 'POST' ? null : url.searchParams.get('code')) || '').toUpperCase();
-    if (request.method === 'GET' && /^[A-Z0-9-]{3,16}$/.test(code)) {
+    // al guardar con ?code= en la URL contesta también las posiciones (un solo pedido por vuelta)
+    const code = String(url.searchParams.get('code') || '').toUpperCase();
+    if (/^[A-Z0-9-]{3,16}$/.test(code)) {
       const all = await getStore().hgetall(`pos:carrera:${code}`);
       const ahora = Date.now();
       const pos = {};
