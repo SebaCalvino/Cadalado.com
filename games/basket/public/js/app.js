@@ -5,8 +5,8 @@ import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNom
 import { NPCS, POR_ID } from '/comun/npcs.js';
 import { Red } from '/comun/red.js';
 import { cadaTanto } from '/comun/reloj.js';
-import { crearEscena, COLOR_EQ } from './escena.js?v=2';
-import { nuevoPartido, paso, PASO, codificar, decodificar, codificarEntrada, decodificarEntrada, NIVELES, TIPOS, VERDE, HX, puntosDesde } from './motor.js?v=2';
+import { crearEscena, COLOR_EQ } from './escena.js?v=3';
+import { nuevoPartido, paso, PASO, codificar, decodificar, codificarEntrada, decodificarEntrada, NIVELES, TIPOS, VERDE, HX, puntosDesde } from './motor.js?v=3';
 import { sfx, ambiente } from './sonido.js?v=2';
 
 const app = document.querySelector('#app');
@@ -123,6 +123,7 @@ function menu() {
           <label><input type="checkbox" name="publica" checked> Pública</label><button class="btn btn-lima">Crear sala</button></span></form>
       </div>
     </section>
+    <section class="panel bk-salon" data-salon hidden></section>
     <section class="panel">
       <h2>Unirse a una sala</h2>
       <form class="fila-form" data-unirse><input class="entrada" maxlength="16" placeholder="Código, ej: K7QX2" autocapitalize="characters" required><button class="btn">Unirme</button></form>
@@ -174,6 +175,20 @@ function menu() {
   cargar();
   const t = setInterval(cargar, 5000);
   limpiar.push(() => clearInterval(t));
+  salon(app.querySelector('[data-salon]'));
+}
+// El salón de la leyenda: los que le ganaron a Poppy en Imposible y los que más puntos le metieron
+async function salon(el) {
+  let d = null;
+  try { d = await api('/api/basket/leyenda'); } catch {}
+  if (!d || !el) return;
+  el.hidden = false;
+  const fecha = (t) => new Date(t).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
+  el.innerHTML = `<h2>La leyenda del inframundo</h2>
+    <p class="bk-leyenda-sub">Ganale a Poppy en <b>Imposible</b>: 50.000 fichas, su skin y tu nombre acá para siempre.</p>
+    ${d.campeones.length ? `<ol class="bk-campeones">${d.campeones.map((c) => `<li><span class="corona">♛</span><b>${esc(c.nombre)}</b><small>${c.marcador ? `${c.marcador[0]} a ${c.marcador[1]}` : ''} · ${c.pts} pts · ${fecha(c.cuando)}</small></li>`).join('')}</ol>` : '<p class="bk-nadie">Nadie le ganó todavía. Poppy espera.</p>'}
+    ${d.individual.length ? `<h3>Los que más le metieron</h3><ol class="bk-rank">${d.individual.map((c) => `<li><b>${esc(c.nombre)}</b><span>${c.pts} pts${c.gano ? ' · ganó' : ''}</span></li>`).join('')}</ol>` : ''}
+    ${d.equipos.length ? `<h3>Los equipos que más le metieron</h3><ol class="bk-rank">${d.equipos.slice(0, 5).map((e) => `<li><b>${e.nombres.map(esc).join(', ')}</b><span>${e.total} a ${e.poppy}${e.gano ? ' · ganaron' : ''}</span></li>`).join('')}</ol>` : ''}`;
 }
 
 // ---------------------------------------------------------------- armar el partido (contra bots)
@@ -198,7 +213,7 @@ function armado() {
         ${inf ? seg('Nivel de Poppy', 'nivel', conf.nivel, NIVELES.map((n) => [n.id, n.nombre])) : seg('Nivel de los bots', 'dif', conf.dif, DIF.map((d, i) => [i, d]))}
         ${inf ? seg('Tus compañeros', 'dif', conf.dif, DIF.map((d, i) => [i, d])) : ''}
         ${inf ? seg('Sustos', 'sustos', conf.sustos, SUSTOS) : ''}
-        ${inf ? `<p class="bk-nota">${['Poppy recién despierta: lenta, erra volcadas y se cae del aro.', 'Poppy juega en serio, pero se le puede ganar.', 'Poppy tapa todo lo que pasa cerca y vuela desde la línea.', 'Poppy no erra. Corre más que vos. Te escucha respirar.', 'El 23. Vuela desde la línea de libres, tira hacia atrás por arriba de todos y no se le gana. Casi.'][conf.nivel]}</p>` : ''}
+        ${inf ? `<p class="bk-nota">${['Poppy recién despierta: lenta, erra volcadas y se cae del aro.', 'Poppy juega en serio, pero se le puede ganar.', 'Poppy tapa todo lo que pasa cerca y vuela desde la línea.', 'Poppy no erra. Corre más que vos. Te escucha respirar.', 'El 23. Vuela desde la línea de libres, tira hacia atrás por arriba de todos y no se le gana. Casi.', 'Imposible: mide seis metros y está en ultra instinto. Se la pasa a sí mismo, hace jueguitos, te baila y aprende de dónde tirás. Si le ganás: 50.000 fichas, su skin y tu nombre en la leyenda.'][conf.nivel]}</p>` : ''}
       </section>
       <footer class="bk-pie"><a class="btn btn-borde" href="/basket/" data-ir>Volver</a>
         <button class="btn btn-lima btn-grande" data-jugar ${yo ? '' : 'disabled'}>${yo ? (inf ? 'Entrar al inframundo' : '¡Salto inicial!') : 'Elegí tu crack'}</button></footer>
@@ -323,6 +338,10 @@ function crearHud(raiz, escena, jugadores, { mios, sustos = 'aveces', inf, perso
         case 'alargue': aviso('¡TIEMPO EXTRA!<small>Empate: un minuto más</small>'); sfx('bocina'); break;
         case 'final': sfx('bocina'); if (inf && e.ganador === 1) setTimeout(() => sustos !== 'nunca' && susto(), 900); break;
         case 'salto': sfx('silbato'); break;
+        case 'jueguitos': aviso('JUEGUITOS<small>Poppy se está burlando: ¡andá a robársela!</small>', 'poppy'); sfx('risa'); break;
+        case 'baile': aviso('TE BAILA<small>Poppy festeja en tu cara</small>', 'poppy'); break;
+        case 'autoPase': aviso('¡SE LA PASÓ A ÉL MISMO!', 'poppy'); break;
+        case 'leido': aviso('POPPY TE LEYÓ<small>Ya sabe de dónde tirás: cambiá</small>', 'poppy'); sfx('risa'); break;
       }
     }
     primero = false;
@@ -391,11 +410,18 @@ async function jugar({ conf, jugadores, alVolver }) {
   addEventListener('keydown', tecla, true);
   limpiar.push(() => removeEventListener('keydown', tecla, true));
   $('[data-menu]').onclick = menuPausa;
-  const finPanel = () => {
+  const finPanel = async () => {
     capa.classList.remove('hidden');
     const gane = m.ganador === 0;
+    // contra Poppy, con tu cuenta: cuenta para la Misión Steve y la leyenda del inframundo
+    let premio = false;
+    if (inf && cuenta) {
+      try { premio = (await api('/api/basket/local', { modo: 'inframundo', nivel: conf.nivel, minutos: conf.minutos, marcador: m.marcador, pts: m.stats.yo?.pts || 0, triples: m.stats.yo?.tri || 0, bots: m.jug.filter((j) => j.eq === 0 && j.id !== 'yo').map((j) => nombreNpc(j.npc)) })).premio; } catch {}
+    }
     const titulo = inf ? (gane ? '¡Salieron del inframundo!' : 'Poppy se los quedó') : gane ? '¡Ganaste!' : 'Perdiste…';
     capa.innerHTML = `<div class="bk-caja ancha"><div class="bk-festejo ${inf && !gane ? 'poppy' : ''}"><b>${titulo}</b><span>${m.marcador[0]} a ${m.marcador[1]}${inf ? ` · Poppy en ${NIVELES[conf.nivel].nombre}` : ''}</span></div>
+      ${premio ? '<div class="bk-leyenda-gano"><b>Sos leyenda</b><span>Le ganaste a Poppy en Imposible: +50.000 fichas, la skin de Poppy y tu nombre en el salón de la leyenda.</span></div>' : ''}
+      ${inf && !cuenta ? '<p class="bk-nota"><a href="/entrar">Entrá con tu cuenta</a> para que tus partidos contra Poppy cuenten para las misiones y la leyenda.</p>' : ''}
       <div class="bk-tablas">${tablaFinal(m, m.jug, personas)}</div>
       <div class="bk-opc"><button data-a="otra"><b>↻ Revancha</b></button><button data-a="elegir"><b>☰ Cambiar modo y equipo</b></button><a href="/basket/" data-ir><b>↩ Menú</b></a></div></div>`;
     capa.querySelector('[data-a="otra"]').onclick = () => { capa.classList.add('hidden'); nuevo(); };
@@ -570,7 +596,8 @@ function abrirSala(code) {
     if (m.fase === 'fin' && m.faseT > 3 && !avisado) {
       avisado = true;
       const puntos = Object.fromEntries(est.participantes.map((p) => [p, m.stats[p]?.pts || 0]));
-      sala.enviar({ t: 'resultado', n: est.partidoN, marcador: m.marcador, puntos });
+      const triples = Object.fromEntries(est.participantes.map((p) => [p, m.stats[p]?.tri || 0]));
+      sala.enviar({ t: 'resultado', n: est.partidoN, marcador: m.marcador, puntos, triples });
     }
   }
   const sim = cadaTanto(simular, 1000 / 60);

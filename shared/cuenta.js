@@ -4,7 +4,7 @@ import { scrypt, randomBytes, timingSafeEqual } from 'node:crypto';
 import { getStore } from './store.js';
 import { limpiarLook } from './public/look.js';
 import { IDS_BANNER } from './public/banners.js';
-import { sumar as sumarMision } from './misiones.js';
+import { sumar as sumarMision, sumarSteve } from './misiones.js';
 
 const SESSION_DAYS = 60;
 const COOKIE = 'cl_ses';
@@ -361,6 +361,8 @@ export async function registrarPartida(uid, entrada) {
   // misiones del evento: partidas con amigos y ganar una de Battle Shmitz
   if (entrada.resultado !== 'abortada' && (await jugoConAmigo(uid, entrada).catch(() => false))) await sumarMision(uid, 'amigos').catch(() => null);
   // ganar cuenta en Battle Shmitz y en las carreras (Full Gays y La Carrera de Elidiprimio)
+  // Misión Steve: ganar partidas online (de cualquier juego)
+  if (entrada.resultado === 'victoria') await sumarSteve(uid, 'victorias').catch(() => null);
 }
 
 // ¿La partida fue con un amigo? Un amigo que estuvo en la misma sala o lobby hace poco (se anota al entrar)

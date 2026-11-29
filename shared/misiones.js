@@ -160,23 +160,118 @@ async function darSkin(uid, id) {
 }
 const darPremio = (uid) => darSkin(uid, EVENTO.premio);
 
-// Misión de Esteban (siempre activa, para todas las cuentas): mandar un mensaje en el muro de cadalado.
-// Se cumple con cualquier publicación con texto (no hace falta foto) y da la skin gratis.
-export const MISION_ESTEBAN = { id: 'esteban', nombre: 'Misión Steve', premio: 'esteban', texto: 'Mandá un mensaje en el muro de cadalado' };
-export async function cumplirEsteban(uid) {
-  if (!uid) return false;
-  return darSkin(uid, MISION_ESTEBAN.premio);
+// ---------------------------------------------------------------- Misión Steve
+// Siempre activa y más difícil que el operativo: cuatro misiones en orden. Al terminarlas, Steve es tuyo.
+// (Quien ya lo tenía, porque antes alcanzaba con un mensaje en el muro, lo conserva.)
+export const STEVE = {
+  id: 'steve', nombre: 'Misión Steve', premio: 'esteban',
+  pasos: [
+    { id: 'poppy', texto: 'Ganale a Poppy en el inframundo, en Normal o más difícil', meta: 1, ir: '/basket/jugar?modo=inframundo' },
+    { id: 'triples', texto: 'Meté 15 triples en El basket de Poppy', meta: 15, ir: '/basket/' },
+    { id: 'victorias', texto: 'Ganá 5 partidas online, de cualquier juego', meta: 5, ir: '/' },
+    { id: 'muro', texto: 'Contalo en el muro: publicá un mensaje', meta: 1, ir: '/#muro' },
+  ],
+};
+// compatibilidad con lo de antes (el muro y la lista de skins usan este nombre)
+export const MISION_ESTEBAN = { id: 'esteban', nombre: STEVE.nombre, premio: STEVE.premio, texto: 'Cuatro misiones: ganale a Poppy, 15 triples, 5 victorias online y contalo en el muro' };
+const claveSteve = (uid) => `mision:steve:${uid}`;
+async function tieneSkin(uid, id) {
+  try { return JSON.parse((await getStore().get(`skins:u:${uid}`)) || '[]').includes(id); } catch { return false; }
 }
-async function estebanHecha(uid) {
-  if (!uid) return false;
-  try { return JSON.parse((await getStore().get(`skins:u:${uid}`)) || '[]').includes(MISION_ESTEBAN.premio); } catch { return false; }
+async function leerSteve(uid) {
+  let e;
+  try { e = JSON.parse(await getStore().get(claveSteve(uid))); } catch {}
+  return e || { paso: 0, progreso: 0, hecha: false };
+}
+// Suma avance a la Misión Steve (solo cuenta el paso en el que estás). Devuelve true si con esto ganó la skin.
+export async function sumarSteve(uid, tipo, n = 1) {
+  if (!uid || n <= 0) return false;
+  if (await tieneSkin(uid, STEVE.premio)) return false;
+  const e = await leerSteve(uid);
+  const paso = STEVE.pasos[e.paso];
+  if (e.hecha || !paso || paso.id !== tipo) return false;
+  e.progreso = Math.min(paso.meta, e.progreso + n);
+  let gano = false;
+  if (e.progreso >= paso.meta) {
+    e.paso += 1; e.progreso = 0;
+    if (e.paso >= STEVE.pasos.length) { e.hecha = true; e.cuando = Date.now(); gano = await darSkin(uid, STEVE.premio); }
+  }
+  await getStore().set(claveSteve(uid), JSON.stringify(e));
+  return gano;
+}
+// el muro: publicar es el último paso de Steve (devuelve true si con eso ganó la skin)
+export const cumplirEsteban = (uid) => sumarSteve(uid, 'muro');
+async function estadoSteve(uid) {
+  const yaLaTiene = uid ? await tieneSkin(uid, STEVE.premio) : false;
+  const e = uid ? await leerSteve(uid) : { paso: 0, progreso: 0 };
+  const hecha = yaLaTiene || e.hecha;
+  return {
+    ...MISION_ESTEBAN, hecha,
+    pasos: STEVE.pasos.map((p, i) => ({ texto: p.texto, meta: p.meta, ir: p.ir, progreso: hecha || i < e.paso ? p.meta : i === e.paso ? e.progreso : 0, estado: hecha || i < e.paso ? 'hecho' : i === e.paso ? 'actual' : 'bloqueado' })),
+  };
+}
+
+// ---------------------------------------------------------------- La leyenda del inframundo
+// Ganarle a Poppy en Imposible: 50.000 fichas, la skin de Poppy y tu nombre en el salón de la leyenda.
+// Además, el ranking de quién (y qué equipo) le metió más puntos a Poppy en Imposible.
+export const LEYENDA = { id: 'poppy', nombre: 'La leyenda del inframundo', premio: 'poppy', fichas: 50_000, nivel: 5, texto: 'Ganale a Poppy en Imposible' };
+const CAMPEONES = 'poppy:campeones', RANK_IND = 'poppy:rank:ind', RANK_EQ = 'poppy:rank:eq';
+// jugadores: [{ uid?, nombre, pts, triples }] (los que no tienen cuenta cuentan para el equipo, no para premios)
+export async function partidoContraPoppy({ nivel, gano, marcador, jugadores }) {
+  const s = getStore();
+  const conCuenta = jugadores.filter((j) => j.uid);
+  for (const j of conCuenta) {
+    if (gano && nivel >= 1) await sumarSteve(j.uid, 'poppy').catch(() => {});
+    if (j.triples) await sumarSteve(j.uid, 'triples', j.triples).catch(() => {});
+  }
+  if (nivel !== LEYENDA.nivel) return { premio: false };
+  const ahora = Date.now();
+  // ranking individual: el mejor partido de cada uno
+  for (const j of conCuenta) {
+    let antes = null; try { antes = JSON.parse(await s.hget(RANK_IND, j.uid)); } catch {}
+    if (!antes || j.pts > antes.pts || (j.pts === antes.pts && gano && !antes.gano)) await s.hset(RANK_IND, j.uid, JSON.stringify({ pts: j.pts, gano: !!gano, cuando: ahora, marcador }));
+  }
+  // ranking por equipo: los mejores 20 partidos (lo que le metieron entre todos)
+  let eq = []; try { eq = JSON.parse((await s.get(RANK_EQ)) || '[]'); } catch {}
+  eq.push({ total: marcador[0], poppy: marcador[1], gano: !!gano, cuando: ahora, nombres: jugadores.map((j) => String(j.nombre || 'Alguien').slice(0, 24)).slice(0, 5), uids: conCuenta.map((j) => j.uid) });
+  eq.sort((a, b) => b.total - a.total || Number(b.gano) - Number(a.gano) || a.cuando - b.cuando);
+  await s.set(RANK_EQ, JSON.stringify(eq.slice(0, 20)));
+  if (!gano) return { premio: false };
+  // ¡le ganaron a Poppy en Imposible!
+  const { quien, mover } = await import('../games/casino/lib/fichas.js');
+  const nuevos = [];
+  for (const j of conCuenta) {
+    if (await s.hget(CAMPEONES, j.uid)) continue; // el premio es una vez por cuenta
+    await s.hset(CAMPEONES, j.uid, JSON.stringify({ cuando: ahora, pts: j.pts, marcador, equipo: jugadores.map((x) => String(x.nombre || '').slice(0, 24)) }));
+    await darSkin(j.uid, LEYENDA.premio);
+    await mover(quien(null, j.uid), LEYENDA.fichas).catch(() => {});
+    nuevos.push(j.uid);
+  }
+  return { premio: nuevos.length > 0, nuevos };
+}
+export async function leyenda() {
+  const s = getStore();
+  const { fichasDe } = await import('./cuenta.js');
+  const parse = (v) => { try { return JSON.parse(v); } catch { return null; } };
+  const camp = Object.entries(await s.hgetall(CAMPEONES)).map(([uid, v]) => ({ uid, ...parse(v) })).filter((x) => x.cuando).sort((a, b) => a.cuando - b.cuando);
+  const ind = Object.entries(await s.hgetall(RANK_IND)).map(([uid, v]) => ({ uid, ...parse(v) })).filter((x) => x.cuando).sort((a, b) => b.pts - a.pts || a.cuando - b.cuando).slice(0, 10);
+  let equipos = []; try { equipos = JSON.parse((await s.get(RANK_EQ)) || '[]').slice(0, 10); } catch {}
+  const fichas = await fichasDe([...new Set([...camp.map((x) => x.uid), ...ind.map((x) => x.uid)])]);
+  const persona = ({ uid, ...x }) => ({ ...(fichas.get(uid) || { nombre: 'Alguien', usuario: '' }), ...x });
+  return {
+    ...LEYENDA,
+    campeones: camp.map(persona),
+    individual: ind.map(persona),
+    equipos: equipos.map(({ uids, ...x }) => x),
+  };
 }
 
 // Lo que ve cada uno en la pantalla de misiones.
 export async function estado(uid, ahora = Date.now()) {
   const e = uid ? await leer(uid) : { paso: 0, progreso: 0, hecha: false };
   return {
-    esteban: { ...MISION_ESTEBAN, hecha: await estebanHecha(uid) },
+    esteban: await estadoSteve(uid),
+    leyenda: { ...(await leyenda().catch(() => ({ ...LEYENDA, campeones: [], individual: [], equipos: [] }))), soyCampeon: !!(uid && (await getStore().hget(CAMPEONES, uid))) },
     podio: await podio().catch(() => ({ total: 0, lista: [] })),
     evento: { id: EVENTO.id, nombre: EVENTO.nombre, premio: EVENTO.premio, desde: EVENTO.desde, hasta: EVENTO.hasta, activo: eventoActivo(ahora) },
     cuenta: !!uid,

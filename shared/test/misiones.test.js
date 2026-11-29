@@ -171,3 +171,36 @@ test('podio: las cuentas de muestra salen en el podio y no se puede entrar con e
   const e = await a('GET', '/perfil?usuario=zzzzzzzz');
   assert.equal(e.status, 200);
 });
+
+// ---------------------------------------------------------------- Misión Steve y la leyenda del inframundo
+test('Misión Steve: cuatro pasos en orden (ganarle a Poppy, triples, victorias y el muro) y da la skin', async () => {
+  const { sumarSteve, partidoContraPoppy, estado } = await import('../misiones.js');
+  const uid = 'steve' + Math.random().toString(36).slice(2);
+  assert.equal(await sumarSteve(uid, 'muro'), false, 'el muro no cuenta antes de tiempo');
+  await partidoContraPoppy({ nivel: 0, gano: true, marcador: [30, 10], jugadores: [{ uid, nombre: 'X', pts: 9, triples: 3 }] });
+  assert.equal((await estado(uid)).esteban.pasos[0].estado, 'actual', 'en Fácil no cuenta');
+  await partidoContraPoppy({ nivel: 1, gano: true, marcador: [30, 10], jugadores: [{ uid, nombre: 'X', pts: 9, triples: 3 }] });
+  let e = (await estado(uid)).esteban;
+  assert.equal(e.pasos[0].estado, 'hecho');
+  assert.equal(e.pasos[1].progreso, 3, 'los triples del mismo partido cuentan');
+  await sumarSteve(uid, 'triples', 12);
+  for (let i = 0; i < 5; i++) await sumarSteve(uid, 'victorias');
+  assert.equal(await sumarSteve(uid, 'muro'), true);
+  e = (await estado(uid)).esteban;
+  assert.ok(e.hecha);
+});
+
+test('La leyenda: ganarle a Poppy en Imposible da 50.000 fichas y la skin una sola vez, y entra al altar y los rankings', async () => {
+  const { partidoContraPoppy, leyenda } = await import('../misiones.js');
+  const { saldo, quien } = await import('../../games/casino/lib/fichas.js');
+  const uid = 'ley' + Math.random().toString(36).slice(2);
+  const antes = await saldo(quien(null, uid));
+  assert.equal((await partidoContraPoppy({ nivel: 4, gano: true, marcador: [40, 39], jugadores: [{ uid, nombre: 'Leyenda', pts: 20 }] })).premio, false, 'El 23 no alcanza');
+  const r = await partidoContraPoppy({ nivel: 5, gano: true, marcador: [41, 40], jugadores: [{ uid, nombre: 'Leyenda', pts: 25 }, { nombre: 'Milei' }] });
+  assert.ok(r.premio);
+  assert.equal((await saldo(quien(null, uid))) - antes, 50_000);
+  assert.equal((await partidoContraPoppy({ nivel: 5, gano: true, marcador: [41, 40], jugadores: [{ uid, nombre: 'Leyenda', pts: 25 }] })).premio, false, 'una sola vez');
+  const l = await leyenda();
+  assert.ok(l.campeones.some((c) => c.pts === 25));
+  assert.ok(l.equipos.some((e) => e.nombres.includes('Milei') && e.gano));
+});

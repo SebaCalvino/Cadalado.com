@@ -3,6 +3,7 @@
 // así los juegos no notan la diferencia. Las animaciones usan nombres de huesos de Mixamo, así que
 // las de un personaje sirven para cualquier otro modelo con el mismo esqueleto.
 import { GLTFLoader } from './vendor/GLTFLoader.js';
+import { MeshoptDecoder } from './vendor/meshopt_decoder.js';
 import { clone as clonarEsqueleto } from './vendor/SkeletonUtils.js';
 import { travieso, voltereta } from './gestos.js';
 
@@ -269,7 +270,7 @@ function bibliotecaPasada(lib, propias, pasar) {
 
 function cargar(url) {
   if (!cache.has(url)) {
-    cache.set(url, new Promise((ok, mal) => new GLTFLoader().load(url, (g) => {
+    cache.set(url, new Promise((ok, mal) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(url, (g) => {
       // Esteban: su corrida empuja el cuerpo hacia adelante (el juego ya lo mueve): queda en el lugar
       for (const clip of g.animations) clip.tracks = clip.tracks.filter((t) => !/^Principal[^.]*\.position$/.test(t.name));
       // Animaciones "en el lugar": la cadera no se desplaza (el juego mueve al personaje).
@@ -348,7 +349,7 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
     mixer = new THREE.AnimationMixer(m);
     // Esteban y el Guardián no usan la biblioteca (no tienen esqueleto de Mixamo): solo lo suyo (y los alias).
     // Pedro sí, pasada a su esqueleto cuando se pide (look.retarget).
-    const sinBiblioteca = look.modelo === 'esteban' || look.modelo === 'guardian';
+    const sinBiblioteca = look.modelo === 'esteban' || look.modelo === 'guardian' || look.modelo === 'poppy';
     if (look.retarget && muestra) {
       m.updateMatrixWorld(true);
       todas = bibliotecaPasada(lib, new Map(), crearRetarget(THREE, look.modelo, m, muestra.scene));

@@ -74,7 +74,8 @@ export const EXCLUSIVAS = { cyborg: ['elcreador'] };
 // Las que tienen `siempre` se ven en el casillero aunque no sean tuyas (con lo que hay que hacer en `mision`).
 export const DE_EVENTO = [
   { id: 'paloma', rareza: 'mitica', precio: 0, frase: 'Currucucú.', evento: 'Operativo Paloma Grinfeld' },
-  { id: 'esteban', rareza: 'rara', precio: 0, frase: '¿Por qué todo es cuadrado?', evento: 'Misión Steve', mision: 'Gratis: mandá un mensaje en el muro de cadalado y es tuya.', siempre: true, nuevo: true },
+  { id: 'esteban', rareza: 'rara', precio: 0, frase: '¿Por qué todo es cuadrado?', evento: 'Misión Steve', mision: 'Misión Steve: ganale a Poppy en Normal o más, meté 15 triples en El basket de Poppy, ganá 5 partidas online y contalo en el muro.', siempre: true },
+  { id: 'poppy', rareza: 'mitica', precio: 0, frase: '¿Querés jugar?', evento: 'La leyenda del inframundo', mision: 'Ganale a Poppy en Imposible, en El basket de Poppy.' },
 ];
 // Skins que alguna cuenta tiene de regalo (las demás las compran)
 const REGALADAS = { paloma: ['elcreador'] };
@@ -210,7 +211,8 @@ async function regalosNuevos(u) {
 const CODIGOS = { opusreligioso: 40_000, ad1min: 100_000, quieneschapamax: 'todas-las-skins', quierolaskin: 'todas-conseguibles' };
 // quierolaskin: todas las que se pueden conseguir jugando (tienda, míticas fijas, Steve y también la paloma del
 // evento); nunca las secretas ni las de una sola cuenta. Como el de arriba, le llegan solas las que se sumen después.
-function TODAS_CONSEGUIBLES() { const no = new Set([...SECRETAS.map((x) => x.id), ...Object.keys(EXCLUSIVAS)]); return [...SKINS, ...DE_EVENTO].map((s) => s.id).filter((id) => !no.has(id)); }
+// (Poppy no: solo se gana ganándole en Imposible)
+function TODAS_CONSEGUIBLES() { const no = new Set([...SECRETAS.map((x) => x.id), ...Object.keys(EXCLUSIVAS), 'poppy']); return [...SKINS, ...DE_EVENTO].map((s) => s.id).filter((id) => !no.has(id)); }
 // quieneschapamax: todas las de la tienda (también las míticas fijas, Peter Griffin y Warden) y Steve; nunca la paloma
 // (se gana con las misiones) ni las secretas
 function TODAS_DEL_CODIGO() { const no = new Set([...DE_EVENTO.filter((x) => !x.siempre), ...SECRETAS].map((x) => x.id)); return [...SKINS.map((s) => s.id), ...DE_EVENTO.filter((x) => x.siempre).map((x) => x.id)].filter((id) => !no.has(id)); }

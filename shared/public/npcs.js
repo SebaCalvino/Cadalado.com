@@ -575,6 +575,18 @@ SECRETOS.push({
   look: { modelo: 'cyborg', piel: '#9aa3ad', pelo: { estilo: 'calvo', color: '#3a3f46' }, ojos: '#ff3b3b', cuerpo: 'normal', ropa: { remera: '#3a3f46', pantalon: '#22262c', bolso: false, zapatillas: '#141414' }, genero: 'h' },
   frases: ['Sistema en línea.', 'Objetivo detectado: {jugador}.', 'Procesando… sos malísimo.', 'Batería al 100 %. ¿Y vos?', 'Error 404: tu puntería no existe.', 'Bip bup. Te gané.'],
 });
+// Poppy: la skin de la leyenda del inframundo (solo la tienen los que le ganaron en Imposible). Como skin mide
+// lo mismo que todos; en El basket de Poppy, el de verdad mide 4 metros (6 en Imposible).
+SECRETOS.push({
+  id: 'poppy',
+  nombre: 'Poppy',
+  secreto: true,
+  look: {
+    modelo: 'poppy', medirPose: true, piel: '#2a6fd6', pelo: { estilo: 'calvo', color: '#1d4fa8' }, ojos: '#111', cuerpo: 'flaco', ropa: { remera: '#2a6fd6', pantalon: '#2a6fd6', bolso: false, zapatillas: '#f2c230' }, genero: 'h',
+    clips: { quieto: 'quieto', habla: 'quieto', saluda: 'susto', camina: 'camina', trota: 'corre2', corre: 'corre4', corre2: 'corre2', armaCorre: 'corre4', armaCamina: 'camina', atras: 'camina', festeja: 'susto', baila: 'corre3', tiktok: 'corre3', salto: 'corre3', voltereta: 'corre3', parkour: 'corre3', pina: 'susto', patada: 'susto', golpe: 'susto', dispara: 'susto', apunta: 'quieto' },
+  },
+  frases: ['¿Querés jugar?', 'Te estaba esperando, {jugador}.', 'Abrazo gratis. Bueno, no tan gratis.', 'En el inframundo no se cobra falta.', 'Cuatro metros de amor.', 'Me ganaste una vez. Una.'],
+});
 export const POR_ID = Object.fromEntries([...NPCS, ...SECRETOS].map((n) => [n.id, n]));
 
 // Personajes que aparecen como bots en Make it Meme (además de los NPC de arriba).
