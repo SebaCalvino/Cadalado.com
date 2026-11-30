@@ -6,7 +6,7 @@ import { GLTFLoader } from '/comun/vendor/GLTFLoader.js';
 import { crearPersona } from '/comun/persona3d.js';
 import { POR_ID } from '/comun/npcs.js';
 import { MeshoptDecoder } from '/comun/vendor/meshopt_decoder.js';
-import { L, A, HX, ARO_Y, ARO_R, R_PEL, TABLERO_X, TABLERO_W, TABLERO_Y0, TABLERO_Y1, TRIPLE, TRIPLE_ESQ, ALTO_POPPY, MEDIDOR } from './motor.js?v=3';
+import { L, A, HX, ARO_Y, ARO_R, R_PEL, TABLERO_X, TABLERO_W, TABLERO_Y0, TABLERO_Y1, TRIPLE, TRIPLE_ESQ, ALTO_POPPY, MEDIDOR } from './motor.js?v=4';
 
 export const COLOR_EQ = ['#e2483a', '#3f7ee8'];
 export const COLOR_POPPY = '#2a6fd6';
@@ -308,11 +308,7 @@ async function crearPoppy(escena, alto = ALTO_POPPY) {
   const sombra = new THREE.Mesh(new THREE.CircleGeometry(1.2, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.45, depthWrite: false }));
   sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.02; raiz.add(sombra);
   const luz = new THREE.PointLight(alto >= 6 ? '#bfe3ff' : '#ff2010', alto >= 6 ? 22 : 14, alto >= 6 ? 14 : 9, 1.6); luz.position.set(0, alto * 0.85, 0.6); raiz.add(luz);
-  // Imposible: el aura del ultra instinto (llamas plateadas que suben alrededor)
-  let aura = null;
-  if (alto >= 6) {
-    aura = llamas(140, 1.3, alto * 1.05, 0.55); aura.material.color.set('#d8ecff'); raiz.add(aura);
-  }
+  const aura = null; // sin aura de chispas en Imposible: se veía raro (la luz fría y los 6 m ya lo distinguen)
   escena.add(raiz);
   return { raiz, m, mixer, poner, acciones, cabeza, mano, luz, aura, alto, actualDe: () => actual };
 }
@@ -322,7 +318,12 @@ export function crearEscena(canvas, { modo = 'clasico', calidad = 1 } = {}) {
   const infierno = modo === 'inframundo';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: calidad > 0.7, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, calidad > 0.7 ? 1.5 : 1));
+  // si la placa de video se reinicia (Windows lo hace si un cuadro tarda demasiado) three.js se recupera solo
+  // cuando vuelve el contexto: no lo damos por perdido y avisamos
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); canvas.dispatchEvent(new CustomEvent('bk-gpu', { bubbles: true, detail: 'perdida' })); });
+  canvas.addEventListener('webglcontextrestored', () => canvas.dispatchEvent(new CustomEvent('bk-gpu', { bubbles: true, detail: 'vuelve' })));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  window.__bkRenderer = renderer; // para mirar desde la consola (programas de la placa, cuadros)
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = infierno ? 1.05 : 1.15;
   const escena = new THREE.Scene();
   const camara = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 160);

@@ -62,6 +62,11 @@ export function virtudes(npc) {
 // ---------------------------------------------------------------- armar el partido
 // jugadores: [{ id, eq, npc, poppy? }]; humanos: [{ hid, eq, id (jugador que maneja al empezar), cambia }]
 export function nuevoPartido({ modo = 'clasico', jugadores, humanos = [], minutos = 4, dificultad = 1, nivel = 2, semilla = 1 }) {
+  // valores raros (de una versión vieja guardada en el navegador, por ejemplo) no pueden romper el partido:
+  // antes un nivel fuera de rango hacía fallar cada cuadro y el juego quedaba congelado en 30.0
+  const entero = (v, min, max, def) => { v = Math.round(Number(v)); return Number.isFinite(v) && v >= min && v <= max ? v : def; };
+  nivel = entero(nivel, 0, NIVELES.length - 1, 2); dificultad = entero(dificultad, 0, 3, 1); minutos = entero(minutos, 1, 12, 4);
+  semilla = Number.isFinite(Number(semilla)) ? Number(semilla) : 1;
   const m = {
     modo, minutos, dificultad, nivel, azar: rng(semilla),
     jug: [], pel: { x: 0, y: 2, z: 0, vx: 0, vy: 0, vz: 0, duenio: null, estado: 'salto', tiro: null, pase: null, ultimo: null, ultimoEq: null, quieta: 0 },
