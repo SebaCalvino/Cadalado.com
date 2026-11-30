@@ -3,8 +3,8 @@
 import { getStore } from './store.js';
 import { quien, mover } from '../games/casino/lib/fichas.js';
 
-export const PREMIOS = { victoria: 900, tablas: 450, empate: 450, derrota: 300 };
-export const TOPE_DIARIO = 40; // partidas con premio por día
+export const PREMIOS = { victoria: 1500, tablas: 800, empate: 800, derrota: 500 };
+export const TOPE_DIARIO = 60; // partidas con premio por día
 const ARG_MS = 3 * 3_600_000;
 const hoy = () => Math.floor((Date.now() - ARG_MS) / 86_400_000);
 

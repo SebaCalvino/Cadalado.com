@@ -38,7 +38,7 @@ test('física: la pelota rebota en el borde y no sale de la cancha', () => {
 });
 
 test('física: estadios de HaxBall y saque (el que no saca no entra al círculo)', () => {
-  assert.equal(ESTADIOS.length, 8);
+  assert.equal(ESTADIOS.length, 14);
   assert.equal(estadio('huge').campoW, 700);
   const m = nuevoMundo('classic');
   m.jug.set('a', { x: 0, y: 0, vx: 0, vy: 0, equipo: 'rojo' });
@@ -88,4 +88,25 @@ test('sala: equipos, partido con bots, goles del anfitrión y fin al llegar a lo
   assert.equal(e.marcador.rojo, 3);
   assert.equal(e.fase, 'fin');
   assert.equal(e.ganador, 'rojo');
+});
+
+test('haxball: salida con posiciones (arquero, defensa, ataque) en todos los estadios y tamaños de equipo', async () => {
+  const { formacion } = await import('../public/js/fisica.js');
+  for (const e of ESTADIOS) {
+    const est = estadio(e.id);
+    for (let n = 1; n <= 10; n++) {
+      const m = nuevoMundo(e.id);
+      for (let i = 0; i < n; i++) { m.jug.set('r' + i, { x: 0, y: 0, vx: 0, vy: 0, equipo: 'rojo' }); m.jug.set('a' + i, { x: 0, y: 0, vx: 0, vy: 0, equipo: 'azul' }); }
+      acomodar(m, 'rojo');
+      const js = [...m.jug.values()];
+      for (const j of js) {
+        assert.ok(Math.abs(j.x) <= est.campoW - R_JUG + 0.01 && Math.abs(j.y) <= est.campoH - R_JUG + 0.01, `${e.id} n=${n}: adentro (${j.x},${j.y})`);
+        assert.ok(Math.hypot(j.x, j.y) >= est.saque + R_JUG, `${e.id} n=${n}: afuera del círculo`);
+        assert.ok(j.equipo === 'rojo' ? j.x < 0 : j.x > 0, `${e.id} n=${n}: en su mitad`);
+        for (const q of est.postes) assert.ok(Math.hypot(j.x - q.x, j.y - q.y) >= R_JUG + q.r, `${e.id} n=${n}: no arriba de un obstáculo`);
+      }
+      for (let a = 0; a < js.length; a++) for (let b = a + 1; b < js.length; b++) assert.ok(Math.hypot(js[a].x - js[b].x, js[a].y - js[b].y) >= 2 * R_JUG, `${e.id} n=${n}: no se pisan`);
+      if (n >= 2) assert.equal(formacion(n, est)[0][0], est.campoW - R_JUG - 12, 'el primero es el arquero');
+    }
+  }
 });

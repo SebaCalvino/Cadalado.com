@@ -374,8 +374,8 @@ function modificadores(c, puede) {
     <div class="hx-cond"><label>⏱️ Minutos de partido (0 = ilimitado)<input class="entrada" type="number" min="0" max="30" value="${c.minutos}" data-mod="minutos" ${puede ? '' : 'disabled'}><small>${c.minutos ? `${c.minutos} minutos` : 'Tiempo ilimitado'}</small></label>
     <label>🎯 Goles para ganar (0 = ilimitado)<input class="entrada" type="number" min="0" max="30" value="${c.goles}" data-mod="goles" ${puede ? '' : 'disabled'}><small>${c.goles ? `A ${c.goles} goles` : 'Goles ilimitados'}</small></label></div>
     <span class="hx-sub">Estadio</span>
-    <div class="hx-estadios">${ESTADIOS.map((e) => `<button type="button" class="${c.estadio === e.id ? 'on' : ''}" data-estadio="${e.id}" ${puede ? '' : 'disabled'}>${e.nombre}</button>`).join('')}</div>
-    <small class="hx-nota">Los estadios que trae HaxBall: Classic para 1v1 a 3v3, Big y Huge para equipos más grandes.</small></div>`;
+    <div class="hx-estadios">${ESTADIOS.map((e) => `<button type="button" class="${c.estadio === e.id ? 'on' : ''}" data-estadio="${e.id}" ${puede ? '' : 'disabled'}>${e.nombre}${e.nuevo ? '<i class="hx-nuevo">Nuevo</i>' : ''}</button>`).join('')}</div>
+    <small class="hx-nota">Classic para 1v1 a 3v3; Big, Huge y Gigante para equipos grandes. Nuevos: Futsal, Pasillo (angosto y largo), La Jaula (cuadrada), Pilares y Flipper (con obstáculos que rebotan).</small></div>`;
 }
 function engancharModificadores(raiz, cambio) {
   raiz.querySelectorAll('[data-mod]').forEach((i) => (i.onchange = () => { const v = Math.max(0, Math.min(30, Math.round(+i.value || 0))); cambio({ [i.dataset.mod]: v }); i.nextElementSibling.textContent = i.dataset.mod === 'minutos' ? (v ? `${v} minutos` : 'Tiempo ilimitado') : v ? `A ${v} goles` : 'Goles ilimitados'; }));

@@ -137,7 +137,7 @@ async function accionGrupoInterno(yo, body) {
       if(g.juego==='haxball'){
         if(Number.isInteger(Number(body.minutos)))siguiente.minutos=Math.max(0,Math.min(30,Number(body.minutos)));
         if(Number.isInteger(Number(body.goles)))siguiente.goles=Math.max(0,Math.min(30,Number(body.goles)));
-        if(['classic','easy','small','big','rounded','bigEasy','bigRounded','huge'].includes(body.estadio))siguiente.estadio=body.estadio;
+        if(['classic','easy','small','big','rounded','bigEasy','bigRounded','huge','futsal','pasillo','jaula','pilares','flipper','gigante'].includes(body.estadio))siguiente.estadio=body.estadio;
       }
       if(g.juego==='casino'&&['blackjack','ruleta','slots'].includes(body.tipo))siguiente.tipo=body.tipo;
       g.config=siguiente;

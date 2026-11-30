@@ -17,6 +17,15 @@ export const ESTADIOS = [
   { id: 'bigEasy', nombre: 'Big Easy', ancho: 600, alto: 270, campoW: 550, campoH: 240, arco: 95, saque: 80, esquina: 0 },
   { id: 'bigRounded', nombre: 'Big Rounded', ancho: 600, alto: 270, campoW: 550, campoH: 240, arco: 80, saque: 75, esquina: 100 },
   { id: 'huge', nombre: 'Huge', ancho: 750, alto: 350, campoW: 700, campoH: 320, arco: 100, saque: 80, esquina: 0 },
+  // los de cadalado
+  { id: 'futsal', nombre: 'Futsal', ancho: 480, alto: 235, campoW: 430, campoH: 205, arco: 70, saque: 70, esquina: 35, nuevo: true },
+  { id: 'pasillo', nombre: 'Pasillo', ancho: 650, alto: 150, campoW: 600, campoH: 120, arco: 58, saque: 60, esquina: 0, nuevo: true },
+  { id: 'jaula', nombre: 'La Jaula', ancho: 380, alto: 380, campoW: 330, campoH: 330, arco: 90, saque: 75, esquina: 90, nuevo: true },
+  { id: 'pilares', nombre: 'Pilares', ancho: 600, alto: 270, campoW: 550, campoH: 240, arco: 80, saque: 80, esquina: 40, nuevo: true,
+    obstaculos: [[-230, -110, 20], [-230, 110, 20], [230, -110, 20], [230, 110, 20], [0, -170, 22], [0, 170, 22]] },
+  { id: 'flipper', nombre: 'Flipper', ancho: 480, alto: 240, campoW: 430, campoH: 210, arco: 70, saque: 70, esquina: 60, nuevo: true,
+    obstaculos: [[-140, -75, 11], [-140, 75, 11], [140, -75, 11], [140, 75, 11], [-250, 0, 11], [250, 0, 11], [0, -140, 11], [0, 140, 11], [-70, -150, 9], [70, 150, 9], [-70, 150, 9], [70, -150, 9]] },
+  { id: 'gigante', nombre: 'Gigante', ancho: 900, alto: 430, campoW: 850, campoH: 400, arco: 120, saque: 95, esquina: 120, nuevo: true },
 ];
 
 // Un arco de círculo se aproxima con tramos rectos (suficiente para chocar y para dibujar).
@@ -50,6 +59,8 @@ export function estadio(id) {
     seg([...arcoTramos(f[0], f[1], s[0], s[1], 90 * t)], est.redes);
     est.postes.push({ x, y: -A, r: 8, color }, { x, y: A, r: 8, color });
   }
+  // obstáculos fijos en la cancha (pilares, hongos del flipper): rebotan como los postes
+  for (const [x, y, r] of e.obstaculos || []) est.postes.push({ x, y, r, color: '#3b4136', obstaculo: true });
   // la pelota no sale de la cancha (salvo por la boca de los arcos)
   seg([[W, -H], [W, -A]], est.segPelota, false); seg([[W, A], [W, H]], est.segPelota, false);
   seg([[-W, H], [-W, A]], est.segPelota, false); seg([[-W, -A], [-W, -H]], est.segPelota, false);
@@ -69,20 +80,38 @@ export function nuevoMundo(idEstadio = 'classic') {
   return { est: estadio(idEstadio), pelota: { x: 0, y: 0, vx: 0, vy: 0 }, jug: new Map(), saque: 'rojo', pausa: 0, gol: null };
 }
 
-// Salida como HaxBall: cada equipo en su mitad, uno al medio y los demás alternando arriba y abajo.
+// Salida con posiciones, como en un partido: arquero, defensa, medio y ataque, cada equipo en su mitad.
+// Cuántos van en cada línea (del arco hacia adelante) según cuántos son en el equipo.
+const LINEAS = { 1: [1], 2: [1, 1], 3: [1, 2], 4: [1, 2, 1], 5: [1, 2, 2], 6: [1, 2, 1, 2], 7: [1, 3, 3], 8: [1, 3, 2, 2], 9: [1, 3, 3, 2], 10: [1, 4, 3, 2] };
+export function formacion(n, est) {
+  const W = est.campoW, H = est.campoH;
+  if (n <= 1) return [[Math.min(est.salida, W * 0.5), 0]];
+  const lineas = LINEAS[n] || (() => { const l = [1]; let resto = n - 1; while (resto > 0) { const c = Math.min(4, resto); l.push(c); resto -= c; } return l; })();
+  // el de más adelante queda afuera del círculo del medio
+  const adelante = Math.max(W * 0.2, est.saque + R_JUG + 8), atras = W * 0.66;
+  const pos = [];
+  lineas.forEach((c, i) => {
+    const x = i === 0 ? W - R_JUG - 12 : lineas.length === 2 ? (adelante + atras) / 2 : atras - ((i - 1) / (lineas.length - 2)) * (atras - adelante);
+    const sep = Math.min(110, (2 * H - 2 * R_JUG - 20) / Math.max(1, c));
+    for (let k = 0; k < c; k++) pos.push([x, (k - (c - 1) / 2) * sep]);
+  });
+  // si alguno cae arriba de un obstáculo (Pilares, Flipper), se corre un poco hacia adelante o atrás
+  const libre = ([x, y]) => est.postes.every((q) => Math.hypot(-x - q.x, y - q.y) >= R_JUG + q.r + 2 && Math.hypot(x - q.x, y - q.y) >= R_JUG + q.r + 2);
+  return pos.map(([x, y]) => {
+    if (libre([x, y])) return [x, y];
+    for (let d = 8; d < 120; d += 8) for (const nx of [x - d, x + d]) if (nx > est.saque + R_JUG && nx < W - R_JUG && libre([nx, y])) return [nx, y];
+    return [x, y];
+  });
+}
 export function acomodar(mundo, saca = 'rojo') {
-  const n = { rojo: 0, azul: 0 };
-  const ids = [...mundo.jug.keys()].sort();
-  const porColumna = Math.max(1, Math.floor((mundo.est.campoH - R_JUG - 4) / 55)) * 2 + 1;
-  for (const id of ids) {
-    const j = mundo.jug.get(id);
-    const k = n[j.equipo]++;
-    // con equipos grandes se arman más columnas hacia atrás (antes los de más quedaban afuera de la cancha)
-    const kk = k % porColumna, columna = Math.floor(k / porColumna);
-    let r = (kk + 1) >> 1; if (!(kk & 1)) r = -r;
-    j.x = Math.min(mundo.est.campoW - R_JUG, mundo.est.salida + columna * 46) * (j.equipo === 'rojo' ? -1 : 1);
-    j.y = 55 * r;
-    j.vx = j.vy = 0;
+  for (const eq of ['rojo', 'azul']) {
+    // el arquero: un bot si hay (así las personas juegan de campo); después por id, para que todos lo vean igual
+    const ids = [...mundo.jug.keys()].filter((id) => mundo.jug.get(id).equipo === eq).sort((a, b) => (b.startsWith('bot') - a.startsWith('bot')) || (a < b ? -1 : 1));
+    const pos = formacion(ids.length, mundo.est);
+    ids.forEach((id, k) => {
+      const j = mundo.jug.get(id), [x, y] = pos[k];
+      j.x = x * (eq === 'rojo' ? -1 : 1); j.y = y; j.vx = j.vy = 0;
+    });
   }
   Object.assign(mundo.pelota, { x: 0, y: 0, vx: 0, vy: 0 });
   mundo.saque = saca;
