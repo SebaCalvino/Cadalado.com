@@ -5,8 +5,8 @@ import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNom
 import { NPCS, POR_ID } from '/comun/npcs.js';
 import { Red } from '/comun/red.js';
 import { cadaTanto } from '/comun/reloj.js';
-import { crearEscena, COLOR_EQ } from './escena.js?v=3';
-import { nuevoPartido, paso, PASO, codificar, decodificar, codificarEntrada, decodificarEntrada, NIVELES, TIPOS, VERDE, HX, puntosDesde } from './motor.js?v=3';
+import { crearEscena, COLOR_EQ } from './escena.js?v=4';
+import { nuevoPartido, paso, PASO, codificar, decodificar, codificarEntrada, decodificarEntrada, NIVELES, TIPOS, VERDE, HX, puntosDesde } from './motor.js?v=4';
 import { sfx, ambiente } from './sonido.js?v=2';
 
 const app = document.querySelector('#app');
@@ -195,7 +195,10 @@ async function salon(el) {
 const seg = (nombre, op, valor, opciones, deshab = false) => `<div class="bk-grupo"><span>${nombre}</span><div class="bk-seg" data-op="${op}">${opciones.map(([v, t]) => `<button type="button" data-v="${v}" class="${String(v) === String(valor) ? 'on' : ''}" ${deshab ? 'disabled' : ''}>${t}</button>`).join('')}</div></div>`;
 function armado() {
   const q = new URLSearchParams(location.search);
-  const conf = { modo: q.get('modo') === 'inframundo' ? 'inframundo' : q.get('modo') === 'clasico' ? 'clasico' : leer('basket.modo', 'clasico'), minutos: Number(leer('basket.minutos', 4)), dif: Number(leer('basket.dif', 1)), nivel: Number(leer('basket.nivel', 2)), sustos: leer('basket.sustos', 'aveces') };
+  const num = (k, def, ok) => { const v = Number(leer(k, def)); return ok.includes(v) ? v : def; };
+  const conf = { modo: q.get('modo') === 'inframundo' ? 'inframundo' : q.get('modo') === 'clasico' ? 'clasico' : leer('basket.modo', 'clasico') === 'inframundo' ? 'inframundo' : 'clasico',
+    minutos: num('basket.minutos', 4, [2, 4, 6, 8]), dif: num('basket.dif', 1, DIF.map((_, i) => i)), nivel: num('basket.nivel', 2, NIVELES.map((n) => n.id)),
+    sustos: SUSTOS.some(([v]) => v === leer('basket.sustos', 'aveces')) ? leer('basket.sustos', 'aveces') : 'aveces' };
   let yo = ROSTER.includes(leer('basket.personaje', '')) ? leer('basket.personaje', '') : null;
   const pintar = () => {
     const inf = conf.modo === 'inframundo';
@@ -250,6 +253,8 @@ function htmlCancha(inf) {
     <div class="bk-medidor" data-medidor><i data-carga></i><u style="bottom:${VERDE * 100 - 7}%"></u><small data-tipo></small></div>
     <div class="bk-timing" data-timing></div>
     <div class="bk-aviso" data-aviso></div>
+    <ol class="bk-relato" data-relato aria-live="polite"></ol>
+    <div class="bk-flotan" data-flotan></div>
     <div class="bk-yo" data-yo><b data-yo-nombre></b><div class="bk-aire"><i data-aire></i></div></div>
     <div class="bk-fuego" data-fuego>EN LLAMAS</div>
     <div class="bk-susto" data-susto></div>
@@ -265,6 +270,30 @@ function crearHud(raiz, escena, jugadores, { mios, sustos = 'aveces', inf, perso
   let visto = 0, avisoT = 0, timingT = 0, ultimoSusto = -1e9, latidoT = 0, ultimoRisa = 0, primero = true;
   const nombre = (id) => personas[id] || nombreNpc(jugadores.find((j) => j.id === id)?.npc);
   const aviso = (txt, cls = '') => { const el = $('[data-aviso]'); el.className = 'bk-aviso ' + cls; el.innerHTML = txt; void el.offsetWidth; el.classList.add('on'); avisoT = performance.now(); };
+  // El relato: cada jugada queda escrita en una lista (arriba a la izquierda) y además salta un cartelito
+  // arriba del jugador que la hizo (+3, ROBO, TAPÓN, REBOTE…), para entender qué pasa sin mirar el marcador.
+  const colorDe = (id) => { const j = jugadores.find((x) => x.id === id); return !j ? '#fff' : j.poppy || (inf && j.eq === 1) ? '#ff3a1a' : COLOR_EQ[j.eq]; };
+  const relato = (etiqueta, texto, id, fuerte = false) => {
+    const ol = $('[data-relato]'); if (!ol) return;
+    const li = document.createElement('li');
+    if (fuerte) li.className = 'fuerte';
+    li.style.setProperty('--c', colorDe(id));
+    li.innerHTML = `<b>${etiqueta}</b><span>${texto}</span>`;
+    ol.prepend(li);
+    while (ol.children.length > 6) ol.lastChild.remove();
+  };
+  const flotar = (v, id, txt, fuerte = false) => {
+    const j = v.jug.find((x) => x.id === id), cont = $('[data-flotan]');
+    if (!j || !cont) return;
+    const s = escena.enPantalla(j.x, (j.poppy ? (j.alto || 4) : 2) + 0.4 + (j.y || 0), j.z);
+    if (s.atras) return;
+    const d = document.createElement('div');
+    d.className = 'bk-flota' + (fuerte ? ' fuerte' : '');
+    d.style.cssText = `left:${s.x}px;top:${s.y}px;--c:${colorDe(id)}`;
+    d.textContent = txt;
+    cont.append(d);
+    setTimeout(() => d.remove(), 1400);
+  };
   const susto = () => {
     if (!escena.asustar()) return;
     ultimoSusto = performance.now();
@@ -305,6 +334,24 @@ function crearHud(raiz, escena, jugadores, { mios, sustos = 'aveces', inf, perso
       visto = e.n;
       if (primero) continue; // lo que ya había pasado antes de entrar no se repite
       const mio = mios.some((h) => v.mando?.[h] === e.id);
+      const quien = e.id ? esc(nombre(e.id)) : '';
+      switch (e.k) {
+        case 'canasta': {
+          const como = e.tipo === 'vuelo' ? 'volcada desde la línea' : e.tipo === 'aleyhop' ? 'alley-oop' : e.tipo === 'volcada' ? 'volcada' : e.pts === 3 ? 'triple' : (TIPOS[e.tipo] || 'doble').toLowerCase();
+          relato(`+${e.pts}`, `<i>${quien}</i> ${como}${e.asist ? ` · asist. ${esc(nombre(e.asist))}` : ''}`, e.id, e.pts === 3);
+          flotar(v, e.id, `+${e.pts}${e.pts === 3 ? ' TRIPLE' : ''}`, true); break;
+        }
+        case 'errado': relato('ERRÓ', `<i>${quien}</i> falló el tiro`, e.id); flotar(v, e.id, 'ERRÓ'); break;
+        case 'rebote': relato('REBOTE', `<i>${quien}</i>${e.ofensivo ? ' (ofensivo)' : ''}`, e.id); flotar(v, e.id, 'REBOTE'); break;
+        case 'tapon': relato('TAPÓN', `<i>${quien}</i>${e.a ? ` a ${esc(nombre(e.a))}` : ''}`, e.id, true); flotar(v, e.id, 'TAPÓN', true); break;
+        case 'robo': relato('ROBO', e.a ? `<i>${quien}</i> le roba a ${esc(nombre(e.a))}` : `<i>${quien}</i> corta el pase`, e.id, true); flotar(v, e.id, 'ROBO', true); break;
+        case 'tobillos': relato('TOBILLOS', `<i>${quien}</i> deja tirado a ${esc(nombre(e.a))}`, e.id, true); break;
+        case 'reloj24': relato('24 s', 'Se terminó la posesión', null); break;
+        case 'afuera': relato('AFUERA', 'Pelota afuera', null); break;
+        case 'salto': relato('SALTO', `Empieza con la pelota ${e.eq === 1 ? (inf ? 'Poppy' : 'Azul') : inf ? 'Vivos' : 'Rojo'}`, null); break;
+        case 'cuarto': relato('CUARTO', `Fin del ${e.n - 1}º cuarto`, null); break;
+        case 'cambio': if (mios.includes(e.hid)) relato('VOS', `Ahora manejás a <i>${quien}</i>`, e.id); break;
+      }
       switch (e.k) {
         case 'tiro':
           if (mio) { const t = $('[data-timing]'); t.className = 'bk-timing ' + e.timing; t.textContent = { perfecto: '¡VERDE!', bueno: 'Bueno', temprano: 'Temprano', tarde: 'Tarde' }[e.timing]; void t.offsetWidth; t.classList.add('on'); timingT = performance.now(); if (e.timing === 'perfecto') sfx('verde'); }
@@ -364,6 +411,26 @@ function tablaFinal(v, jugadores, personas = {}) {
   return [0, 1].map((eq) => `<table class="bk-tabla" style="--c:${eq && v.modo === 'inframundo' ? '#ff2a1a' : COLOR_EQ[eq]}"><thead><tr><th>${eq ? (v.modo === 'inframundo' ? 'Poppy' : 'Azul') : v.modo === 'inframundo' ? 'Vivos' : 'Rojo'}</th><th>PTS</th><th>REB</th><th>AST</th><th>TAP</th><th>ROB</th></tr></thead><tbody>${jugadores.filter((j) => j.eq === eq).map(fila).join('')}</tbody></table>`).join('');
 }
 
+// la placa de video se reinició (pasa en algunas compus con Windows): avisamos y three.js se recupera solo
+document.addEventListener('bk-gpu', (e) => {
+  const raiz = document.querySelector('.bk'); if (!raiz) return;
+  let el = raiz.querySelector('.bk-gpu');
+  if (e.detail === 'vuelve') { el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.className = 'bk-fallo bk-gpu'; raiz.append(el); }
+  el.innerHTML = '<b>Se reinició la placa de video</b><span>Esperá unos segundos, el partido sigue solo. Si pasa seguido, cerrá otras pestañas con 3D.</span>';
+});
+
+// Si algo falla en un cuadro, en vez de quedar congelado en silencio se ve qué pasó (para mandar captura)
+let falloVisto = 0;
+function fallo(raiz, e) {
+  console.error(e);
+  if (performance.now() - falloVisto < 4000) return;
+  falloVisto = performance.now();
+  let el = raiz.querySelector('.bk-fallo');
+  if (!el) { el = document.createElement('div'); el.className = 'bk-fallo'; (raiz.querySelector('.bk') || raiz).append(el); }
+  el.innerHTML = `<b>Algo falló en el partido</b><span>${esc(String(e?.message || e).slice(0, 160))}</span><small>${esc(String(e?.stack || '').split('\n')[1]?.trim().slice(0, 120) || '')}</small><small>Sacale captura y mandámela.</small>`;
+}
+
 // ---------------------------------------------------------------- partido contra bots
 async function jugar({ conf, jugadores, alVolver }) {
   const inf = conf.modo === 'inframundo';
@@ -419,7 +486,7 @@ async function jugar({ conf, jugadores, alVolver }) {
       try { premio = (await api('/api/basket/local', { modo: 'inframundo', nivel: conf.nivel, minutos: conf.minutos, marcador: m.marcador, pts: m.stats.yo?.pts || 0, triples: m.stats.yo?.tri || 0, bots: m.jug.filter((j) => j.eq === 0 && j.id !== 'yo').map((j) => nombreNpc(j.npc)) })).premio; } catch {}
     }
     const titulo = inf ? (gane ? '¡Salieron del inframundo!' : 'Poppy se los quedó') : gane ? '¡Ganaste!' : 'Perdiste…';
-    capa.innerHTML = `<div class="bk-caja ancha"><div class="bk-festejo ${inf && !gane ? 'poppy' : ''}"><b>${titulo}</b><span>${m.marcador[0]} a ${m.marcador[1]}${inf ? ` · Poppy en ${NIVELES[conf.nivel].nombre}` : ''}</span></div>
+    capa.innerHTML = `<div class="bk-caja ancha"><div class="bk-festejo ${inf && !gane ? 'poppy' : ''}"><b>${titulo}</b><span>${m.marcador[0]} a ${m.marcador[1]}${inf ? ` · Poppy en ${(NIVELES[conf.nivel] || NIVELES[2]).nombre}` : ''}</span></div>
       ${premio ? '<div class="bk-leyenda-gano"><b>Sos leyenda</b><span>Le ganaste a Poppy en Imposible: +50.000 fichas, la skin de Poppy y tu nombre en el salón de la leyenda.</span></div>' : ''}
       ${inf && !cuenta ? '<p class="bk-nota"><a href="/entrar">Entrá con tu cuenta</a> para que tus partidos contra Poppy cuenten para las misiones y la leyenda.</p>' : ''}
       <div class="bk-tablas">${tablaFinal(m, m.jug, personas)}</div>
@@ -430,6 +497,9 @@ async function jugar({ conf, jugadores, alVolver }) {
   let acum = 0, antes = performance.now();
   const cuadro = (ms) => {
     raf = requestAnimationFrame(cuadro);
+    try { cuadroSeguro(ms); } catch (e) { fallo(app, e); }
+  };
+  const cuadroSeguro = (ms) => {
     const dt = Math.min(0.1, (ms - antes) / 1000); antes = ms;
     if (!pausa && !escena.enSusto) {
       acum += dt;
@@ -549,7 +619,7 @@ function abrirSala(code) {
         <ol>${gente.map(fila).join('')}${Array.from({ length: bots }, () => '<li class="bot"><span class="bk-dado">?</span><span><b>Bot del club</b><small>Al azar</small></span></li>').join('')}</ol>
         ${miEq === eq ? '<span class="bk-aca">Estás acá</span>' : `<button type="button" class="btn btn-chico" data-eq="${eq}">Pasarme acá</button>`}</article>`;
     };
-    const poppyCarta = `<article class="bk-eq poppy"><header><b>Poppy</b><span>${NIVELES[est.nivel].nombre}</span></header><div class="bk-poppy-carta"><b>4,00 m</b><span>Juega sola contra los cinco. Vuela desde la línea, tapa todo y no se cansa.</span></div></article>`;
+    const poppyCarta = `<article class="bk-eq poppy"><header><b>Poppy</b><span>${(NIVELES[est.nivel] || NIVELES[2]).nombre}</span></header><div class="bk-poppy-carta"><b>4,00 m</b><span>Juega sola contra los cinco. Vuela desde la línea, tapa todo y no se cansa.</span></div></article>`;
     const mirando = est.jugadores.filter((j) => j.online && est.equipos[j.id] === 'afuera');
     const titulo = fin ? (inf ? (est.ganador === 0 ? '¡Le ganaron a Poppy!' : 'Poppy se los quedó') : est.ganador === null ? '¡Empate!' : `¡Ganó el ${est.ganador ? 'Azul' : 'Rojo'}!`) : inf ? 'El inframundo' : 'Armá el partido';
     const html = `<div class="bk-armado bk-sala ${inf ? 'infierno' : ''}">
@@ -600,10 +670,13 @@ function abrirSala(code) {
       sala.enviar({ t: 'resultado', n: est.partidoN, marcador: m.marcador, puntos, triples });
     }
   }
-  const sim = cadaTanto(simular, 1000 / 60);
+  const sim = cadaTanto(() => { try { simular(); } catch (e) { fallo(app, e); } }, 1000 / 60);
   let raf, antes = performance.now();
   function cuadro(ms) {
     raf = requestAnimationFrame(cuadro);
+    try { cuadroSeguro(ms); } catch (e) { fallo(app, e); }
+  }
+  function cuadroSeguro(ms) {
     const dt = Math.min(0.1, (ms - antes) / 1000); antes = ms;
     if (!escena) return;
     let v = null;
