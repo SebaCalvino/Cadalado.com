@@ -161,6 +161,9 @@ export class Objeto extends DurableObject {
     if (typeof m.pos === 'string' && m.pos.length <= 2400 && a.q.pid) {
       const msg = JSON.stringify({ pos: { [idPublico(a.q.pid)]: m.pos } });
       for (const otro of this.ctx.getWebSockets()) if (otro !== ws) try { otro.send(msg); } catch {}
+      // quien manda jugadas está conectado: se renueva su presencia (si no, con la sala ocupada podía
+      // figurar desconectado en pleno partido y el juego cambiaba de anfitrión)
+      this.presente(a.q.pid);
       return;
     }
     if (m.hola && typeof m.hola === 'object') {
@@ -191,6 +194,19 @@ export class Objeto extends DurableObject {
       try { ws.send(JSON.stringify({ id: m.id, s, r })); } catch {}
     }
     if (this.consulta) this.programarAviso();
+  }
+
+  // Presencia en la sala de quien tiene la conexión abierta (como mucho una escritura cada 3 s por persona;
+  // 'pres:' vive solo en memoria, así que no gasta escrituras de la base)
+  presente(pid) {
+    // solo en las salas del motor común (truco y ajedrez llevan su presencia a su manera)
+    if (!pid || !this.store || !this.consulta || !JUEGOS_SALA.has(String(this.nombre).split(':')[0])) return;
+    this.vistos ??= new Map();
+    const ahora = Date.now();
+    if (ahora - (this.vistos.get(pid) || 0) < 3000) return;
+    this.vistos.set(pid, ahora);
+    if (this.vistos.size > 500) this.vistos.clear();
+    this.store.hset(`pres:${this.nombre}`, pid, String(ahora), 0).catch(() => {});
   }
 
   async webSocketClose(ws, code) {
@@ -254,6 +270,7 @@ export class Objeto extends DurableObject {
   // Mientras haya alguien conectado, la sala avanza sola (los juegos hacen sus "ticks" en las consultas).
   async alarm() {
     if (!this.consulta || !this.ctx.getWebSockets().length) return;
+    for (const ws of this.ctx.getWebSockets()) this.presente(ws.deserializeAttachment()?.q?.pid);
     await this.avisar();
     const ultima = this.ultimaAccion || (await this.ctx.storage.get('__accion')) || 0;
     await this.ctx.storage.setAlarm(Date.now() + tickMs(Date.now() - ultima));
