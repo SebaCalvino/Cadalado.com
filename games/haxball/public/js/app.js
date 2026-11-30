@@ -221,7 +221,7 @@ function htmlCancha() {
   <div class="hx">
     <div class="hx-barra"><span class="hx-cuad rojo"></span><b data-marca>0 - 0</b><span class="hx-cuad azul"></span><span class="hx-tiempo" data-tiempo>00:00</span>
       <span class="hx-info" data-info></span><button class="hx-menu-btn" data-menu>Menú (ESC)</button></div>
-    <div class="hx-lienzo"><canvas data-cancha></canvas><div class="hx-cuenta hidden" data-cuenta-inicio></div></div>
+    <div class="hx-lienzo"><canvas data-cancha></canvas><div class="hx-cuenta hidden" data-cuenta-inicio></div><div class="hx-mirando hidden" data-mirando></div></div>
     <div class="hx-panel hidden" data-panel></div>
     <div class="hx-esc hidden" data-esc></div>
     <div class="hx-pie" data-pie></div>
@@ -580,6 +580,19 @@ function abrirSala(code) {
   }
   const sim = cadaTanto(simular, 1000 / 60);
 
+  // Si entraste con el partido empezado (o elegiste mirar): lo ves en vivo y elegís equipo para el próximo.
+  const mirandoEl = $('[data-mirando]');
+  function pintarMirando(f) {
+    const mirando = !!est && (f === 'partida' || f === 'cuenta') && !est.participantes.includes(est.yo);
+    mirandoEl.classList.toggle('hidden', !mirando);
+    $('[data-pie]').classList.toggle('hidden', mirando);
+    if (!mirando) return;
+    const eq = est.equipos[est.yo] || 'afuera';
+    const html = `<b>Estás mirando el partido</b><span>${eq === 'afuera' ? 'Elegí un equipo para jugar el próximo:' : `Jugás el próximo en el <i class="hx-pt ${eq}"></i> Equipo ${NOMBRE_EQ[eq]}.`}</span><div>${['rojo', 'azul'].filter((e) => e !== eq).map((e) => `<button class="btn btn-chico" data-mirar-eq="${e}"><i class="hx-pt ${e}"></i> ${eq === 'afuera' ? '' : 'Pasarme al '}Equipo ${NOMBRE_EQ[e]}</button>`).join('')}${eq !== 'afuera' ? '<button class="btn btn-chico btn-borde" data-mirar-eq="afuera">Solo mirar</button>' : ''}</div>`;
+    if (mirandoEl.dataset.firma !== html) { mirandoEl.dataset.firma = html; mirandoEl.innerHTML = html; }
+  }
+  mirandoEl.addEventListener('click', (e) => { const b = e.target.closest('[data-mirar-eq]'); if (b) { b.blur(); sala.enviar({ t: 'equipo', e: b.dataset.mirarEq }); } });
+
   let raf, enviado = 0, ultEntrada = '';
   function cuadro(ms) {
     raf = requestAnimationFrame(cuadro);
@@ -589,6 +602,7 @@ function abrirSala(code) {
     const f = faseYa();
     $('[data-cuenta-inicio]').classList.toggle('hidden',f!=='cuenta');
     if(f==='cuenta')$('[data-cuenta-inicio]').textContent=`El partido empieza en ${restante}`;
+    pintarMirando(f);
     $('[data-tiempo]').textContent = fase === 'cuenta' ? `00:00` : f === 'partida' ? mmss(Math.max(0, t)) : '00:00';
     let m = mundo;
     if (!soyAnfitrion()) {
