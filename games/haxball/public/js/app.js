@@ -432,7 +432,8 @@ function abrirSala(code) {
   const idAnfitrion = () => {
     if (!est) return null;
     const online = est.jugadores.filter((j) => j.online && est.participantes.includes(j.id)).map((j) => j.id);
-    return online.includes(est.host) ? est.host : online.sort()[0];
+    // si por un momento nadie figura conectado, sigue el que armó la sala (que el partido no se congele)
+    return online.includes(est.host) ? est.host : online.sort()[0] ?? est.host;
   };
   const soyAnfitrion = () => !!est && idAnfitrion() === est.yo;
   // la cuenta regresiva termina con el reloj de la sala: no esperamos (hasta 1 s) a que el servidor diga "partida"
