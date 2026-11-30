@@ -95,3 +95,4 @@ a.hx-modo:hover{border-color:#4fd1c5;transform:translateX(3px)}
 .hx-mirando span{font-size:14px;color:#e9e6da}
 .hx-mirando div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .hx-mirando.hidden{display:none}
+.hx-nuevo{font-style:normal;margin-left:6px;padding:1px 5px;border-radius:5px;background:#4fd1c5;color:#0d1513;font:800 9px/1.4 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle}

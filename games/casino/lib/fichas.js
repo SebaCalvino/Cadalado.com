@@ -3,8 +3,11 @@
 import { getStore } from '../../../shared/store.js';
 
 export const INICIAL = 8_000;
-const AYUDA = 2_000;
-const AYUDA_MS = 10 * 60_000;
+const AYUDA = 5_000; // si te quedaste seco, la casa te deja en 5.000
+const AYUDA_MS = 5 * 60_000;
+export const REGALO_DIARIO = 5_000; // el regalo de Dobro: una vez por día, a todos
+const ARG_MS = 3 * 3_600_000;
+const hoy = () => Math.floor((Date.now() - ARG_MS) / 86_400_000);
 
 export const quien = (pid, uid) => (uid ? `u:${uid}` : `p:${pid}`);
 const clave = (q) => `fichas:${q}`;
@@ -29,10 +32,20 @@ export async function mover(q, delta) {
   return n;
 }
 
-// Si te quedaste sin fichas, la casa te presta para seguir jugando (cada 10 minutos).
+// Regalo diario de Dobro (se reinicia a la medianoche de Argentina). Devuelve el saldo nuevo, o null si ya lo pediste hoy.
+export async function regaloDisponible(q) {
+  return !(await getStore().get(`fichas-regalo:${q}:${hoy()}`));
+}
+export async function regalo(q) {
+  await saldo(q);
+  if (!(await getStore().setNX(`fichas-regalo:${q}:${hoy()}`, '1', 2 * 86400 * 1000))) throw Object.assign(new Error('Ya te llevaste el regalo de hoy. Volvé mañana.'), { status: 429 });
+  return getStore().incrby(clave(q), REGALO_DIARIO);
+}
+
+// Si te quedaste sin fichas, la casa te presta para seguir jugando (cada 5 minutos).
 export async function ayuda(q) {
   const actual = await saldo(q);
-  if (actual >= 500) throw Object.assign(new Error('Todavía tenés fichas'), { status: 400 });
+  if (actual >= 1000) throw Object.assign(new Error('Todavía tenés fichas'), { status: 400 });
   const store = getStore();
   if (!(await store.setNX(`fichas-ayuda:${q}`, '1', AYUDA_MS))) throw Object.assign(new Error('La casa ya te ayudó hace poco. Probá en unos minutos.'), { status: 429 });
   return store.incrby(clave(q), AYUDA - actual);

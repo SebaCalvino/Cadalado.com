@@ -659,19 +659,20 @@ export const casino = crearJuego({
     return j ? { saldo: await saldo(quien(pid, j.uid)) } : {};
   },
   async rutas(ruta, request, { json, readJson, usuarioActual, limpiarPid }) {
-    if (ruta === '/saldo' || ruta === '/ayuda') {
+    if (ruta === '/saldo' || ruta === '/ayuda' || ruta === '/regalo') {
       const body = request.method === 'POST' ? await readJson(request) : Object.fromEntries(new URL(request.url).searchParams);
       const pid = limpiarPid(body.pid);
       if (!pid) return json({ error: 'Identificador inválido' }, 400);
       const u = await usuarioActual(request);
       const q = quien(pid, u?.id);
-      if (ruta === '/ayuda') {
-        const { ayuda } = await import('./fichas.js');
-        return json({ saldo: await ayuda(q) });
-      }
+      const F = await import('./fichas.js');
+      try {
+        if (ruta === '/ayuda') return json({ saldo: await F.ayuda(q) });
+        if (ruta === '/regalo') return json({ saldo: await F.regalo(q), regalo: F.REGALO_DIARIO });
+      } catch (e) { return json({ error: e.message }, e.status || 400); }
       const { cargaEspecial } = await import('../../../shared/premios.js');
       await cargaEspecial(u).catch(() => 0);
-      return json({ saldo: await saldo(q), cuenta: !!u });
+      return json({ saldo: await saldo(q), cuenta: !!u, regaloHoy: await F.regaloDisponible(q), regalo: F.REGALO_DIARIO });
     }
     return null;
   },

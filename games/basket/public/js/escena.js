@@ -198,11 +198,11 @@ function arena(escena, infierno) {
   // ---------------- inframundo
   escena.background = new THREE.Color('#120302');
   escena.fog = new THREE.FogExp2('#2a0503', 0.028);
-  escena.add(new THREE.HemisphereLight('#ffb59a', '#3a0a04', 1.5));
-  // luz de frente, pálida, para que se vean las caras (y una roja de contraluz)
+  // pocas luces: cada luz se calcula en cada pixel de cada cosa, y en notebooks el inframundo se arrastraba
+  // (antes eran 2 direccionales + 3 puntuales; el rojo de la lava ahora lo da el cielo/suelo de la hemisférica)
+  escena.add(new THREE.HemisphereLight('#ffb59a', '#7a1606', 1.9));
   const sol = new THREE.DirectionalLight('#ffe2d0', 1.5); sol.position.set(2, 14, 14); escena.add(sol);
-  const contra = new THREE.DirectionalLight('#ff2a10', 1.4); contra.position.set(-4, 8, -14); escena.add(contra);
-  for (const [x, z] of [[-10, -9], [10, 9], [0, 0]]) { const l = new THREE.PointLight('#ff3a10', 55, 26, 1.5); l.position.set(x, 6, z); escena.add(l); }
+  const brillo = new THREE.PointLight('#ff3a10', 90, 40, 1.4); brillo.position.set(0, 7, -2); escena.add(brillo);
   // mar de lava alrededor (la textura corre despacio)
   const lv = lienzo(256, 256, (g, w, h) => {
     g.fillStyle = '#7a0f00'; g.fillRect(0, 0, w, h);
@@ -226,7 +226,7 @@ function arena(escena, infierno) {
   }
   // la tribuna de las sombras: siluetas con ojos que brillan (te miran)
   const sombras = [], ojos = [];
-  for (let i = 0; i < 160; i++) {
+  for (let i = 0; i < 110; i++) {
     const lado = -1, a = Math.random();
     const x = -L / 2 - 2 + a * (L + 4), z = lado * (A / 2 + 2.5 + Math.random() * 9), y = 0.4 + (Math.abs(z) - A / 2 - 2.5) * 0.55;
     sombras.push([x, y, z]); ojos.push([x - 0.08, y + 0.55, z - lado * 0.21], [x + 0.08, y + 0.55, z - lado * 0.21]);
@@ -239,7 +239,7 @@ function arena(escena, infierno) {
   const ojosP = new THREE.Points(og, new THREE.PointsMaterial({ size: 0.16, color: '#ff2a10', map: chispa(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   escena.add(ojosP); cosas.ojos = ojosP;
   // brasas en el aire
-  const n = 380, bp = new Float32Array(n * 3);
+  const n = 200, bp = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { bp[i * 3] = (Math.random() - 0.5) * 60; bp[i * 3 + 1] = Math.random() * 18; bp[i * 3 + 2] = (Math.random() - 0.5) * 44; }
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(bp, 3));
   const brasas = new THREE.Points(bg, new THREE.PointsMaterial({ size: 0.12, color: '#ff8a3a', map: chispa(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -284,7 +284,17 @@ async function crearPoppy(escena, alto = ALTO_POPPY) {
   const caja = new THREE.Box3().setFromObject(m);
   const k = alto / Math.max(0.5, caja.max.y - caja.min.y);
   m.scale.setScalar(k); m.position.y = -caja.min.y * k;
-  m.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; if (o.material) { o.material.envMapIntensity = 0.6; } } });
+  m.traverse((o) => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    // el archivo trae material "físico" con barniz (clearcoat): es el más caro de dibujar. Con el estándar se ve casi igual.
+    if (o.material?.isMeshPhysicalMaterial) {
+      const v = o.material, n = new THREE.MeshStandardMaterial();
+      for (const k of ['map', 'normalMap', 'normalScale', 'roughnessMap', 'metalnessMap', 'aoMap', 'aoMapIntensity', 'emissiveMap', 'emissive', 'emissiveIntensity', 'color', 'roughness', 'metalness', 'transparent', 'opacity', 'alphaTest', 'side']) if (v[k] !== undefined) n[k] = v[k]?.clone && !v[k].isTexture ? v[k].clone() : v[k];
+      n.name = v.name; o.material = n; v.dispose();
+    }
+    if (o.material) o.material.envMapIntensity = 0.6;
+  });
   // (el avance de la caminata ya viene fijado en el archivo: lo mueve el juego)
   const clips = {};
   for (const a of g.animations) clips[a.name] = a;
@@ -531,7 +541,19 @@ export function crearEscena(canvas, { modo = 'clasico', calidad = 1 } = {}) {
     camaraSigue(v, yo, dt);
     render(dt);
   }
+  // Resolución que se ajusta sola: si la compu no llega a ~45 cuadros por segundo, se dibuja con menos pixeles
+  // (se nota poco y anda mucho más fluido); si sobra, vuelve a subir.
+  const maxRatio = Math.min(devicePixelRatio || 1, calidad > 0.7 ? 1.5 : 1);
+  let ratio = maxRatio, promedio = 1 / 60, tiempoLento = 0, tiempoRapido = 0;
+  function ajustarResolucion(dt) {
+    if (!(dt > 0) || dt > 0.5) return; // pestaña de vuelta o pausa: no cuenta
+    promedio += (dt - promedio) * 0.08;
+    if (promedio > 1 / 45) { tiempoLento += dt; tiempoRapido = 0; } else if (promedio < 1 / 58) { tiempoRapido += dt; tiempoLento = 0; } else { tiempoLento = tiempoRapido = 0; }
+    if (tiempoLento > 1.5 && ratio > 0.55) { ratio = Math.max(0.55, ratio - 0.15); renderer.setPixelRatio(ratio); tiempoLento = 0; }
+    else if (tiempoRapido > 5 && ratio < maxRatio) { ratio = Math.min(maxRatio, ratio + 0.1); renderer.setPixelRatio(ratio); tiempoRapido = 0; }
+  }
   function render(dt) {
+    ajustarResolucion(dt);
     if (cosas.lava) { cosas.lava.offset.x += dt * 0.01; cosas.lava.offset.y += dt * 0.006; }
     for (const f of cosas.llamas) animarLlamas(f, dt);
     if (cosas.brasas) { const a = cosas.brasas.geometry.attributes.position.array; for (let i = 1; i < a.length; i += 3) { a[i] += dt * (0.6 + (i % 7) * 0.1); if (a[i] > 18) a[i] = 0; } cosas.brasas.geometry.attributes.position.needsUpdate = true; }
