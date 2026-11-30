@@ -193,7 +193,8 @@ export class Red {
   }
 
   escucharVivo() {
-    if (this.sala.alPos === this.alPosVivo) return;
+    // (ojo: al principio los dos están vacíos; sin el primer chequeo nunca se enganchaba y el plan B no recibía nada)
+    if (this.alPosVivo && this.sala.alPos === this.alPosVivo) return;
     this.alPosVivo = (pos) => {
       for (const id of this.sinConexion()) if (pos?.[id]) try { this.alRecibir(id, pos[id]); } catch (e) { console.error(e); }
     };
