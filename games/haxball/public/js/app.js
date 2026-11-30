@@ -429,11 +429,20 @@ function abrirSala(code) {
   let est = null, fase = null, mundo = nuevoMundo('classic'), vista = null, golesLocales = 0, finGol = 0, cartel = null;
   let limpiarFestejo = () => {};
   const entradas = new Map(), caras = new Map();
+  // Quién simula el partido. Tiene que ser estable: si cambia por un parpadeo de "conectado", dos
+  // simulan a la vez y el resto ve la cancha congelada. El que armó la sala simula siempre que juegue;
+  // los demás lo siguen mientras les lleguen sus jugadas. Solo si deja de mandar (se fue) toma otro.
+  const ultimoM = new Map(); // id → cuándo llegó su última foto del partido
+  const mandaHace = (id) => performance.now() - (ultimoM.get(id) || -1e9);
   const idAnfitrion = () => {
     if (!est) return null;
-    const online = est.jugadores.filter((j) => j.online && est.participantes.includes(j.id)).map((j) => j.id);
-    // si por un momento nadie figura conectado, sigue el que armó la sala (que el partido no se congele)
-    return online.includes(est.host) ? est.host : online.sort()[0] ?? est.host;
+    const juega = (id) => est.participantes.includes(id);
+    if (juega(est.host) && (est.host === est.yo || mandaHace(est.host) < 3000 || est.jugadores.some((j) => j.id === est.host && j.online))) return est.host;
+    // el anfitrión no está: sigue el que ya venía mandando el partido, o el primero conectado
+    const reciente = [...ultimoM.keys()].filter((id) => juega(id) && mandaHace(id) < 1500).sort()[0];
+    if (reciente) return reciente;
+    const online = est.jugadores.filter((j) => j.online && juega(j.id)).map((j) => j.id).sort();
+    return online[0] ?? est.host;
   };
   const soyAnfitrion = () => !!est && idAnfitrion() === est.yo;
   // la cuenta regresiva termina con el reloj de la sala: no esperamos (hasta 1 s) a que el servidor diga "partida"
@@ -452,6 +461,7 @@ function abrirSala(code) {
   function recibir(id, s) {
     if (typeof s !== 'string') return;
     if (s[0] === 'M') {
+      ultimoM.set(id, performance.now());
       if (id !== idAnfitrion() || soyAnfitrion()) return;
       const d = decodificar(s);
       if (d) vista = { ...d, llego: performance.now() };
