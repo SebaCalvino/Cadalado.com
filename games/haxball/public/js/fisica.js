@@ -252,18 +252,28 @@ export function paso(mundo, entradas) {
   return null;
 }
 
-// Bot: el más cercano de su equipo va a la pelota y patea hacia el arco rival; el resto se para atrás.
+// Bots: juegan bien pero desordenados, como personas. Cada uno tiene su personalidad (sale de su id):
+// unos son más "pelota-dependientes" y van a presionar aunque no sean los más cercanos, otros se abren o se
+// quedan atrás; nadie se para en una línea perfecta y se van moviendo solos por su zona.
+// t: el reloj del partido en segundos (el mismo en todas las pantallas, así la predicción coincide).
+const semilla = (id, k) => { let h = 2166136261 ^ k; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000; };
+function personalidad(id) {
+  return { ganas: semilla(id, 1), deriva: 0.5 + semilla(id, 2), fase: semilla(id, 3) * 6.28, lado: semilla(id, 4) - 0.5, punteria: semilla(id, 5), vago: semilla(id, 6) };
+}
 export function pensarBot(mundo, id, t = 0) {
   const j = mundo.jug.get(id), p = mundo.pelota, est = mundo.est, R_PEL = (mundo.reglas || BASE_NUM).rPel;
   if (!j) return { x: 0, y: 0, patea: false };
+  const yo = personalidad(id);
   const ataque = j.equipo === 'rojo' ? 1 : -1;
   const arcoRival = { x: ataque * (est.campoW + 10), y: 0 }, arcoPropio = { x: -ataque * est.campoW, y: 0 };
   const compas = [...mundo.jug.entries()].filter(([, o]) => o.equipo === j.equipo);
   const dist = (o) => Math.hypot(o.x - p.x, o.y - p.y);
-  // Los bots juegan desde el pitazo: en el saque, del equipo que saca va el bot más cerca (no esperan a que
-  // toque una persona); los del otro equipo se acomodan y presionan desde afuera del círculo.
+  // en el saque, del equipo que saca va el bot más cerca (no esperan a que toque una persona)
   const candidatos = mundo.saque === j.equipo && compas.some(([cid]) => cid.startsWith('bot')) ? compas.filter(([cid]) => cid.startsWith('bot')) : compas;
-  const yoVoy = [...candidatos].sort((a, b) => dist(a[1]) - dist(b[1]))[0]?.[0] === id;
+  const orden = [...candidatos].sort((a, b) => dist(a[1]) - dist(b[1]));
+  const puesto = orden.findIndex(([cid]) => cid === id);
+  // va a la pelota el más cerca; con equipos grandes, también el segundo si tiene ganas (presiona como una persona)
+  const yoVoy = puesto === 0 || (!mundo.saque && compas.length >= 4 && puesto === 1 && yo.ganas > 0.45 && dist(j) < 170);
   compas.sort((a, b) => dist(a[1]) - dist(b[1]));
   let tx, ty, patea = false;
   if (yoVoy) {
@@ -271,28 +281,46 @@ export function pensarBot(mundo, id, t = 0) {
     const bx = p.x - (ax / al) * (R_JUG + R_PEL + 6), by = p.y - (ay / al) * (R_JUG + R_PEL + 6);
     const detras = ((j.x - p.x) * ax + (j.y - p.y) * ay) / al < 0;
     if (detras) { tx = p.x; ty = p.y; } else { tx = bx; ty = by + (j.y < p.y ? -24 : 24); }
-    patea = dist(j) < R_JUG + R_PEL + 3 && detras && (al < est.campoW * 0.9 || Math.sin(t * 7 + id.length) > 0.6);
+    // el segundo no se pisa con el primero: se tira un poco al costado
+    if (puesto === 1) { ty += (yo.lado > 0 ? 1 : -1) * 34; tx -= ataque * 18; }
+    // patea si está bien parado; los apurados a veces le pegan medio de costado (como cualquiera)
+    const cerca = dist(j) < R_JUG + R_PEL + 3;
+    patea = cerca && (detras || Math.sin(t * 3.1 + yo.fase) > 0.7 - yo.ganas * 0.3) && (al < est.campoW * 0.9 || Math.sin(t * 7 + yo.fase) > 0.6);
   } else {
-    // Los demás no se amontonan: cada uno cubre su zona (arquero, defensa, medio, ataque) y acompaña la jugada.
+    // los demás: cada uno en su zona, pero sin formar filas y moviéndose solos (como una persona que acompaña)
     const resto = compas.map(([cid]) => cid).filter((cid) => cid !== compas[0]?.[0] && cid.startsWith('bot')).sort();
     const k = Math.max(0, resto.indexOf(id)), m = resto.length;
-    if (m <= 1) { tx = arcoPropio.x * 0.55 + p.x * 0.45; ty = p.y * 0.6; }
+    const ox = Math.sin(t * 0.37 * yo.deriva + yo.fase) * 46 * yo.deriva, oy = Math.cos(t * 0.29 * yo.deriva + yo.fase * 1.7) * 60 * yo.deriva;
+    if (m <= 1) { tx = arcoPropio.x * 0.55 + p.x * 0.45 + ox; ty = p.y * 0.6 + oy; }
     else if (k === 0) {
-      // arquero: se mueve sobre la línea, siguiendo la pelota
-      tx = -ataque * (est.campoW - 26); ty = Math.max(-est.arco, Math.min(est.arco, p.y * 0.7));
+      // arquero: sobre la línea siguiendo la pelota (y sale un poco si la pelota viene)
+      const sale = Math.max(0, 1 - Math.abs(p.x - arcoPropio.x) / (est.campoW * 0.6)) * 40;
+      tx = -ataque * (est.campoW - 26 - sale); ty = Math.max(-est.arco, Math.min(est.arco, p.y * 0.7 + oy * 0.2));
     } else {
       const filas = Math.ceil((m - 1) / 3), fila = Math.floor((k - 1) / 3), enFila = Math.min(3, m - 1 - fila * 3), col = (k - 1) % 3;
-      // de la defensa (cerca del arco propio) al ataque (campo rival)
       const fondo = filas > 1 ? fila / (filas - 1) : 0.4;
-      const baseX = -ataque * est.campoW * (0.62 - fondo * 0.95);
-      const baseY = enFila === 1 ? 0 : (col / (enFila - 1) - 0.5) * est.campoH * 1.25;
-      tx = baseX + (p.x - baseX) * 0.28; ty = baseY + (p.y - baseY) * 0.32;
-      // el que queda cerca de la pelota en su zona también la va a buscar
-      if (dist(j) < 70 && !mundo.saque) { tx = p.x - ataque * 14; ty = p.y; patea = dist(j) < R_JUG + R_PEL + 3 && (j.x - p.x) * ataque < 0; }
+      // la zona de cada uno, corrida a su gusto (nadie queda alineado con otro)
+      const baseX = -ataque * est.campoW * (0.62 - fondo * 0.95) + ataque * yo.lado * 70;
+      const baseY = (enFila === 1 ? 0 : (col / (enFila - 1) - 0.5) * est.campoH * 1.25) + yo.lado * 55;
+      // cuánto lo arrastra la pelota depende de cada uno (los "pelota-dependientes" se van encima)
+      const tira = 0.25 + yo.ganas * 0.35;
+      tx = baseX + (p.x - baseX) * tira + ox; ty = baseY + (p.y - baseY) * (tira + 0.08) + oy;
+      // el vago se queda mirando, el ansioso pica al espacio cuando ataca su equipo
+      if (yo.vago > 0.8) { tx = j.x + (tx - j.x) * 0.4; ty = j.y + (ty - j.y) * 0.4; }
+      if (yo.ganas > 0.6 && (p.x - arcoPropio.x) * ataque > est.campoW) tx += ataque * 60;
+      // el que queda cerca de la pelota también la va a buscar
+      if (dist(j) < 60 + yo.ganas * 50 && !mundo.saque) { tx = p.x - ataque * 14; ty = p.y; patea = dist(j) < R_JUG + R_PEL + 3 && (j.x - p.x) * ataque < 0; }
     }
+    // no se para en el lugar exacto: frena antes y se acomoda de a poco
+    if (Math.hypot(tx - j.x, ty - j.y) < 12 + yo.deriva * 10) return { x: 0, y: 0, patea };
   }
-  const dx = tx - j.x, dy = ty - j.y, d = Math.hypot(dx, dy);
-  return d < 3 ? { x: 0, y: 0, patea } : { x: dx / d, y: dy / d, patea };
+  // tampoco corre en línea recta perfecta: un leve zigzag
+  let dx = tx - j.x, dy = ty - j.y;
+  const d = Math.hypot(dx, dy);
+  if (d < 3) return { x: 0, y: 0, patea };
+  const zig = Math.sin(t * 4 + yo.fase) * 0.18;
+  const ux = dx / d, uy = dy / d;
+  return { x: ux - uy * zig, y: uy + ux * zig, patea };
 }
 
 // Estado compacto para la red (enteros por décimas). extra: datos sueltos (saque, gol…).
