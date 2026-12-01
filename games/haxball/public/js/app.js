@@ -10,7 +10,7 @@ import { lookParaDibujo } from '/comun/look.js';
 import { caraRedonda } from '/comun/caras3d.js';
 import { Red } from '/comun/red.js';
 import { cadaTanto } from '/comun/reloj.js';
-import { ESTADIOS, COLOR, R_JUG, R_PEL, estadio, nuevoMundo, acomodar, paso, pensarBot, codificar, decodificar } from './fisica.js';
+import { ESTADIOS, COLOR, R_JUG, R_PEL, REGLAS, REGLAS_BASE, limpiarReglas, reglasDe, estadio, nuevoMundo, acomodar, paso, pensarBot, codificar, decodificar } from './fisica.js';
 import * as THREE from '/comun/vendor/three.module.min.js';
 import { crearPersona } from '/comun/persona3d.js';
 import { fondoMenu } from '/comun/fondo-menu.js';
@@ -143,6 +143,19 @@ function pasto(g) {
   }
   return g.createPattern(patron, 'repeat');
 }
+// piso de futsal: gris con franjas, como las salas de futsal del HaxBall
+let patronGris = null;
+function pisoGris(g) {
+  if (!patronGris) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    x.fillStyle = '#6f6f6f'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#6a6a6a'; x.fillRect(0, 0, 64, 128);
+    let t = 11;
+    for (let n = 0; n < 420; n++) { t = (t * 16807) % 2147483647; const r = t % 128; t = (t * 16807) % 2147483647; x.fillStyle = n % 2 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.04)'; x.fillRect(r, t % 128, 2, 2); }
+    patronGris = c;
+  }
+  return g.createPattern(patronGris, 'repeat');
+}
 function rectRedondo(g, x, y, w, h, r) {
   const X = x + w, Y = y + h;
   g.beginPath(); g.moveTo(X - r, y); g.arcTo(X, y, X, y + r, r); g.lineTo(X, Y - r); g.arcTo(X, Y, X - r, Y, r);
@@ -152,14 +165,26 @@ function dibujarCancha(g, lienzo, m, { yo, nombre, cara, cartel }) {
   const est = m.est, w = lienzo.width, h = lienzo.height;
   const zoom = Math.min(w / (est.ancho * 2 + 30), h / (est.alto * 2 + 30));
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.fillStyle = '#718C5A'; g.fillRect(0, 0, w, h);
+  const futsal = est.estilo === 'futsal';
+  g.fillStyle = futsal ? '#5e5e5e' : '#718C5A'; g.fillRect(0, 0, w, h);
   g.translate(w / 2, h / 2); g.scale(zoom, zoom);
-  g.lineWidth = 3; g.strokeStyle = LINEA;
-  g.fillStyle = pasto(g);
+  g.lineWidth = 3; g.strokeStyle = futsal ? '#f2f2ee' : LINEA;
+  g.fillStyle = futsal ? pisoGris(g) : pasto(g);
   rectRedondo(g, -est.campoW, -est.campoH, est.campoW * 2, est.campoH * 2, est.esquina || 0.01);
   g.save(); g.scale(2, 2); g.fill(); g.restore(); g.stroke();
   g.beginPath(); g.moveTo(0, -est.campoH); g.lineTo(0, est.campoH); g.stroke();
   g.beginPath(); g.arc(0, 0, est.saque, 0, Math.PI * 2); g.stroke();
+  // futsal: las áreas en forma de D frente a cada arco
+  if (futsal) {
+    const W = est.campoW, A = est.arco, fondo = Math.round(est.campoW * 0.27), alto = A + Math.round(est.campoH * 0.35);
+    for (const sx of [-1, 1]) {
+      g.beginPath(); g.moveTo(sx * W, -alto); g.lineTo(sx * (W - fondo * 0.5), -alto);
+      g.quadraticCurveTo(sx * (W - fondo), -alto, sx * (W - fondo), -alto + fondo * 0.5);
+      g.lineTo(sx * (W - fondo), alto - fondo * 0.5);
+      g.quadraticCurveTo(sx * (W - fondo), alto, sx * (W - fondo * 0.5), alto);
+      g.lineTo(sx * W, alto); g.stroke();
+    }
+  }
   // redes
   g.strokeStyle = '#000';
   for (const pts of est.dibujo) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.stroke(); }
@@ -179,7 +204,7 @@ function dibujarCancha(g, lienzo, m, { yo, nombre, cara, cartel }) {
     g.beginPath(); g.arc(j.x, j.y, R_JUG, 0, Math.PI * 2); g.strokeStyle = j.patea ? 'white' : 'black'; g.stroke();
   }
   const p = m.pelota;
-  g.beginPath(); g.arc(p.x, p.y, R_PEL, 0, Math.PI * 2); g.fillStyle = '#FFFFFF'; g.fill(); g.strokeStyle = 'black'; g.stroke();
+  g.beginPath(); g.arc(p.x, p.y, m.reglas?.rPel || R_PEL, 0, Math.PI * 2); g.fillStyle = est.pelota || '#FFFFFF'; g.fill(); g.strokeStyle = 'black'; g.stroke();
   for (const q of est.postes) { g.beginPath(); g.arc(q.x, q.y, q.r, 0, Math.PI * 2); g.fillStyle = q.color; g.fill(); g.strokeStyle = 'black'; g.stroke(); }
   // cartel de gol animado
   if (cartel) {
@@ -300,7 +325,7 @@ function abrirLocal(entrenar) {
   try { looks.j1 = lookParaDibujo(JSON.parse(localStorage.getItem('cadalado.look'))) ; } catch {}
   const caras = new Map();
   for (const [id, l] of Object.entries(looks)) caraRedonda(l, 96).then((c) => caras.set(id, c)).catch(() => {});
-  let conf = { estadio: 'classic', minutos: 0, goles: 0 };
+  let conf = { estadio: 'classic', minutos: 0, goles: 0, reglas: { ...REGLAS_BASE } };
   let mundo = null, marcador = { rojo: 0, azul: 0 }, cartel = null, inicio = 0, finGol = 0, jugando = false, ganadorLocal = null;
   let limpiarFestejo = () => {};
   const nombre = (id) => (id === 'j1' ? yo : 'Jugador 2');
@@ -311,13 +336,13 @@ function abrirLocal(entrenar) {
       <p>${entrenar ? 'Practicá solo: WASD y patada con Espacio, Shift o Ctrl izquierdos.' : 'Partida 1v1 en la misma pantalla. J1: WASD + Espacio, Shift o Ctrl izquierdos · J2: flechitas + Enter, Shift o Ctrl derechos.'}</p>
       ${modificadores(conf, true)}
       <button class="btn btn-lima btn-grande hx-iniciar" data-iniciar>¡Iniciar partido!</button>`;
-    engancharModificadores($('[data-panel]'), (c) => (conf = { ...conf, ...c }));
+    engancharModificadores($('[data-panel]'), (c) => { const { estadio, minutos, goles, ...rg } = c; conf = { ...conf, ...(estadio ? { estadio } : {}), ...(minutos !== undefined ? { minutos } : {}), ...(goles !== undefined ? { goles } : {}), reglas: { ...conf.reglas, ...rg } }; });
     $('[data-iniciar]').onclick = empezar;
     if(ganadorLocal)limpiarFestejo=festejo($('[data-panel] .hx-festejo'),[{look:looks[ganadorLocal==='rojo'?'j1':'j2']}]);
   }
   function empezar() {
     limpiarFestejo();ganadorLocal=null;
-    mundo = nuevoMundo(conf.estadio);
+    mundo = nuevoMundo(conf.estadio, conf.reglas);
     mundo.jug.set('j1', { x: 0, y: 0, vx: 0, vy: 0, equipo: 'rojo' });
     if (!entrenar) mundo.jug.set('j2', { x: 0, y: 0, vx: 0, vy: 0, equipo: 'azul' });
     acomodar(mundo, 'rojo');
@@ -375,11 +400,18 @@ function modificadores(c, puede) {
     <label>🎯 Goles para ganar (0 = ilimitado)<input class="entrada" type="number" min="0" max="30" value="${c.goles}" data-mod="goles" ${puede ? '' : 'disabled'}><small>${c.goles ? `A ${c.goles} goles` : 'Goles ilimitados'}</small></label></div>
     <span class="hx-sub">Estadio</span>
     <div class="hx-estadios">${ESTADIOS.map((e) => `<button type="button" class="${c.estadio === e.id ? 'on' : ''}" data-estadio="${e.id}" ${puede ? '' : 'disabled'}>${e.nombre}${e.nuevo ? '<i class="hx-nuevo">Nuevo</i>' : ''}</button>`).join('')}</div>
-    <small class="hx-nota">Classic para 1v1 a 3v3; Big, Huge y Gigante para equipos grandes. Nuevos: Futsal, Pasillo (angosto y largo), La Jaula (cuadrada), Pilares y Flipper (con obstáculos que rebotan).</small></div>`;
+    <small class="hx-nota">Classic para 1v1 a 3v3; Big, Huge y Gigante para equipos grandes. Futsal: piso gris y pelota amarilla, como las salas de futsal. Pasillo (angosto y largo), La Jaula (cuadrada), Pilares y Flipper (con obstáculos que rebotan).</small>
+    <span class="hx-sub">Reglas</span>
+    <div class="hx-reglas">${Object.entries({ pelota: 'Pelota', comba: 'Comba', velocidad: 'Velocidad', patada: 'Patada' }).map(([k, t]) => {
+      const actual = limpiarReglas(c.reglas)[k];
+      return `<div class="hx-regla"><b>${t}</b><div>${Object.entries(REGLAS[k]).map(([v, o]) => `<button type="button" class="${actual === v ? 'on' : ''}" data-regla="${k}" data-valor="${v}" ${puede ? '' : 'disabled'}>${o.nombre}</button>`).join('')}</div></div>`;
+    }).join('')}</div>
+    <small class="hx-nota">Comba: si pateás moviéndote de costado, la pelota sale con efecto y dobla.</small></div>`;
 }
 function engancharModificadores(raiz, cambio) {
   raiz.querySelectorAll('[data-mod]').forEach((i) => (i.onchange = () => { const v = Math.max(0, Math.min(30, Math.round(+i.value || 0))); cambio({ [i.dataset.mod]: v }); i.nextElementSibling.textContent = i.dataset.mod === 'minutos' ? (v ? `${v} minutos` : 'Tiempo ilimitado') : v ? `A ${v} goles` : 'Goles ilimitados'; }));
   raiz.querySelectorAll('[data-estadio]').forEach((b) => (b.onclick = () => { raiz.querySelectorAll('[data-estadio]').forEach((x) => x.classList.toggle('on', x === b)); cambio({ estadio: b.dataset.estadio }); }));
+  raiz.querySelectorAll('[data-regla]').forEach((b) => (b.onclick = () => { raiz.querySelectorAll(`[data-regla="${b.dataset.regla}"]`).forEach((x) => x.classList.toggle('on', x === b)); cambio({ [b.dataset.regla]: b.dataset.valor }); }));
 }
 function menuEsc($, { terminar, puedeTerminar = () => true, salir = '/haxball/' }) {
   const el = $('[data-esc]');
@@ -519,7 +551,7 @@ function abrirSala(code) {
   menuEsc($, { terminar: () => est?.host === est?.yo && sala.enviar({ t: 'terminar' }), puedeTerminar: () => est?.host === est?.yo });
 
   function armarMundo() {
-    mundo = nuevoMundo(est.estadio);
+    mundo = nuevoMundo(est.estadio, est.reglas);
     for (const id of est.participantes) mundo.jug.set(id, { x: 0, y: 0, vx: 0, vy: 0, equipo: est.equipos[id] || 'rojo' });
     est.botNpc.forEach((_, i) => mundo.jug.set('bot' + i, { x: 0, y: 0, vx: 0, vy: 0, equipo: est.botEquipo[i] || 'azul' }));
     acomodar(mundo, 'rojo');
@@ -551,7 +583,7 @@ function abrirSala(code) {
       </div>
       <div class="hx-afuera">Mirando: ${de('afuera').map((id) => esc(nombreDe(id))).join(', ') || 'nadie'} ${est.equipos[est.yo] !== 'afuera' ? '<button class="btn btn-chico btn-borde" data-eq="afuera">Mirar</button>' : ''}</div>
       ${bots.length ? `<p class="hx-bots">Bots del club: ${bots.map((b) => esc(nombreDe(b))).join(', ')} (completan el equipo con menos gente)</p>` : ''}
-      ${modificadores({ minutos: est.minutos, goles: est.golesMax, estadio: est.estadio }, host)}
+      ${modificadores({ minutos: est.minutos, goles: est.golesMax, estadio: est.estadio, reglas: est.reglas }, host)}
       ${host ? `<div class="hx-botsel"><button type="button" class="btn btn-chico btn-borde" data-npcs>${textoBots(est.bots)}</button></div>` : ''}
       ${host ? `<button class="btn btn-lima btn-grande hx-iniciar" data-empezar>${fase === 'fin' ? 'Revancha' : '¡Iniciar partido!'}</button>` : '<p class="hx-espera">Esperando que el anfitrión dé el pitazo inicial…</p>'}
       <p class="hx-vs"><i class="hx-pt rojo"></i> ${n.rojo} vs <i class="hx-pt azul"></i> ${n.azul}</p>`;
@@ -653,7 +685,7 @@ function abrirSala(code) {
       acksFoto.set(id, { seq: +seq, pasos: +pasos });
       entradasOtros.set(id, { x: +x || 0, y: +y || 0, patea: k === '1' });
     }
-    const m = { est: estadio(est.estadio), pelota: { ...d.pelota }, jug: new Map(), saque, gol: 'x', pausa: 0 };
+    const m = { est: estadio(est.estadio), reglas: reglasDe(est.reglas), pelota: { ...d.pelota }, jug: new Map(), saque, gol: 'x', pausa: 0 };
     for (const [id, j] of d.jug) m.jug.set(id, { ...j, pateo: id === est.yo ? j.patea : true });
     // rehacer lo que el anfitrión todavía no vio de tus teclas
     const a = acksFoto.get(est.yo);
@@ -674,13 +706,13 @@ function abrirSala(code) {
     }
     pred = m;
     // si el anfitrión se va, el que sigue arranca desde la última foto
-    mundo = { ...nuevoMundo(est.estadio), pelota: { ...d.pelota }, jug: new Map([...d.jug].map(([id, j]) => [id, { ...j }])), saque };
+    mundo = { ...nuevoMundo(est.estadio, est.reglas), pelota: { ...d.pelota }, jug: new Map([...d.jug].map(([id, j]) => [id, { ...j }])), saque };
   }
   // lo que se dibuja: la predicción más la corrección que se va apagando
   let ultCuadro = performance.now();
   function paraDibujar() {
     const ahora = performance.now(), f = Math.exp(-((ahora - ultCuadro) / 1000) * 14); ultCuadro = ahora;
-    const m = { est: pred.est, pelota: { ...pred.pelota }, jug: new Map(), saque: pred.saque };
+    const m = { est: pred.est, reglas: pred.reglas, pelota: { ...pred.pelota }, jug: new Map(), saque: pred.saque };
     for (const [id, j] of pred.jug) m.jug.set(id, { ...j });
     for (const [clave, o] of ajustes) {
       o.x *= f; o.y *= f;

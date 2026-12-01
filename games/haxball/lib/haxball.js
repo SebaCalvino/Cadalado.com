@@ -6,12 +6,13 @@ import { premiar, avisoPremios } from '../../../shared/premios.js';
 import { getStore } from '../../../shared/store.js';
 import { elegirNpcs, limpiarElegidos, botsPedidos, POR_ID } from '../../../shared/public/npcs.js';
 import { dicho } from '../../../shared/public/dichos.js';
+import { limpiarReglas } from '../public/js/fisica.js';
 
 const CUENTA_MS = 3500;
 const FIN_MS = 15_000;
 const MAX_POR_EQUIPO = 10;
 const MAX_BOTS = 19; // con una persona, llena los dos equipos (10 y 10)
-const ESTADIOS = ['classic', 'easy', 'small', 'big', 'rounded', 'bigEasy', 'bigRounded', 'huge', 'futsal', 'pasillo', 'jaula', 'pilares', 'flipper', 'gigante'];
+const ESTADIOS = ['classic', 'easy', 'small', 'big', 'rounded', 'bigEasy', 'bigRounded', 'huge', 'futsal', 'futsal7', 'pasillo', 'jaula', 'pilares', 'flipper', 'gigante'];
 const entero = (v, max) => { const n = Number(v); return Number.isInteger(n) && n >= 0 && n <= max ? n : null; };
 
 const nombreBot = (r, i) => {
@@ -43,6 +44,7 @@ export const haxball = crearJuego({
       minutos: entero(opts.minutos, 30) ?? 3, // 0 = sin límite
       golesMax: entero(opts.goles, 30) ?? 3, // 0 = sin límite
       estadio: ESTADIOS.includes(opts.estadio) ? opts.estadio : 'classic',
+      reglas: limpiarReglas(opts), // pelota, comba, velocidad, patada
       semillaSala: crypto.getRandomValues(new Uint32Array(1))[0],
       botNpc: [],
       npcElegidos: limpiarElegidos(opts.npcs, MAX_BOTS),
@@ -86,6 +88,7 @@ export const haxball = crearJuego({
         if (entero(msg.minutos, 30) !== null) r.minutos = entero(msg.minutos, 30);
         if (entero(msg.goles, 30) !== null) r.golesMax = entero(msg.goles, 30);
         if (ESTADIOS.includes(msg.estadio)) r.estadio = msg.estadio;
+        r.reglas = limpiarReglas({ ...(r.reglas || {}), ...Object.fromEntries(['pelota', 'comba', 'velocidad', 'patada'].filter((k) => msg[k] !== undefined).map((k) => [k, msg[k]])) });
         return {};
       }
       case 'npcs': {
@@ -177,6 +180,7 @@ export const haxball = crearJuego({
       minutos: r.minutos,
       golesMax: r.golesMax,
       estadio: r.estadio || 'classic',
+      reglas: limpiarReglas(r.reglas),
       bots: r.bots,
       botNpc: r.botNpc.slice(0, r.bots),
       npcElegidos: r.npcElegidos || [],

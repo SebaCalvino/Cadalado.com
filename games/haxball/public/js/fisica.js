@@ -8,6 +8,28 @@ export const R_JUG = JUG.radio;
 export const R_PEL = PEL.radio;
 export const COLOR = { rojo: '#E56E56', azul: '#5689E5' };
 
+// Reglas de la sala, como en las salas personalizadas del HaxBall: tamaño de pelota, comba, velocidad y patada.
+export const REGLAS = {
+  pelota: { chica: { nombre: 'Chica', v: 7 }, normal: { nombre: 'Normal', v: 10 }, grande: { nombre: 'Grande', v: 14 }, gigante: { nombre: 'Gigante', v: 20 } },
+  comba: { no: { nombre: 'Sin comba', v: 0 }, normal: { nombre: 'Normal', v: 1 }, mucha: { nombre: 'Mucha', v: 2 } },
+  velocidad: { lenta: { nombre: 'Lenta', v: 0.8 }, normal: { nombre: 'Normal', v: 1 }, rapida: { nombre: 'Rápida', v: 1.25 } },
+  patada: { suave: { nombre: 'Suave', v: 0.8 }, normal: { nombre: 'Normal', v: 1 }, fuerte: { nombre: 'Fuerte', v: 1.35 } },
+};
+export const REGLAS_BASE = { pelota: 'normal', comba: 'normal', velocidad: 'normal', patada: 'normal' };
+export function limpiarReglas(r = {}) {
+  const out = {};
+  for (const k of Object.keys(REGLAS_BASE)) out[k] = Object.hasOwn(REGLAS[k], r?.[k]) ? r[k] : REGLAS_BASE[k];
+  return out;
+}
+// en números, para la física
+export function reglasDe(r) {
+  const l = limpiarReglas(r);
+  return { rPel: REGLAS.pelota[l.pelota].v, comba: REGLAS.comba[l.comba].v, vel: REGLAS.velocidad[l.velocidad].v, patada: REGLAS.patada[l.patada].v };
+}
+const BASE_NUM = reglasDe(REGLAS_BASE);
+// Comba: si pateás moviéndote de costado, la pelota sale con efecto y dobla (como en las salas de HaxBall).
+const COMBA = { fuerza: 0.0045, dura: 0.985 };
+
 export const ESTADIOS = [
   { id: 'classic', nombre: 'Classic', ancho: 420, alto: 200, campoW: 370, campoH: 170, arco: 64, saque: 75, esquina: 0 },
   { id: 'easy', nombre: 'Easy', ancho: 420, alto: 200, campoW: 370, campoH: 170, arco: 90, saque: 75, esquina: 0 },
@@ -18,7 +40,8 @@ export const ESTADIOS = [
   { id: 'bigRounded', nombre: 'Big Rounded', ancho: 600, alto: 270, campoW: 550, campoH: 240, arco: 80, saque: 75, esquina: 100 },
   { id: 'huge', nombre: 'Huge', ancho: 750, alto: 350, campoW: 700, campoH: 320, arco: 100, saque: 80, esquina: 0 },
   // los de cadalado
-  { id: 'futsal', nombre: 'Futsal', ancho: 480, alto: 235, campoW: 430, campoH: 205, arco: 70, saque: 70, esquina: 35, nuevo: true },
+  { id: 'futsal', nombre: 'Futsal', ancho: 480, alto: 235, campoW: 430, campoH: 205, arco: 70, saque: 70, esquina: 0, nuevo: true, estilo: 'futsal', pelota: '#FFD84A' },
+  { id: 'futsal7', nombre: 'Futsal x7', ancho: 660, alto: 310, campoW: 610, campoH: 280, arco: 85, saque: 85, esquina: 0, nuevo: true, estilo: 'futsal', pelota: '#FFD84A' },
   { id: 'pasillo', nombre: 'Pasillo', ancho: 650, alto: 150, campoW: 600, campoH: 120, arco: 58, saque: 60, esquina: 0, nuevo: true },
   { id: 'jaula', nombre: 'La Jaula', ancho: 380, alto: 380, campoW: 330, campoH: 330, arco: 90, saque: 75, esquina: 90, nuevo: true },
   { id: 'pilares', nombre: 'Pilares', ancho: 600, alto: 270, campoW: 550, campoH: 240, arco: 80, saque: 80, esquina: 40, nuevo: true,
@@ -76,8 +99,8 @@ export function estadio(id) {
 }
 
 // Mundo: { est, pelota, jug: Map(id → {x,y,vx,vy,equipo,patea,pateo}), saque: 'rojo'|'azul'|null, pausa }
-export function nuevoMundo(idEstadio = 'classic') {
-  return { est: estadio(idEstadio), pelota: { x: 0, y: 0, vx: 0, vy: 0 }, jug: new Map(), saque: 'rojo', pausa: 0, gol: null };
+export function nuevoMundo(idEstadio = 'classic', reglas = null) {
+  return { est: estadio(idEstadio), reglas: reglasDe(reglas), pelota: { x: 0, y: 0, vx: 0, vy: 0, efecto: 0 }, jug: new Map(), saque: 'rojo', pausa: 0, gol: null };
 }
 
 // Salida con posiciones, como en un partido: arquero, defensa, medio y ataque, cada equipo en su mitad.
@@ -113,7 +136,7 @@ export function acomodar(mundo, saca = 'rojo') {
       j.x = x * (eq === 'rojo' ? -1 : 1); j.y = y; j.vx = j.vy = 0;
     });
   }
-  Object.assign(mundo.pelota, { x: 0, y: 0, vx: 0, vy: 0 });
+  Object.assign(mundo.pelota, { x: 0, y: 0, vx: 0, vy: 0, efecto: 0 });
   mundo.saque = saca;
 }
 
@@ -158,20 +181,23 @@ function planos(d, r, lx, ly, rebote) {
 
 // entradas: Map(id → { x, y, patea }) con x,y en -1..1. Devuelve 'rojo' | 'azul' si alguien hizo un gol.
 export function paso(mundo, entradas) {
-  const p = mundo.pelota, est = mundo.est;
+  const p = mundo.pelota, est = mundo.est, R = mundo.reglas || BASE_NUM, R_PEL = R.rPel;
   const js = [...mundo.jug.entries()];
   for (const [id, j] of js) {
     const e = entradas.get(id) || { x: 0, y: 0, patea: false };
     let ix = Math.sign(e.x || 0) * Math.min(1, Math.abs(e.x || 0)), iy = Math.sign(e.y || 0) * Math.min(1, Math.abs(e.y || 0));
     const l = Math.hypot(ix, iy); if (l > 1) { ix /= l; iy /= l; }
-    const ac = e.patea ? JUG.acelPateando : JUG.acel;
+    const ac = (e.patea ? JUG.acelPateando : JUG.acel) * R.vel;
     j.vx += ix * ac; j.vy += iy * ac;
     j.patea = !!e.patea;
     // patada: una por apretada, si la pelota está a menos de 4 del borde
     if (e.patea && !j.pateo) {
       const dx = p.x - j.x, dy = p.y - j.y, d = Math.hypot(dx, dy);
       if (d - R_JUG - R_PEL < 4) {
-        p.vx += (dx / d) * JUG.patada * PEL.invMasa; p.vy += (dy / d) * JUG.patada * PEL.invMasa;
+        const ux = dx / d, uy = dy / d, fuerza = JUG.patada * R.patada * PEL.invMasa;
+        p.vx += ux * fuerza; p.vy += uy * fuerza;
+        // comba: lo que te movías de costado respecto de la patada
+        p.efecto = R.comba ? (ux * j.vy - uy * j.vx) * COMBA.fuerza * R.comba : 0;
         j.pateo = true; mundo.ultimoToque = id;
         if (mundo.saque) mundo.saque = null;
       }
@@ -180,24 +206,30 @@ export function paso(mundo, entradas) {
   }
   // mover y frenar
   for (const [, j] of js) { j.x += j.vx; j.y += j.vy; const f = j.patea ? JUG.frenoPateando : JUG.freno; j.vx *= f; j.vy *= f; }
+  // la comba gira de a poco la dirección de la pelota (sin cambiarle la velocidad) y se va apagando
+  if (p.efecto) {
+    const c = Math.cos(p.efecto), sn = Math.sin(p.efecto), vx = p.vx * c - p.vy * sn;
+    p.vy = p.vx * sn + p.vy * c; p.vx = vx;
+    p.efecto *= COMBA.dura; if (Math.abs(p.efecto) < 1e-4) p.efecto = 0;
+  }
   p.x += p.vx; p.y += p.vy; p.vx *= PEL.freno; p.vy *= PEL.freno;
   // choques entre discos
   for (let i = 0; i < js.length; i++) {
     for (let k = i + 1; k < js.length; k++) discos(js[i][1], js[k][1], R_JUG, R_JUG, JUG.invMasa, JUG.invMasa, JUG.rebote, JUG.rebote);
-    if (discos(js[i][1], p, R_JUG, R_PEL, JUG.invMasa, PEL.invMasa, JUG.rebote, PEL.rebote)) { mundo.ultimoToque = js[i][0]; if (mundo.saque) mundo.saque = null; }
+    if (discos(js[i][1], p, R_JUG, R_PEL, JUG.invMasa, PEL.invMasa, JUG.rebote, PEL.rebote)) { mundo.ultimoToque = js[i][0]; p.efecto = 0; if (mundo.saque) mundo.saque = null; }
   }
   // postes (masa infinita)
   for (const q of est.postes) {
     const poste = { x: q.x, y: q.y, vx: 0, vy: 0 };
-    discos(p, poste, R_PEL, q.r, PEL.invMasa, 0, PEL.rebote, 0.5);
+    if (discos(p, poste, R_PEL, q.r, PEL.invMasa, 0, PEL.rebote, 0.5)) p.efecto = 0;
     for (const [, j] of js) discos(j, { x: q.x, y: q.y, vx: 0, vy: 0 }, R_JUG, q.r, JUG.invMasa, 0, JUG.rebote, 0.5);
   }
   // redes (solo la pelota) y bordes de la cancha para la pelota
   for (const s of est.redes) tramo(p, R_PEL, s, PEL.rebote * 0.1);
   for (const s of est.segPelota) tramo(p, R_PEL, s, PEL.rebote * 1);
   // planos de arriba y abajo para la pelota (rebote como las paredes de HaxBall)
-  if (p.y - R_PEL < -est.campoH) { p.y = -est.campoH + R_PEL; if (p.vy < 0) p.vy = -p.vy * PEL.rebote; }
-  if (p.y + R_PEL > est.campoH) { p.y = est.campoH - R_PEL; if (p.vy > 0) p.vy = -p.vy * PEL.rebote; }
+  if (p.y - R_PEL < -est.campoH) { p.y = -est.campoH + R_PEL; if (p.vy < 0) p.vy = -p.vy * PEL.rebote; p.efecto = (p.efecto || 0) * 0.4; }
+  if (p.y + R_PEL > est.campoH) { p.y = est.campoH - R_PEL; if (p.vy > 0) p.vy = -p.vy * PEL.rebote; p.efecto = (p.efecto || 0) * 0.4; }
   planos(p, R_PEL, est.ancho, est.alto, 0);
   for (const [, j] of js) {
     planos(j, R_JUG, est.ancho, est.alto, 0);
@@ -218,7 +250,7 @@ export function paso(mundo, entradas) {
 
 // Bot: el más cercano de su equipo va a la pelota y patea hacia el arco rival; el resto se para atrás.
 export function pensarBot(mundo, id, t = 0) {
-  const j = mundo.jug.get(id), p = mundo.pelota, est = mundo.est;
+  const j = mundo.jug.get(id), p = mundo.pelota, est = mundo.est, R_PEL = (mundo.reglas || BASE_NUM).rPel;
   if (!j) return { x: 0, y: 0, patea: false };
   const ataque = j.equipo === 'rojo' ? 1 : -1;
   const arcoRival = { x: ataque * (est.campoW + 10), y: 0 }, arcoPropio = { x: -ataque * est.campoW, y: 0 };
@@ -261,12 +293,12 @@ export function pensarBot(mundo, id, t = 0) {
 const n1 = (v) => Math.round(v * 10);
 export function codificar(mundo, extra = '') {
   const p = mundo.pelota;
-  return `M${extra}|${n1(p.x)},${n1(p.y)},${n1(p.vx)},${n1(p.vy)}|` + [...mundo.jug.entries()].map(([id, j]) => `${id}:${n1(j.x)},${n1(j.y)},${n1(j.vx)},${n1(j.vy)},${j.patea ? 1 : 0},${j.equipo[0]}`).join(';');
+  return `M${extra}|${n1(p.x)},${n1(p.y)},${n1(p.vx)},${n1(p.vy)},${Math.round((p.efecto || 0) * 1e5)}|` + [...mundo.jug.entries()].map(([id, j]) => `${id}:${n1(j.x)},${n1(j.y)},${n1(j.vx)},${n1(j.vy)},${j.patea ? 1 : 0},${j.equipo[0]}`).join(';');
 }
 export function decodificar(s) {
   if (!s || s[0] !== 'M') return null;
   const [cab, pel, jugs] = s.split('|');
-  const [x, y, vx, vy] = pel.split(',').map((v) => v / 10);
+  const [x, y, vx, vy, ef] = pel.split(',').map(Number).map((v, i) => (i < 4 ? v / 10 : (v || 0) / 1e5));
   const jug = new Map();
   for (const t of (jugs || '').split(';')) {
     if (!t) continue;
@@ -274,5 +306,5 @@ export function decodificar(s) {
     const [jx, jy, jvx, jvy, k, e] = t.slice(i + 1).split(',');
     jug.set(t.slice(0, i), { x: jx / 10, y: jy / 10, vx: jvx / 10, vy: jvy / 10, patea: k === '1', equipo: e === 'r' ? 'rojo' : 'azul' });
   }
-  return { extra: cab.slice(1), pelota: { x, y, vx, vy }, jug };
+  return { extra: cab.slice(1), pelota: { x, y, vx, vy, efecto: ef || 0 }, jug };
 }

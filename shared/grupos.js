@@ -137,7 +137,9 @@ async function accionGrupoInterno(yo, body) {
       if(g.juego==='haxball'){
         if(Number.isInteger(Number(body.minutos)))siguiente.minutos=Math.max(0,Math.min(30,Number(body.minutos)));
         if(Number.isInteger(Number(body.goles)))siguiente.goles=Math.max(0,Math.min(30,Number(body.goles)));
-        if(['classic','easy','small','big','rounded','bigEasy','bigRounded','huge','futsal','pasillo','jaula','pilares','flipper','gigante'].includes(body.estadio))siguiente.estadio=body.estadio;
+        if(['classic','easy','small','big','rounded','bigEasy','bigRounded','huge','futsal','futsal7','pasillo','jaula','pilares','flipper','gigante'].includes(body.estadio))siguiente.estadio=body.estadio;
+        const R={pelota:['chica','normal','grande','gigante'],comba:['no','normal','mucha'],velocidad:['lenta','normal','rapida'],patada:['suave','normal','fuerte']};
+        for(const k of Object.keys(R))if(R[k].includes(body[k]))siguiente[k]=body[k];
       }
       if(g.juego==='casino'&&['blackjack','ruleta','slots'].includes(body.tipo))siguiente.tipo=body.tipo;
       g.config=siguiente;
