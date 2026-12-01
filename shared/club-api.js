@@ -86,6 +86,13 @@ export async function handle(request) {
       try { return json(await tienda.abrirCofreDiario(pid, await c.usuarioActual(request))); }
       catch (e) { return json({ error: e.message }, e.status || 400); }
     }
+    // la cuenta del creador se carga las fichas que quiera (para ir regalando)
+    if (ruta === '/fichas/cargar' && metodo === 'POST') {
+      const pid = String(body.pid || '');
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(pid)) return json({ error: 'Identificador inválido' }, 400);
+      try { return json(await tienda.cargarFichas(pid, await c.usuarioActual(request), body.monto)); }
+      catch (e) { return json({ error: e.message }, e.status || 400); }
+    }
     if (ruta === '/fichas/regalar' && metodo === 'POST') {
       const pid = String(body.pid || '');
       if (!/^[A-Za-z0-9_-]{8,64}$/.test(pid)) return json({ error: 'Identificador inválido' }, 400);

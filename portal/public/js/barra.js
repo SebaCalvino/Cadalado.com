@@ -137,5 +137,6 @@ export function montarBarra({ activo = null, fija = true } = {}) {
   };
   fichas();
   addEventListener('focus', fichas);
+  addEventListener('cadalado:fichas', fichas); // cuando una página cambia tu saldo (comprar, cargar, regalar)
   return nb;
 }
