@@ -232,28 +232,21 @@ test('cofre diario: una vez por día, sale del pool de 12 y la garantía da lege
   assert.equal((await a('GET', `/tienda?pid=${pid}`)).data.cofre.ultimo.skin, r.data.skin);
 });
 
-test('tienda: la skin secreta no aparece en ningún lado hasta que se escribe la frase', async () => {
-  const { SKINS, poolCofre, enVenta } = await import('../tienda.js');
+test('tienda: la skin de Asman se borró: no existe ni para quien la tenía', async () => {
+  const { SKINS, SECRETAS, poolCofre, enVenta } = await import('../tienda.js');
   const { NPCS, POR_ID } = await import('../public/npcs.js');
-  assert.ok(!SKINS.some((s) => s.id === 'asman') && !NPCS.some((n) => n.id === 'asman'), 'no está en los listados');
-  assert.ok(POR_ID.asman, 'pero se puede dibujar si alguien la tiene');
+  assert.ok(!SKINS.some((s) => s.id === 'asman') && !SECRETAS.some((s) => s.id === 'asman') && !NPCS.some((n) => n.id === 'asman') && !POR_ID.asman);
   for (let d = 0; d < 60; d++) assert.ok(!poolCofre(20000 + d).includes('asman') && !enVenta(20000 + d).includes('asman'));
   const a = cliente('11.0.9.1');
   const ua = 'sec' + rnd(), pid = 'pidsecr' + rnd();
   await a('POST', '/registro', { usuario: ua, nombre: 'Ana', clave: 'secreta1' });
-  let r = await a('GET', `/tienda?pid=${pid}`);
-  assert.ok(!r.data.skins.some((s) => s.id === 'asman') && !r.data.mias.includes('asman'));
-  assert.equal((await a('POST', '/tienda/codigo', { pid, codigo: 'fuera de mi' })).status, 404, 'a medias no sirve');
-  // con tildes, mayúsculas o signos da igual
-  r = await a('POST', '/tienda/codigo', { pid, codigo: '¡Fuera  de MI despachó!' });
-  assert.equal(r.status, 200);
-  assert.equal(r.data.secreta, 'asman');
-  assert.ok(r.data.mias.includes('asman'));
-  r = await a('GET', `/tienda?pid=${pid}`);
-  assert.ok(r.data.skins.some((s) => s.id === 'asman' && s.rareza === 'secreta'), 'el dueño la ve en su casillero');
-  assert.equal((await a('POST', '/tienda/codigo', { pid, codigo: 'fuera de mi despacho' })).status, 400, 'una sola vez');
-  // sin cuenta no
-  assert.equal((await cliente('11.0.9.2')('POST', '/tienda/codigo', { pid: 'pidsec' + rnd(), codigo: 'fuera de mi despacho' })).status, 401);
+  const { getStore } = await import('../store.js');
+  const uid = await getStore().get(`uname:${ua}`);
+  await getStore().set(`skins:u:${uid}`, JSON.stringify(['asman', 'dobro'])); // la tenía de antes
+  const r = await a('GET', `/tienda?pid=${pid}`);
+  assert.ok(!r.data.mias.includes('asman') && r.data.mias.includes('dobro'));
+  assert.ok(!r.data.skins.some((s) => s.id === 'asman'));
+  assert.equal((await a('POST', '/tienda/codigo', { pid, codigo: 'fuera de mi despacho' })).status, 404, 'ya no hay canje');
 });
 
 test('tienda: las comunes de antes ya no se venden y Bruno Rot es mítico', async () => {
@@ -289,9 +282,8 @@ test('fichas: se regalan solo a amigos, con mínimo, máximo y tope por día', a
 });
 
 test('tienda: ya no hay códigos de creador; el creador se carga fichas y regala sin tope', async () => {
-  const { canjear, cargarFichas, regalarFichas, CARGA_MAX } = await import('../tienda.js');
+  const { cargarFichas, regalarFichas, CARGA_MAX } = await import('../tienda.js');
   const u = { id: 'qls' + rnd(), usuario: 'qls' };
-  for (const c of ['quierolaskin', 'quieneschapamax', 'opusreligioso', 'ad1min']) await assert.rejects(canjear('pidqls' + rnd(), u, c), /no existe/);
   await assert.rejects(cargarFichas('pidqls' + rnd(), u, 1000), /solo para la cuenta del creador/);
   const yo = { id: 'creador' + rnd(), usuario: 'elcreador', nombre: 'El creador' };
   const pid = 'pidcreador' + rnd();
