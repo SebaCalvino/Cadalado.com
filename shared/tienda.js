@@ -65,9 +65,10 @@ export const RETIRADAS = [
 // La skin de todos: Chapa Max (la que tenés si no elegiste otra).
 export const GRATIS = 'chapa';
 
-// Skins secretas: no se venden, no salen en el cofre ni en ningún listado. Se desbloquean siguiendo pistas
-// escondidas en los juegos, y al final escribiendo una frase en el canje de códigos.
-export const SECRETAS = [{ id: 'asman', rareza: 'secreta', precio: 0, frase: 'Fuera de mi despacho.', ciudad: 'El despacho de Asman' }, { id: 'cyborg', rareza: 'secreta', precio: 0, frase: 'Sistema en línea.' }];
+// Skins secretas: no se venden, no salen en el cofre ni en ningún listado (hoy, solo la del creador).
+export const SECRETAS = [{ id: 'cyborg', rareza: 'secreta', precio: 0, frase: 'Sistema en línea.' }];
+// Skins borradas del todo: aunque alguien la tuviera, ya no aparece en ningún lado.
+export const BORRADAS = ['asman'];
 // Skins de una sola cuenta: nadie más las puede tener, ni comprar, ni recibir de regalo.
 export const EXCLUSIVAS = { cyborg: ['elcreador'] };
 // Skins que no se venden: se ganan en un evento (y quedan para siempre). Se muestran solo si son tuyas.
@@ -81,13 +82,6 @@ export const DE_EVENTO = [
 const REGALADAS = { paloma: ['elcreador'] };
 export const esDeLaCuenta = (id, u) => !EXCLUSIVAS[id] || EXCLUSIVAS[id].includes(String(u?.usuario || '').toLowerCase());
 const exclusivasDe = (u) => [...Object.keys(EXCLUSIVAS).filter((id) => esDeLaCuenta(id, u)), ...Object.keys(REGALADAS).filter((id) => REGALADAS[id].includes(String(u?.usuario || '').toLowerCase()))];
-// La frase se guarda como huella (SHA-256 de la frase en minúsculas, sin tildes ni signos, con un espacio entre palabras)
-const HUELLAS = { asman: 'd20f159a9427b8843a1c54e999995094909c70a282c7eb16af406223630417e5' };
-const normalizar = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
-async function huella(t) {
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalizar(t)));
-  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
-}
 
 // La tienda rota todos los días a la medianoche de Argentina: 12 skins por día.
 // Destacadas (7): la mítica del día, 2 legendarias, 3 épicas y 1 rara. Diarias (5): 2 épicas y 3 raras.
@@ -124,7 +118,7 @@ export async function mias(q) {
   const conseguibles = q.startsWith('u:') && await store.get(`codigo:quierolaskin:${q.slice(2)}`);
   const propias = JSON.parse((await store.get(clave(q))) || '[]');
   // Chapa Max la tiene todo el mundo (es la skin con la que arrancás)
-  return [...new Set([GRATIS, ...propias, ...(todas ? TODAS_DEL_CODIGO() : []), ...(conseguibles ? TODAS_CONSEGUIBLES() : [])])];
+  return [...new Set([GRATIS, ...propias, ...(todas ? TODAS_DEL_CODIGO() : []), ...(conseguibles ? TODAS_CONSEGUIBLES() : [])])].filter((id) => !BORRADAS.includes(id));
 }
 export async function tienda(pid, u) {
   const q = quien(pid, u?.id);
@@ -219,26 +213,10 @@ async function regalosNuevos(u) {
   return lista;
 }
 
-// ---------- canje: ya no hay códigos de creador (se sacaron de la tienda). Quien ya había canjeado
+// ---------- ya no hay códigos de canje (se sacaron de la tienda). Quien ya había canjeado
 // quieneschapamax o quierolaskin conserva lo suyo (y le siguen llegando las nuevas, ver mias()).
-// Queda solo la frase de las skins secretas.
 function TODAS_CONSEGUIBLES() { const no = new Set([...SECRETAS.map((x) => x.id), ...Object.keys(EXCLUSIVAS), 'poppy']); return [...SKINS, ...DE_EVENTO].map((s) => s.id).filter((id) => !no.has(id)); }
 function TODAS_DEL_CODIGO() { const no = new Set([...DE_EVENTO.filter((x) => !x.siempre), ...SECRETAS].map((x) => x.id)); return [...SKINS.map((s) => s.id), ...DE_EVENTO.filter((x) => x.siempre).map((x) => x.id)].filter((id) => !no.has(id)); }
-export async function canjear(pid, u, codigo) {
-  // ¿es la frase de una skin secreta?
-  const h = await huella(codigo);
-  const secreta = Object.keys(HUELLAS).find((id) => HUELLAS[id] === h);
-  if (secreta) {
-    if (!u) throw err('Para esto tenés que entrar con tu cuenta.', 401);
-    const q = quien(pid, u.id), store = getStore();
-    const tengo = JSON.parse((await store.get(clave(q))) || '[]');
-    if (tengo.includes(secreta)) throw err('Ya lo tenés. No molestes.');
-    const nuevas = [...tengo, secreta];
-    await store.set(clave(q), JSON.stringify(nuevas));
-    return { saldo: await saldo(q), mias: await mias(q), secreta, skin: SECRETAS.find((x) => x.id === secreta) };
-  }
-  throw err('Ese código no existe.', 404);
-}
 
 // ---------- cofre diario: una vez por día, una skin de un pool secreto de 12 que cambia cada día ----------
 // 1 mítica, 2 legendarias, 3 épicas, 3 raras y 3 comunes. La mítica sale muy de vez en cuando, pero hay

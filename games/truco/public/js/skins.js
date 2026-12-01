@@ -160,7 +160,7 @@ export class RigSkin extends Rig {
 // ------------------------------------------------------------------ qué skin tiene cada asiento
 // La que eligió la persona en el menú (cos.skin, el servidor ya verificó que es suya). Los bots: Volcho y Olcho
 // son ellos mismos; el resto, uno del elenco de cadalado según su nombre (siempre el mismo para el mismo nombre).
-const NO_PARA_BOTS = new Set(['cyborg', 'paloma', 'asman', 'guardian', 'esteban', 'pedro', 'trump', 'milei', 'netanyahu', 'charliekirk']);
+const NO_PARA_BOTS = new Set(['cyborg', 'paloma', 'guardian', 'esteban', 'pedro', 'trump', 'milei', 'netanyahu', 'charliekirk']);
 const ELENCO = NPCS.filter((n) => n.look?.modelo && !NO_PARA_BOTS.has(n.id)).map((n) => n.id);
 const hash = (s) => {
   let h = 2166136261;

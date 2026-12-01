@@ -429,6 +429,7 @@ function abrirSala(code) {
   let est = null, fase = null, mundo = nuevoMundo('classic'), vista = null, golesLocales = 0, finGol = 0, cartel = null;
   let limpiarFestejo = () => {};
   const entradas = new Map(), caras = new Map();
+  const acks = new Map(); // anfitrión: id → { seq: paso de su última tecla, pasos: jugados desde que llegó }
   // Quién simula el partido. Tiene que ser estable: si cambia por un parpadeo de "conectado", dos
   // simulan a la vez y el resto ve la cancha congelada. El que armó la sala simula siempre que juegue;
   // los demás lo siguen mientras les lleguen sus jugadas. Solo si deja de mandar (se fue) toma otro.
@@ -464,10 +465,13 @@ function abrirSala(code) {
       ultimoM.set(id, performance.now());
       if (id !== idAnfitrion() || soyAnfitrion()) return;
       const d = decodificar(s);
-      if (d) vista = { ...d, llego: performance.now() };
+      if (d) { vista = { ...d, llego: performance.now() }; reconciliar(d); }
     } else if (s[0] === 'I' && soyAnfitrion()) {
-      const [x, y, k] = s.slice(1).split(',').map(Number);
+      const [x, y, k, seq] = s.slice(1).split(',').map(Number);
+      const a = acks.get(id);
+      if (Number.isFinite(seq) && a && seq < a.seq) return; // llegó tarde (por WebRTC pueden llegar desordenadas)
       entradas.set(id, { x: Math.max(-1, Math.min(1, x || 0)), y: Math.max(-1, Math.min(1, y || 0)), patea: k === 1 });
+      if (Number.isFinite(seq)) acks.set(id, { seq, pasos: 0 });
     }
   }
   // Esc: el que armó la sala puede reiniciar la partida (vuelve a la configuración, no larga directo)
@@ -579,6 +583,7 @@ function abrirSala(code) {
       acum -= 1 / 60;
       for (const id of mundo.jug.keys()) if (id.startsWith('bot')) entradas.set(id, pensarBot(mundo, id, ahora / 1000));
       const gol = paso(mundo, entradas);
+      for (const a of acks.values()) a.pasos++;
       if (gol) {
         sala.enviar({ t: 'gol', e: gol, autor: mundo.ultimoToque || '', n: est.goles.length + golesLocales });
         golesLocales++;
@@ -586,9 +591,105 @@ function abrirSala(code) {
       }
       if (finGol && ahora > finGol) { finGol = 0; mundo.gol = null; acomodar(mundo, mundo.pelota.x < 0 ? 'rojo' : 'azul'); }
     }
-    if (ahora - envio > 45) { envio = ahora; red.actual?.enviar(codificar(mundo)); }
+    if (ahora - envio > 45) { envio = ahora; red.actual?.enviar(codificar(mundo, cabecera())); }
   }
-  const sim = cadaTanto(simular, 1000 / 60);
+  // En cada foto va, por persona: hasta qué paso suyo llegó su tecla, cuántos pasos se jugaron desde entonces
+  // y qué está apretando (así cada uno rehace en su pantalla lo que todavía no le llegó al anfitrión).
+  function cabecera() {
+    const lista = [];
+    for (const id of mundo.jug.keys()) {
+      if (id.startsWith('bot')) continue;
+      const e = entradas.get(id), a = acks.get(id);
+      lista.push(`${id}~${a ? a.seq : -1}~${a ? a.pasos : 0}~${(e?.x || 0).toFixed(2)}~${(e?.y || 0).toFixed(2)}~${e?.patea ? 1 : 0}`);
+    }
+    return (mundo.saque ? mundo.saque[0] : '-') + lista.join('!');
+  }
+  const sim = cadaTanto(() => { simular(); if (soyAnfitrion()) { ultP = performance.now(); acumP = 0; } else predecir(); }, 1000 / 60);
+
+  // ---------------- predicción (los que no son el anfitrión)
+  // Tu jugador responde en el momento: tu pantalla corre la misma física con tus teclas, y cuando llega la foto
+  // del anfitrión se vuelve a ella y se rehacen los pasos que él todavía no vio (como el HaxBall original).
+  // Las diferencias se corrigen de a poco para que no salte.
+  let pred = null, miPaso = 0, acumP = 0, ultP = performance.now(), enviado = 0, ultEntrada = '';
+  const hist = new Map(); // paso → tu tecla en ese paso
+  const ajustes = new Map(); // id | 'pelota' → corrección que se va apagando
+  let entradasOtros = new Map(); // lo que aprieta cada persona (según la última foto)
+  const juego = () => !!est && est.participantes.includes(est.yo);
+  function avanzar(m, eMia, t) {
+    const ent = new Map();
+    for (const id of m.jug.keys()) {
+      if (id.startsWith('bot')) ent.set(id, pensarBot(m, id, t));
+      else if (id === est.yo) ent.set(id, eMia || { x: 0, y: 0, patea: false });
+      else { ent.set(id, entradasOtros.get(id) || { x: 0, y: 0, patea: false }); m.jug.get(id).pateo = true; } // las patadas de los demás las decide el anfitrión
+    }
+    paso(m, ent);
+  }
+  function predecir() {
+    const ahora = performance.now();
+    const dtS = Math.min(0.25, (ahora - ultP) / 1000); ultP = ahora;
+    if (!est || faseYa() !== 'partida') { acumP = 0; return; }
+    acumP += dtS;
+    while (acumP >= 1 / 60) {
+      acumP -= 1 / 60;
+      miPaso++;
+      const e = juego() ? miEntrada() : null;
+      if (e) { hist.set(miPaso, e); hist.delete(miPaso - 240); }
+      if (pred) avanzar(pred, e, ahora / 1000);
+    }
+    // la tecla sale apenas cambia (y si no, cada 100 ms), con el número de paso
+    if (juego()) {
+      const e = miEntrada(), txt = `I${e.x.toFixed(2)},${e.y.toFixed(2)},${e.patea ? 1 : 0}`;
+      if (txt !== ultEntrada || ahora - enviado > 100) { enviado = ahora; ultEntrada = txt; red.actual?.enviar(`${txt},${miPaso}`); }
+    }
+  }
+  function reconciliar(d) {
+    if (!est) return;
+    const cab = d.extra || '', saque = cab[0] === 'r' ? 'rojo' : cab[0] === 'a' ? 'azul' : null;
+    const acksFoto = new Map();
+    entradasOtros = new Map();
+    for (const t of cab.slice(1).split('!')) {
+      const [id, seq, pasos, x, y, k] = t.split('~');
+      if (!id) continue;
+      acksFoto.set(id, { seq: +seq, pasos: +pasos });
+      entradasOtros.set(id, { x: +x || 0, y: +y || 0, patea: k === '1' });
+    }
+    const m = { est: estadio(est.estadio), pelota: { ...d.pelota }, jug: new Map(), saque, gol: 'x', pausa: 0 };
+    for (const [id, j] of d.jug) m.jug.set(id, { ...j, pateo: id === est.yo ? j.patea : true });
+    // rehacer lo que el anfitrión todavía no vio de tus teclas
+    const a = acksFoto.get(est.yo);
+    if (juego() && a && a.seq >= 0) {
+      const desde = a.seq + a.pasos, k = Math.max(0, Math.min(45, miPaso - desde));
+      let ult = hist.get(desde) || { x: 0, y: 0, patea: false };
+      for (let i = 1; i <= k; i++) { ult = hist.get(desde + i) || ult; avanzar(m, ult, performance.now() / 1000); }
+    }
+    // la diferencia con lo que se veía se corrige de a poco (si es mucha, se salta)
+    if (pred) {
+      const corr = (clave, viejo, nuevo) => {
+        if (!viejo) return;
+        const o = ajustes.get(clave) || { x: 0, y: 0 }, dx = viejo.x + o.x - nuevo.x, dy = viejo.y + o.y - nuevo.y;
+        if (Math.hypot(dx, dy) < 90) ajustes.set(clave, { x: dx, y: dy }); else ajustes.delete(clave);
+      };
+      for (const [id, j] of m.jug) corr(id, pred.jug.get(id), j);
+      corr('pelota', pred.pelota, m.pelota);
+    }
+    pred = m;
+    // si el anfitrión se va, el que sigue arranca desde la última foto
+    mundo = { ...nuevoMundo(est.estadio), pelota: { ...d.pelota }, jug: new Map([...d.jug].map(([id, j]) => [id, { ...j }])), saque };
+  }
+  // lo que se dibuja: la predicción más la corrección que se va apagando
+  let ultCuadro = performance.now();
+  function paraDibujar() {
+    const ahora = performance.now(), f = Math.exp(-((ahora - ultCuadro) / 1000) * 14); ultCuadro = ahora;
+    const m = { est: pred.est, pelota: { ...pred.pelota }, jug: new Map(), saque: pred.saque };
+    for (const [id, j] of pred.jug) m.jug.set(id, { ...j });
+    for (const [clave, o] of ajustes) {
+      o.x *= f; o.y *= f;
+      const d = clave === 'pelota' ? m.pelota : m.jug.get(clave);
+      if (d) { d.x += o.x; d.y += o.y; }
+      if (Math.abs(o.x) + Math.abs(o.y) < 0.05) ajustes.delete(clave);
+    }
+    return m;
+  }
 
   // Si entraste con el partido empezado (o elegiste mirar): lo ves en vivo y elegís equipo para el próximo.
   const mirandoEl = $('[data-mirando]');
@@ -603,7 +704,7 @@ function abrirSala(code) {
   }
   mirandoEl.addEventListener('click', (e) => { const b = e.target.closest('[data-mirar-eq]'); if (b) { b.blur(); sala.enviar({ t: 'equipo', e: b.dataset.mirarEq }); } });
 
-  let raf, enviado = 0, ultEntrada = '';
+  let raf;
   function cuadro(ms) {
     raf = requestAnimationFrame(cuadro);
     if (!est) return;
@@ -616,34 +717,15 @@ function abrirSala(code) {
     $('[data-tiempo]').textContent = fase === 'cuenta' ? `00:00` : f === 'partida' ? mmss(Math.max(0, t)) : '00:00';
     let m = mundo;
     if (!soyAnfitrion()) {
-      if (f === 'partida' && est.participantes.includes(est.yo)) {
-        // la tecla sale apenas cambia (y si no, cada 45 ms): así no se pierden los toques cortos de patada
-        const e = miEntrada(), txt = `I${e.x.toFixed(2)},${e.y.toFixed(2)},${e.patea ? 1 : 0}`;
-        if (txt !== ultEntrada || ms - enviado > 45) { enviado = ms; ultEntrada = txt; red.actual?.enviar(txt); }
-      }
-      if (vista && f === 'partida') {
-        // predicción: desde la última foto del anfitrión corremos la misma física unos cuadros, con tus teclas
-        // y los bots pensando acá; así la pelota rebota y choca bien entre foto y foto (antes se movía en línea recta)
-        const pasos = Math.min(8, Math.floor(((performance.now() - vista.llego) / 1000) * 60));
-        m = { est: estadio(est.estadio), pelota: { ...vista.pelota }, jug: new Map(), saque: null, gol: 'x' };
-        for (const [id, j] of vista.jug) m.jug.set(id, { ...j, pateo: true });
-        const ent = new Map();
-        for (let i = 0; i < pasos; i++) {
-          for (const id of m.jug.keys()) if (id.startsWith('bot')) ent.set(id, pensarBot(m, id, ms / 1000));
-          if (m.jug.has(est.yo)) ent.set(est.yo, miEntrada());
-          for (const j of m.jug.values()) j.pateo = true; // las patadas las decide el anfitrión
-          paso(m, ent);
-        }
-        // si el anfitrión se va, el que sigue arranca desde lo último que vio
-        mundo = { ...nuevoMundo(est.estadio), pelota: { ...vista.pelota }, jug: new Map([...vista.jug].map(([id, j]) => [id, { ...j }])), saque: null };
-      } else if (fase !== 'partida' && fase !== 'cuenta') m = { est: estadio(est.estadio), pelota: { x: 0, y: 0 }, jug: new Map() };
+      if (pred && f === 'partida') m = paraDibujar();
+      else if (fase !== 'partida' && fase !== 'cuenta') { m = { est: estadio(est.estadio), pelota: { x: 0, y: 0 }, jug: new Map() }; pred = null; }
     } else if (fase !== 'partida' && fase !== 'cuenta') m = { est: estadio(est.estadio), pelota: { x: 0, y: 0 }, jug: new Map() };
     dibujarCancha(g, lienzo, m, { yo: est.yo, nombre: nombreDe, cara: (id) => caras.get(id), cartel });
     const c = red.actual?.estadoConexiones?.();
     if (c) $('[data-info]').dataset.red = c.total ? `${c.directas}/${c.total} directas` : 'solo vos';
   }
   raf = requestAnimationFrame(cuadro);
-  window.__haxball = { get estado() { return est; }, get mundo() { return mundo; }, get vista() { return vista; }, get caras() { return caras; } };
+  window.__haxball = { get estado() { return est; }, get mundo() { return mundo; }, get vista() { return vista; }, get pred() { return pred; }, get caras() { return caras; } };
   limpiar.push(() => { sala.cerrar(); red.actual?.cerrar(); cancelAnimationFrame(raf); sim(); limpiarFestejo(); tec.destruir(); soltar(); });
 }
 
