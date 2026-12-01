@@ -47,9 +47,9 @@ function menu() {
       <form class="hx-crear" data-crear>
         <span class="hx-crear-ic" aria-hidden="true"><svg viewBox="0 0 48 32"><rect x="1.5" y="1.5" width="45" height="29" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M24 1.5v29" stroke="currentColor" stroke-width="2.4"/><circle cx="24" cy="16" r="5.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M1.5 11h4v10h-4M46.5 11h-4v10h4" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span>
         <div class="hx-crear-tx"><b>Armá tu cancha</b><span>Elegís estadio, reglas y bots adentro de la sala. Compartí el link o dejala pública.</span></div>
-        ${cuenta ? '' : `<input class="entrada" data-nombre maxlength="20" value="${esc(nombreGuardado())}" placeholder="Tu nombre">`}
-        <label class="hx-publica"><input type="checkbox" name="publica" checked> Pública</label>
-        <button class="btn btn-lima btn-grande">Crear sala</button>
+        <div class="hx-crear-op">${cuenta ? '' : `<input class="entrada" data-nombre maxlength="20" value="${esc(nombreGuardado())}" placeholder="Tu nombre">`}
+          <label class="hx-publica"><input type="checkbox" name="publica" checked> Pública</label>
+          <button class="btn btn-lima btn-grande">Crear sala</button></div>
       </form>
       <section class="hx-salas-caja">
         <header><h2>Salas abiertas</h2><span class="hx-total" data-total></span>
@@ -88,9 +88,9 @@ function menu() {
           const n = s.conectados ?? s.jugadores ?? 0, jugando = s.fase === 'partida' || s.fase === 'cuenta';
           return `<a class="hx-sala ${jugando ? 'jugando' : ''}" href="/haxball/sala/${s.code}" data-ir>
             <span class="hx-sala-mini" aria-hidden="true"><svg viewBox="0 0 48 32"><rect x="1" y="1" width="46" height="30" rx="3"/><path d="M24 1v30"/><circle cx="24" cy="16" r="5"/></svg></span>
-            <span class="q"><b>${esc(s.titulo)}</b><small><i class="hx-estado">${jugando ? 'Jugando' : s.fase === 'fin' ? 'Terminando' : 'Armando equipos'}</i> ${esc(nombreEstadio(s.estadio))}${s.bots ? ` · ${s.bots} bots` : ''}</small></span>
+            <span class="q"><b>${esc(s.titulo)}</b><small><i class="hx-estado">${jugando ? 'Jugando' : s.fase === 'fin' ? 'Terminando' : 'Armando equipos'}</i> · ${esc(nombreEstadio(s.estadio))}${s.bots ? ` · ${s.bots} bots` : ''}</small></span>
             <span class="hx-conectados" title="Conectados ahora"><i></i>${n}</span>
-            <span class="btn btn-chico btn-lima">Entrar</span></a>`;
+            <span class="hx-entrar" title="Entrar" aria-label="Entrar">›</span></a>`;
         }).join('')
         : '<div class="vacio">No hay salas abiertas. ¡Armá una!</div>';
     } catch {}
