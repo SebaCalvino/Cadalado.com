@@ -140,3 +140,31 @@ test('haxball: comba (la pelota dobla si pateás moviéndote de costado) y regla
   const vel = (r) => { const w = nuevoMundo('big', r); w.saque = null; w.jug.set('a', { x: 0, y: 100, vx: 0, vy: 0, equipo: 'rojo' }); for (let i = 0; i < 30; i++) paso(w, new Map([['a', { x: 1, y: 0, patea: false }]])); return w.jug.get('a').vx; };
   assert.ok(vel({ velocidad: 'rapida' }) > vel({}) && vel({}) > vel({ velocidad: 'lenta' }));
 });
+
+test('salas: se cierran solas si nadie hace nada en 25 min o si quedan solo bots', async () => {
+  const { haxball } = await import('../lib/haxball.js');
+  const { getStore } = await import('../../../shared/store.js');
+  const pedir = async (code, pid, msg) => {
+    const res = await haxball.handle(new Request(`http://localhost/api/haxball/salas/${code}${msg ? '' : `?pid=${pid}&ping=1`}`, msg ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid, msg }) } : {}));
+    return { status: res.status, data: await res.json() };
+  };
+  // 1) inactiva: hace 26 minutos que nadie hace nada
+  let r = await haxball.crear({ pid: 'pidinactivo12345', nombre: 'Uri', opciones: { bots: 2 } });
+  await pedir(r.code, 'pidinactivo12345', { t: 'join', nombre: 'Uri' });
+  assert.equal((await pedir(r.code, 'pidinactivo12345')).status, 200);
+  const k = `sala:haxball:${r.code}`, s = getStore();
+  const guardada = JSON.parse(await s.get(k));
+  guardada.act = Date.now() - 26 * 60_000; guardada.creada = guardada.act;
+  await s.set(k, JSON.stringify(guardada), 3600);
+  let x = await pedir(r.code, 'pidinactivo12345');
+  assert.equal(x.status, 404); assert.equal(x.data.cerrada, true);
+  assert.equal(await s.get(k), null, 'la sala se borró');
+  // 2) solo bots: la persona se fue hace más de 2 minutos
+  r = await haxball.crear({ pid: 'pidsefue12345678', nombre: 'Ana', opciones: { bots: 3 } });
+  await pedir(r.code, 'pidsefue12345678', { t: 'join', nombre: 'Ana' });
+  const k2 = `sala:haxball:${r.code}`;
+  const g2 = JSON.parse(await s.get(k2)); g2.creada = Date.now() - 10 * 60_000; await s.set(k2, JSON.stringify(g2), 3600);
+  await s.hset(`pres:haxball:${r.code}`, 'pidsefue12345678', String(Date.now() - 5 * 60_000), 3600);
+  x = await pedir(r.code, 'pidotromirando12');
+  assert.equal(x.status, 404, 'sin personas conectadas se cierra');
+});
