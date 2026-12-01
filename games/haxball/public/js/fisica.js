@@ -30,7 +30,7 @@ const BASE_NUM = reglasDe(REGLAS_BASE);
 // Comba: si pateás moviéndote de costado, la pelota sale con efecto y dobla (como en las salas de HaxBall).
 // La curva cierra hacia adentro (para el lado contrario al que te movías) y dura bastante: una transición
 // larga y suave, como en las salas de comba. `max` es el efecto máximo (la pelota se ve roja del todo).
-export const COMBA = { fuerza: 0.0032, dura: 0.99, max: 0.0154 };
+export const COMBA = { fuerza: 0.0032, dura: 0.99, max: 0.0154, rojo: 0.6 }; // rojo: lo que tiene que doblar (rad) para verse roja del todo
 
 export const ESTADIOS = [
   { id: 'classic', nombre: 'Classic', ancho: 420, alto: 200, campoW: 370, campoH: 170, arco: 64, saque: 75, esquina: 0 },
@@ -138,7 +138,7 @@ export function acomodar(mundo, saca = 'rojo') {
       j.x = x * (eq === 'rojo' ? -1 : 1); j.y = y; j.vx = j.vy = 0;
     });
   }
-  Object.assign(mundo.pelota, { x: 0, y: 0, vx: 0, vy: 0, efecto: 0 });
+  Object.assign(mundo.pelota, { x: 0, y: 0, vx: 0, vy: 0, efecto: 0, giro: 0 });
   mundo.saque = saca;
 }
 
@@ -200,6 +200,7 @@ export function paso(mundo, entradas) {
         p.vx += ux * fuerza; p.vy += uy * fuerza;
         // comba: lo que te movías de costado respecto de la patada
         p.efecto = R.comba ? Math.max(-COMBA.max, Math.min(COMBA.max, -(ux * j.vy - uy * j.vx) * COMBA.fuerza * R.comba)) : 0;
+        p.giro = 0;
         j.pateo = true; mundo.ultimoToque = id;
         if (mundo.saque) mundo.saque = null;
       }
@@ -212,8 +213,9 @@ export function paso(mundo, entradas) {
   if (p.efecto) {
     const c = Math.cos(p.efecto), sn = Math.sin(p.efecto), vx = p.vx * c - p.vy * sn;
     p.vy = p.vx * sn + p.vy * c; p.vx = vx;
+    p.giro = (p.giro || 0) + Math.abs(p.efecto); // cuánto lleva doblado (con esto se va poniendo roja)
     p.efecto *= COMBA.dura; if (Math.abs(p.efecto) < 1e-4) p.efecto = 0;
-  }
+  } else if (p.giro) { p.giro *= 0.92; if (p.giro < 0.01) p.giro = 0; } // terminó la curva: vuelve a su color
   p.x += p.vx; p.y += p.vy; p.vx *= PEL.freno; p.vy *= PEL.freno;
   // choques entre discos
   for (let i = 0; i < js.length; i++) {
@@ -297,12 +299,12 @@ export function pensarBot(mundo, id, t = 0) {
 const n1 = (v) => Math.round(v * 10);
 export function codificar(mundo, extra = '') {
   const p = mundo.pelota;
-  return `M${extra}|${n1(p.x)},${n1(p.y)},${n1(p.vx)},${n1(p.vy)},${Math.round((p.efecto || 0) * 1e5)}|` + [...mundo.jug.entries()].map(([id, j]) => `${id}:${n1(j.x)},${n1(j.y)},${n1(j.vx)},${n1(j.vy)},${j.patea ? 1 : 0},${j.equipo[0]}`).join(';');
+  return `M${extra}|${n1(p.x)},${n1(p.y)},${n1(p.vx)},${n1(p.vy)},${Math.round((p.efecto || 0) * 1e5)},${Math.round((p.giro || 0) * 1e3)}|` + [...mundo.jug.entries()].map(([id, j]) => `${id}:${n1(j.x)},${n1(j.y)},${n1(j.vx)},${n1(j.vy)},${j.patea ? 1 : 0},${j.equipo[0]}`).join(';');
 }
 export function decodificar(s) {
   if (!s || s[0] !== 'M') return null;
   const [cab, pel, jugs] = s.split('|');
-  const [x, y, vx, vy, ef] = pel.split(',').map(Number).map((v, i) => (i < 4 ? v / 10 : (v || 0) / 1e5));
+  const [x, y, vx, vy, ef, gi] = pel.split(',').map(Number).map((v, i) => (i < 4 ? v / 10 : i === 4 ? (v || 0) / 1e5 : (v || 0) / 1e3));
   const jug = new Map();
   for (const t of (jugs || '').split(';')) {
     if (!t) continue;
@@ -310,5 +312,5 @@ export function decodificar(s) {
     const [jx, jy, jvx, jvy, k, e] = t.slice(i + 1).split(',');
     jug.set(t.slice(0, i), { x: jx / 10, y: jy / 10, vx: jvx / 10, vy: jvy / 10, patea: k === '1', equipo: e === 'r' ? 'rojo' : 'azul' });
   }
-  return { extra: cab.slice(1), pelota: { x, y, vx, vy, efecto: ef || 0 }, jug };
+  return { extra: cab.slice(1), pelota: { x, y, vx, vy, efecto: ef || 0, giro: gi || 0 }, jug };
 }

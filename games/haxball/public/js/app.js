@@ -222,8 +222,8 @@ function dibujarCancha(g, lienzo, m, { yo, nombre, cara, cartel }) {
     g.beginPath(); g.arc(j.x, j.y, R_JUG, 0, Math.PI * 2); g.strokeStyle = j.patea ? 'white' : 'black'; g.stroke();
   }
   const p = m.pelota;
-  // con comba, la pelota se va poniendo roja (más efecto, más roja) y vuelve a su color cuando se apaga
-  const carga = Math.min(1, Math.abs(p.efecto || 0) / COMBA.max);
+  // con comba, la pelota arranca blanca y se va poniendo roja a medida que dobla; al terminar la curva vuelve a su color
+  const carga = Math.min(1, (p.giro || 0) / COMBA.rojo); // se va poniendo roja mientras dobla, no al patear
   g.beginPath(); g.arc(p.x, p.y, m.reglas?.rPel || R_PEL, 0, Math.PI * 2); g.fillStyle = carga > 0.02 ? mezclar(est.pelota || '#FFFFFF', '#ff2a1a', carga) : est.pelota || '#FFFFFF'; g.fill(); g.strokeStyle = 'black'; g.stroke();
   for (const q of est.postes) { g.beginPath(); g.arc(q.x, q.y, q.r, 0, Math.PI * 2); g.fillStyle = q.color; g.fill(); g.strokeStyle = 'black'; g.stroke(); }
   // cartel de gol animado

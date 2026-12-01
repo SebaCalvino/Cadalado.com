@@ -168,3 +168,20 @@ test('salas: se cierran solas si nadie hace nada en 25 min o si quedan solo bots
   x = await pedir(r.code, 'pidotromirando12');
   assert.equal(x.status, 404, 'sin personas conectadas se cierra');
 });
+
+test('haxball: con comba la pelota se va poniendo roja mientras dobla (no de golpe al patear)', async () => {
+  const { COMBA } = await import('../public/js/fisica.js');
+  const m = nuevoMundo('big', { comba: 'mucha' }); m.saque = null;
+  m.jug.set('a', { x: -40, y: 0, vx: 0, vy: 2.4, equipo: 'rojo' });
+  m.pelota.x = -40 + R_JUG + R_PEL + 2;
+  paso(m, new Map([['a', { x: 0, y: 0, patea: true }]]));
+  m.jug.get('a').x = -400;
+  const rojo = () => Math.min(1, (m.pelota.giro || 0) / COMBA.rojo);
+  assert.ok(rojo() < 0.05, 'recién pateada, todavía blanca');
+  const cargas = [];
+  for (let i = 0; i < 90; i++) { paso(m, new Map([['a', { x: 0, y: 0, patea: false }]])); if (i % 15 === 14) cargas.push(rojo()); }
+  for (let i = 1; i < cargas.length; i++) assert.ok(cargas[i] >= cargas[i - 1], 'se va poniendo más roja: ' + cargas.join(','));
+  assert.ok(cargas.at(-1) > 0.8, 'al final de la curva está roja');
+  // viaja en la foto
+  assert.ok(Math.abs(decodificar(codificar(m)).pelota.giro - m.pelota.giro) < 0.002);
+});
