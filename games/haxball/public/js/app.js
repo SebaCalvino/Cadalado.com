@@ -382,6 +382,8 @@ function abrirSala(code) {
     return online[0] ?? est.host;
   };
   const soyAnfitrion = () => !!est && idAnfitrion() === est.yo;
+  // reloj del partido (el mismo en todas las pantallas): lo usan los bots, así la predicción coincide
+  const tPartido = () => (est && typeof sala !== 'undefined' ? (sala.ahora() - est.inicio) / 1000 : 0);
   // la cuenta regresiva termina con el reloj de la sala: no esperamos (hasta 1 s) a que el servidor diga "partida"
   const faseYa = () => (fase === 'cuenta' && est && sala.ahora() >= est.inicio ? 'partida' : fase);
   const nombreDe = (id) => (String(id).startsWith('bot') ? est?.botNombres?.[+String(id).slice(3)] : est?.jugadores.find((j) => j.id === id)?.nombre) || '—';
@@ -524,7 +526,7 @@ function abrirSala(code) {
     acum += dtS;
     while (acum >= 1 / 60) {
       acum -= 1 / 60;
-      for (const id of mundo.jug.keys()) if (id.startsWith('bot')) entradas.set(id, pensarBot(mundo, id, ahora / 1000));
+      for (const id of mundo.jug.keys()) if (id.startsWith('bot')) entradas.set(id, pensarBot(mundo, id, tPartido()));
       const gol = paso(mundo, entradas);
       for (const a of acks.values()) a.pasos++;
       if (gol) {
@@ -561,7 +563,7 @@ function abrirSala(code) {
   function avanzar(m, eMia, t) {
     const ent = new Map();
     for (const id of m.jug.keys()) {
-      if (id.startsWith('bot')) ent.set(id, pensarBot(m, id, t));
+      if (id.startsWith('bot')) ent.set(id, pensarBot(m, id, tPartido()));
       else if (id === est.yo) ent.set(id, eMia || { x: 0, y: 0, patea: false });
       else { ent.set(id, entradasOtros.get(id) || { x: 0, y: 0, patea: false }); m.jug.get(id).pateo = true; } // las patadas de los demás las decide el anfitrión
     }
