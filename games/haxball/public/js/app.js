@@ -446,7 +446,7 @@ function abrirSala(code) {
       log.scrollTop = log.scrollHeight;
     },
     onError: (m) => toast(m, true),
-    onNoExiste: () => { toast('Esa sala no existe.', true); ir('/haxball/'); },
+    onNoExiste: (d) => { toast(d?.cerrada ? 'La sala se cerró: estuvo 25 minutos sin actividad o se fueron todos.' : 'Esa sala no existe.', true); ir('/haxball/'); },
   });
   recordar('haxball', `/haxball/sala/${code}`, `Haxball ${code}`);
   $('[data-chat]').onsubmit = (e) => { e.preventDefault(); const i = e.target.querySelector('input'); if (i.value.trim()) sala.enviar({ t: 'chat', texto: i.value }); i.value = ''; i.blur(); };

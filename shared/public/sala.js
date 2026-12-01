@@ -181,7 +181,7 @@ export class Sala {
   resultado(status, data, n) {
     if (status === 404 && data.noExiste) {
       this.cerrar();
-      this.o.onNoExiste?.();
+      this.o.onNoExiste?.(data); // data.cerrada: la sala se cerró sola (abandonada o sin actividad)
       return null;
     }
     if (status >= 500) throw new Error(data.error || 'Error del servidor');

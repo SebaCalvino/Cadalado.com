@@ -22,7 +22,10 @@ import { json, readJson, serverError, subruta } from './http.js';
 
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ONLINE_MS = 15_000;
-const AUSENTE_MS = 3 * 60_000;
+const AUSENTE_MS = 3 * 60_000; // sin aparecer por la sala hace 3 min: se fue
+// Una sala se cierra sola si quedan solo bots (ninguna persona conectada hace 2 min) o si nadie hizo nada en 25 min.
+const SIN_GENTE_MS = 2 * 60_000;
+const INACTIVA_MS = 25 * 60_000;
 // Tiempo jugado por cuenta y por juego, en segundos (hash tiempo:<uid> → juego: segundos)
 // Se junta en memoria y se guarda de a un minuto (para no escribir cada 5 segundos por jugador).
 const tiempoPendiente = new Map();
@@ -110,6 +113,7 @@ export function crearJuego(def) {
       evSeq: 0,
       rev: 1,
       creada: Date.now(),
+      act: Date.now(), // última acción de una persona (para cerrar las salas abandonadas)
       publica: !!opciones?.publica,
     };
     const ctx = contexto(r, { pid, pres: {} });
@@ -186,13 +190,27 @@ export function crearJuego(def) {
     }
   }
 
+  // ---------------------------------------------------------- salas abandonadas
+  // Solo bots (ninguna persona conectada) o nadie hizo nada en 25 min (un partido en juego cuenta desde que empezó).
+  function abandonada(r, pres, now = Date.now()) {
+    const desde = Math.max(r.act || r.creada || 0, r.inicio || 0);
+    const gente = Object.keys(r.jugadores || {}).some((p) => now - (pres[p] || 0) < SIN_GENTE_MS);
+    return (!gente && now - (r.creada || 0) > SIN_GENTE_MS) || (!!desde && now - desde > INACTIVA_MS);
+  }
+  async function cerrarSala(code) {
+    const store = getStore();
+    await store.del(clave(code));
+    await store.del(presKey(code));
+    await store.hdel(LOBBY, [code]);
+  }
+
   // ---------------------------------------------------------- lobby
   async function actualizarLobby(r, pres) {
     if (!def.lobby) return;
     const ctx = contexto(r, { pres });
     const resumen = def.lobby(r, ctx);
     if (!resumen) return getStore().hdel(LOBBY, [r.code]);
-    await getStore().hset(LOBBY, r.code, JSON.stringify({ code: r.code, ...resumen, online: [...ctx.online].length, act: Date.now() }));
+    await getStore().hset(LOBBY, r.code, JSON.stringify({ code: r.code, ...resumen, online: [...ctx.online].length, act: Date.now(), accion: Math.max(r.act || r.creada || 0, r.inicio || 0) }));
   }
 
   async function listarLobby() {
@@ -210,6 +228,7 @@ export function crearJuego(def) {
         continue;
       }
       if (now - s.act > 6 * 3600_000) viejas.push(code);
+      else if (s.accion && now - s.accion > INACTIVA_MS) viejas.push(code);
       else if (now - s.act < 60_000 && s.online > 0) lista.push(s);
     }
     if (viejas.length) await store.hdel(LOBBY, viejas);
@@ -257,6 +276,7 @@ export function crearJuego(def) {
     if (msg && pid) {
       const u = msg.t === 'join' ? await usuarioActual(request) : null;
       const res = await mutar(code, async (rm, ctx) => {
+        rm.act = Date.now();
         if (msg.t === 'join') {
           // el personaje: el de la cuenta, o el que trae el navegador
           agregarJugador(rm, pid, { nombre: u?.nombre || limpiarNombre(msg.nombre), uid: u?.id, look: u?.look || msg.look || null, ficha: fichaDe(u) }, ctx);
@@ -280,6 +300,10 @@ export function crearJuego(def) {
     }
 
     const now = Date.now();
+    if (abandonada(r, pres, now) && !def.publicas?.[code]) {
+      await cerrarSala(code);
+      return json({ noExiste: true, cerrada: true }, 404);
+    }
     // Los que se fueron (más de 3 min sin aparecer) salen de la sala, si el juego lo permite en ese momento
     // (así no quedan salas "llenas" de fantasmas ni con un anfitrión que ya no está).
     if (def.podar) {
