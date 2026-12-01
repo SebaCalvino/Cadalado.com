@@ -78,6 +78,7 @@ async function cargar() {
   try {
     datos = await api('/api/club/tienda?pid=' + encodeURIComponent(pid()));
     pintar(); reloj(); cofre.pintarBoton();
+    $('[data-cargar]').hidden = !datos.creador; // solo la cuenta del creador
     const deSkin = datos.regalos?.find((g) => g.skin);
     if (deSkin) regaloRecibido(deSkin);
   } catch (e) {
@@ -242,30 +243,20 @@ async function usar(id) {
 }
 
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar(); });
-// skin secreta desbloqueada: pantalla negra, la portada y una sola frase
-function revelarSecreta(id, skin) {
-  const el = document.createElement('div');
-  el.className = 'ti-secreta';
-  el.innerHTML = `<div class="ti-secreta-caja"><small>Skin secreta desbloqueada</small><img src="/img/tienda/${esc(id)}.webp" alt=""><h2>${esc(nombre(id))}</h2><p>“${esc(skin?.frase || '')}”</p>${skin?.ciudad ? `<i>Su ciudad: ${esc(skin.ciudad)}</i>` : ''}<div><button class="btn btn-lima" data-poner>Ponérmela</button><button class="btn btn-borde" data-cerrar-sec>Cerrar</button></div></div>`;
-  document.body.append(el);
-  el.querySelector('[data-poner]').onclick = () => { usar(id); el.remove(); };
-  el.querySelector('[data-cerrar-sec]').onclick = () => el.remove();
-}
-// códigos de creador (cada uno se canjea una vez por cuenta)
-$('[data-codigo]').addEventListener('submit', async (e) => {
+// la cuenta del creador: se carga las fichas que quiera (después las regala desde el perfil de cada amigo)
+$('[data-cargar]').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const f = e.currentTarget, input = f.codigo, b = f.querySelector('button');
-  const codigo = input.value.trim();
-  if (!codigo) return input.focus();
+  const f = e.currentTarget, input = f.monto, b = f.querySelector('button');
+  const monto = Math.floor(Number(input.value));
+  if (!(monto > 0)) return input.focus();
   b.disabled = true;
   try {
-    const r = await api('/api/club/tienda/codigo', { pid: pid(), codigo });
+    const r = await api('/api/club/fichas/cargar', { pid: pid(), monto });
     datos.saldo = r.saldo;
-    if (r.mias) datos.mias = r.mias;
     pintar();
     input.value = ''; f.classList.remove('ok'); void f.offsetWidth; f.classList.add('ok');
-    if (r.secreta) { if (r.skin && !datos.skins.some((x) => x.id === r.secreta)) datos.skins.push(r.skin); revelarSecreta(r.secreta, r.skin); b.disabled = false; return; }
-    toast(r.mias ? `¡Código canjeado! Ya tenés todas las skins (${r.skins} nuevas).` : `¡Código canjeado! +${fmt(r.monto)} fichas`);
+    toast(`+${fmt(r.monto)} fichas cargadas`);
+    dispatchEvent(new Event('cadalado:fichas'));
   } catch (err) { toast(err.message, true); }
   b.disabled = false;
 });

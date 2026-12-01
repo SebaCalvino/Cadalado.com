@@ -133,7 +133,7 @@ export async function tienda(pid, u) {
   const tengo = [...new Set([GRATIS, ...(await mias(q)).filter((id) => esDeLaCuenta(id, u)), ...exclusivasDe(u)])];
   return {
     cofre: await estadoCofre(q),
-    saldo: await saldo(q), mias: tengo, rarezas: RAREZAS, cuenta: !!u, regalos: u ? await regalosNuevos(u) : [],
+    saldo: await saldo(q), mias: tengo, rarezas: RAREZAS, cuenta: !!u, creador: esCreador(u), regalos: u ? await regalosNuevos(u) : [],
     skins: [...SKINS, ...DE_EVENTO.filter((x) => x.siempre || tengo.includes(x.id)), ...RETIRADAS.filter((x) => tengo.includes(x.id)), ...SECRETAS.filter((x) => tengo.includes(x.id))],
     deEvento: DE_EVENTO.map((x) => x.id), // las de evento: solo si te la ganaste
     retiradas: RETIRADAS.map((x) => x.id), // las que ya no se venden: solo si ya eran tuyas
@@ -177,18 +177,30 @@ export async function regalar(pid, u, id, para) {
 // Regalar fichas a un amigo: sale de tu saldo y entra al suyo. Con tope por regalo y por día (así nadie
 // vacía cuentas ajenas por error ni se arma una fábrica de fichas con cuentas truchas).
 export const REGALO_FICHAS = { min: 100, max: 50_000, porDia: 100_000 };
+// La cuenta del creador del club: se carga las fichas que quiera y regala sin topes.
+export const CREADORES = ['elcreador'];
+export const esCreador = (u) => !!u?.usuario && CREADORES.includes(String(u.usuario).toLowerCase());
+export const CARGA_MAX = 10_000_000; // por vez (para que un error de tipeo no rompa nada)
+export async function cargarFichas(pid, u, monto) {
+  if (!esCreador(u)) throw err('Esto es solo para la cuenta del creador.', 403);
+  const n = Math.floor(Number(monto));
+  if (!Number.isFinite(n) || n < 1) throw err('Poné cuántas fichas querés cargar.');
+  if (n > CARGA_MAX) throw err(`Como mucho ${CARGA_MAX.toLocaleString('es-AR')} por vez.`);
+  return { saldo: await mover(quien(pid, u.id), n), monto: n };
+}
 export async function regalarFichas(pid, u, para, monto) {
   if (!u) throw err('Para regalar tenés que entrar con tu cuenta.', 401);
   const n = Math.floor(Number(monto));
   if (!Number.isFinite(n) || n < REGALO_FICHAS.min) throw err(`El mínimo es ${REGALO_FICHAS.min} fichas.`);
-  if (n > REGALO_FICHAS.max) throw err(`El máximo por regalo es ${REGALO_FICHAS.max.toLocaleString('es-AR')} fichas.`);
+  const libre = esCreador(u); // el creador regala sin tope
+  if (!libre && n > REGALO_FICHAS.max) throw err(`El máximo por regalo es ${REGALO_FICHAS.max.toLocaleString('es-AR')} fichas.`);
   const otro = await usuarioPorNombre(String(para || ''));
   if (!otro || otro.id === u.id) throw err('Elegí a un amigo.', 404);
   const store = getStore();
   if ((await store.hget(`amigos:${u.id}`, otro.id)) !== 'amigo') throw err('Solo se le regala a tus amigos.', 403);
   const kDia = `regalo-fichas:${u.id}:${diaDeHoy()}`;
   const ya = Number(await store.get(kDia)) || 0;
-  if (ya + n > REGALO_FICHAS.porDia) throw err(`Hoy ya regalaste ${ya.toLocaleString('es-AR')}. El tope es ${REGALO_FICHAS.porDia.toLocaleString('es-AR')} por día.`);
+  if (!libre && ya + n > REGALO_FICHAS.porDia) throw err(`Hoy ya regalaste ${ya.toLocaleString('es-AR')}. El tope es ${REGALO_FICHAS.porDia.toLocaleString('es-AR')} por día.`);
   const restan = await mover(quien(pid, u.id), -n); // si no te alcanza, corta acá
   await store.set(kDia, String(ya + n), 2 * 86400);
   await mover(quien(null, otro.id), n);
@@ -207,14 +219,10 @@ async function regalosNuevos(u) {
   return lista;
 }
 
-// ---------- códigos de creador: cada código se canjea una sola vez por cuenta ----------
-const CODIGOS = { opusreligioso: 40_000, ad1min: 100_000, quieneschapamax: 'todas-las-skins', quierolaskin: 'todas-conseguibles' };
-// quierolaskin: todas las que se pueden conseguir jugando (tienda, míticas fijas, Steve y también la paloma del
-// evento); nunca las secretas ni las de una sola cuenta. Como el de arriba, le llegan solas las que se sumen después.
-// (Poppy no: solo se gana ganándole en Imposible)
+// ---------- canje: ya no hay códigos de creador (se sacaron de la tienda). Quien ya había canjeado
+// quieneschapamax o quierolaskin conserva lo suyo (y le siguen llegando las nuevas, ver mias()).
+// Queda solo la frase de las skins secretas.
 function TODAS_CONSEGUIBLES() { const no = new Set([...SECRETAS.map((x) => x.id), ...Object.keys(EXCLUSIVAS), 'poppy']); return [...SKINS, ...DE_EVENTO].map((s) => s.id).filter((id) => !no.has(id)); }
-// quieneschapamax: todas las de la tienda (también las míticas fijas, Peter Griffin y Warden) y Steve; nunca la paloma
-// (se gana con las misiones) ni las secretas
 function TODAS_DEL_CODIGO() { const no = new Set([...DE_EVENTO.filter((x) => !x.siempre), ...SECRETAS].map((x) => x.id)); return [...SKINS.map((s) => s.id), ...DE_EVENTO.filter((x) => x.siempre).map((x) => x.id)].filter((id) => !no.has(id)); }
 export async function canjear(pid, u, codigo) {
   // ¿es la frase de una skin secreta?
@@ -229,25 +237,7 @@ export async function canjear(pid, u, codigo) {
     await store.set(clave(q), JSON.stringify(nuevas));
     return { saldo: await saldo(q), mias: await mias(q), secreta, skin: SECRETAS.find((x) => x.id === secreta) };
   }
-  const c = String(codigo || '').trim().toLowerCase();
-  const premio = Object.hasOwn(CODIGOS, c) ? CODIGOS[c] : null;
-  if (!premio) throw err('Ese código no existe.', 404);
-  if (!u) throw err('Para canjear códigos tenés que entrar con tu cuenta.', 401);
-  const store = getStore(), marca = `codigo:${c}:${u.id}`;
-  if (!(await store.setNX(marca, '1', 3650 * 86400 * 1000))) throw err('Ya canjeaste ese código.');
-  const q = quien(pid, u.id);
-  try {
-    if (premio === 'todas-las-skins' || premio === 'todas-conseguibles') {
-      const tengo = JSON.parse((await store.get(clave(q))) || '[]');
-      const miasNuevas = [...new Set([...tengo, ...(premio === 'todas-conseguibles' ? TODAS_CONSEGUIBLES() : TODAS_DEL_CODIGO())])];
-      await store.set(clave(q), JSON.stringify(miasNuevas));
-      return { saldo: await saldo(q), mias: await mias(q), skins: miasNuevas.length - tengo.length };
-    }
-    return { saldo: await mover(q, premio), monto: premio };
-  } catch (e) {
-    await store.del(marca).catch(() => {});
-    throw e;
-  }
+  throw err('Ese código no existe.', 404);
 }
 
 // ---------- cofre diario: una vez por día, una skin de un pool secreto de 12 que cambia cada día ----------

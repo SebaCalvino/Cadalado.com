@@ -140,11 +140,14 @@ test('misiones: el podio lista a los que completaron, en orden', async () => {
   assert.equal(e.podio.total, antes + 2);
 });
 
-test('tienda: el código quieneschapamax no da la paloma ni las secretas', async () => {
+test('tienda: quien ya había canjeado quieneschapamax conserva las skins (sin la paloma ni las secretas)', async () => {
   const c = cliente('13.0.0.' + Math.floor(Math.random() * 200));
-  await c('POST', '/registro', { usuario: 'qc' + rnd(), nombre: 'Q', clave: 'clave123' });
+  const usuario = 'qc' + rnd();
+  await c('POST', '/registro', { usuario, nombre: 'Q', clave: 'clave123' });
+  const uid = await getStore().get(`uname:${usuario}`);
+  await getStore().set(`codigo:quieneschapamax:${uid}`, '1');
   const pid = 'pid-' + rnd() + rnd();
-  const r = await c('POST', '/tienda/codigo', { pid, codigo: 'quieneschapamax' });
+  const r = await c('GET', `/tienda?pid=${pid}`);
   assert.equal(r.status, 200);
   assert.ok(!r.data.mias.includes('paloma'));
   assert.ok(!r.data.mias.includes('asman') && !r.data.mias.includes('cyborg'));

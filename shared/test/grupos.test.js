@@ -136,27 +136,13 @@ test('premios: cada partida deja fichas, más si ganás, con tope diario', async
   assert.equal(await premiar(pid, null, 'victoria'), 0, 'pasado el tope no paga');
 });
 
-test('tienda: códigos de creador, una sola vez por cuenta', async () => {
+test('tienda: los códigos de creador ya no existen; el creador carga fichas por la API', async () => {
   const a = cliente('11.0.0.31');
   const pid = 'pidcodigo' + rnd();
-  assert.equal((await a('POST', '/tienda/codigo', { pid, codigo: 'Opusreligioso' })).status, 401, 'sin cuenta no');
   await a('POST', '/registro', { usuario: 'cod' + rnd(), nombre: 'Coco', clave: 'clave123' });
-  let r = await a('POST', '/tienda/codigo', { pid, codigo: ' opusRELIGIOSO ' });
-  assert.equal(r.data.monto, 40_000);
-  assert.equal(r.data.saldo, 8_000 + 40_000);
-  assert.equal((await a('POST', '/tienda/codigo', { pid, codigo: 'Opusreligioso' })).status, 400, 'otra vez no');
-  r = await a('POST', '/tienda/codigo', { pid, codigo: 'Ad1min' });
-  assert.equal(r.data.saldo, 148_000);
-  r = await a('POST', '/tienda/codigo', { pid, codigo: ' QuienesChapaMax ' });
-  const { SKINS } = await import('../tienda.js');
-  assert.equal(r.status, 200);
-  assert.deepEqual(new Set(r.data.mias), new Set(['chapa', ...SKINS.map((s) => s.id), 'esteban']));
-  assert.equal(r.data.skins, SKINS.length + 1); // todas las de la tienda (con Peter Griffin y Warden) y Steve
-  assert.equal(r.data.saldo, 148_000, 'el código de skins no altera las fichas');
-  const guardadas = await a('GET', `/tienda?pid=${pid}`);
-  assert.deepEqual(new Set(guardadas.data.mias), new Set(['chapa', ...SKINS.map((s) => s.id), 'esteban']), 'las skins persisten al recargar');
-  assert.equal((await a('POST', '/tienda/codigo', { pid, codigo: 'quieneschapamax' })).status, 400);
-  assert.equal((await a('POST', '/tienda/codigo', { pid, codigo: 'cualquiera' })).status, 404);
+  for (const codigo of ['Opusreligioso', 'Ad1min', 'QuienesChapaMax', 'quierolaskin']) assert.equal((await a('POST', '/tienda/codigo', { pid, codigo })).status, 404, codigo);
+  assert.equal((await a('POST', '/fichas/cargar', { pid, monto: 1000 })).status, 403, 'una cuenta común no se carga fichas');
+  assert.equal((await a('GET', `/tienda?pid=${pid}`)).data.creador, false);
 });
 
 test('lobby: consultas simultáneas no pierden gestos ni cambios de look', async () => {
@@ -302,13 +288,26 @@ test('fichas: se regalan solo a amigos, con mínimo, máximo y tope por día', a
   assert.ok(r.data.muro.some((n) => n.tipo === 'fichas' && n.monto === 3_000));
 });
 
-test('tienda: el código quierolaskin da todas las skins conseguibles (con la paloma), nunca las secretas', async () => {
-  const { canjear, SKINS, DE_EVENTO, SECRETAS } = await import('../tienda.js');
+test('tienda: ya no hay códigos de creador; el creador se carga fichas y regala sin tope', async () => {
+  const { canjear, cargarFichas, regalarFichas, CARGA_MAX } = await import('../tienda.js');
   const u = { id: 'qls' + rnd(), usuario: 'qls' };
-  const r = await canjear('pidqls' + rnd(), u, 'QuieroLaSkin');
-  for (const s of [...SKINS, ...DE_EVENTO]) if (s.id !== 'cyborg' && s.id !== 'poppy') assert.ok(r.mias.includes(s.id), `tiene ${s.id}`);
-  assert.ok(!r.mias.includes('poppy'), 'Poppy solo se gana ganándole en Imposible');
-  for (const s of SECRETAS) assert.ok(!r.mias.includes(s.id), `no tiene la secreta ${s.id}`);
-  assert.ok(r.mias.includes('paloma') && r.mias.includes('guardian') && r.mias.includes('esteban'));
-  await assert.rejects(canjear('pidqls2', u, 'quierolaskin'), /Ya canjeaste/);
+  for (const c of ['quierolaskin', 'quieneschapamax', 'opusreligioso', 'ad1min']) await assert.rejects(canjear('pidqls' + rnd(), u, c), /no existe/);
+  await assert.rejects(cargarFichas('pidqls' + rnd(), u, 1000), /solo para la cuenta del creador/);
+  const yo = { id: 'creador' + rnd(), usuario: 'elcreador', nombre: 'El creador' };
+  const pid = 'pidcreador' + rnd();
+  let r = await cargarFichas(pid, yo, 500_000);
+  assert.equal(r.saldo, 508_000);
+  await assert.rejects(cargarFichas(pid, yo, CARGA_MAX + 1), /Como mucho/);
+  await assert.rejects(cargarFichas(pid, yo, 0), /Poné cuántas/);
+  // regala más que el tope común (50.000 por vez, 100.000 por día) a un amigo
+  const amigo = { id: 'amigocre' + rnd(), usuario: 'amigocre' + rnd(), nombre: 'Amigo' };
+  const { getStore } = await import('../store.js');
+  const s = getStore();
+  await s.set(`u:${amigo.id}`, JSON.stringify(amigo));
+  await s.set(`uname:${amigo.usuario}`, amigo.id);
+  await s.hset(`amigos:${yo.id}`, amigo.id, 'amigo');
+  r = await regalarFichas(pid, yo, amigo.usuario, 300_000);
+  assert.equal(r.monto, 300_000);
+  r = await regalarFichas(pid, yo, amigo.usuario, 150_000);
+  assert.equal(r.saldo, 58_000);
 });
