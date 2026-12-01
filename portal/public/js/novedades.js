@@ -7,32 +7,32 @@ import { fotoDe } from '/comun/foto.js';
 
 // La primera es la más nueva. Cambiar VERSION cuando se agreguen novedades (así se vuelve a mostrar).
 // El creador puede borrar cualquiera desde la pantalla de novedades (queda oculta para todos).
-const VERSION = '2026-12-01';
+const VERSION = '2026-12-01b';
 const CLAVE = 'cadalado.novedades.vistas';
 let NOVEDADES = [
   {
     id: 'haxball-original', etiqueta: 'Juego renovado', color: '#4fd1c5',
-    titulo: 'Haxball, como el original',
-    texto: 'Tu jugador responde al toque aunque no seas el anfitrión, la pelota sale con comba (y se pone roja cuanto más efecto lleva) y cada sala elige tamaño de pelota, velocidad y fuerza de patada. Hay futsal con piso gris, salida con posiciones y bots que eligís para cada equipo.',
+    titulo: 'Cambios en Haxball',
+    puntos: ['Tu jugador responde al instante', 'Comba: la pelota se pone roja con el efecto', 'Reglas: tamaño de pelota, velocidad y patada', 'Futsal, salida con posiciones y bots por equipo'],
     imagenes: ['/img/haxball-poster.webp?v=4'], accion: { texto: 'Jugar', href: '/haxball/' },
   },
   {
     id: 'voz', etiqueta: 'El club', color: '#c5f04a',
     titulo: 'Chat de voz en tu lobby',
-    texto: 'Sumate al chat de voz desde el botón de abajo a la izquierda y hablá con tu lobby por el micrófono, en la lobby y adentro de todos los juegos. Al pasar de un juego a otro se reconecta solo.',
+    puntos: ['Hablá con tu lobby por micrófono', 'Anda en la lobby y en todos los juegos', 'Se reconecta solo al cambiar de juego'],
     avisos: [['dobro', 'Dobro', 'se sumó al chat de voz', 'Chat de voz'], ['maica', 'Maica', 'está hablando', 'Chat de voz'], ['teo', 'Teo Perles', 'silenció su micrófono', 'Chat de voz']],
     mini: '/img/personajes/dobro.webp', imagenes: [], accion: { texto: 'Ir a la lobby', href: '/' },
   },
   {
     id: 'dobro-regala', etiqueta: 'Casino', color: '#f2c94c',
     titulo: 'Dobro regala fichas',
-    texto: 'Todos los días Dobro te regala 5.000 fichas en el casino, y si te quedás seco la casa te deja en 5.000. Además cada partida que jugás paga más: 1.500 por ganar, 800 por empatar y 500 por perder.',
+    puntos: ['5.000 fichas gratis todos los días', 'Si te quedás seco, la casa te deja en 5.000', 'Más premio por jugar: 1.500 si ganás'],
     imagenes: ['/img/casino-poster.webp?v=4'], accion: { texto: 'Ir al casino', href: '/casino/' },
   },
   {
     id: 'tu-skin', etiqueta: 'Casillero', color: '#ff4fa3',
     titulo: 'Tu skin en todos los juegos',
-    texto: 'Ya no se elige personaje en cada juego: jugás con la skin que tenés puesta en el Casillero. La rueda de gestos (B) es nueva y tu perfil ahora muestra cuántas horas jugaste a cada juego.',
+    puntos: ['Jugás con la skin del Casillero', 'Rueda de gestos (B) nueva', 'Horas jugadas por juego en tu perfil'],
     modelo: 'brunorot', fondo: '/img/tienda/brunorot.webp', mini: '/img/personajes/brunorot.webp',
     imagenes: ['/img/tienda/brunorot.webp'], accion: { texto: 'Ir al casillero', href: '/personaje' },
   },
@@ -90,7 +90,7 @@ export async function abrirNovedades() {
     soltarVisor();
     grande.style.setProperty('--c', n.color);
     grande.innerHTML = `<div class="nv-arte">${arte(n)}</div><div class="nv-sombra"></div>
-      <div class="nv-texto"><span class="nv-tag">${esc(n.etiqueta)}</span><h2>${esc(n.titulo)}</h2><p>${esc(n.texto)}</p>
+      <div class="nv-texto"><span class="nv-tag">${esc(n.etiqueta)}</span><h2>${esc(n.titulo)}</h2>${n.puntos ? `<ul class="nv-puntos">${n.puntos.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p>${esc(n.texto)}</p>`}
       ${n.accion ? `<button class="nv-accion" data-accion>${esc(n.accion.texto)}</button>` : ''}${soyCreador ? '<button class="nv-borrar" data-borrar-nov title="Solo el creador">Borrar esta novedad</button>' : ''}</div>`;
     grande.classList.remove('entra'); void grande.offsetWidth; grande.classList.add('entra');
     const lugar3d = grande.querySelector('[data-3d]');
