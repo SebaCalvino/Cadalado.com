@@ -8,6 +8,8 @@ document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-
 // misión de Esteban: el primer mensaje en el muro (con cuenta) te da su skin
 const premioEsteban = (r) => { if (r?.premio === 'esteban') toast('¡Misión cumplida! Steve ya es tuyo: ponételo en el casillero. ¿Por qué todo es cuadrado?'); };
 import { fotoDe, INSIGNIA } from '/comun/foto.js';
+// confirmaciones con el estilo del sitio (no el cartel del navegador)
+const pregunta = async (texto) => (await import('/comun/confirmar.js')).confirmar({ titulo: texto, si: 'Sí', peligro: /borrar|eliminar|quitar|denunciar/i.test(texto) });
 
 const dispositivo = pidDe('cadalado.dispositivo');
 const guardado = (k, def) => {
@@ -367,7 +369,7 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
     }
     const br = e.target.closest('[data-borrar-resp]');
     if (br) {
-      if (!confirm('¿Borrar este comentario?')) return;
+      if (!await pregunta('¿Borrar este comentario?')) return;
       try {
         const d = await api('/api/club/muro/respuestas/borrar', conZ({ id, rid: br.dataset.borrarResp }));
         if (p) p.respuestas = d.respuestas;
@@ -410,7 +412,7 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
       return;
     }
     if (e.target.closest('[data-denunciar]') && p) {
-      if (!confirm('¿Denunciar esta publicación por contenido inadecuado? Con varias denuncias se oculta hasta que la revise un admin.')) return;
+      if (!await pregunta('¿Denunciar esta publicación por contenido inadecuado? Con varias denuncias se oculta hasta que la revise un admin.')) return;
       try {
         const r = await api('/api/club/muro/denunciar', conZ({ id }));
         alert(r.ya ? 'Ya la habías denunciado.' : r.oculta ? 'Gracias. La publicación quedó oculta hasta que la revise un admin.' : 'Gracias por avisar. Un admin la va a revisar.');
@@ -449,7 +451,7 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
       return;
     }
     if (e.target.closest('[data-borrar]')) {
-      if (!confirm('¿Borrar esta publicación?')) return;
+      if (!await pregunta('¿Borrar esta publicación?')) return;
       try {
         await api('/api/club/muro/borrar', conZ({ id, clave: claves[id] }));
         delete claves[id];
@@ -571,7 +573,7 @@ export async function montarSugerencias(raiz) {
         x.votos = r.votos;
         pintar();
       } else if (e.target.closest('[data-borrar]')) {
-        if (!confirm('¿Borrar esta idea?')) return;
+        if (!await pregunta('¿Borrar esta idea?')) return;
         await api('/api/club/sugerencias/borrar', { id, clave: sugClaves[id] });
         delete sugClaves[id];
         guardar('cadalado.sug.claves', sugClaves);

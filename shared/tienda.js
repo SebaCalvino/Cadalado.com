@@ -174,6 +174,19 @@ export const REGALO_FICHAS = { min: 100, max: 50_000, porDia: 100_000 };
 // La cuenta del creador del club: se carga las fichas que quiera y regala sin topes.
 export const CREADORES = ['elcreador'];
 export const esCreador = (u) => !!u?.usuario && CREADORES.includes(String(u.usuario).toLowerCase());
+// El creador le pone a alguien una skin escondida (de las que se sacaron del juego): queda suya y puesta.
+export async function ponerEscondida(u, usuario, skin) {
+  if (!esCreador(u)) throw err('Esto es solo para la cuenta del creador.', 403);
+  if (!ESCONDIDAS.some((x) => x.id === skin)) throw err('Esa skin no está entre las escondidas.');
+  const otro = await usuarioPorNombre(String(usuario || ''));
+  if (!otro) throw err('No existe ese usuario.', 404);
+  const store = getStore(), q = quien(null, otro.id);
+  const tengo = JSON.parse((await store.get(clave(q))) || '[]');
+  if (!tengo.includes(skin)) await store.set(clave(q), JSON.stringify([...tengo, skin]));
+  const { guardarLook } = await import('./cuenta.js');
+  await guardarLook(otro, { ...(otro.look || {}), npc: skin });
+  return { ok: true, usuario: otro.usuario, skin };
+}
 export const CARGA_MAX = 10_000_000; // por vez (para que un error de tipeo no rompa nada)
 export async function cargarFichas(pid, u, monto) {
   if (!esCreador(u)) throw err('Esto es solo para la cuenta del creador.', 403);

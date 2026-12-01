@@ -102,3 +102,41 @@ a.hx-modo:hover{border-color:#4fd1c5;transform:translateX(3px)}
 .hx-regla button{border:1px solid #3a4034;background:#1d211b;color:#e9e6da;border-radius:8px;padding:6px 10px;font:700 13px Barlow,sans-serif;cursor:pointer}
 .hx-regla button.on{background:#4fd1c5;border-color:#4fd1c5;color:#0d1513}
 .hx-regla button:disabled{cursor:default;opacity:.75}
+
+/* inicio: crear sala y salas abiertas */
+.hx-inicio{display:grid;grid-template-columns:minmax(280px,1fr) minmax(320px,1.35fr);gap:16px;align-items:start}
+@media (max-width:860px){.hx-inicio{grid-template-columns:1fr}}
+.hx-crear{display:grid;gap:12px;padding:20px;border-radius:16px;background:linear-gradient(160deg,#173a36,#141a17 70%);border:1px solid #4fd1c566;box-shadow:0 18px 40px #0007}
+.hx-crear-ic{width:64px;color:#4fd1c5}.hx-crear-ic svg{width:64px;height:auto;display:block}
+.hx-crear-tx b{display:block;font:900 30px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#fff}
+.hx-crear-tx span{color:#cfc9bd;font-size:14px}
+.hx-publica{display:flex;gap:8px;align-items:center;font-size:14px;color:#e9e6da}.hx-publica input{accent-color:#4fd1c5;width:16px;height:16px}
+.hx-salas-caja{padding:16px;border-radius:16px;background:#141713e6;border:1px solid #ffffff1a;box-shadow:0 18px 40px #0007;min-width:0}
+.hx-salas-caja header{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.hx-salas-caja h2{margin:0;font:900 24px 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.hx-total{color:#9aa08f;font:600 12px 'JetBrains Mono',monospace}
+.hx-codigo{margin-left:auto;display:flex;border:1px solid #3a4034;border-radius:10px;overflow:hidden}
+.hx-codigo input{width:110px;background:#0f110e;border:0;color:#fff;padding:7px 10px;font:700 13px 'JetBrains Mono',monospace;text-transform:uppercase;outline:none}
+.hx-codigo button{border:0;background:#2b3126;color:#c5f04a;padding:0 12px;font-weight:900;cursor:pointer}
+.hx-salas{display:grid;gap:8px;max-height:min(52vh,460px);overflow:auto;padding-right:2px}
+.hx-sala{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#1d211b;border:1px solid #2c3229;color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+.hx-sala:hover{border-color:#4fd1c5;transform:translateX(2px)}
+.hx-sala-mini{flex:none;width:52px;height:36px;border-radius:7px;background:#6e8958;display:grid;place-items:center}
+.hx-sala.jugando .hx-sala-mini{background:#5a7a49;box-shadow:0 0 0 2px #c5f04a55}
+.hx-sala-mini svg{width:44px;height:30px;fill:none;stroke:#e8f2df;stroke-width:2}
+.hx-sala .q{flex:1;min-width:0}
+.hx-sala .q b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.hx-sala .q small{color:#9aa08f;font-size:12.5px}
+.hx-estado{font-style:normal;font-weight:700;color:#4fd1c5;margin-right:4px}
+.hx-sala.jugando .hx-estado{color:#c5f04a}
+.hx-conectados{display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:#0f110e;font:800 14px 'JetBrains Mono',monospace;color:#e9e6da}
+.hx-conectados i{width:8px;height:8px;border-radius:50%;background:#4be36a;box-shadow:0 0 8px #4be36a}
+/* bots dentro de cada equipo */
+.hx-eq li.hx-bot span i{font-style:normal;margin-left:4px;padding:1px 5px;border-radius:5px;background:#ffffff1a;color:#cfc9bd;font:800 9px/1.4 'JetBrains Mono',monospace;letter-spacing:.06em}
+.hx-eq li.hx-bot{position:relative}
+.hx-bot-x{margin-left:auto;width:26px;height:26px;border-radius:50%;border:1px solid #ffffff26;background:#0f110e;color:#e9e6da;font:800 16px/1 sans-serif;cursor:pointer;flex:none}
+.hx-bot-x:hover{border-color:#ff6b5a;color:#ff6b5a}
+.hx-mas-bot{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:8px 0;padding:9px 10px;border-radius:10px;border:2px dashed #ffffff33;background:transparent;color:#e9e6da;font:800 14px 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:border-color .15s,background .15s}
+.hx-mas-bot span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#ffffff1a;font-size:16px}
+.hx-eq.rojo .hx-mas-bot:hover{border-color:#E56E56;background:#E56E5614}
+.hx-eq.azul .hx-mas-bot:hover{border-color:#5689E5;background:#5689E514}

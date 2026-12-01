@@ -334,7 +334,8 @@ a.novedad:hover { transform: translateY(-4px); }
 .msg.mio { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: var(--lima); color: #16200a; }
 .msg small { display: block; font-size: 12px; opacity: .7; }
 .msg a { text-decoration: underline; font-weight: 700; }
-.chat-form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--borde); }
+.chat-form { display: flex; align-items: flex-end; gap: 8px; padding: 12px; border-top: 1px solid var(--borde); }
+.chat-form textarea { flex: 1; resize: none; overflow: hidden; line-height: 1.35; min-height: 44px; max-height: 160px; font: inherit; box-sizing: border-box; }
 .chat-form .entrada { padding: 11px 13px; }
 
 /* ---------- aviso flotante ---------- */
@@ -443,3 +444,6 @@ a.novedad:hover { transform: translateY(-4px); }
 .msg-editar textarea{resize:none;border:0;border-radius:8px;padding:7px 9px;font:inherit;background:rgba(255,255,255,.12);color:inherit;outline:2px solid rgba(0,0,0,.18)}
 .msg.mio .msg-editar textarea{background:rgba(255,255,255,.55);color:#16200a}
 .msg-editar>div{display:flex;justify-content:flex-end;gap:10px;font-size:12px}
+/* avatares con foto (o la cara del personaje): llenan el círculo */
+.avatar.foto { padding: 0; overflow: hidden; }
+.avatar.foto > img, .avatar.foto > svg { width: 100%; height: 100%; object-fit: cover; display: block; }

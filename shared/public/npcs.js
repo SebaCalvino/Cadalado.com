@@ -135,7 +135,7 @@ export const NPCS = [
   {
     id: 'claude',
     nombre: 'Claude',
-    look: { estilo: 'meshy', piel: '#d97757', pelo: { estilo: 'calvo', color: '#d97757' }, ojos: '#2b1a12', cuerpo: 'normal', ropa: { remera: '#c4623f', pantalon: '#a84f30' }, genero: 'h', liso: true },
+    look: { foto: 'claude',  estilo: 'meshy', piel: '#d97757', pelo: { estilo: 'calvo', color: '#d97757' }, ojos: '#2b1a12', cuerpo: 'normal', ropa: { remera: '#c4623f', pantalon: '#a84f30' }, genero: 'h', liso: true },
     frases: [
       'Yo armé este juego. Ahora solo miro cómo se divierten.',
       'Si encuentran un bug, era una función.',
@@ -148,13 +148,13 @@ export const NPCS = [
   {
     id: 'capitan',
     nombre: 'Capitán Mate',
-    look: { estilo: 'meshy', piel: '#e3b48f', pelo: { estilo: 'corto', color: '#2b1a10' }, ojos: '#3b6e3b', cuerpo: 'normal', capa: '#2f8f4e', antifaz: '#123d22', ropa: { remera: '#f2c94c', pantalon: '#2f8f4e' }, genero: 'h' },
+    look: { foto: 'capitan',  estilo: 'meshy', piel: '#e3b48f', pelo: { estilo: 'corto', color: '#2b1a10' }, ojos: '#3b6e3b', cuerpo: 'normal', capa: '#2f8f4e', antifaz: '#123d22', ropa: { remera: '#f2c94c', pantalon: '#2f8f4e' }, genero: 'h' },
     frases: ['¡El Capitán Mate llegó para salvar la ronda!', 'Con agua a 80 grados, ni un grado más.', '¡Ningún pibe se queda sin mate!', '¡Mi superpoder es cebar rápido!'],
   },
   {
     id: 'chapa',
     nombre: 'Chapa Max',
-    look: { estilo: 'meshy', piel: '#b9c2cc', pelo: { estilo: 'calvo', color: '#000' }, ojos: '#38d9e6', cuerpo: 'normal', robot: true, ropa: { remera: '#8a96a3', pantalon: '#5d6773' }, genero: 'h' },
+    look: { foto: 'chapa',  estilo: 'meshy', piel: '#b9c2cc', pelo: { estilo: 'calvo', color: '#000' }, ojos: '#38d9e6', cuerpo: 'normal', robot: true, ropa: { remera: '#8a96a3', pantalon: '#5d6773' }, genero: 'h' },
     frases: ['Soy Chapa Max. Hecho de chapa y ganas.', 'Bip bup. Calculando la victoria.', 'Necesito aceite. Y un abrazo.', 'Mi batería está al 3%. Igual corro.'],
   },
   {
@@ -567,7 +567,9 @@ SECRETOS.push({
   },
   frases: ['¿Querés jugar?', 'Te estaba esperando, {jugador}.', 'Abrazo gratis. Bueno, no tan gratis.', 'En el inframundo no se cobra falta.', 'Cuatro metros de amor.', 'Me ganaste una vez. Una.'],
 });
-export const POR_ID = Object.fromEntries([...NPCS, ...SECRETOS].map((n) => [n.id, n]));
+// Los retirados no salen en ningún listado, pero se pueden dibujar si el creador se los pone a alguien.
+import { RETIRADOS } from './npcs-retirados.js';
+export const POR_ID = Object.fromEntries([...RETIRADOS, ...NPCS, ...SECRETOS].map((n) => [n.id, n]));
 
 // Personajes que aparecen como bots en Make it Meme (además de los NPC de arriba).
 export const LOOKS_EXTRA = {

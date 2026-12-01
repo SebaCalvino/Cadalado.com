@@ -103,11 +103,19 @@ function pintar(p = u.perfil) {
   // estadísticas y partidas
   const r = datos.resumen;
   const pct = r.jugadas ? Math.round((r.victorias / r.jugadas) * 100) : 0;
+  // horas de juego: total y por juego (se cuentan mientras estás en una sala)
+  const t = datos.tiempo || {}, totalSeg = Object.values(t).reduce((a, b) => a + b, 0);
+  const horas = (seg) => (seg >= 3600 ? `${(seg / 3600).toFixed(seg >= 36000 ? 0 : 1).replace('.', ',')} h` : `${Math.max(seg ? 1 : 0, Math.round(seg / 60))} min`);
   $('[data-stats]').innerHTML = `
+    <div class="stat lima"><b>${horas(totalSeg)}</b><span>Jugadas</span></div>
     <div class="stat"><b>${r.jugadas}</b><span>Partidas</span></div>
-    <div class="stat lima"><b>${r.victorias}</b><span>Victorias</span></div>
-    <div class="stat"><b>${r.derrotas}</b><span>Derrotas</span></div>
+    <div class="stat"><b>${r.victorias}</b><span>Victorias</span></div>
     <div class="stat"><b>${pct}%</b><span>Efectividad</span></div>`;
+  const porJuego = Object.entries(t).filter(([, v]) => v >= 60).sort((a, b) => b[1] - a[1]);
+  const max = porJuego[0]?.[1] || 1;
+  $('[data-horas]').innerHTML = porJuego.length
+    ? porJuego.map(([id, v]) => { const jj = juego(id) || { nombre: id, color: '#888' }; return `<div class="pf-hora" style="--color:${jj.color}"><span>${esc(jj.nombre)}</span><i style="width:${Math.max(6, (v / max) * 100)}%"></i><b>${horas(v)}</b></div>`; }).join('')
+    : '<div class="vacio">Todavía no hay horas registradas. Se cuentan jugando online.</div>';
   $('[data-ultimas]').innerHTML = datos.ultimas.length
     ? datos.ultimas.map((h) => {
         const jj = juego(h.juego) || { nombre: h.juego, color: '#888' };
@@ -123,7 +131,7 @@ function pintarAcciones() {
   const el = $('[data-acciones]');
   document.querySelectorAll('[data-cambiar]').forEach((b) => b.classList.toggle('hidden', !esMio()));
   if (esMio()) {
-    el.innerHTML = `<button class="btn btn-lima btn-chico" data-editar>Editar perfil</button><a class="btn btn-borde btn-chico" href="/personaje">Tu personaje</a><a class="btn btn-borde btn-chico" href="#amigos" data-ir-club="amigos">Amigos</a><a class="btn btn-borde btn-chico" href="#chats" data-ir-club="chats">Chats</a>`;
+    el.innerHTML = `<button class="btn btn-lima btn-chico" data-editar>Editar perfil</button><a class="btn btn-borde btn-chico" href="/personaje">Tu personaje</a>`;
     montarClub();
     return;
   }
@@ -362,18 +370,28 @@ cargar();
 
 // Tu historial completo, amigos, chats y cuenta viven abajo de tu perfil (antes era la página /club).
 let clubMontado = false;
+// El perfil se ve solo; Historial, Amigos, Chats y Cuenta se abren desde el menú de arriba (/perfil#chats…),
+// cada uno en pantalla completa, sin las pestañas.
+const SECCIONES = { historial: 'Historial', amigos: 'Amigos', chats: 'Chats', cuenta: 'Cuenta' };
+function aplicarModo() {
+  const sec = location.hash.slice(1).split(':')[0];
+  const enSeccion = !!SECCIONES[sec] && clubMontado;
+  document.body.classList.toggle('pf-modo-seccion', enSeccion);
+  document.querySelector('[data-club]')?.classList.toggle('hidden', !enSeccion);
+  const t = document.querySelector('[data-seccion-titulo]');
+  if (t) t.textContent = SECCIONES[sec] || '';
+}
+addEventListener('hashchange', () => { aplicarModo(); if (clubMontado) document.querySelector(`[data-club] [data-tab="${location.hash.slice(1).split(':')[0]}"]`)?.click(); });
 function montarClub() {
   if (clubMontado) return;
   clubMontado = true;
   const bloque = document.querySelector('[data-club]');
-  bloque.classList.remove('hidden');
-  const conHash = location.hash.length > 1;
-  import('./club.js').then(() => { if (conHash) setTimeout(() => bloque.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250); });
+  aplicarModo();
+  import('./club.js');
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-ir-club]');
     if (!a) return;
     e.preventDefault();
-    bloque.querySelector(`[data-tab="${a.dataset.irClub}"]`)?.click();
-    bloque.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    location.hash = a.dataset.irClub;
   });
 }

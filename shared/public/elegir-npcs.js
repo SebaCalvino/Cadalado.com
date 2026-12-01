@@ -28,6 +28,9 @@ const CSS = `
 .en-npc .en-av{width:64px;height:64px;border-radius:50%;overflow:hidden;background:#2b3126;display:block;transition:transform .2s}
 .en-npc .en-av svg{width:100%;height:100%;display:block}
 .en-npc b{font:800 15px/1.05 'Barlow Condensed',sans-serif;text-transform:uppercase;text-align:center}
+.en-npc .en-rar{font:700 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--rar,#9aa4ad)}
+.en-npc[data-rar]{border-color:color-mix(in srgb,var(--rar) 45%,#2f352b);background:linear-gradient(180deg,color-mix(in srgb,var(--rar) 16%,#20241d),#20241d 70%)}
+.en-npc[data-rar] .en-av{box-shadow:0 0 0 2px var(--rar)}
 .en-npc i{position:absolute;top:6px;right:6px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;display:none;place-items:center;background:var(--en);color:#141413;font:800 13px/1 'JetBrains Mono',monospace;font-style:normal}
 .en-npc .en-menos{position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;border:1px solid #4a5143;background:#141713;color:#f4f1ea;font:800 16px/1 sans-serif;display:none;place-items:center;cursor:pointer}
 .en-npc.on{border-color:var(--en);background:color-mix(in srgb,var(--en) 14%,#20241d)}
@@ -48,6 +51,17 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.en-capa,.en-caja,.en-npc{animation:none}}
 `;
 
+// rareza de cada personaje (la misma de la tienda); se pide una vez y queda
+let rarezas = null;
+const pedirRarezas = () => (rarezas ??= fetch('/api/club/rarezas').then((r) => r.json()).catch(() => ({ rarezas: {}, de: {} })));
+function pintarRarezas(raiz) {
+  pedirRarezas().then(({ rarezas: R = {}, de = {} }) => raiz.querySelectorAll('.en-npc[data-id]').forEach((b) => {
+    const r = R[de[b.dataset.id]];
+    if (!r || b.dataset.rar) return;
+    b.dataset.rar = de[b.dataset.id]; b.style.setProperty('--rar', r.color);
+    b.querySelector('b').insertAdjacentHTML('afterend', `<span class="en-rar">${r.nombre}</span>`);
+  }));
+}
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // Texto del botón que abre el selector (igual en todos los juegos).
@@ -125,7 +139,32 @@ export function abrirAgregarBots({ ids = [], azar = 0, max = 8, color = '#c5f04a
   document.addEventListener('keydown', tecla, true);
   document.body.append(capa);
   pintar();
+  pintarRarezas(capa);
   capa.querySelector('[data-listo]').focus();
+}
+
+// Elegir UN bot (por ejemplo, para sumarlo a un equipo): se toca un personaje (o "al azar") y listo.
+export function elegirBot({ titulo = 'Sumar un bot', etiqueta = 'Personajes del club', color = '#c5f04a', alElegir = () => {} } = {}) {
+  if (document.querySelector('.en-capa')) return;
+  if (!document.getElementById('en-estilos')) { const st = document.createElement('style'); st.id = 'en-estilos'; st.textContent = CSS; document.head.append(st); }
+  const capa = document.createElement('div');
+  capa.className = 'en-capa';
+  capa.style.setProperty('--en', color);
+  capa.innerHTML = `<div class="en-caja" role="dialog" aria-modal="true" aria-label="${esc(titulo)}">
+    <header><div><span class="en-etq">${esc(etiqueta)}</span><h2>${esc(titulo)}</h2></div><button type="button" class="en-x" data-cerrar aria-label="Cerrar">&times;</button></header>
+    <p class="en-ayuda">Tocá el personaje que querés sumar.</p>
+    <div class="en-grilla"><button type="button" class="en-npc" style="--i:0" data-elegir="azar"><span class="en-av" style="display:grid;place-items:center;font:900 30px 'Barlow Condensed',sans-serif;color:var(--en)">?</span><b>Al azar</b></button>${NPCS.map((n, i) => `<button type="button" class="en-npc" style="--i:${i + 1}" data-id="${esc(n.id)}" data-elegir="${esc(n.id)}"><span class="en-av">${avatarSvg({ ...n.look })}</span><b>${esc(n.nombre)}</b></button>`).join('')}</div>
+  </div>`;
+  const cerrar = () => { document.removeEventListener('keydown', tecla, true); capa.remove(); };
+  const tecla = (e) => { if (e.key !== 'Escape') return; e.stopImmediatePropagation(); e.preventDefault(); cerrar(); };
+  capa.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-elegir]');
+    if (b) { cerrar(); alElegir(b.dataset.elegir); }
+    else if (e.target === capa || e.target.closest('[data-cerrar]')) cerrar();
+  });
+  document.addEventListener('keydown', tecla, true);
+  document.body.append(capa);
+  pintarRarezas(capa);
 }
 
 // Botón "Agregar bots" para las pantallas de crear partida: guarda lo elegido hasta que se crea la sala.

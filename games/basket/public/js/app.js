@@ -1,7 +1,7 @@
 // El basket de Poppy: básquet 5 contra 5 en 3D con los personajes del club, como un 2K.
 // Modos: clásico (rojo contra azul) e inframundo (todos contra Poppy, que mide 4 metros y juega como el 23).
 // Contra bots en tu compu u online (el anfitrión simula el partido y lo manda por WebRTC; cada uno manda sus teclas).
-import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNombre } from '/comun/sala.js';
+import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNombre, miSkin } from '/comun/sala.js';
 import { NPCS, POR_ID } from '/comun/npcs.js';
 import { Red } from '/comun/red.js';
 import { cadaTanto } from '/comun/reloj.js';
@@ -160,7 +160,7 @@ function menu() {
     const f = new FormData(e.target);
     if (!cuenta) guardarNombre(nombre());
     try {
-      const { code } = await api('/api/basket/crear', { pid: pid(), nombre: nombre(), opciones: { publica: f.get('publica') === 'on', modo: f.get('modo'), personaje: leer('basket.personaje', azarDe(ROSTER)), nivel: Number(leer('basket.nivel', 2)), sustos: leer('basket.sustos', 'aveces') } });
+      const { code } = await api('/api/basket/crear', { pid: pid(), nombre: nombre(), opciones: { publica: f.get('publica') === 'on', modo: f.get('modo'), personaje: miSkin(cuenta, ROSTER), nivel: Number(leer('basket.nivel', 2)), sustos: leer('basket.sustos', 'aveces') } });
       ir(`/basket/sala/${code}`);
     } catch (err) { toast(err.message, true); }
   };
@@ -199,18 +199,16 @@ function armado() {
   const conf = { modo: q.get('modo') === 'inframundo' ? 'inframundo' : q.get('modo') === 'clasico' ? 'clasico' : leer('basket.modo', 'clasico') === 'inframundo' ? 'inframundo' : 'clasico',
     minutos: num('basket.minutos', 4, [2, 4, 6, 8]), dif: num('basket.dif', 1, DIF.map((_, i) => i)), nivel: num('basket.nivel', 2, NIVELES.map((n) => n.id)),
     sustos: SUSTOS.some(([v]) => v === leer('basket.sustos', 'aveces')) ? leer('basket.sustos', 'aveces') : 'aveces' };
-  let yo = ROSTER.includes(leer('basket.personaje', '')) ? leer('basket.personaje', '') : null;
+  const yo = miSkin(cuenta, ROSTER); // jugás con tu skin del casillero
   const pintar = () => {
     const inf = conf.modo === 'inframundo';
     document.body.classList.toggle('infierno', inf);
     document.title = `${inf ? 'Inframundo' : 'Clásico'} · El basket de Poppy`;
     app.innerHTML = `<div class="bk-armado ${inf ? 'infierno' : ''}">
       <header><span class="bk-kicker">El basket de Poppy · contra bots</span><h1>${inf ? 'Bajá al inframundo' : 'Armá tu equipo'}</h1>
-        <p>${inf ? 'Vos y cuatro bots del club contra Poppy. Ella no se cansa, no se cae y mide cuatro metros.' : 'Elegí a tu crack. Tus compañeros y los rivales salen del club.'}</p></header>
+        <p>${inf ? 'Vos y cuatro bots del club contra Poppy. Ella no se cansa, no se cae y mide cuatro metros.' : 'Jugás con tu skin. Tus compañeros y los rivales salen del club.'}</p></header>
       <div class="bk-modo-sel">${seg('Modo', 'modo', conf.modo, [['clasico', 'Clásico 5 contra 5'], ['inframundo', 'Inframundo: todos contra Poppy']])}</div>
-      <h2>Tu crack</h2>
-      <div class="bk-grilla">${ROSTER.map((id) => `<button type="button" class="bk-cara ${yo === id ? 'on' : ''}" data-id="${id}"><img src="${foto(id)}" data-npc="${id}" alt="" loading="lazy"><span>${esc(nombreNpc(id))}</span></button>`).join('')}
-        <button type="button" class="bk-cara azar" data-id="azar"><span class="bk-dado">?</span><span>Al azar</span></button></div>
+      <div class="bk-tuyo"><img src="${foto(yo)}" data-npc="${yo}" alt=""><div><small>Jugás con tu skin</small><b>${esc(nombreNpc(yo))}</b><span>La cambiás en el <a href="/personaje">Casillero</a>.</span></div></div>
       <section class="bk-ajustes">
         ${seg('Minutos (4 cuartos)', 'minutos', conf.minutos, [[2, '2'], [4, '4'], [6, '6'], [8, '8']])}
         ${inf ? seg('Nivel de Poppy', 'nivel', conf.nivel, NIVELES.map((n) => [n.id, n.nombre])) : seg('Nivel de los bots', 'dif', conf.dif, DIF.map((d, i) => [i, d]))}
@@ -219,9 +217,8 @@ function armado() {
         ${inf ? `<p class="bk-nota">${['Poppy recién despierta: lenta, erra volcadas y se cae del aro.', 'Poppy juega en serio, pero se le puede ganar.', 'Poppy tapa todo lo que pasa cerca y vuela desde la línea.', 'Poppy no erra. Corre más que vos. Te escucha respirar.', 'El 23. Vuela desde la línea de libres, tira hacia atrás por arriba de todos y no se le gana. Casi.', 'Imposible: mide seis metros y está en ultra instinto. Se la pasa a sí mismo, hace jueguitos, te baila y aprende de dónde tirás. Si le ganás: 50.000 fichas, su skin y tu nombre en la leyenda.'][conf.nivel]}</p>` : ''}
       </section>
       <footer class="bk-pie"><a class="btn btn-borde" href="/basket/" data-ir>Volver</a>
-        <button class="btn btn-lima btn-grande" data-jugar ${yo ? '' : 'disabled'}>${yo ? (inf ? 'Entrar al inframundo' : '¡Salto inicial!') : 'Elegí tu crack'}</button></footer>
+        <button class="btn btn-lima btn-grande" data-jugar>${inf ? 'Entrar al inframundo' : '¡Salto inicial!'}</button></footer>
     </div>`;
-    app.querySelectorAll('.bk-cara').forEach((b) => (b.onclick = () => { yo = b.dataset.id === 'azar' ? azarDe(ROSTER) : b.dataset.id; guardar('basket.personaje', yo); sfx('click'); pintar(); }));
     app.querySelectorAll('[data-op]').forEach((s) => s.querySelectorAll('button').forEach((b) => (b.onclick = () => {
       const op = s.dataset.op;
       conf[op] = ['modo', 'sustos'].includes(op) ? b.dataset.v : Number(b.dataset.v);
@@ -520,6 +517,7 @@ async function jugar({ conf, jugadores, alVolver }) {
 
 // ---------------------------------------------------------------- online
 function abrirSala(code) {
+  let skinMandada = false;
   document.title = `El basket de Poppy ${code} · cadalado`;
   document.body.classList.add('en-cancha');
   app.innerHTML = htmlCancha(false);
@@ -627,8 +625,6 @@ function abrirSala(code) {
         <div><button type="button" class="btn btn-chico" data-copiar>Copiar link</button> <a class="btn btn-chico btn-borde" href="/basket/" data-ir>Salir</a></div></header>
       <div class="bk-equipos">${tarjeta('rojo', 0)}${inf ? poppyCarta : tarjeta('azul', 1)}</div>
       <div class="bk-mirando">Mirando: ${mirando.map((j) => esc(j.nombre)).join(', ') || 'nadie'} ${miEq !== 'afuera' ? '<button type="button" class="btn btn-chico btn-borde" data-eq="afuera">Solo mirar</button>' : ''}</div>
-      <h2>Tu crack</h2>
-      <div class="bk-grilla chica">${ROSTER.map((id) => `<button type="button" class="bk-cara ${mio === id ? 'on' : ''}" data-pj="${id}"><img src="${foto(id)}" data-npc="${id}" alt="" loading="lazy"><span>${esc(nombreNpc(id))}</span></button>`).join('')}</div>
       <section class="bk-ajustes">
         ${seg('Modo', 'modo', est.modo, [['clasico', 'Clásico 5 contra 5'], ['inframundo', 'Todos contra Poppy']], !host)}
         ${seg('Minutos', 'minutos', est.minutos, [[2, '2'], [4, '4'], [6, '6'], [8, '8']], !host)}
@@ -645,7 +641,8 @@ function abrirSala(code) {
     capa.dataset.firma = html; capa.innerHTML = html; capa.scrollTop = scroll;
     capa.querySelector('[data-copiar]').onclick = () => { navigator.clipboard?.writeText(location.href); toast('Link copiado'); };
     capa.querySelectorAll('[data-eq]').forEach((b) => (b.onclick = () => { sfx('click'); sala.enviar({ t: 'equipo', e: b.dataset.eq }); }));
-    capa.querySelectorAll('[data-pj]').forEach((b) => (b.onclick = () => { guardar('basket.personaje', b.dataset.pj); sfx('click'); sala.enviar({ t: 'personaje', id: b.dataset.pj }); }));
+    // jugás con tu skin: si la sala tiene otra cosa anotada, se corrige sola (una vez)
+    if (!skinMandada && mio !== miSkin(cuenta, ROSTER)) { skinMandada = true; sala.enviar({ t: 'personaje', id: miSkin(cuenta, ROSTER) }); }
     capa.querySelectorAll('[data-op]').forEach((s) => s.querySelectorAll('button').forEach((b) => (b.onclick = () => {
       const op = s.dataset.op; sfx('click');
       sala.enviar({ t: 'config', [op]: ['modo', 'sustos'].includes(op) ? b.dataset.v : Number(b.dataset.v) });

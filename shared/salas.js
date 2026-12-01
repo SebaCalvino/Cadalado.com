@@ -22,6 +22,18 @@ import { json, readJson, serverError, subruta } from './http.js';
 
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ONLINE_MS = 15_000;
+const AUSENTE_MS = 3 * 60_000;
+// Tiempo jugado por cuenta y por juego, en segundos (hash tiempo:<uid> → juego: segundos)
+// Se junta en memoria y se guarda de a un minuto (para no escribir cada 5 segundos por jugador).
+const tiempoPendiente = new Map();
+export async function sumarTiempo(uid, juego, ms) {
+  const clave = uid + '|' + juego, acum = (tiempoPendiente.get(clave) || 0) + ms;
+  if (acum < 60_000) return void tiempoPendiente.set(clave, acum);
+  tiempoPendiente.delete(clave);
+  const s = getStore(), k = `tiempo:${uid}`;
+  const ya = Number(await s.hget(k, juego)) || 0;
+  await s.hset(k, juego, String(Math.round(ya + acum / 1000)), 400 * 86400);
+} // sin aparecer por la sala hace 3 min: se fue
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const limpiarNombre = (n) => String(n ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20) || 'Invitado';
@@ -233,8 +245,12 @@ export function crearJuego(def) {
     if (!r) return json({ noExiste: true }, 404);
     let pres = await presencia(code);
     if (pid && (q.ping || msg) && !(Date.now() - (pres[pid] || 0) < REFRESCO_PRES)) {
-      await tocar(code, pid, !pres[pid]);
+      const antes = pres[pid] || 0;
+      await tocar(code, pid, !antes);
       pres[pid] = Date.now();
+      // horas de juego (para el perfil): el rato desde la última vez que se lo vio en la sala, si es poco
+      const uid = r.jugadores[pid]?.uid, dt = pres[pid] - antes;
+      if (uid && antes && dt > 0 && dt < 30_000) sumarTiempo(uid, id, dt).catch(() => {});
     }
     let error;
 
@@ -264,6 +280,15 @@ export function crearJuego(def) {
     }
 
     const now = Date.now();
+    // Los que se fueron (más de 3 min sin aparecer) salen de la sala, si el juego lo permite en ese momento
+    // (así no quedan salas "llenas" de fantasmas ni con un anfitrión que ya no está).
+    if (def.podar) {
+      const idos = Object.keys(r.jugadores).filter((p) => p !== pid && now - (pres[p] || 0) > AUSENTE_MS);
+      if (idos.length) {
+        const res = await mutar(code, (rm, ctx) => def.podar(rm, idos.filter((p) => rm.jugadores[p] && now - (ctx.pres?.[p] || 0) > AUSENTE_MS), ctx));
+        if (res.r) ({ r, pres } = res);
+      }
+    }
     if (def.tick && now >= (def.proximo ? def.proximo(r, contexto(r, { pres })) : now)) {
       const res = await mutar(code, (rm, ctx) => def.tick(rm, ctx));
       if (res.r) ({ r, pres } = res);

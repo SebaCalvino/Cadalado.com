@@ -43,6 +43,15 @@ export function pid() {
 export const nombreGuardado = () => leer('cadalado.nombre') || leer('chessort.name') || '';
 export const guardarNombre = (n) => n && guardar('cadalado.nombre', n.trim().slice(0, 20));
 // El personaje armado en /personaje (si no tenés cuenta queda en este navegador)
+// El personaje con el que jugás: la skin que tenés puesta en el casillero (no se elige en cada juego).
+// lista: los personajes que ese juego puede mostrar; si tu skin no está, te toca uno fijo según tu identificador.
+export function miSkin(cuenta, lista = null) {
+  const id = cuenta?.look?.npc || lookGuardado()?.npc || '';
+  if (!lista) return id;
+  if (lista.includes(id)) return id;
+  let h = 0; for (const c of pid()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return lista[h % lista.length];
+}
 export const lookGuardado = () => {
   try {
     return JSON.parse(leer('cadalado.look') || 'null');
@@ -329,7 +338,7 @@ export async function marco({ juego, color = '#c5f04a', volver = null }) {
   document.body.prepend(barra);
   const u = await cuenta();
   barra.querySelector('.cl-cuenta').innerHTML = u
-    ? `<a href="/perfil" class="cl-chip"><b style="background:${color}">${esc(u.nombre[0]?.toUpperCase() || '?')}</b>${esc(u.nombre)}</a>`
+    ? `<a href="/perfil" class="cl-chip">${(await import('./foto.js')).fotoDe({ usuario: u.usuario, foto: u.perfil?.foto ?? u.foto ?? 0, nombre: u.nombre, look: u.look }, { clase: 'cl-chip-foto' })}${esc(u.nombre)}</a>`
     : `<a href="/entrar?volver=${encodeURIComponent(location.pathname)}" class="cl-chip">Entrar</a>`;
   return u;
 }

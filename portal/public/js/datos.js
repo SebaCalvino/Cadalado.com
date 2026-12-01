@@ -12,7 +12,7 @@ export const JUEGOS = [
     rendimiento: 'liviano',
     nombre: 'El escape de Jeffrey',
     estado: 'disponible',
-    nuevo: true,
+
     url: '/despacho/',
     linea: 'Jeffrey se quedó encerrado en la dirección. Aguantá de 00:00 a 06:00 con dos puertas, dos luces, las cámaras del colegio, tres presidentes sueltos y una batería que no alcanza para todo.',
     datos: [['Jugadores', '1'], ['Modalidad', 'Terror, de a uno'], ['Noche', '5 minutos']],
@@ -25,7 +25,7 @@ export const JUEGOS = [
     rendimiento: 'pesado',
     nombre: 'Battle Shmitz',
     estado: 'disponible',
-    nuevo: true,
+
     url: '/royale/',
     linea: 'Saltá del colectivo, explorá ocho lugares, juntá botín y construí para ser quien gane Battle Shmitz.',
     datos: [['Jugadores', 'Hasta 24, con bots'], ['Modalidad', 'Online, tiempo real'], ['Partida', '3 a 6 min']],
@@ -40,7 +40,7 @@ export const JUEGOS = [
     rendimiento: 'pesado',
     nombre: 'Full Gays',
     estado: 'disponible',
-    nuevo: true,
+
     url: '/carrera/',
     linea: 'Carrera de obstáculos en 3D por rondas: barras, martillos, molinos, baldosas que se caen y piñas.',
     datos: [['Jugadores', 'Hasta 16 + bots'], ['Modalidad', 'Online, tiempo real'], ['Partida', '30 a 60 s']],
@@ -55,7 +55,7 @@ export const JUEGOS = [
     rendimiento: 'pesado',
     nombre: 'El casino de Dobro',
     estado: 'disponible',
-    nuevo: true,
+
     url: '/casino/',
     linea: 'Ruleta, blackjack y tragamonedas con fichas de mentira, en mesas compartidas.',
     datos: [['Jugadores', 'Todos en la misma mesa'], ['Juegos', 'Ruleta · Blackjack · Slots'], ['Fichas', '8.000 para arrancar']],
@@ -70,7 +70,7 @@ export const JUEGOS = [
     rendimiento: 'pesado',
     nombre: 'La Carrera de Elidiprimio',
     estado: 'disponible',
-    nuevo: true,
+
     url: '/picada/',
     linea: 'Karts en 3D con los personajes del club: elegí tu vehículo (de la banana a la silla de ruedas) y corré en el Estadio del Club. Derrapes con mini-turbo, salto con barrilete, ítems como la tiza de Marti o el WOOOP de Volcho, podio con copa y NPC que hablan todo el tiempo. En las notebooks, elegí el Circuito del Colegio.',
     datos: [['Jugadores', 'Hasta 12 + bots'], ['Pistas', 'Estadio y Colegio'], ['Carrera', '1 a 5 vueltas']],
@@ -85,7 +85,7 @@ export const JUEGOS = [
     rendimiento: 'pesado',
     nombre: 'La Canchita',
     estado: 'disponible',
-    nuevo: true,
+
     url: '/futbol/',
     linea: 'Fútbol 5 a fútbol 8 en 3D con los personajes del club: paredes, voleas, barridas y arqueros que vuelan.',
     datos: [['Jugadores', 'F5 a F8'], ['Rivales', 'Bots o amigos'], ['Partido', '2 a 8 min']],
@@ -100,7 +100,7 @@ export const JUEGOS = [
     rendimiento: 'pesado',
     nombre: 'El basket de Poppy',
     estado: 'disponible',
-    nuevo: true,
+
     url: '/basket/',
     linea: 'Básquet 5 contra 5 en 3D con tiros como el 2K: triples, volcadas, alley-oops y tapones. Y el inframundo: los cinco contra Poppy, que mide cuatro metros y juega como el 23.',
     datos: [['Jugadores', '5 contra 5'], ['Modos', 'Clásico e inframundo'], ['Partido', '2 a 8 min']],
@@ -115,7 +115,7 @@ export const JUEGOS = [
     rendimiento: 'pesado',
     nombre: 'Piña Final',
     estado: 'disponible',
-    nuevo: true,
+
     url: '/pelea/',
     linea: 'Pelea 2D con los personajes del club: combos, katanas, shurikens y poderes. En cada ronda te toca un elemento al azar.',
     datos: [['Jugadores', '1v1 o 2v2'], ['Rivales', 'Bots o amigos'], ['Pelea', 'Al mejor de 3']],
@@ -130,7 +130,7 @@ export const JUEGOS = [
     rendimiento: 'liviano',
     nombre: 'Haxball',
     estado: 'disponible',
-    nuevo: true,
+
     url: '/haxball/',
     linea: 'Fútbol 2D por equipos: cada jugador es la cabeza de su personaje. Rojo contra azul.',
     datos: [['Jugadores', '2 a 12'], ['Equipos', 'Rojo y azul'], ['Partido', '2 a 5 min']],
@@ -145,7 +145,7 @@ export const JUEGOS = [
     rendimiento: 'liviano',
     nombre: 'Make it Meme',
     estado: 'disponible',
-    nuevo: true,
+
     url: '/memes/',
     linea: 'Te toca una plantilla, le ponés el texto y todos votan. El meme más gracioso gana.',
     datos: [['Jugadores', '2 a 12'], ['Plantillas', '100 populares'], ['Rondas', '2 a 5']],

@@ -405,7 +405,8 @@ export async function perfil(usuario, yo = null) {
   const rel = await getStore().hgetall(`amigos:${u.id}`);
   const amigos = Object.values(rel).filter((e) => e === 'amigo').length;
   const relacion = yo && yo.id !== u.id ? (rel[yo.id] === 'amigo' ? 'amigo' : rel[yo.id] === 'recibida' ? 'enviada' : rel[yo.id] === 'enviada' ? 'recibida' : '') : yo?.id === u.id ? 'yo' : '';
-  return { usuario: publico(u), resumen: resumen(hist), ultimas: hist.slice(0, 10), enLinea: Date.now() - visto < ONLINE_MS, amigos, relacion };
+  const tiempo = Object.fromEntries(Object.entries(await getStore().hgetall(`tiempo:${u.id}`)).map(([j, v]) => [j, Number(v) || 0]));
+  return { usuario: publico(u), resumen: resumen(hist), ultimas: hist.slice(0, 30), enLinea: Date.now() - visto < ONLINE_MS, amigos, relacion, tiempo };
 }
 
 // ---------- amigos ----------
@@ -469,7 +470,7 @@ export async function sugeridos(u) {
   const todos = await s.hgetall('enlinea');
   const viejos = Object.entries(todos).filter(([, ts]) => Date.now() - Number(ts) > 86400_000).map(([id]) => id);
   if (viejos.length) await s.hdel('enlinea', viejos);
-  const vivos = Object.entries(todos).filter(([id, ts]) => id !== u.id && rel[id] !== 'amigo' && !recientes.some((r) => r.id === id) && !conocidos.some((c) => c.id === id) && Date.now() - Number(ts) < ONLINE_MS).sort((a, b) => Number(b[1]) - Number(a[1])).slice(0, 40);
+  const vivos = Object.entries(todos).filter(([id, ts]) => id !== u.id && rel[id] !== 'amigo' && Date.now() - Number(ts) < ONLINE_MS).sort((a, b) => Number(b[1]) - Number(a[1])).slice(0, 40);
   const enLinea = (await Promise.all(vivos.map(([id]) => ficha(id)))).filter(Boolean);
   return { recientes, conocidos, enLinea };
 }

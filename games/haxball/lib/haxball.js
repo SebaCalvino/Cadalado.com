@@ -4,7 +4,7 @@ import { crearJuego, idPublico } from '../../../shared/salas.js';
 import { registrarPartida } from '../../../shared/cuenta.js';
 import { premiar, avisoPremios } from '../../../shared/premios.js';
 import { getStore } from '../../../shared/store.js';
-import { elegirNpcs, limpiarElegidos, botsPedidos, POR_ID } from '../../../shared/public/npcs.js';
+import { elegirNpcs, limpiarElegidos, botsPedidos, POR_ID, NPCS } from '../../../shared/public/npcs.js';
 import { dicho } from '../../../shared/public/dichos.js';
 import { limpiarReglas } from '../public/js/fisica.js';
 
@@ -32,6 +32,15 @@ function terminar(r, ctx) {
   const { rojo, azul } = r.marcador;
   r.ganador = rojo === azul ? 'empate' : rojo > azul ? 'rojo' : 'azul';
   ctx.sistema(r.ganador === 'empate' ? `¡Terminó! Empate ${rojo} a ${azul}.` : `¡Ganó el equipo ${r.ganador}! ${rojo} a ${azul}.`);
+}
+
+// De qué lado juega cada bot: el que eligió el anfitrión, o (si no eligió) el equipo con menos gente.
+function ladosBots(r, personas = Object.keys(r.equipos)) {
+  const cuenta = { rojo: 0, azul: 0 };
+  for (const p of personas) if (cuenta[r.equipos[p]] !== undefined) cuenta[r.equipos[p]]++;
+  const lados = r.botNpc.slice(0, r.bots).map((_, i) => r.botLado?.[i] || null);
+  lados.forEach((l) => l && cuenta[l]++);
+  return lados.map((l) => { if (l) return l; const e = cuenta.rojo <= cuenta.azul ? 'rojo' : 'azul'; cuenta[e]++; return e; });
 }
 
 export const haxball = crearJuego({
@@ -84,7 +93,7 @@ export const haxball = crearJuego({
       case 'config': {
         if (!ctx.esHost || r.fase === 'partida' || r.fase === 'cuenta') return {};
         const n = Number(msg.bots);
-        if (Number.isInteger(n) && n >= 0 && n <= MAX_BOTS) { r.bots = n; r.botNpc = elegirNpcs(n, r.semillaSala + r.partidas, r.npcElegidos); }
+        if (Number.isInteger(n) && n >= 0 && n <= MAX_BOTS && n !== r.bots) { r.bots = n; r.botNpc = elegirNpcs(n, r.semillaSala + r.partidas, r.npcElegidos); r.botLado = []; }
         if (entero(msg.minutos, 30) !== null) r.minutos = entero(msg.minutos, 30);
         if (entero(msg.goles, 30) !== null) r.golesMax = entero(msg.goles, 30);
         if (ESTADIOS.includes(msg.estadio)) r.estadio = msg.estadio;
@@ -98,6 +107,33 @@ export const haxball = crearJuego({
         r.npcElegidos = pedido.elegidos;
         r.bots = pedido.total ?? Math.max(r.bots, r.npcElegidos.length);
         r.botNpc = elegirNpcs(r.bots, r.semillaSala + r.partidas, r.npcElegidos);
+        return {};
+      }
+      case 'botMas': {
+        // sumar un bot a un equipo, eligiendo cuál (o al azar)
+        if (!ctx.esHost || r.fase === 'partida' || r.fase === 'cuenta') return {};
+        if (!['rojo', 'azul'].includes(msg.equipo)) return {};
+        const lados = ladosBots(r);
+        const personas = Object.keys(r.jugadores).filter((p) => r.equipos[p] === msg.equipo).length;
+        if (personas + lados.filter((l) => l === msg.equipo).length >= MAX_POR_EQUIPO) return { error: 'Ese equipo está lleno' };
+        if (r.bots >= MAX_BOTS) return { error: 'No entran más bots' };
+        const npc = msg.npc === 'azar' ? elegirNpcs(1, ctx.now >>> 0, [])[0] : NPCS.some((n) => n.id === msg.npc) ? msg.npc : null;
+        if (!npc) return {};
+        r.botNpc = [...r.botNpc.slice(0, r.bots), npc];
+        r.botLado = [...lados, msg.equipo];
+        r.bots = r.botNpc.length;
+        r.npcElegidos = [...r.botNpc];
+        return {};
+      }
+      case 'botMenos': {
+        if (!ctx.esHost || r.fase === 'partida' || r.fase === 'cuenta') return {};
+        const i = Number(msg.i);
+        if (!Number.isInteger(i) || i < 0 || i >= r.bots) return {};
+        const lados = ladosBots(r);
+        r.botNpc = r.botNpc.slice(0, r.bots).filter((_, k) => k !== i);
+        r.botLado = lados.filter((_, k) => k !== i);
+        r.bots = r.botNpc.length;
+        r.npcElegidos = [...r.botNpc];
         return {};
       }
       case 'reiniciar': {
@@ -116,8 +152,9 @@ export const haxball = crearJuego({
         r.bots = Math.max(0, Math.min(r.bots, MAX_POR_EQUIPO * 2 - r.participantes.length));
         if (r.botNpc.length < r.bots) r.botNpc = elegirNpcs(r.bots, r.semillaSala + r.partidas, r.npcElegidos);
         // los bots completan el equipo que tiene menos gente
+        r.botEquipo = ladosBots(r, r.participantes);
         const cuenta = { rojo: r.participantes.filter((p) => r.equipos[p] === 'rojo').length, azul: r.participantes.filter((p) => r.equipos[p] === 'azul').length };
-        r.botEquipo = r.botNpc.slice(0, r.bots).map(() => { const e = cuenta.rojo <= cuenta.azul ? 'rojo' : 'azul'; cuenta[e]++; return e; });
+        for (const e of r.botEquipo) cuenta[e]++;
         if (cuenta.rojo < 1 || cuenta.azul < 1) return { error: 'Hace falta al menos uno por equipo (sumá bots)' };
         r.marcador = { rojo: 0, azul: 0 };
         r.goles = [];
@@ -172,7 +209,7 @@ export const haxball = crearJuego({
     else if (r.fase === 'partida' && r.minutos && ctx.now >= r.inicio + r.minutos * 60_000) terminar(r, ctx);
     else if (r.fase === 'fin' && ctx.now >= r.fin) { r.fase = 'lobby'; r.botNpc = elegirNpcs(r.bots, r.semillaSala + r.partidas, r.npcElegidos); }
   },
-  vista(r) {
+  vista(r, ctx) {
     return {
       fase: r.fase,
       inicio: r.inicio,
@@ -187,6 +224,7 @@ export const haxball = crearJuego({
       maxBots: MAX_BOTS,
       botNombres: r.botNpc.slice(0, r.bots).map((_, i) => nombreBot(r, i)),
       botEquipo: r.botEquipo,
+      botLado: ladosBots(r, Object.keys(r.jugadores).filter((p) => ctx?.online?.has(p) ?? true)),
       equipos: Object.fromEntries(Object.entries(r.equipos).map(([p, e]) => [idPublico(p), e])),
       participantes: r.participantes.map(idPublico),
       marcador: r.marcador,
@@ -194,9 +232,21 @@ export const haxball = crearJuego({
       ganador: r.ganador,
     };
   },
-  lobby(r) {
+  // en la lista de salas: cuántos están conectados ahora (no cuántos pasaron); sin nadie, la sala no aparece
+  lobby(r, ctx) {
+    const online = Object.keys(r.jugadores).filter((p) => ctx?.online?.has(p));
+    if (!online.length) return null;
     const host = r.jugadores[r.host];
-    return { titulo: host ? `Cancha de ${host.nombre}` : 'Haxball', fase: r.fase, jugadores: Object.keys(r.jugadores).length, bots: r.bots };
+    return { titulo: host ? `Cancha de ${host.nombre}` : 'Haxball', fase: r.fase, jugadores: online.length, conectados: online.length, bots: r.bots, estadio: r.estadio };
+  },
+  // los que se fueron: salen de la sala (en pleno partido, solo si no estaban jugando)
+  podar(r, idos, ctx) {
+    for (const p of idos) {
+      if (r.fase === 'partida' && r.participantes.includes(p)) continue;
+      delete r.jugadores[p]; delete r.equipos[p];
+    }
+    if (!r.jugadores[r.host]) r.host = Object.keys(r.jugadores).find((p) => ctx.online.has(p)) || Object.keys(r.jugadores)[0] || r.host;
+    return {};
   },
   async despues(r, antes, ctx) {
     if (r.fase !== 'fin' || antes.fase === 'fin') return;

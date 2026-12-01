@@ -20,8 +20,10 @@ export function myPid() {
 }
 export const currentMe = () => me;
 // la skin elegida (si es tuya y tiene modelo 3D); sin elegir, ninguna (el personaje dibujado de siempre)
+// Te sentás con la skin que tenés puesta en el casillero (no se elige acá).
 export function mySkin() {
-  const s = store.get('truco-skin', '');
+  let s = '';
+  try { s = JSON.parse(localStorage.getItem('cadalado.look') || 'null')?.npc || ''; } catch {}
   return s && me?.skins?.includes(s) && esSkin(s) ? s : null;
 }
 
@@ -95,12 +97,6 @@ export function initMenu(go) {
     go(b.dataset.code);
   });
 
-  $('#skins').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-skin]');
-    if (!b) return;
-    store.set('truco-skin', b.dataset.skin);
-    paintSkins();
-  });
   $('#torneo-btn').addEventListener('click', () => import('/js/novedades.js').then((m) => m.abrirRankingTruco()).catch(() => (location.href = '/')));
   $('#credits-btn').addEventListener('click', () => $('#credits-dialog').showModal());
 }
@@ -110,14 +106,11 @@ const foto = (id) => `/img/personajes/${id}.webp`;
 function paintSkins() {
   const mias = (me?.skins || []).filter(esSkin);
   const elegida = mySkin();
-  $('#skins').innerHTML = [
-    `<button type="button" data-skin="" class="${elegida ? '' : 'on'}" title="Tu personaje dibujado"><span class="ct-sin">✎</span><small>Dibujado</small></button>`,
-    ...mias.map((id) => `<button type="button" data-skin="${esc(id)}" class="${id === elegida ? 'on' : ''}" title="${esc(nombreDe(id))}"><img src="${foto(id)}" alt="" loading="lazy"><small>${esc(nombreDe(id))}</small></button>`),
-  ].join('');
+  $('#skins').innerHTML = '';
   $('#skin-foto').src = elegida ? foto(elegida) : '/truco/img/avatar.svg';
   $('#skin-nombre').textContent = elegida ? nombreDe(elegida) : 'Tu personaje dibujado';
   $('#skin-nota').innerHTML = me?.cuenta
-    ? mias.length > 1 ? 'Te sentás a la mesa con la skin que elijas. Las demás las conseguís en la <a href="/tienda">tienda</a>.' : 'Comprá skins en la <a href="/tienda">tienda de cadalado</a> y sentate con ellas.'
+    ? 'Te sentás a la mesa con la skin que tenés puesta. La cambiás en el <a href="/personaje">Casillero</a>.'
     : '<a href="/">Entrá con tu cuenta de cadalado</a> para jugar con tus skins, sumar fichas y entrar al torneo.';
 }
 

@@ -2,15 +2,15 @@
 // de cada personaje (sacada de su modelo 3D). Modos: entrenamiento, local 1v1 en la misma pantalla y online.
 // Online: el anfitrión simula y manda la cancha por WebRTC; cada uno manda sus teclas; los goles los cuenta el servidor.
 import { Sala, marco, api, pid, esc, toast, sonar, recordar, nombreGuardado, guardarNombre, lookGuardado } from '/comun/sala.js';
-import { abrirAgregarBots, textoBots, botonAgregarBots, botsDeSala } from '/comun/elegir-npcs.js';
+import { elegirBot } from '/comun/elegir-npcs.js';
 import { POR_ID } from '/comun/npcs.js';
 import { susurro } from '/comun/susurro.js';
-import { lookDeJugador } from '/comun/avatar.js';
+import { lookDeJugador, fotoPersonaje } from '/comun/avatar.js';
 import { lookParaDibujo } from '/comun/look.js';
 import { caraRedonda } from '/comun/caras3d.js';
 import { Red } from '/comun/red.js';
 import { cadaTanto } from '/comun/reloj.js';
-import { ESTADIOS, COLOR, R_JUG, R_PEL, REGLAS, REGLAS_BASE, limpiarReglas, reglasDe, estadio, nuevoMundo, acomodar, paso, pensarBot, codificar, decodificar } from './fisica.js';
+import { ESTADIOS, COLOR, R_JUG, R_PEL, COMBA, REGLAS, REGLAS_BASE, limpiarReglas, reglasDe, estadio, nuevoMundo, acomodar, paso, pensarBot, codificar, decodificar } from './fisica.js';
 import * as THREE from '/comun/vendor/three.module.min.js';
 import { crearPersona } from '/comun/persona3d.js';
 import { fondoMenu } from '/comun/fondo-menu.js';
@@ -33,9 +33,7 @@ function ruteo() {
   document.body.classList.remove('en-cancha');
   const m = location.pathname.match(/^\/haxball\/sala\/([A-Za-z0-9-]{3,16})/);
   if (m) abrirSala(m[1].toUpperCase());
-  else if (/^\/haxball\/local/.test(location.pathname)) abrirLocal(false);
-  else if (/^\/haxball\/entrenar/.test(location.pathname)) abrirLocal(true);
-  else menu();
+  else { if (/^\/haxball\/(local|entrenar)/.test(location.pathname)) history.replaceState(null, '', '/haxball/'); menu(); }
 }
 
 // ---------------------------------------------------------------- menú
@@ -44,37 +42,31 @@ function menu() {
   app.innerHTML = `
   <div class="menu hx-menu">
     <div class="menu-hero"><div><span class="etq">HaxBall, con la física del original</span><h1>Hax<em>ball.</em></h1>
-      <p>Dos equipos, una pelota y mucho caos. Mismos estadios, mismos saques y la misma física que el HaxBall de siempre, pero cada ficha es la cabeza de tu personaje.</p>
-      <div class="hx-chips"><span>1 a 20 jugadores</span><span>3 a 10 minutos</span><span>Teclado</span></div></div></div>
-    <section class="panel">
-      ${cuenta ? '' : `<h2>1. Tu nombre</h2><input class="entrada" data-nombre maxlength="20" value="${esc(nombreGuardado())}" placeholder="¿Cómo te llaman?" style="margin-bottom:18px">`}
-      <h2>${cuenta ? '' : '2. '}Elegí cómo jugar</h2>
-      <div class="hx-modos">
-        <a class="hx-modo" href="/haxball/entrenar" data-ir><b>Entrenamiento</b><span>Practicá solo en la cancha, con todos los estadios.</span><small>WASD y patada con Espacio, Shift izq o Ctrl izq</small></a>
-        <a class="hx-modo" href="/haxball/local" data-ir><b>Local 1 contra 1</b><span>Enfrentate 1v1 contra un amigo en la misma compu, sin internet.</span><small>Rojo: WASD + Espacio · Azul: flechitas + Enter, Shift der o Ctrl der</small></a>
-        <form class="hx-modo" data-crear><b>Sala online</b><span>Creá una sala y compartí el link. Los bots del club completan los equipos.</span>
-          <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn btn-chico btn-borde" data-agregar-bots></button>
-          <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" name="publica" checked style="accent-color:${COLOR_JUEGO}"> Pública</label>
-          <button class="btn btn-lima">Crear sala de Haxball</button></span></form>
-      </div>
-    </section>
-    <section class="panel">
-      <h2>Unirse a una sala</h2>
-      <form class="fila-form" data-unirse><input class="entrada" maxlength="16" placeholder="Código, ej: K7QX2" autocapitalize="characters" required><button class="btn">Unirme</button></form>
-      <h2 style="margin-top:22px">Salas abiertas</h2>
-      <div class="salas" data-salas><div class="vacio">Buscando…</div></div>
-    </section>
+      <p>Dos equipos, una pelota y mucho caos. La física del HaxBall de siempre, con comba, futsal y la cabeza de tu personaje en cada ficha.</p></div></div>
+    <div class="hx-inicio">
+      <form class="hx-crear" data-crear>
+        <span class="hx-crear-ic" aria-hidden="true"><svg viewBox="0 0 48 32"><rect x="1.5" y="1.5" width="45" height="29" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M24 1.5v29" stroke="currentColor" stroke-width="2.4"/><circle cx="24" cy="16" r="5.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M1.5 11h4v10h-4M46.5 11h-4v10h4" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span>
+        <div class="hx-crear-tx"><b>Armá tu cancha</b><span>Elegís estadio, reglas y bots adentro de la sala. Compartí el link o dejala pública.</span></div>
+        ${cuenta ? '' : `<input class="entrada" data-nombre maxlength="20" value="${esc(nombreGuardado())}" placeholder="Tu nombre">`}
+        <label class="hx-publica"><input type="checkbox" name="publica" checked> Pública</label>
+        <button class="btn btn-lima btn-grande">Crear sala</button>
+      </form>
+      <section class="hx-salas-caja">
+        <header><h2>Salas abiertas</h2><span class="hx-total" data-total></span>
+          <form class="hx-codigo" data-unirse><input maxlength="16" placeholder="Código" autocapitalize="characters" required><button aria-label="Entrar con código">→</button></form></header>
+        <div class="hx-salas" data-salas><div class="vacio">Buscando…</div></div>
+      </section>
+    </div>
   </div>`;
   limpiar.push(fondoMenu(app.querySelector('.menu'), { dibujar: partidoDeFondo }));
   const nombre = () => app.querySelector('[data-nombre]')?.value.trim();
   app.querySelector('[data-nombre]')?.addEventListener('change', () => guardarNombre(nombre()));
-  const botsMenu = botonAgregarBots(app.querySelector('[data-agregar-bots]'), { max: 19, azar: 1, color: COLOR_JUEGO });
   app.querySelector('[data-crear]').onsubmit = async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
     if (!cuenta) guardarNombre(nombre());
     try {
-      const { code } = await api('/api/haxball/crear', { pid: pid(), nombre: nombre(), opciones: { bots: botsMenu.bots, npcs: botsMenu.npcs, publica: f.get('publica') === 'on' } });
+      const { code } = await api('/api/haxball/crear', { pid: pid(), nombre: nombre(), opciones: { bots: 0, publica: f.get('publica') === 'on' } });
       ir(`/haxball/sala/${code}`);
     } catch (err) { toast(err.message, true); }
   };
@@ -83,15 +75,23 @@ function menu() {
     const c = e.target.querySelector('input').value.trim().toUpperCase().replace(/.*\//, '');
     if (c) ir(`/haxball/sala/${c}`);
   };
+  const nombreEstadio = (id) => ESTADIOS.find((x) => x.id === id)?.nombre || 'Classic';
   const cargar = async () => {
     try {
       const { salas } = await api('/api/haxball/lobby');
       const el = app.querySelector('[data-salas]');
       if (!el) return;
+      const con = salas.reduce((a, s) => a + (s.conectados ?? s.jugadores ?? 0), 0);
+      app.querySelector('[data-total]').textContent = salas.length ? `${salas.length} ${salas.length === 1 ? 'sala' : 'salas'} · ${con} ${con === 1 ? 'conectado' : 'conectados'}` : '';
       el.innerHTML = salas.length
-        ? salas.map((s) => `<a class="sala-fila" href="/haxball/sala/${s.code}" data-ir><span class="avatar" style="--av:${COLOR_JUEGO}">${s.jugadores}</span>
-          <span class="q"><b>${esc(s.titulo)}</b><small>${s.fase === 'lobby' ? 'Armando equipos' : s.fase === 'fin' ? 'Terminando' : 'Jugando ahora'} · ${s.bots} bots</small></span>
-          <span class="btn btn-chico btn-lima">Entrar</span></a>`).join('')
+        ? salas.map((s) => {
+          const n = s.conectados ?? s.jugadores ?? 0, jugando = s.fase === 'partida' || s.fase === 'cuenta';
+          return `<a class="hx-sala ${jugando ? 'jugando' : ''}" href="/haxball/sala/${s.code}" data-ir>
+            <span class="hx-sala-mini" aria-hidden="true"><svg viewBox="0 0 48 32"><rect x="1" y="1" width="46" height="30" rx="3"/><path d="M24 1v30"/><circle cx="24" cy="16" r="5"/></svg></span>
+            <span class="q"><b>${esc(s.titulo)}</b><small><i class="hx-estado">${jugando ? 'Jugando' : s.fase === 'fin' ? 'Terminando' : 'Armando equipos'}</i> ${esc(nombreEstadio(s.estadio))}${s.bots ? ` · ${s.bots} bots` : ''}</small></span>
+            <span class="hx-conectados" title="Conectados ahora"><i></i>${n}</span>
+            <span class="btn btn-chico btn-lima">Entrar</span></a>`;
+        }).join('')
         : '<div class="vacio">No hay salas abiertas. ¡Armá una!</div>';
     } catch {}
   };
@@ -125,6 +125,24 @@ function partidoDeFondo(canvas) {
   for (const n of npcs) caraRedonda({ ...POR_ID[n]?.look }, 96).then((c) => { caras.set('bot' + n, c); pintar(); }).catch(() => {});
   addEventListener('resize', pintar);
   return () => removeEventListener('resize', pintar);
+}
+
+const mezclar = (a, b, t) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); const c = (s) => Math.round(((x >> s) & 255) * (1 - t) + ((y >> s) & 255) * t); return `rgb(${c(16)},${c(8)},${c(0)})`; };
+// Retrato del personaje recortado en círculo (el mismo encuadre que los avatares del sitio)
+const retratos = new Map();
+function retrato(src, tam) {
+  if (!retratos.has(src)) retratos.set(src, new Promise((ok, mal) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = c.height = tam;
+      const g = c.getContext('2d'), W = img.naturalWidth, H = img.naturalHeight;
+      g.beginPath(); g.arc(tam / 2, tam / 2, tam / 2, 0, Math.PI * 2); g.fillStyle = '#5b6660'; g.fill(); g.clip();
+      g.drawImage(img, (40 / 180) * W, (6 / 180) * H, (100 / 180) * W, (100 / 180) * H, 0, 0, tam, tam);
+      ok(c);
+    };
+    img.onerror = mal; img.src = src;
+  }));
+  return retratos.get(src);
 }
 
 // ---------------------------------------------------------------- cancha (común a todos los modos)
@@ -204,7 +222,9 @@ function dibujarCancha(g, lienzo, m, { yo, nombre, cara, cartel }) {
     g.beginPath(); g.arc(j.x, j.y, R_JUG, 0, Math.PI * 2); g.strokeStyle = j.patea ? 'white' : 'black'; g.stroke();
   }
   const p = m.pelota;
-  g.beginPath(); g.arc(p.x, p.y, m.reglas?.rPel || R_PEL, 0, Math.PI * 2); g.fillStyle = est.pelota || '#FFFFFF'; g.fill(); g.strokeStyle = 'black'; g.stroke();
+  // con comba, la pelota se va poniendo roja (más efecto, más roja) y vuelve a su color cuando se apaga
+  const carga = Math.min(1, Math.abs(p.efecto || 0) / COMBA.max);
+  g.beginPath(); g.arc(p.x, p.y, m.reglas?.rPel || R_PEL, 0, Math.PI * 2); g.fillStyle = carga > 0.02 ? mezclar(est.pelota || '#FFFFFF', '#ff2a1a', carga) : est.pelota || '#FFFFFF'; g.fill(); g.strokeStyle = 'black'; g.stroke();
   for (const q of est.postes) { g.beginPath(); g.arc(q.x, q.y, q.r, 0, Math.PI * 2); g.fillStyle = q.color; g.fill(); g.strokeStyle = 'black'; g.stroke(); }
   // cartel de gol animado
   if (cartel) {
@@ -248,7 +268,6 @@ function htmlCancha() {
       <span class="hx-info" data-info></span><button class="hx-menu-btn" data-menu>Menú (ESC)</button></div>
     <div class="hx-lienzo"><canvas data-cancha></canvas><div class="hx-cuenta hidden" data-cuenta-inicio></div><div class="hx-mirando hidden" data-mirando></div></div>
     <div class="hx-panel hidden" data-panel></div>
-    <div class="hx-esc hidden" data-esc></div>
     <div class="hx-pie" data-pie></div>
     <div class="hx-chat hidden" data-chatbox><div class="log" data-log></div><form data-chat><input class="entrada" maxlength="200" placeholder="Chat… (Enter)" autocomplete="off"></form></div>
     <div class="hx-tactil"><div class="hx-joy" data-joy><i></i></div><button class="hx-patear" data-patear>PATEAR</button></div>
@@ -311,88 +330,6 @@ function tactil(raiz) {
 }
 const sumar = (a, b) => ({ x: Math.max(-1, Math.min(1, a.x + b.x)), y: Math.max(-1, Math.min(1, a.y + b.y)), patea: a.patea || b.patea });
 
-// ---------------------------------------------------------------- local: entrenamiento o 1v1 en la misma compu
-function abrirLocal(entrenar) {
-  document.title = (entrenar ? 'Entrenamiento' : 'Partida local') + ' · Haxball · cadalado';
-  document.body.classList.add('en-cancha');
-  app.innerHTML = htmlCancha();
-  const $ = (s) => app.querySelector(s);
-  const lienzo = $('[data-cancha]'), g = lienzo.getContext('2d');
-  const soltar = medidor(lienzo);
-  const tec = teclado(), joy = tactil(app);
-  const yo = nombreGuardado() || 'Vos';
-  const looks = { j1: lookParaDibujo(lookGuardado() || {}), j2: { ...POR_ID.milei.look } };
-  try { looks.j1 = lookParaDibujo(JSON.parse(localStorage.getItem('cadalado.look'))) ; } catch {}
-  const caras = new Map();
-  for (const [id, l] of Object.entries(looks)) caraRedonda(l, 96).then((c) => caras.set(id, c)).catch(() => {});
-  let conf = { estadio: 'classic', minutos: 0, goles: 0, reglas: { ...REGLAS_BASE } };
-  let mundo = null, marcador = { rojo: 0, azul: 0 }, cartel = null, inicio = 0, finGol = 0, jugando = false, ganadorLocal = null;
-  let limpiarFestejo = () => {};
-  const nombre = (id) => (id === 'j1' ? yo : 'Jugador 2');
-  function panel() {
-    limpiarFestejo(); limpiarFestejo = () => {};
-    $('[data-panel]').classList.remove('hidden');
-    $('[data-panel]').innerHTML = `${ganadorLocal ? `<div class="hx-festejo"><b>¡Ganó el equipo ${NOMBRE_EQ[ganadorLocal]}!</b><canvas></canvas><span>${ganadorLocal === 'rojo' ? esc(yo) : 'Jugador 2'} festeja la victoria</span></div>` : ''}<h2>${entrenar ? 'Entrenamiento' : 'Partida local'}</h2>
-      <p>${entrenar ? 'Practicá solo: WASD y patada con Espacio, Shift o Ctrl izquierdos.' : 'Partida 1v1 en la misma pantalla. J1: WASD + Espacio, Shift o Ctrl izquierdos · J2: flechitas + Enter, Shift o Ctrl derechos.'}</p>
-      ${modificadores(conf, true)}
-      <button class="btn btn-lima btn-grande hx-iniciar" data-iniciar>¡Iniciar partido!</button>`;
-    engancharModificadores($('[data-panel]'), (c) => { const { estadio, minutos, goles, ...rg } = c; conf = { ...conf, ...(estadio ? { estadio } : {}), ...(minutos !== undefined ? { minutos } : {}), ...(goles !== undefined ? { goles } : {}), reglas: { ...conf.reglas, ...rg } }; });
-    $('[data-iniciar]').onclick = empezar;
-    if(ganadorLocal)limpiarFestejo=festejo($('[data-panel] .hx-festejo'),[{look:looks[ganadorLocal==='rojo'?'j1':'j2']}]);
-  }
-  function empezar() {
-    limpiarFestejo();ganadorLocal=null;
-    mundo = nuevoMundo(conf.estadio, conf.reglas);
-    mundo.jug.set('j1', { x: 0, y: 0, vx: 0, vy: 0, equipo: 'rojo' });
-    if (!entrenar) mundo.jug.set('j2', { x: 0, y: 0, vx: 0, vy: 0, equipo: 'azul' });
-    acomodar(mundo, 'rojo');
-    if (entrenar) mundo.saque = null;
-    marcador = { rojo: 0, azul: 0 }; inicio = performance.now()+3500; jugando = true;
-    $('[data-panel]').classList.add('hidden'); document.activeElement?.blur?.();
-    $('[data-pie]').innerHTML = entrenar ? 'WASD (mover) · ESPACIO / SHIFT Izq / CTRL Izq (patada) | ESC menú' : '<i class="hx-pt rojo"></i> J1 (Rojo): WASD · ESPACIO / SHIFT Izq / CTRL Izq  |  <i class="hx-pt azul"></i> J2 (Azul): Flechas · ENTER / SHIFT Der / CTRL Der  |  ESC menú';
-  }
-  function terminar() {
-    jugando = false;
-    const gana = marcador.rojo === marcador.azul ? null : marcador.rojo > marcador.azul ? 'rojo' : 'azul';
-    ganadorLocal = gana;
-    if (!entrenar) cartel = { texto: gana ? `¡Ganó el ${NOMBRE_EQ[gana]}!` : '¡Empate!', color: gana ? COLOR[gana] : '#fff', desde: performance.now() };
-    setTimeout(panel, 2400);
-  }
-  menuEsc($, { terminar: () => jugando && terminar() });
-  panel();
-  let acum = 0, ultimo = performance.now(), raf;
-  function cuadro(ms) {
-    raf = requestAnimationFrame(cuadro);
-    const dt = Math.min(0.25, (ms - ultimo) / 1000); ultimo = ms;
-    const restante=Math.max(0,Math.ceil((inicio-ms)/1000));
-    $('[data-cuenta-inicio]').classList.toggle('hidden',!jugando||restante===0);
-    if(jugando&&restante)$('[data-cuenta-inicio]').textContent=`El partido empieza en ${restante}`;
-    if (mundo && jugando && ms >= inicio) {
-      acum += dt;
-      while (acum >= 1 / 60) {
-        acum -= 1 / 60;
-        const e = new Map([['j1', sumar(entrenar ? tec.solo() : tec.j1(), joy)]]);
-        if (!entrenar) e.set('j2', tec.j2());
-        const gol = paso(mundo, e);
-        if (gol) {
-          marcador[gol]++; sonar('gana');
-          cartel = { texto: `¡Gol del ${NOMBRE_EQ[gol]}!`, color: COLOR[gol], desde: performance.now() };
-          finGol = performance.now() + 2500;
-          if (conf.goles && marcador[gol] >= conf.goles) { terminar(); break; }
-        }
-        if (finGol && performance.now() > finGol) { finGol = 0; mundo.gol = null; acomodar(mundo, mundo.pelota.x < 0 ? 'rojo' : 'azul'); if (entrenar) mundo.saque = null; }
-      }
-      const seg = (ms - inicio) / 1000;
-      if (conf.minutos && seg >= conf.minutos * 60 && jugando) terminar();
-      $('[data-tiempo]').textContent = mmss(seg);
-    }
-    $('[data-marca]').textContent = `${marcador.rojo} - ${marcador.azul}`;
-    dibujarCancha(g, lienzo, mundo || { est: estadio(conf.estadio), jug: new Map(), pelota: { x: 0, y: 0 } }, { yo: 'j1', nombre, cara: (id) => caras.get(id), cartel });
-  }
-  raf = requestAnimationFrame(cuadro);
-  limpiar.push(() => { cancelAnimationFrame(raf); limpiarFestejo(); tec.destruir(); soltar(); });
-}
-
 // panel de modificadores (minutos, goles y estadio), igual para local y online
 function modificadores(c, puede) {
   return `<div class="hx-mods"><h3>Modificadores de la partida <small>${puede ? 'Solo vos, como anfitrión, podés cambiarlos.' : 'Los cambia el anfitrión.'}</small></h3>
@@ -412,39 +349,6 @@ function engancharModificadores(raiz, cambio) {
   raiz.querySelectorAll('[data-mod]').forEach((i) => (i.onchange = () => { const v = Math.max(0, Math.min(30, Math.round(+i.value || 0))); cambio({ [i.dataset.mod]: v }); i.nextElementSibling.textContent = i.dataset.mod === 'minutos' ? (v ? `${v} minutos` : 'Tiempo ilimitado') : v ? `A ${v} goles` : 'Goles ilimitados'; }));
   raiz.querySelectorAll('[data-estadio]').forEach((b) => (b.onclick = () => { raiz.querySelectorAll('[data-estadio]').forEach((x) => x.classList.toggle('on', x === b)); cambio({ estadio: b.dataset.estadio }); }));
   raiz.querySelectorAll('[data-regla]').forEach((b) => (b.onclick = () => { raiz.querySelectorAll(`[data-regla="${b.dataset.regla}"]`).forEach((x) => x.classList.toggle('on', x === b)); cambio({ [b.dataset.regla]: b.dataset.valor }); }));
-}
-function menuEsc($, { terminar, puedeTerminar = () => true, salir = '/haxball/' }) {
-  const el = $('[data-esc]');
-  const mostrar = (v) => {
-    el.querySelector('[data-terminar]')?.classList.toggle('hidden', !puedeTerminar());
-    // reiniciar (vuelve a la configuración) y cambiar de juego con la lobby, como en el menú de los demás juegos
-    el.querySelector('[data-reiniciar]')?.classList.toggle('hidden', !window.__reiniciar?.puede?.());
-    const lobby = window.__lobby;
-    const cj = el.querySelector('[data-cambiar-juego]');
-    if (cj) {
-      cj.classList.toggle('hidden', !((lobby?.miembros || 0) >= 2));
-      cj.disabled = !lobby?.soyLider;
-      cj.querySelector('small').textContent = lobby?.soyLider ? 'Elegí otro juego y entran todos los de tu lobby juntos.' : `Lo elige ${lobby?.lider || 'el líder'}, el líder de tu lobby.`;
-    }
-    el.classList.toggle('hidden', !v);
-  };
-  el.innerHTML = `<div><header><span>Haxball · pausa</span><button data-volver aria-label="Cerrar">×</button></header><h3>¿Qué querés hacer?</h3><p>El partido sigue para los demás mientras tenés abierto este menú.</p>
-    <div class="hx-esc-opciones"><button data-volver><b>▶ Seguir jugando</b><small>Volvé a la cancha.</small></button><button data-copiar><b>↗ Invitar a alguien</b><small>Copiá el enlace de la sala.</small></button><button data-audio><b>♪ Sonido</b><small>${localStorage.getItem('cadalado.audio')==='silencio'?'Apagado':'Activado'}</small></button><button data-full><b>⛶ Pantalla completa</b><small>Ampliá la cancha.</small></button>${terminar ? '<button data-terminar><b>■ Terminar partido</b><small>Solo el anfitrión puede cerrar esta partida.</small></button>' : ''}<a href="${salir}" data-ir><b>↩ Salir de Haxball</b><small>Volvé al menú del juego.</small></a></div>
-    <div class="hx-esc-ayuda"><b>Controles</b> · WASD o flechas para moverte · Espacio, Shift, Ctrl o X para patear · Enter para chatear.</div></div>`;
-  el.querySelectorAll('[data-volver]').forEach(b=>b.onclick = () => { b.blur(); mostrar(false); });
-  el.querySelector('[data-copiar]').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);el.querySelector('[data-copiar] small').textContent='¡Enlace copiado!';}catch{el.querySelector('[data-copiar] small').textContent='Copiá la URL del navegador';}};
-  el.querySelector('[data-audio]').onclick=()=>{const silencio=localStorage.getItem('cadalado.audio')==='silencio';localStorage.setItem('cadalado.audio',silencio?'activo':'silencio');el.querySelector('[data-audio] small').textContent=silencio?'Activado':'Apagado';};
-  el.querySelector('[data-full]').onclick=()=>document.fullscreenElement?document.exitFullscreen?.():document.documentElement.requestFullscreen?.().catch(()=>{});
-  el.querySelector('[data-terminar]')?.addEventListener('click', () => { mostrar(false); terminar(); });
-  const opciones = el.querySelector('.hx-esc-opciones');
-  opciones.insertAdjacentHTML('beforeend', '<button data-reiniciar class="hidden"><b>↻ Reiniciar partida</b><small>Todos vuelven a la configuración de la partida.</small></button><button data-cambiar-juego class="hidden"><b>⇄ Cambiar de juego</b><small></small></button>');
-  el.querySelector('[data-reiniciar]').onclick = () => { if (confirm('¿Reiniciar la partida? Todos vuelven a la configuración.')) { mostrar(false); window.__reiniciar?.hacer?.(); } };
-  el.querySelector('[data-cambiar-juego]').onclick = () => { mostrar(false); import('/comun/cambiar-juego.js').then((m) => m.abrirCambiarJuego()); };
-  $('[data-menu]').onclick = (e) => { e.currentTarget.blur(); mostrar(el.classList.contains('hidden')); }; // sin foco: si no, Espacio (patear) abría y cerraba el menú
-  // Haxball tiene su propio menú de pausa: el Esc lo atiende acá y el menú común no se abre encima
-  const tecla = (e) => { if (e.code === 'Escape' && !e.target.closest?.('input') && !document.querySelector('.cj-capa, .en-capa')) { e.preventDefault(); mostrar(el.classList.contains('hidden')); } };
-  addEventListener('keydown', tecla, true);
-  limpiar.push(() => removeEventListener('keydown', tecla, true));
 }
 
 // ---------------------------------------------------------------- online
@@ -485,7 +389,8 @@ function abrirSala(code) {
   function pedirCara(id) {
     if (caras.has(id) || !est) return;
     caras.set(id, null);
-    caraRedonda(lookDe(id), 96).then((c) => { caras.set(id, c); pintarPanel(true); }).catch(() => {});
+    const look = lookDe(id), src = fotoPersonaje(look);
+    (src ? retrato(src, 96) : caraRedonda(look, 96)).then((c) => { caras.set(id, c); pintarPanel(true); }).catch(() => caraRedonda(look, 96).then((c) => { caras.set(id, c); pintarPanel(true); }).catch(() => {}));
   }
   const miEntrada = () => sumar(tec.solo(), joy);
 
@@ -548,7 +453,10 @@ function abrirSala(code) {
   const abrirChat = (e) => { if (e.code === 'Enter' && !e.target.closest?.('input, select, textarea')) { e.preventDefault(); $('[data-chat] input').focus(); } };
   addEventListener('keydown', abrirChat);
   limpiar.push(() => removeEventListener('keydown', abrirChat));
-  menuEsc($, { terminar: () => est?.host === est?.yo && sala.enviar({ t: 'terminar' }), puedeTerminar: () => est?.host === est?.yo });
+  // menú de pausa: el común del sitio (Esc o el botón Menú), con terminar y volver a configurar
+  window.__terminar = { puede: () => !!est && est.host === est.yo && est.fase === 'partida', hacer: () => sala.enviar({ t: 'terminar' }) };
+  limpiar.push(() => { delete window.__terminar; });
+  $('[data-menu]').onclick = (e) => { e.currentTarget.blur(); window.__menuEsc?.abrir(); }; // sin foco: si no, Espacio (patear) lo abría
 
   function armarMundo() {
     mundo = nuevoMundo(est.estadio, est.reglas);
@@ -573,18 +481,20 @@ function abrirSala(code) {
     const fila = (id) => { const c = caras.get(id); return `<li>${c ? `<img src="${c.toDataURL()}" alt="">` : '<span class="hx-sin"></span>'}<span>${esc(nombreDe(id))}${id === est.yo ? ' (vos)' : ''}${id === est.host ? ' ★' : ''}</span></li>`; };
     const de = (e) => est.jugadores.filter((j) => (est.equipos[j.id] || 'afuera') === e && j.online).map((j) => j.id);
     const bots = est.botNpc.map((_, i) => 'bot' + i);
-    const n = { rojo: de('rojo').length, azul: de('azul').length };
+    const lado = est.botLado || [];
+    const botsDe = (e) => bots.map((b, i) => [b, i]).filter(([, i]) => lado[i] === e);
+    const n = { rojo: de('rojo').length + botsDe('rojo').length, azul: de('azul').length + botsDe('azul').length };
     const ganadores=est.ganador==='empate'?[]:[...est.participantes.filter(id=>est.equipos[id]===est.ganador),...bots.filter((id,i)=>est.botEquipo[i]===est.ganador)];
+    const filaBot = ([id, i]) => { const c = caras.get(id); return `<li class="hx-bot">${c ? `<img src="${c.toDataURL()}" alt="">` : '<span class="hx-sin"></span>'}<span>${esc(nombreDe(id))} <i>BOT</i></span>${host ? `<button class="hx-bot-x" data-bot-menos="${i}" title="Sacar bot" aria-label="Sacar a ${esc(nombreDe(id))}">&times;</button>` : ''}</li>`; };
     const html = `${fase==='fin'&&ganadores.length?`<div class="hx-festejo"><b>¡Festeja el equipo ${NOMBRE_EQ[est.ganador]}!</b><canvas></canvas><span>${ganadores.map(id=>esc(nombreDe(id))).join(' · ')}</span></div>`:''}<div class="hx-cabeza"><h2>${fase === 'fin' ? (est.ganador === 'empate' ? '¡Empate!' : `¡Ganó el ${NOMBRE_EQ[est.ganador]}!`) + ` ${est.marcador.rojo} - ${est.marcador.azul}` : `Sala ${code}`}</h2>
         <button class="btn btn-chico" data-copiar>Copiar link de invitación</button><a class="btn btn-chico btn-borde" href="/haxball/" data-ir>Salir</a></div>
       <div class="hx-equipos">
-        ${['rojo', 'azul'].map((e) => `<div class="hx-eq ${e}"><h3><i class="hx-pt ${e}"></i> Equipo ${NOMBRE_EQ[e]} <small>(${n[e]}/10)</small></h3><ul>${de(e).map(fila).join('')}</ul>
+        ${['rojo', 'azul'].map((e) => `<div class="hx-eq ${e}"><h3><i class="hx-pt ${e}"></i> Equipo ${NOMBRE_EQ[e]} <small>(${n[e]}/10)</small></h3><ul>${de(e).map(fila).join('')}${botsDe(e).map(filaBot).join('')}</ul>
+          ${host && n[e] < 10 ? `<button class="hx-mas-bot" data-bot-mas="${e}"><span>+</span> Sumar bot</button>` : ''}
           ${est.equipos[est.yo] === e ? `<span class="hx-aca">En este equipo</span>` : `<button class="btn" data-eq="${e}">Unirme al Equipo ${NOMBRE_EQ[e]}</button>`}</div>`).join('')}
       </div>
       <div class="hx-afuera">Mirando: ${de('afuera').map((id) => esc(nombreDe(id))).join(', ') || 'nadie'} ${est.equipos[est.yo] !== 'afuera' ? '<button class="btn btn-chico btn-borde" data-eq="afuera">Mirar</button>' : ''}</div>
-      ${bots.length ? `<p class="hx-bots">Bots del club: ${bots.map((b) => esc(nombreDe(b))).join(', ')} (completan el equipo con menos gente)</p>` : ''}
       ${modificadores({ minutos: est.minutos, goles: est.golesMax, estadio: est.estadio, reglas: est.reglas }, host)}
-      ${host ? `<div class="hx-botsel"><button type="button" class="btn btn-chico btn-borde" data-npcs>${textoBots(est.bots)}</button></div>` : ''}
       ${host ? `<button class="btn btn-lima btn-grande hx-iniciar" data-empezar>${fase === 'fin' ? 'Revancha' : '¡Iniciar partido!'}</button>` : '<p class="hx-espera">Esperando que el anfitrión dé el pitazo inicial…</p>'}
       <p class="hx-vs"><i class="hx-pt rojo"></i> ${n.rojo} vs <i class="hx-pt azul"></i> ${n.azul}</p>`;
     const p = $('[data-panel]');
@@ -595,7 +505,8 @@ function abrirSala(code) {
     if(fase==='fin'&&ganadores.length)limpiarFestejo=festejo(p.querySelector('.hx-festejo'),ganadores.map(id=>({look:lookDe(id)})));
     p.querySelector('[data-copiar]').onclick = () => { navigator.clipboard?.writeText(location.href); toast('Link copiado'); };
     p.querySelectorAll('[data-eq]').forEach((b) => (b.onclick = () => sala.enviar({ t: 'equipo', e: b.dataset.eq })));
-    p.querySelector('[data-npcs]')?.addEventListener('click', () => abrirAgregarBots({ ...botsDeSala(est, 19), color: COLOR_JUEGO, alGuardar: ({ ids, azar }) => sala.enviar({ t: 'npcs', ids, azar }) }));
+    p.querySelectorAll('[data-bot-mas]').forEach((b) => (b.onclick = () => elegirBot({ titulo: `Bot para el ${NOMBRE_EQ[b.dataset.botMas]}`, etiqueta: 'Elegí quién juega', color: COLOR[b.dataset.botMas], alElegir: (npc) => sala.enviar({ t: 'botMas', equipo: b.dataset.botMas, npc }) })));
+    p.querySelectorAll('[data-bot-menos]').forEach((b) => (b.onclick = () => sala.enviar({ t: 'botMenos', i: Number(b.dataset.botMenos) })));
     if (host) engancharModificadores(p, (c) => sala.enviar({ t: 'config', ...c }));
     p.querySelector('[data-empezar]')?.addEventListener('click', () => sala.enviar({ t: 'empezar' }));
   }
