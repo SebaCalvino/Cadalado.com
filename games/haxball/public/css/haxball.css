@@ -96,3 +96,9 @@ a.hx-modo:hover{border-color:#4fd1c5;transform:translateX(3px)}
 .hx-mirando div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .hx-mirando.hidden{display:none}
 .hx-nuevo{font-style:normal;margin-left:6px;padding:1px 5px;border-radius:5px;background:#4fd1c5;color:#0d1513;font:800 9px/1.4 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle}
+.hx-reglas{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:6px 0 4px}
+.hx-regla b{display:block;font:800 12px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.08em;color:#9aa08f;margin-bottom:5px}
+.hx-regla div{display:flex;flex-wrap:wrap;gap:5px}
+.hx-regla button{border:1px solid #3a4034;background:#1d211b;color:#e9e6da;border-radius:8px;padding:6px 10px;font:700 13px Barlow,sans-serif;cursor:pointer}
+.hx-regla button.on{background:#4fd1c5;border-color:#4fd1c5;color:#0d1513}
+.hx-regla button:disabled{cursor:default;opacity:.75}

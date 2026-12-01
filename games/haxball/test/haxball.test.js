@@ -38,7 +38,7 @@ test('física: la pelota rebota en el borde y no sale de la cancha', () => {
 });
 
 test('física: estadios de HaxBall y saque (el que no saca no entra al círculo)', () => {
-  assert.equal(ESTADIOS.length, 14);
+  assert.equal(ESTADIOS.length, 15);
   assert.equal(estadio('huge').campoW, 700);
   const m = nuevoMundo('classic');
   m.jug.set('a', { x: 0, y: 0, vx: 0, vy: 0, equipo: 'rojo' });
@@ -109,4 +109,33 @@ test('haxball: salida con posiciones (arquero, defensa, ataque) en todos los est
       if (n >= 2) assert.equal(formacion(n, est)[0][0], est.campoW - R_JUG - 12, 'el primero es el arquero');
     }
   }
+});
+
+test('haxball: comba (la pelota dobla si pateás moviéndote de costado) y reglas de la sala', async () => {
+  const { limpiarReglas, reglasDe } = await import('../public/js/fisica.js');
+  assert.deepEqual(limpiarReglas({ pelota: 'grande', comba: 'trucho', velocidad: 'rapida' }), { pelota: 'grande', comba: 'normal', velocidad: 'rapida', patada: 'normal' });
+  const tiro = (comba, deCostado) => {
+    const m = nuevoMundo('big', { comba });
+    m.saque = null;
+    m.jug.set('a', { x: -40, y: 0, vx: 0, vy: deCostado ? 2.4 : 0, equipo: 'rojo' });
+    m.pelota.x = -40 + R_JUG + R_PEL + 2;
+    const ent = new Map([['a', { x: 0, y: 0, patea: true }]]);
+    paso(m, ent);
+    ent.set('a', { x: 0, y: 0, patea: false });
+    m.jug.get('a').x = -400; // que no la vuelva a tocar
+    for (let i = 0; i < 60; i++) paso(m, ent);
+    return { y: m.pelota.y, angulo: Math.atan2(m.pelota.vy, m.pelota.vx) };
+  };
+  const recto = tiro('no', true), conComba = tiro('normal', true), mucha = tiro('mucha', true), quieto = tiro('normal', false);
+  assert.ok(Math.abs(recto.angulo) < 0.01, 'sin comba sale derecha');
+  assert.ok(Math.abs(quieto.angulo) < 0.01, 'pateando quieto sale derecha');
+  assert.ok(conComba.angulo > 0.2, 'con comba dobla: ' + conComba.angulo);
+  assert.ok(mucha.angulo > conComba.angulo * 1.5, 'con mucha comba dobla más');
+  // la comba viaja en la foto
+  const m = nuevoMundo('big'); m.pelota.efecto = 0.0123;
+  assert.ok(Math.abs(decodificar(codificar(m)).pelota.efecto - 0.0123) < 1e-5);
+  // pelota grande: choca antes; patada fuerte: sale más rápida; velocidad rápida: el jugador acelera más
+  assert.equal(reglasDe({ pelota: 'grande' }).rPel, 14);
+  const vel = (r) => { const w = nuevoMundo('big', r); w.saque = null; w.jug.set('a', { x: 0, y: 100, vx: 0, vy: 0, equipo: 'rojo' }); for (let i = 0; i < 30; i++) paso(w, new Map([['a', { x: 1, y: 0, patea: false }]])); return w.jug.get('a').vx; };
+  assert.ok(vel({ velocidad: 'rapida' }) > vel({}) && vel({}) > vel({ velocidad: 'lenta' }));
 });
