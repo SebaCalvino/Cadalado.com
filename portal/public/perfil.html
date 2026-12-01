@@ -43,7 +43,7 @@
               <ul class="pf-datos" data-datos></ul>
             </section>
             <section class="pf-card pf-fav hidden" data-fav></section>
-            <section class="pf-card">
+            <section class="pf-card pf-ultimas">
               <h3>Últimas partidas</h3>
               <div class="filas" data-ultimas></div>
             </section>
@@ -54,9 +54,11 @@
               <span class="pf-pj-ayuda">Arrastrá para girar</span>
             </section>
             <section class="pf-stats" data-stats></section>
+            <section class="pf-card pf-horas-card"><h3>Horas por juego</h3><div class="pf-horas" data-horas></div></section>
           </div>
         </div>
         <div class="pf-club hidden" data-club>
+        <header class="pf-sec-cab"><a href="/perfil" class="pf-volver">‹ Tu perfil</a><h2 data-seccion-titulo></h2></header>
         <div class="club-tabs" role="tablist">
           <button role="tab" aria-selected="true" data-tab="historial">Historial</button>
           <button role="tab" aria-selected="false" data-tab="amigos">Amigos <span class="badge hidden" data-badge-amigos></span></button>
@@ -80,7 +82,7 @@
             <div class="chat">
               <div class="chat-cabeza" data-chat-cabeza></div>
               <div class="chat-log" data-chat-log aria-live="polite"></div>
-              <form class="chat-form" data-chat-form><input class="entrada" maxlength="500" placeholder="Escribí algo…" autocomplete="off"><button class="btn btn-lima btn-chico">Enviar</button></form>
+              <form class="chat-form" data-chat-form><textarea class="entrada" rows="1" maxlength="500" placeholder="Escribí algo…" autocomplete="off"></textarea><button class="btn btn-lima btn-chico">Enviar</button></form>
             </div>
           </div>
         </section>

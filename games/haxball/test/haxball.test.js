@@ -129,8 +129,9 @@ test('haxball: comba (la pelota dobla si pateás moviéndote de costado) y regla
   const recto = tiro('no', true), conComba = tiro('normal', true), mucha = tiro('mucha', true), quieto = tiro('normal', false);
   assert.ok(Math.abs(recto.angulo) < 0.01, 'sin comba sale derecha');
   assert.ok(Math.abs(quieto.angulo) < 0.01, 'pateando quieto sale derecha');
-  assert.ok(conComba.angulo > 0.2, 'con comba dobla: ' + conComba.angulo);
-  assert.ok(mucha.angulo > conComba.angulo * 1.5, 'con mucha comba dobla más');
+  // moviéndose hacia abajo (y+) y pateando a la derecha, la pelota cierra hacia arriba (hacia adentro)
+  assert.ok(conComba.angulo < -0.2, 'con comba dobla para adentro: ' + conComba.angulo);
+  assert.ok(mucha.angulo < conComba.angulo * 1.5, 'con mucha comba dobla más');
   // la comba viaja en la foto
   const m = nuevoMundo('big'); m.pelota.efecto = 0.0123;
   assert.ok(Math.abs(decodificar(codificar(m)).pelota.efecto - 0.0123) < 1e-5);

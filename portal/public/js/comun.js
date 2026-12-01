@@ -1,6 +1,7 @@
 // Partes comunes de todas las páginas del portal: cabecera, pie, cuenta, avisos y animaciones.
 import { JUEGOS } from './datos.js';
 import { fetchConTiempo } from '/comun/pedir.js';
+import { fotoDe } from '/comun/foto.js';
 
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -15,11 +16,9 @@ export function iniciales(nombre) {
   const partes = String(nombre || '?').trim().split(/\s+/);
   return esc(((partes[0]?.[0] || '?') + (partes[1]?.[0] || '')).toUpperCase());
 }
-// con foto de perfil si la subió; si no, sus iniciales
-export const avatarDe = (u, clase = '') => (u?.perfil?.foto
-  ? `<img class="avatar ${clase}" src="/api/club/perfil/imagen?usuario=${encodeURIComponent(u.usuario)}&tipo=foto&v=${u.perfil.foto}" alt="" style="object-fit:cover;padding:0">`
-  : avatar(u?.nombre || '?', clase));
-export const avatar = (nombre, clase = '') => `<span class="avatar ${clase}" style="--av:${colorDe(nombre)}" aria-hidden="true">${iniciales(nombre)}</span>`;
+// Cómo se ve una persona: su foto de perfil, o la cara de su personaje (nunca iniciales)
+export const avatarDe = (u, clase = '') => fotoDe({ usuario: u?.usuario, foto: u?.perfil?.foto ?? u?.foto ?? 0, nombre: u?.nombre, look: u?.look }, { clase: `avatar ${clase}` });
+export const avatar = (nombre, clase = '', u = null) => fotoDe({ nombre, ...(u || {}) }, { clase: `avatar ${clase}` });
 
 export async function api(ruta, body) {
   const res = await fetchConTiempo(ruta, {
@@ -96,33 +95,8 @@ export function pidDe(clave) {
   }
 }
 
-// ---------- cabecera y pie ----------
+// ---------- cabecera ----------
 // La barra de arriba está en barra.js (la misma en todas las páginas).
-function pie() {
-  return `
-  <footer class="pie">
-    <div class="contenedor">
-      <div>
-        <a class="logo" href="/"><img src="/marca.svg" alt=""><span>cadalado</span></a>
-        <p class="lema">Cada uno de su lado. Todos en la misma partida.</p>
-      </div>
-      <div>
-        <h4>Juegos</h4>
-        <ul>${JUEGOS.map((j) => `<li><a href="${j.url}">${esc(j.nombre)}</a></li>`).join('')}</ul>
-      </div>
-      <div>
-        <h4>Club</h4>
-        <ul><li><a href="/perfil">Tu perfil</a></li><li><a href="/personaje">Casillero</a></li><li><a href="/perfil#amigos">Amigos</a></li><li><a href="/perfil#chats">Chats</a></li><li><a href="/tienda">Tienda</a></li></ul>
-      </div>
-      <div>
-        <h4>Créditos</h4>
-        <small>Piezas de ajedrez: “Cburnett”, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.
-        Naipes: “Naipes Libres” de Basquetteur, CC BY-SA 3.0. Plantillas de memes: imgflip.com. 3D: three.js (MIT).</small>
-        <small style="margin-top:10px">Hecho entre amigos · © <span data-anio>2026</span> cadalado.com</small>
-      </div>
-    </div>
-  </footer>`;
-}
 
 // Easter egg: tocá el logo cinco veces seguidas.
 const FRASES = ['¿Sale una?', 'La revancha está pendiente.', 'Mandá el link. Se juega.', '¡Quiero retruco!', 'Envido… y el que pierde ceba.'];
@@ -166,7 +140,7 @@ export function iniciarPagina() {
     easterEgg();
     return import('./social.js');
   }).then((m) => m.montarSocial()).catch((e) => console.warn('barra', e));
-  document.querySelector('#pie')?.insertAdjacentHTML('afterend', pie());
+  // sin pie de página (los créditos están en Ajustes)
   document.querySelector('#pie')?.remove();
   document.querySelectorAll('[data-anio]').forEach((e) => (e.textContent = new Date().getFullYear()));
   revelar();

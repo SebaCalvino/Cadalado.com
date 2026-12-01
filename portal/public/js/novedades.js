@@ -6,60 +6,44 @@ import { visorSkin } from './visor-skin.js';
 import { fotoDe } from '/comun/foto.js';
 
 // La primera es la más nueva. Cambiar VERSION cuando se agreguen novedades (así se vuelve a mostrar).
-const VERSION = '2026-11-29b';
+// El creador puede borrar cualquiera desde la pantalla de novedades (queda oculta para todos).
+const VERSION = '2026-12-01';
 const CLAVE = 'cadalado.novedades.vistas';
-const NOVEDADES = [
+let NOVEDADES = [
   {
-    id: 'basket', etiqueta: 'Juego nuevo', color: '#ff3a1a',
-    titulo: 'El basket de Poppy',
-    texto: 'Llegó el básquet a cadalado: 5 contra 5 en 3D con los personajes del club y tiros como el 2K (soltá en la franja verde). Triples, volcadas, alley-oops, tapones, robos y jugadores en llamas. Y si te animás, bajá al inframundo: los cinco contra Poppy, que mide cuatro metros, vuela desde la línea y no perdona. Elegí su nivel, de Fácil a Imposible (seis metros y ultra instinto). Si le ganás en Imposible: 50.000 fichas, la skin de Poppy y tu nombre en la leyenda. Contiene sustos.',
-    imagenes: ['/img/basket-poster.jpg?v=1', '/img/basket-clasico.jpg?v=1'], accion: { texto: 'Jugar', href: '/basket/' },
+    id: 'haxball-original', etiqueta: 'Juego renovado', color: '#4fd1c5',
+    titulo: 'Haxball, como el original',
+    texto: 'Tu jugador responde al toque aunque no seas el anfitrión, la pelota sale con comba (y se pone roja cuanto más efecto lleva) y cada sala elige tamaño de pelota, velocidad y fuerza de patada. Hay futsal con piso gris, salida con posiciones y bots que eligís para cada equipo.',
+    imagenes: ['/img/haxball-poster.webp?v=4'], accion: { texto: 'Jugar', href: '/haxball/' },
   },
   {
-    id: 'truco-nuevo', etiqueta: 'Juego nuevo', color: '#c5f04a',
-    titulo: 'Nuevo Truco: llegó Trukeados',
-    texto: 'El Truco de cadalado es otro: ahora es Trukeados, en 3D, con señas que solo ve el que te está mirando, envido, flor, muestra, pica-pica y bots que aprenden cómo jugás. Y te sentás a la mesa con cualquiera de tus skins de cadalado. Partida rápida, contra bots o armá una mesa con tus amigos: cada partida suma al torneo.',
-    imagenes: ['/img/truco-poster.webp'], accion: { texto: 'Jugar al Truco', href: '/truco/' },
+    id: 'voz', etiqueta: 'El club', color: '#c5f04a',
+    titulo: 'Chat de voz en tu lobby',
+    texto: 'Sumate al chat de voz desde el botón de abajo a la izquierda y hablá con tu lobby por el micrófono, en la lobby y adentro de todos los juegos. Al pasar de un juego a otro se reconecta solo.',
+    avisos: [['dobro', 'Dobro', 'se sumó al chat de voz', 'Chat de voz'], ['maica', 'Maica', 'está hablando', 'Chat de voz'], ['teo', 'Teo Perles', 'silenció su micrófono', 'Chat de voz']],
+    mini: '/img/personajes/dobro.webp', imagenes: [], accion: { texto: 'Ir a la lobby', href: '/' },
   },
   {
-    id: 'torneo-truco', etiqueta: 'Torneo · 2 semanas', color: '#f2c94c',
-    titulo: 'Torneo de Truco: 100.000 fichas',
-    texto: 'Del 26 de noviembre al 9 de diciembre, cada partida de Truco con tu cuenta suma al ranking: 3 puntos por ganarle a personas y 1 por ganarle a bots. El podio se lleva 60.000, 30.000 y 10.000 fichas, y el campeón además gana la skin mítica de Warden. ¡Armá tu mesa e invitá a tus amigos!',
-    imagenes: ['/img/truco-poster.webp', '/img/tienda/guardian.webp'], accion: { texto: 'Ver el ranking', ranking: true },
+    id: 'dobro-regala', etiqueta: 'Casino', color: '#f2c94c',
+    titulo: 'Dobro regala fichas',
+    texto: 'Todos los días Dobro te regala 5.000 fichas en el casino, y si te quedás seco la casa te deja en 5.000. Además cada partida que jugás paga más: 1.500 por ganar, 800 por empatar y 500 por perder.',
+    imagenes: ['/img/casino-poster.webp?v=4'], accion: { texto: 'Ir al casino', href: '/casino/' },
   },
   {
-    id: 'esteban', etiqueta: 'Skin gratis', color: '#2fb5b5',
-    titulo: 'Llegó Steve',
-    texto: 'Es de cubitos, corre como loco y no entiende por qué todo es cuadrado. Ahora se gana con la Misión Steve: ganale a Poppy en Normal o más, meté 15 triples en El basket de Poppy, ganá 5 partidas online y contalo en el muro.',
-    modelo: 'esteban', fondo: '/img/tienda/esteban.webp', mini: '/img/personajes/esteban.webp',
-    imagenes: ['/img/tienda/esteban.webp'], accion: { texto: 'Ver misiones', misiones: true },
-  },
-  {
-    id: 'presidentes', etiqueta: 'Elenco', color: '#ffb340',
-    titulo: 'Llegaron los presidentes',
-    texto: 'Netanyahu, Donald Trump y Milei se suman como legendarios, y Alfred trae pokes de Kiwi (¿cómo le transferís?). Ya están en la tienda y aparecen como bots.',
-    imagenes: ['/img/tienda/netanyahu.webp', '/img/tienda/trump.webp', '/img/tienda/milei.webp', '/img/tienda/alfred.webp'], accion: { texto: 'Ir a la tienda', href: '/tienda' },
-  },
-  {
-    id: 'canchita', etiqueta: 'Juego renovado', color: '#5ae07a',
-    titulo: 'La Canchita, recargada',
-    texto: 'Tiro potente, arqueros que atajan de verdad, penales para todos, pantalla completa y el gol con el nombre de quien la metió. Armá tu equipo con los personajes que quieras.',
-    imagenes: ['/img/futbol-poster.jpg?v=4'], accion: { texto: 'Jugar', href: '/futbol/' },
-  },
-  {
-    id: 'carrera', etiqueta: 'Carreras', color: '#ff6b2c',
-    titulo: 'La Carrera de Elidiprimio',
-    texto: 'Elegí con qué correr: de la banana a la silla del comedor. Y ojo con las palomas en la pista: si las atropellás, te dan fichas.',
-    imagenes: ['/img/picada-poster.jpg?v=4'], accion: { texto: 'Correr', href: '/picada/' },
-  },
-  {
-    id: 'publicaciones', etiqueta: 'El club', color: '#7aa2ff',
-    titulo: 'Publicaciones: te avisamos',
-    texto: 'Ahora te llega un aviso cuando un amigo hace una publicación o cuando te comentan, y editás lo tuyo ahí mismo, sin ventanitas.',
-    avisos: [['maica', 'Maica', 'hizo una publicación: “¿Quién se suma a una de Battle Shmitz?”'], ['teo', 'Teo Perles', 'comentó tu publicación: “T-t-todo bien, me sumo”'], ['suti', 'Suti', 'respondió en una publicación: “Jajaja, yo también”']],
-    mini: '/img/personajes/maica.webp', imagenes: [], accion: { texto: 'Ver publicaciones', href: '/#muro' },
+    id: 'tu-skin', etiqueta: 'Casillero', color: '#ff4fa3',
+    titulo: 'Tu skin en todos los juegos',
+    texto: 'Ya no se elige personaje en cada juego: jugás con la skin que tenés puesta en el Casillero. La rueda de gestos (B) es nueva y tu perfil ahora muestra cuántas horas jugaste a cada juego.',
+    modelo: 'brunorot', fondo: '/img/tienda/brunorot.webp', mini: '/img/personajes/brunorot.webp',
+    imagenes: ['/img/tienda/brunorot.webp'], accion: { texto: 'Ir al casillero', href: '/personaje' },
   },
 ];
+// las que borró el creador (para todos)
+let ocultas = null;
+async function quitarOcultas() {
+  ocultas ??= api('/api/club/novedades').then((d) => d.ocultas || []).catch(() => []);
+  const fuera = await ocultas;
+  NOVEDADES = NOVEDADES.filter((n) => !fuera.includes(n.id));
+}
 
 const visto = () => { try { return localStorage.getItem(CLAVE) === VERSION; } catch { return true; } };
 const marcarVisto = () => { try { localStorage.setItem(CLAVE, VERSION); } catch {} };
@@ -71,14 +55,17 @@ const arte = (n, chico = false) => chico && n.mini
   : n.modelo
   ? `<img class="nv-img nv-fondo-img" src="${n.fondo}" alt=""><div class="nv-3d" data-3d><span class="nv-girar">Arrastrá para girarla</span></div>`
   : n.avisos
-  ? `<div class="nv-avisos">${n.avisos.map(([id, nombre, txt], k) => `<div class="nv-aviso" style="--k:${k}"><img src="/img/personajes/${id}.webp" alt=""><div><small>${k ? k === 1 ? 'Te comentaron' : 'Te respondieron' : 'Nueva publicación'}</small><p><b>${esc(nombre)}</b> ${esc(txt)}</p></div></div>`).join('')}</div>`
+  ? `<div class="nv-avisos">${n.avisos.map(([id, nombre, txt, etq], k) => `<div class="nv-aviso" style="--k:${k}"><img src="/img/personajes/${id}.webp" alt=""><div><small>${etq || (k ? k === 1 ? 'Te comentaron' : 'Te respondieron' : 'Nueva publicación')}</small><p><b>${esc(nombre)}</b> ${esc(txt)}</p></div></div>`).join('')}</div>`
   : n.imagenes.length > 1
   ? `<div class="nv-collage">${n.imagenes.map((src) => `<img src="${src}" alt="" loading="lazy">`).join('')}</div>`
   : `<img class="nv-img" src="${n.imagenes[0]}" alt="" loading="lazy">`;
 
 let abierta = null;
-export function abrirNovedades() {
+export async function abrirNovedades() {
   if (abierta) return;
+  await quitarOcultas();
+  const soyCreador = (await import('./comun.js').then((m) => m.yo()).catch(() => null))?.usuario === 'elcreador';
+  if (!NOVEDADES.length) return;
   marcarVisto();
   document.querySelectorAll('[data-novedades-abrir]').forEach((b) => b.classList.remove('hay'));
   let i = 0, t0 = performance.now(), pausa = false, raf = 0;
@@ -104,11 +91,23 @@ export function abrirNovedades() {
     grande.style.setProperty('--c', n.color);
     grande.innerHTML = `<div class="nv-arte">${arte(n)}</div><div class="nv-sombra"></div>
       <div class="nv-texto"><span class="nv-tag">${esc(n.etiqueta)}</span><h2>${esc(n.titulo)}</h2><p>${esc(n.texto)}</p>
-      ${n.accion ? `<button class="nv-accion" data-accion>${esc(n.accion.texto)}</button>` : ''}</div>`;
+      ${n.accion ? `<button class="nv-accion" data-accion>${esc(n.accion.texto)}</button>` : ''}${soyCreador ? '<button class="nv-borrar" data-borrar-nov title="Solo el creador">Borrar esta novedad</button>' : ''}</div>`;
     grande.classList.remove('entra'); void grande.offsetWidth; grande.classList.add('entra');
     const lugar3d = grande.querySelector('[data-3d]');
     if (lugar3d) { const mio = turno; visorSkin(lugar3d, n.modelo, { zoom: 1.5 }).then((v) => { if (mio === turno && abierta) visor = v; else v.destruir(); }).catch(() => {}); }
     capa.querySelectorAll('[data-ir]').forEach((b, k) => b.classList.toggle('on', k === i));
+    grande.querySelector('[data-borrar-nov]')?.addEventListener('click', async () => {
+      const { confirmar } = await import('/comun/confirmar.js');
+      if (!(await confirmar({ titulo: '¿Borrar esta novedad?', texto: `“${n.titulo}” deja de verse para todos.`, si: 'Borrar', peligro: true }))) return;
+      try {
+        await api('/api/club/novedades', { ocultar: n.id });
+        NOVEDADES = NOVEDADES.filter((x) => x.id !== n.id);
+        capa.querySelector(`[data-ir="${i}"]`)?.remove();
+        capa.querySelectorAll('[data-ir]').forEach((b, k) => (b.dataset.ir = k));
+        if (!NOVEDADES.length) return cerrar();
+        ir(Math.min(i, NOVEDADES.length - 1));
+      } catch (e) { alert(e.message); }
+    });
     grande.querySelector('[data-accion]')?.addEventListener('click', () => {
       if (n.accion.misiones) { cerrar(); abrirMisiones(); } else if (n.accion.ranking) { cerrar(); abrirRankingTruco(); } else if (n.accion.href) { cerrar(); location.href = n.accion.href; }
     });
@@ -243,7 +242,18 @@ function leyendaHtml(l) {
 
 // En la lobby: se abre sola si hay novedades sin ver; botones para volver a verlas y para las misiones.
 export async function montarNovedades() {
-  document.querySelectorAll('[data-novedades-abrir]').forEach((b) => { b.classList.toggle('hay', hayNovedades()); b.onclick = abrirNovedades; });
+  await quitarOcultas();
+  const top = NOVEDADES[0];
+  document.querySelectorAll('[data-novedades-abrir]').forEach((b) => {
+    b.classList.toggle('hay', hayNovedades());
+    b.onclick = abrirNovedades;
+    // un cartel grande con la novedad más nueva (no un botoncito)
+    if (top) {
+      b.classList.add('lb-nov-grande');
+      b.style.setProperty('--c', top.color);
+      b.innerHTML = `<span class="lb-nov-img">${top.imagenes?.[0] ? `<img src="${top.imagenes[0]}" alt="">` : top.mini ? `<img src="${top.mini}" alt="">` : ''}</span><span class="lb-nov-tx"><small>Novedades · ${NOVEDADES.length}</small><b>${esc(top.titulo)}</b><em>Ver todo lo nuevo</em></span>`;
+    } else b.hidden = true;
+  });
   const tarjeta = document.querySelector('[data-evento]');
   if (tarjeta) {
     tarjeta.onclick = abrirMisiones;

@@ -15,7 +15,9 @@ const CSS = `
 .nb-tabs a:hover{color:#fff;background:#ffffff12}
 .nb-tabs a.on{background:#c5f04a;color:#141413;box-shadow:0 0 22px rgba(197,240,74,.35)}
 .nb-der{margin-left:auto;display:flex;align-items:center;gap:10px}
-.nb-salas{display:flex;align-items:center;gap:8px;font:600 12px/1 'JetBrains Mono',monospace;color:#b9bfae;margin-right:4px}
+.nb-salas{display:flex;align-items:center;gap:8px;font:600 12px/1 'JetBrains Mono',monospace;color:#b9bfae;margin-right:4px;padding:8px 10px;border-radius:10px;border:1px solid transparent;background:none;cursor:pointer}
+.nb-salas:hover{border-color:#c5f04a66;color:#c5f04a}
+.nb-salas[hidden]{display:none}
 .nb-salas i{width:8px;height:8px;border-radius:50%;background:#c5f04a;box-shadow:0 0 0 4px rgba(197,240,74,.18);animation:nb-late 1.6s infinite}
 @keyframes nb-late{50%{box-shadow:0 0 0 7px rgba(197,240,74,0)}}
 .nb-chip{position:relative;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 13px;border-radius:12px;border:1px solid #3a4234;background:#20241d;color:#f4f1ea;font:700 15px/1 'JetBrains Mono',monospace;cursor:pointer;transition:border-color .15s,transform .15s}
@@ -91,13 +93,14 @@ export function montarBarra({ activo = null, fija = true } = {}) {
     <button class="nb-ham" aria-label="Menú" aria-expanded="false">${ICONO.menu}</button>
     <nav class="nb-tabs" aria-label="Principal">${TABS.map(([id, href, txt]) => `<a href="${href}" class="${id === activo ? 'on' : ''}"${id === activo ? ' aria-current="page"' : ''}><span>${txt}</span></a>`).join('')}</nav>
     <div class="nb-der">
-      <span class="nb-salas" hidden><i></i><span data-salas>…</span></span>
+      <button class="nb-salas" hidden data-salas-todas title="Ver todas las salas abiertas"><i></i><span data-salas>…</span></button>
       <a class="nb-chip fichas" href="/tienda" title="Tus fichas" hidden data-nb-fichas>${ICONO.fichas}<span>…</span></a>
       <button class="nb-chip social" data-social-abrir data-lobbys title="Amigos, lobbys y notificaciones">${ICONO.social}<b data-social-n>0</b><i class="nb-badge" data-social-badge hidden></i></button>
       <span data-nb-cuenta></span>
     </div>
     <div class="nb-menu" data-nb-menu hidden></div>`;
   lugar.replaceWith(nb);
+  nb.querySelector('[data-salas-todas]').onclick = () => import('./salas-todas.js').then((m) => m.abrirSalasTodas());
   const tabs = nb.querySelector('.nb-tabs'), ham = nb.querySelector('.nb-ham');
   ham.onclick = () => ham.setAttribute('aria-expanded', tabs.classList.toggle('abierta'));
   tabs.addEventListener('click', () => tabs.classList.remove('abierta'));

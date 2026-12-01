@@ -1,6 +1,8 @@
 import { JUEGOS } from './datos.js';
 import { api, yo, esc, avatar, avatarDe, toast, hace, pidDe } from './comun.js';
 import { fotoDe, nombreCon } from '/comun/foto.js';
+// confirmaciones con el estilo del sitio (no el cartel del navegador)
+const pregunta = async (texto) => (await import('/comun/confirmar.js')).confirmar({ titulo: texto, si: 'Sí', peligro: /borrar|eliminar|quitar|denunciar/i.test(texto) });
 
 // Vive adentro de tu perfil (/perfil), en el bloque [data-club]: historial, amigos, chats y cuenta.
 const raiz = document.querySelector('[data-club]') || document;
@@ -28,7 +30,7 @@ if (!u) {
   pintarPerfil();
   cargarHistorial();
   cargarAmigos();
-  elegirTab((location.hash.slice(1).split(':')[0]) || 'historial');
+  if (location.hash.length > 1) elegirTab(location.hash.slice(1).split(':')[0]); // solo si se entró a una sección desde el menú
   const con = location.hash.split(':')[1];
   if (con) conversacion = con;
 }
@@ -58,7 +60,7 @@ $('[data-recup-ver]')?.addEventListener('click', async () => {
   try { $('[data-recup-codigo]').textContent = (await api('/api/club/recuperacion')).codigo; } catch (e) { toast(e.message, true); }
 });
 $('[data-recup-nuevo]')?.addEventListener('click', async () => {
-  if (!confirm('¿Cambiar el código? El anterior deja de servir.')) return;
+  if (!await pregunta('¿Cambiar el código? El anterior deja de servir.')) return;
   try { $('[data-recup-codigo]').textContent = (await api('/api/club/recuperacion', { nuevo: true })).codigo; } catch (e) { toast(e.message, true); }
 });
 $('[data-salir]')?.addEventListener('click', async () => {
@@ -92,7 +94,7 @@ function elegirTab(tab) {
     abrirChat(conversacion);
     chatTimer = setInterval(() => !document.hidden && cargarChat(), 3000);
   }
-  history.replaceState(null, '', '#' + tab);
+  if (location.hash.slice(1).split(':')[0] !== tab) history.replaceState(null, '', '#' + tab);
 }
 raiz.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => elegirTab(b.dataset.tab)));
 
@@ -193,7 +195,7 @@ document.addEventListener('click', async (e) => {
   b.disabled = true;
   try {
     if (b.dataset.amistad) {
-      if (b.dataset.amistad === 'eliminar' && !confirm(`¿Quitar a @${b.dataset.u}?`)) return;
+      if (b.dataset.amistad === 'eliminar' && !await pregunta(`¿Quitar a @${b.dataset.u}?`)) return;
       await api('/api/club/amigos', { accion: b.dataset.amistad, usuario: b.dataset.u });
       await cargarAmigos();
     } else if (b.dataset.desafiar) {
@@ -248,7 +250,7 @@ function abrirChat(con) {
   const amigo = amigosData.amigos.find((a) => a.usuario === con);
   $('[data-chat-cabeza]').innerHTML = con === 'general'
     ? '<span class="avatar" style="--av:var(--lima)">#</span><b>La mesa grande</b>'
-    : `${avatar(amigo?.nombre || con)}<b>${esc(amigo?.nombre || con)}</b>${amigo ? `<button class="btn btn-lima btn-chico" style="margin-left:auto" data-desafiar="ajedrez" data-u="${esc(con)}">Ajedrez</button><button class="btn btn-lima btn-chico" data-desafiar="truco" data-u="${esc(con)}">Truco</button>` : ''}`;
+    : `${avatar(amigo?.nombre || con, '', amigo)}<b>${esc(amigo?.nombre || con)}</b>${amigo ? `<button class="btn btn-lima btn-chico" style="margin-left:auto" data-desafiar="ajedrez" data-u="${esc(con)}">Ajedrez</button><button class="btn btn-lima btn-chico" data-desafiar="truco" data-u="${esc(con)}">Truco</button>` : ''}`;
   $('[data-chat-log]').innerHTML = '<div class="cargando"></div>';
   raiz.querySelectorAll('[data-con]').forEach((f) => f.setAttribute('aria-current', String(f.dataset.con === con)));
   history.replaceState(null, '', '#chats' + (con === 'general' ? '' : ':' + con));
@@ -284,9 +286,10 @@ async function cargarChat() {
   }
 }
 
+import('/comun/crece.js').then((m) => m.crecer($('[data-chat-form] textarea'), { max: 160 }));
 $('[data-chat-form]')?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const input = e.target.querySelector('input');
+  const input = e.target.querySelector('textarea');
   const texto = input.value.trim();
   if (!texto) return;
   input.value = '';
@@ -336,7 +339,7 @@ raiz.addEventListener('click', async (e) => {
     };
     return;
   }
-  if (!confirm('¿Borrar este mensaje?')) return;
+  if (!await pregunta('¿Borrar este mensaje?')) return;
   try {
     await api('/api/club/chat', { accion: 'borrar', con: conversacion, id });
     ultimoChat = '';

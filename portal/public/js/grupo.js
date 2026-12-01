@@ -12,6 +12,8 @@ import { JUEGOS } from './datos.js';
 import { pedirClub, clubEnVivo, alCambiarLobby } from '/comun/club-vivo.js';
 import { SALAS } from '/comun/juegos-lobby.js';
 import { estiloBanner } from '/comun/banners.js';
+// confirmaciones con el estilo del sitio (no el cartel del navegador)
+const pregunta = async (texto) => (await import('/comun/confirmar.js')).confirmar({ titulo: texto, si: 'Sí', peligro: /borrar|eliminar|quitar|denunciar/i.test(texto) });
 
 const PID_KEY = 'cadalado.pid'; // el mismo que usan los juegos
 function pid() {
@@ -134,9 +136,20 @@ const CSS = `
 .sc-msg.mio{align-self:flex-end}
 .sc-msg.mio div{background:#c5f04a;color:#141413;border-radius:14px 14px 4px 14px}
 .sc-msg time{font:600 10.5px 'JetBrains Mono',monospace;color:#7d8573;flex:none}
-.sc-escribir{display:flex;gap:8px;padding:10px;border-top:1px solid #2a3026}
-.sc-escribir input{flex:1;min-width:0;padding:11px 13px;border-radius:11px;border:1px solid #3a4234;background:#0d0f0b;color:#f4f1ea;font:500 15px Barlow,sans-serif}
-.sc-escribir input:focus{outline:2px solid #c5f04a;outline-offset:1px}
+.sc-escondidas{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:16px;background:rgba(8,10,8,.7);backdrop-filter:blur(6px)}
+.sc-esc-caja{width:min(560px,100%);background:#191c17;border:1px solid #3a4234;border-radius:18px;padding:16px;box-shadow:0 30px 90px #000b}
+.sc-esc-caja header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.sc-esc-caja header small{display:block;font:700 11px 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#c5f04a}
+.sc-esc-caja header b{font:900 26px/1.05 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.sc-esc-caja header button{width:34px;height:34px;border-radius:10px;border:1px solid #3a4234;background:#22261f;color:#fff;font-size:20px;cursor:pointer}
+.sc-esc-grilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.sc-esc-grilla button{display:grid;justify-items:center;gap:6px;padding:10px 6px;border-radius:14px;border:2px solid #2f352b;background:#20241d;color:#f4f1ea;cursor:pointer;font:800 14px 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.sc-esc-grilla button:hover{border-color:#c5f04a;transform:translateY(-2px)}
+.sc-esc-grilla svg{width:62px;height:62px;border-radius:50%}
+.sc-creditos{margin:4px 2px 10px;color:#8f9b89;font-size:12px;line-height:1.45}.sc-creditos a{color:inherit}
+.sc-escribir{display:flex;align-items:flex-end;gap:8px;padding:10px;border-top:1px solid #2a3026}
+.sc-escribir textarea{flex:1;min-width:0;resize:none;overflow:hidden;line-height:1.35;min-height:42px;box-sizing:border-box;max-height:140px;padding:11px 13px;border-radius:11px;border:1px solid #3a4234;background:#0d0f0b;color:#f4f1ea;font:500 15px Barlow,sans-serif}
+.sc-escribir textarea:focus{outline:2px solid #c5f04a;outline-offset:1px}
 /* perfil */
 .sc-perfil{position:relative;border-radius:18px;overflow:hidden;border:1px solid #2f352b;background:#1a1e17}
 .sc-perfil .portada{height:120px;background:linear-gradient(135deg,var(--c,#c5f04a),#1a1e17);background-size:cover;background-position:center}
@@ -587,6 +600,8 @@ export function montarGrupo(opciones = {}) {
     } else if (p.usuario && !usuario) op.push(`<a href="/entrar?volver=${encodeURIComponent(location.pathname)}">${IC.mas}Entrá para agregarlo</a>`);
     if (enMiLobby && grupo.soyLider) op.push(`<button class="rojo" data-op="echar">${IC.echar}Expulsar de la lobby</button>`);
     if (amigo && !esYo) op.push(`<button class="rojo" data-op="eliminar">${IC.echar}Eliminar amigo</button>`);
+    // la cuenta del creador: ponerle a alguien una de las skins escondidas
+    if (p.usuario && !esYo && usuario?.usuario === 'elcreador') op.push(`<button data-op="escondida">${IC.perfil}Ponerle una skin escondida</button>`);
     menu = document.createElement('div');
     menu.className = 'sc-menu';
     menu.setAttribute('role', 'menu');
@@ -600,11 +615,30 @@ export function montarGrupo(opciones = {}) {
     menu.querySelectorAll('[data-op]').forEach((b) => (b.onclick = async () => {
       const que = b.dataset.op;
       if (que === 'fichas') return formFichas(p);
+      if (que === 'escondida') {
+        cerrarMenu();
+        const { RETIRADOS } = await import('/comun/npcs-retirados.js');
+        const { avatarSvg } = await import('/comun/avatar.js');
+        const capa = document.createElement('div');
+        capa.className = 'sc-escondidas';
+        capa.innerHTML = `<div class="sc-esc-caja"><header><div><small>Solo el creador</small><b>Skin escondida para ${esc(p.nombre)}</b></div><button data-cerrar aria-label="Cerrar">&times;</button></header>
+          <div class="sc-esc-grilla">${RETIRADOS.map((n) => `<button data-skin="${esc(n.id)}">${avatarSvg({ ...n.look })}<span>${esc(n.nombre)}</span></button>`).join('')}</div></div>`;
+        const fuera = () => capa.remove();
+        capa.onclick = async (e) => {
+          const b = e.target.closest('[data-skin]');
+          if (b) {
+            try { await api('/api/club/creador/skin', { usuario: p.usuario, skin: b.dataset.skin }); toast(`Listo: ${p.nombre} ahora juega con ${b.querySelector('span').textContent}.`); fuera(); }
+            catch (err) { toast(err.message, true); }
+          } else if (e.target === capa || e.target.closest('[data-cerrar]')) fuera();
+        };
+        document.body.append(capa);
+        return;
+      }
       cerrarMenu();
       if (que === 'invitar') invitar(p.usuario);
       else if (que === 'unirse') { if (await accion({ accion: 'unirse', id: suLobby.id })) toast('¡Entraste a la lobby!'); }
       else if (que === 'echar') accion({ accion: 'echar', nombre: enMiLobby.nombre });
-      else if (que === 'eliminar') { if (confirm(`¿Eliminar a ${p.nombre} de tus amigos?`)) amistad('eliminar', p.usuario); }
+      else if (que === 'eliminar') { if (await pregunta(`¿Eliminar a ${p.nombre} de tus amigos?`)) amistad('eliminar', p.usuario); }
       else amistad(que, p.usuario);
     }));
   }
@@ -680,15 +714,17 @@ export function montarGrupo(opciones = {}) {
       </div>
       ${usuario ? `
       ${amigos.length > 3 ? `<div class="sc-buscar" style="margin-top:20px">${IC.lupa}<input data-buscar-amigo placeholder="Buscar entre tus ${amigos.length} amigos" autocomplete="off" spellcheck="false" value="${esc(filtro)}"></div>` : ''}
-      <div class="sc-h" data-amigos-on>En línea <span>${on.length}</span></div>
-      ${on.length ? `<div class="sc-grid">${on.map(filaAmigo).join('')}</div>` : '<p class="sc-vacio">Ahora no hay amigos conectados.</p>'}
+      <div class="sc-h" data-amigos-on>En línea <span>${on.length + sug.enLinea.length}</span></div>
+      ${on.length ? `<div class="sc-grid">${on.map(filaAmigo).join('')}</div>` : ''}
+      ${sug.enLinea.length ? sug.enLinea.map((p) => filaSugerido(p, 'en línea · todavía no es tu amigo')).join('') : ''}
+      ${on.length || sug.enLinea.length ? '' : '<p class="sc-vacio">Ahora no hay nadie conectado.</p>'}
       <div class="sc-h gris">Desconectados <span>${off.length}</span></div>
       ${off.length ? `<div class="sc-grid">${off.map(filaAmigo).join('')}</div>` : `<p class="sc-vacio">${amigos.length ? 'Están todos conectados.' : 'Todavía no sumaste amigos. Agregalos acá abajo.'}</p>`}
       <div class="sc-h">Agregar amigos</div>
       <form class="sc-agregar" data-agregar><input name="usuario" placeholder="Usuario de tu amigo" autocomplete="off" maxlength="24" spellcheck="false"><button class="sc-btn lima">Agregar</button></form>
       ${sug.recientes.length ? `<div class="sc-h gris">Jugaste hace poco</div>${sug.recientes.map((p) => filaSugerido(p, hace(p.cuando))).join('')}` : ''}
       ${sug.conocidos.length ? `<div class="sc-h gris">Quizás los conozcas</div>${sug.conocidos.map((p) => filaSugerido(p, `${p.comunes} ${p.comunes === 1 ? 'amigo' : 'amigos'} en común`)).join('')}` : ''}
-      ${sug.enLinea.length ? `<div class="sc-h gris">En línea ahora</div>${sug.enLinea.map((p) => filaSugerido(p, 'en línea')).join('')}` : ''}`
+`
       : '<p class="sc-vacio" style="margin-top:16px"><a href="/entrar">Entrá con tu cuenta</a> para ver a tus amigos e invitarlos. Mientras tanto, mandales la invitación.</p>'}`;
   }
   function vistaNotis() {
@@ -828,7 +864,7 @@ export function montarGrupo(opciones = {}) {
       <div class="sc-conversa">
         <header><button class="sc-btn" data-chat-volver style="padding:6px 9px">‹</button>${general ? `<span class="sc-gen" style="width:32px;height:32px">${IC_GEN}</span>Chat general` : `${fotoDe(otro || { usuario: chatCon, nombre: chatCon })}${nombreCon(otro || { nombre: chatCon })}`}</header>
         <div class="sc-msgs">${chatMsgs.length ? chatMsgs.map((m) => `<div class="sc-msg ${m.mio ? 'mio' : ''}">${m.mio ? `<time>${horaMsg(m.ts)}</time>` : fotoDe(m)}<div>${!m.mio && general ? `<small>${nombreCon(m)}</small>` : ''}${conMenciones(esc(m.texto))}</div>${m.mio ? '' : `<time>${horaMsg(m.ts)}</time>`}</div>`).join('') : '<p class="sc-vacio" style="margin:auto">Todavía no hay mensajes. Escribí el primero.</p>'}</div>
-        <form class="sc-escribir" data-chat-form><input data-chat-texto maxlength="500" placeholder="Escribí un mensaje…" autocomplete="off" value="${esc(borrador)}"><button class="sc-btn lima">Enviar</button></form>
+        <form class="sc-escribir" data-chat-form><textarea data-chat-texto rows="1" maxlength="500" placeholder="Escribí un mensaje…" autocomplete="off">${esc(borrador)}</textarea><button class="sc-btn lima">Enviar</button></form>
       </div></div>`;
   }
 
@@ -874,7 +910,9 @@ export function montarGrupo(opciones = {}) {
       ${llave('avisos', pref('cadalado.avisos') !== 'no', 'Avisos emergentes', 'El cartel grande arriba a la derecha cuando te invitan, te escriben o te comentan. Apagado, igual te quedan en Avisos.')}
       ${llave('novedades', pref('cadalado.novedades.auto') !== 'no', 'Novedades al entrar', 'Mostrar la pantalla de novedades cuando hay algo nuevo en el club.')}
       <div class="sc-h">Atajos</div>
-      <div class="sc-atajos"><kbd>Esc</kbd><span>Abrir y cerrar este panel (en los juegos, el menú de pausa)</span><kbd>B</kbd><span>Rueda de gestos</span></div>`;
+      <div class="sc-atajos"><kbd>Esc</kbd><span>Abrir y cerrar este panel (en los juegos, el menú de pausa)</span><kbd>B</kbd><span>Rueda de gestos</span></div>
+      <div class="sc-h gris">Créditos</div>
+      <p class="sc-creditos">Piezas de ajedrez: “Cburnett”, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>. Naipes: “Naipes Libres” de Basquetteur, CC BY-SA 3.0. Plantillas de memes: imgflip.com. 3D: three.js (MIT). Hecho entre amigos · © ${new Date().getFullYear()} cadalado.com</p>`;
   }
   function vistaLobbys() {
     const fila = (g) => `<div class="sc-fila"><div style="display:flex">${g.miembros.slice(0, 4).map((m) => fotoDe(m, { clase: 'apilada' })).join('')}</div>
@@ -939,6 +977,7 @@ const foco = document.activeElement?.matches?.('[data-buscar-amigo]') ? document
     if (caja) caja.scrollTop = alFondo ? caja.scrollHeight : scrollMsgs;
     const txt = panel.querySelector('[data-chat-texto]');
     if (txt) {
+      import('/comun/crece.js').then((m) => m.crecer(txt, { max: 140 }));
       txt.oninput = () => (borrador = txt.value);
       if (focoChat != null) { txt.focus(); txt.setSelectionRange(focoChat, focoChat); }
     }

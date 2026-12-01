@@ -114,3 +114,46 @@
 .pf-campo span small { font-weight: 500; color: var(--gris); text-transform: none; letter-spacing: 0; margin-left: 6px; }
 @media (max-width: 600px) { .pf-banners { grid-template-columns: 1fr; } }
 .pf-subir .pf-gif { display: block; font-size: 11px; opacity: .7; font-weight: 600; }
+
+/* ---------- sin scroll: el perfil entra entero en la pantalla ---------- */
+body:has(.pf) { height: 100vh; overflow: hidden; }
+.pf { padding: 14px 0 14px; height: calc(100vh - 64px); box-sizing: border-box; }
+.pf > .contenedor { height: 100%; }
+.pf [data-pf-contenido]:not(.hidden) { height: 100%; display: flex; flex-direction: column; }
+.pf-portada { height: clamp(96px, 14vh, 150px); flex: none; }
+.pf-cabeza { margin-top: -50px; flex: none; }
+.pf-foto { width: 104px; height: 104px; }
+.pf-nombre h1 { font-size: clamp(30px, 3.6vw, 44px); }
+.pf-grilla { flex: 1; min-height: 0; margin-top: 14px; align-items: stretch; }
+.pf-col { min-height: 0; overflow: hidden; }
+.pf-card { padding: 14px 16px; }
+.pf-ultimas { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pf-ultimas .filas { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; padding-right: 4px; }
+.pf-pj { flex: 0 1 30vh; min-height: 150px; max-height: 30vh; }
+.pf-stats { flex: none; }
+.pf-stats .stat { padding: 10px 14px; }
+.pf-stats .stat b { font-size: 30px; }
+.pf-horas-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pf-horas { flex: 1; min-height: 0; overflow: auto; display: grid; gap: 8px; align-content: start; scrollbar-width: thin; }
+.pf-hora { display: grid; grid-template-columns: 120px 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
+.pf-hora span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-hora i { height: 10px; border-radius: 99px; background: var(--color); box-shadow: 0 0 10px color-mix(in srgb, var(--color) 50%, transparent); }
+.pf-hora b { font: 700 13px var(--mono); color: var(--blanco); }
+/* secciones del menú (Historial, Amigos, Chats, Cuenta): solas, sin pestañas */
+.pf-modo-seccion .pf-portada, .pf-modo-seccion .pf-cabeza, .pf-modo-seccion .pf-grilla { display: none !important; }
+.pf-modo-seccion .club-tabs { display: none; }
+.pf-sec-cab { display: none; align-items: baseline; gap: 16px; margin-bottom: 12px; }
+.pf-modo-seccion .pf-sec-cab { display: flex; }
+.pf-sec-cab h2 { margin: 0; font: 900 40px/1 var(--titulo); text-transform: uppercase; }
+.pf-volver { color: var(--gris); text-decoration: none; font: 700 14px var(--mono); }
+.pf-volver:hover { color: var(--lima); }
+.pf-modo-seccion [data-club] { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pf-modo-seccion [data-club] > section:not(.hidden) { flex: 1; min-height: 0; overflow: auto; }
+/* chats: la lista de la izquierda scrollea sola; la conversación ocupa el resto */
+.pf-modo-seccion [data-panel="chats"]:not(.hidden) { overflow: hidden; }
+.pf-modo-seccion [data-panel="chats"] .dos-col { height: 100%; min-height: 0; }
+.pf-modo-seccion [data-panel="chats"] .panel { min-height: 0; overflow: auto; }
+.pf-modo-seccion [data-panel="chats"] .chat { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.pf-modo-seccion [data-panel="chats"] .chat-log { flex: 1; min-height: 0; overflow: auto; }
+@media (max-width: 860px) { body:has(.pf) { height: auto; overflow: auto; } .pf { height: auto; } }
+.pf-stats { grid-template-columns: repeat(4, 1fr); } .pf-stats .stat span { font-size: 10px; }

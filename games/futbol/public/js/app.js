@@ -2,7 +2,7 @@
 // Modos: contra bots, 2 jugadores en la misma compu y salas online (rojo contra azul, los bots completan).
 // Online: el anfitrión simula el partido y lo manda por WebRTC; cada uno manda sus teclas (como el haxball).
 import { estiloBanner, avatarJugador } from '/comun/banners.js';
-import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNombre } from '/comun/sala.js';
+import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNombre, miSkin } from '/comun/sala.js';
 import { NPCS, POR_ID, rngNpc } from '/comun/npcs.js';
 import { Red } from '/comun/red.js';
 import { cadaTanto } from '/comun/reloj.js';
@@ -181,7 +181,7 @@ function menu() {
     const f = new FormData(e.target);
     if (!cuenta) guardarNombre(nombre());
     try {
-      const { code } = await api('/api/futbol/crear', { pid: pid(), nombre: nombre(), opciones: { publica: f.get('publica') === 'on', personaje: leer('futbol.personaje', azarDe(ROSTER)), formato: Number(leer('futbol.formato', 5)) } });
+      const { code } = await api('/api/futbol/crear', { pid: pid(), nombre: nombre(), opciones: { publica: f.get('publica') === 'on', personaje: miSkin(cuenta, ROSTER), formato: Number(leer('futbol.formato', 5)) } });
       ir(`/futbol/sala/${code}`);
     } catch (err) { toast(err.message, true); }
   };
@@ -203,10 +203,11 @@ const seg = (nombre, op, valor, opciones, deshab = false) => `<div class="pf-gru
 function armado({ dos }) {
   document.title = (dos ? '2 jugadores' : 'Contra bots') + ' · La Canchita';
   const conf = { formato: Number(leer('futbol.formato', 5)), minutos: Number(leer('futbol.minutos', 4)), dif: Number(leer('futbol.dif', 1)), cancha: leer('futbol.cancha', 'barrio'), rol: leer('futbol.rol', 'aleatorio'), rol2: leer('futbol.rol2', 'aleatorio'), penales: leer('futbol.penales', 'si') };
-  let p1 = ROSTER.includes(leer('futbol.personaje', '')) ? leer('futbol.personaje', '') : null, p2 = null;
+  // vos jugás con tu skin del casillero; en la misma compu, el Jugador 2 sale al azar
+  const p1 = miSkin(cuenta, ROSTER), p2 = dos ? azarDe(ROSTER.filter((x) => x !== p1)) : null;
   // los bots de cada equipo que elegís vos (el resto se completa al azar). El primero que elegís ataja si nadie va al arco.
   const elegidos = [0, 1].map((eq) => [...new Set(String(leer(`futbol.bots${eq}`, '')).split(',').filter((id) => ROSTER.includes(id)))]);
-  let elige = dos && p1 ? 'p2' : 'p1'; // a quién le toca la grilla: p1, p2, b0 (bots del rojo) o b1 (bots del azul)
+  let elige = 'b0'; // a quién le toca la grilla: b0 (bots del rojo) o b1 (bots del azul)
   const cupoBots = (eq) => conf.formato - (eq === 0 || dos ? 1 : 0);
   const humanosSel = () => [p1, p2].filter(Boolean);
   const guardarBots = () => elegidos.forEach((l, eq) => guardar(`futbol.bots${eq}`, l.join(',')));
@@ -250,11 +251,11 @@ function armado({ dos }) {
         <header><b>${nombreEq(eq)}</b><span>${bots.length}/${cupoBots(eq)} bots elegidos</span></header>
         <ol>${filas.join('')}</ol></article>`;
     };
-    const pestanas = [['p1', dos ? 'Jugador 1' : 'Tu crack'], ...(dos ? [['p2', 'Jugador 2']] : []), ['b0', dos ? 'Bots del Rojo' : 'Compañeros', 0], ['b1', dos ? 'Bots del Azul' : 'Rivales', 1]];
+    const pestanas = [['b0', dos ? 'Bots del Rojo' : 'Compañeros', 0], ['b1', dos ? 'Bots del Azul' : 'Rivales', 1]];
     const pista = elige === 'p1' || elige === 'p2'
       ? `Tocá un personaje para que ${dos ? (elige === 'p1' ? 'lo maneje el Jugador 1' : 'lo maneje el Jugador 2') : 'sea tu jugador'}.`
       : `Elegí hasta ${cupoBots(Number(elige[1]))} en orden: el primero va al arco${humanoDe(Number(elige[1]))?.rol === 'arquero' ? '' : ' (si no vas vos)'}. Tocá de nuevo para sacarlo; los lugares libres salen al azar.`;
-    const listo = p1 && (!dos || p2);
+    const listo = true;
     const nombreCancha = CANCHAS.find((c) => c.id === conf.cancha)?.nombre || '';
     app.innerHTML = `<div class="fa fu-sel">
       <header class="fa-cabeza"><span class="fa-kicker">La Canchita · ${dos ? '2 jugadores' : 'Contra bots'}</span><h1>Armá el partido</h1></header>
@@ -308,7 +309,7 @@ function armado({ dos }) {
       else { p1 = id; guardar('futbol.personaje', id); if (dos && !p2) elige = 'p2'; }
       pintar();
     }));
-    const elegir = (k) => { if (k !== elige) { elige = k; sfx('cursor'); pintar(); } };
+    const elegir = (k) => { if (k === 'p1' || k === 'p2') return; if (k !== elige) { elige = k; sfx('cursor'); pintar(); } }; // tu jugador es tu skin
     app.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => elegir(b.dataset.tab)));
     app.querySelectorAll('[data-elige]').forEach((li) => {
       li.onclick = (e) => { if (e.target.closest('[data-quitar]')) return; elegir(li.dataset.elige); if (innerWidth <= 860) app.querySelector('.fa-elegir')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
@@ -649,7 +650,7 @@ function abrirSala(code) {
 
   // La sala online con el mismo diseño que "Armá el partido" (contra bots): los equipos a la izquierda,
   // los pósters para elegir a la derecha (tu crack o los bots de tu equipo), el partido abajo y la barra con el botón.
-  let pestanaSala = 'crack';
+  let pestanaSala = 'bots', skinMandada = false;
   function pintarPanel() {
     if (!est) return;
     const capa = $('[data-capa]'); capa.classList.remove('hidden'); capa.classList.add('fa-capa');
@@ -661,7 +662,6 @@ function abrirSala(code) {
     const usadosPorGente = new Set(est.jugadores.filter((j) => j.online && ['rojo', 'azul'].includes(est.equipos[j.id])).map((j) => est.personaje[j.id]));
     const libresBots = (eq) => Math.max(0, cupo - de(eq).length);
     const pedidos = (eq) => (est.elegidos?.[eq] || []).filter((id) => !usadosPorGente.has(id)).slice(0, libresBots(eq));
-    if (!enEquipo || !libresBots(miEq)) pestanaSala = 'crack';
     const cara = (npc, cls = '') => npc ? `<img class="fa-av ${cls}" src="${foto(npc)}" data-npc="${npc}" alt="">` : `<span class="fa-av fa-av-vacio ${cls}">?</span>`;
     // la tarjeta de cada equipo: las personas (con su crack y su puesto) y los lugares que completan los bots
     const tarjeta = (eq, k) => {
@@ -683,9 +683,10 @@ function abrirSala(code) {
         <ol>${filas.join('')}</ol><div class="fa-eq-pie">${accion}</div></article>`;
     };
     const mirando = est.jugadores.filter((j) => j.online && est.equipos[j.id] === 'afuera');
-    const pestanas = [['crack', 'Tu crack'], ...(enEquipo && libresBots(miEq) ? [['bots', `Bots del ${NOMBRE_EQ[miK]}`]] : [])];
+    const pestanas = enEquipo && libresBots(miEq) ? [['bots', `Bots del ${NOMBRE_EQ[miK]}`]] : [];
+    pestanaSala = 'bots';
     const elegidosMios = enEquipo ? [...(est.elegidos?.[miEq] || [])].filter((id) => !usadosPorGente.has(id)) : [];
-    const pista = pestanaSala === 'bots'
+    const pista = !pestanas.length ? 'Jugás con tu skin del casillero (la cambiás en el Casillero).' : pestanaSala === 'bots'
       ? `Elegí hasta ${libresBots(miEq)} compañeros en orden: el primero ataja si nadie va al arco. Tocá de nuevo para sacarlo; los lugares libres salen al azar.`
       : 'Tocá un personaje para que sea tu jugador. Los que ya eligió otra persona de la sala no se pueden repetir.';
     const grilla = ROSTER.map((id) => {
@@ -709,7 +710,7 @@ function abrirSala(code) {
         <section class="fa-elegir" aria-label="Personajes">
           <div class="fa-tabs" role="tablist">${pestanas.map(([k, t]) => `<button type="button" role="tab" aria-selected="${pestanaSala === k}" class="${pestanaSala === k ? 'on' : ''}" data-tab="${k}" style="--c:${COLOR_EQ[miK]}">${t}${k === 'bots' ? `<small>${Math.min(elegidosMios.length, libresBots(miEq))}/${libresBots(miEq)}</small>` : ''}</button>`).join('')}</div>
           <p class="fa-pista">${pista}</p>
-          <div class="fa-grilla">${grilla}</div>
+          ${pestanas.length ? `<div class="fa-grilla">${grilla}</div>` : `<div class="fa-tuyo"><img src="${foto(miSkin(cuenta, ROSTER))}" data-npc="${miSkin(cuenta, ROSTER)}" alt=""><span>Jugás con tu skin del casillero: <b>${esc(nombreNpc(miSkin(cuenta, ROSTER)))}</b></span></div>`}
         </section>
       </div>
       <section class="fa-ajustes" aria-label="El partido">
@@ -736,6 +737,8 @@ function abrirSala(code) {
     capa.querySelector('[data-copiar]').onclick = () => { navigator.clipboard?.writeText(location.href); toast('Link copiado'); };
     capa.querySelectorAll('[data-eq]').forEach((b) => (b.onclick = () => { sfx('cursor'); sala.enviar({ t: 'equipo', e: b.dataset.eq }); }));
     const elegirPj = (id) => { guardar('futbol.personaje', id); sfx('elegir'); sala.enviar({ t: 'personaje', id }); };
+    // jugás con tu skin: si la sala tiene otra anotada, se corrige sola
+    if (!skinMandada && mio !== miSkin(cuenta, ROSTER)) { skinMandada = true; sala.enviar({ t: 'personaje', id: miSkin(cuenta, ROSTER) }); }
     capa.querySelectorAll('[data-pj]').forEach((b) => (b.onclick = () => elegirPj(b.dataset.pj)));
     capa.querySelector('[data-pj-azar]')?.addEventListener('click', () => {
       const ocupados = new Set(est.jugadores.filter((j) => j.online && j.id !== est.yo).map((j) => est.personaje[j.id]));

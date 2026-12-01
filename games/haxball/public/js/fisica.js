@@ -28,7 +28,9 @@ export function reglasDe(r) {
 }
 const BASE_NUM = reglasDe(REGLAS_BASE);
 // Comba: si pateás moviéndote de costado, la pelota sale con efecto y dobla (como en las salas de HaxBall).
-const COMBA = { fuerza: 0.0045, dura: 0.985 };
+// La curva cierra hacia adentro (para el lado contrario al que te movías) y dura bastante: una transición
+// larga y suave, como en las salas de comba. `max` es el efecto máximo (la pelota se ve roja del todo).
+export const COMBA = { fuerza: 0.0032, dura: 0.99, max: 0.0154 };
 
 export const ESTADIOS = [
   { id: 'classic', nombre: 'Classic', ancho: 420, alto: 200, campoW: 370, campoH: 170, arco: 64, saque: 75, esquina: 0 },
@@ -197,7 +199,7 @@ export function paso(mundo, entradas) {
         const ux = dx / d, uy = dy / d, fuerza = JUG.patada * R.patada * PEL.invMasa;
         p.vx += ux * fuerza; p.vy += uy * fuerza;
         // comba: lo que te movías de costado respecto de la patada
-        p.efecto = R.comba ? (ux * j.vy - uy * j.vx) * COMBA.fuerza * R.comba : 0;
+        p.efecto = R.comba ? Math.max(-COMBA.max, Math.min(COMBA.max, -(ux * j.vy - uy * j.vx) * COMBA.fuerza * R.comba)) : 0;
         j.pateo = true; mundo.ultimoToque = id;
         if (mundo.saque) mundo.saque = null;
       }
@@ -256,9 +258,11 @@ export function pensarBot(mundo, id, t = 0) {
   const arcoRival = { x: ataque * (est.campoW + 10), y: 0 }, arcoPropio = { x: -ataque * est.campoW, y: 0 };
   const compas = [...mundo.jug.entries()].filter(([, o]) => o.equipo === j.equipo);
   const dist = (o) => Math.hypot(o.x - p.x, o.y - p.y);
-  const yoVoy = compas.sort((a, b) => dist(a[1]) - dist(b[1]))[0]?.[0] === id;
-  // en el saque, el que no saca espera
-  if (mundo.saque && mundo.saque !== j.equipo) return { x: 0, y: 0, patea: false };
+  // Los bots juegan desde el pitazo: en el saque, del equipo que saca va el bot más cerca (no esperan a que
+  // toque una persona); los del otro equipo se acomodan y presionan desde afuera del círculo.
+  const candidatos = mundo.saque === j.equipo && compas.some(([cid]) => cid.startsWith('bot')) ? compas.filter(([cid]) => cid.startsWith('bot')) : compas;
+  const yoVoy = [...candidatos].sort((a, b) => dist(a[1]) - dist(b[1]))[0]?.[0] === id;
+  compas.sort((a, b) => dist(a[1]) - dist(b[1]));
   let tx, ty, patea = false;
   if (yoVoy) {
     const ax = arcoRival.x - p.x, ay = arcoRival.y - p.y, al = Math.hypot(ax, ay) || 1;

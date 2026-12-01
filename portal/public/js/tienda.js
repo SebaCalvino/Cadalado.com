@@ -5,6 +5,8 @@ import { limpiarLook, LOOK_BASE } from '/comun/look.js';
 import { pid } from '/comun/sala.js';
 import { iniciarPagina, api, yo, esc, toast } from './comun.js';
 import { montarCofre, cofreSvg } from './cofre-diario.js';
+// confirmaciones con el estilo del sitio (no el cartel del navegador)
+const pregunta = async (texto) => (await import('/comun/confirmar.js')).confirmar({ titulo: texto, si: 'Sí', peligro: /borrar|eliminar|quitar|denunciar/i.test(texto) });
 
 iniciarPagina();
 const $ = (s) => document.querySelector(s);
@@ -309,7 +311,7 @@ document.addEventListener('click', async (e) => {
   const ra = e.target.closest('[data-regalar-a]');
   if (ra) {
     const id = vista.id, s = skin(id);
-    if (!confirm(`¿Regalarle ${nombre(id)} a ${ra.dataset.nombre} por ${fmt(s.precio)} fichas?`)) return;
+    if (!await pregunta(`¿Regalarle ${nombre(id)} a ${ra.dataset.nombre} por ${fmt(s.precio)} fichas?`)) return;
     ra.disabled = true;
     try {
       const r = await api('/api/club/tienda/regalar', { pid: pid(), skin: id, para: ra.dataset.regalarA });

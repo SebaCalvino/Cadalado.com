@@ -63,6 +63,24 @@ export async function handle(request) {
       return json({ saldo: await saldo(quien(pid, (await c.usuarioActual(request))?.id)) });
     }
     // tienda de skins (se pagan con las fichas del casino)
+    // novedades que borró el creador (no se muestran a nadie)
+    if (ruta === '/novedades') {
+      const s = (await import('./store.js')).getStore();
+      if (metodo === 'POST') {
+        const u = await c.usuarioActual(request);
+        if (!tienda.esCreador(u)) return json({ error: 'Solo el creador puede borrar novedades.' }, 403);
+        const id = String(body.ocultar || '').slice(0, 40);
+        if (!/^[a-z0-9-]+$/.test(id)) return json({ error: 'Novedad inválida.' }, 400);
+        await s.hset('novedades:ocultas', id, String(Date.now()));
+      }
+      return json({ ocultas: Object.keys(await s.hgetall('novedades:ocultas')) });
+    }
+    // la rareza de cada personaje (para los selectores de bots)
+    if (ruta === '/rarezas' && metodo === 'GET') {
+      const de = {};
+      for (const x of [...tienda.SKINS, ...tienda.RETIRADAS, ...tienda.DE_EVENTO, ...tienda.SECRETAS]) de[x.id] = x.rareza;
+      return new Response(JSON.stringify({ rarezas: tienda.RAREZAS, de }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=600' } });
+    }
     if (ruta === '/tienda' && metodo === 'GET') {
       const pid = String(url.searchParams.get('pid') || '');
       if (!/^[A-Za-z0-9_-]{8,64}$/.test(pid)) return json({ error: 'Identificador inválido' }, 400);
@@ -81,6 +99,10 @@ export async function handle(request) {
       catch (e) { return json({ error: e.message }, e.status || 400); }
     }
     // la cuenta del creador se carga las fichas que quiera (para ir regalando)
+    if (ruta === '/creador/skin' && metodo === 'POST') {
+      try { return json(await tienda.ponerEscondida(await c.usuarioActual(request), String(body.usuario || ''), String(body.skin || ''))); }
+      catch (e) { return json({ error: e.message }, e.status || 400); }
+    }
     if (ruta === '/fichas/cargar' && metodo === 'POST') {
       const pid = String(body.pid || '');
       if (!/^[A-Za-z0-9_-]{8,64}$/.test(pid)) return json({ error: 'Identificador inválido' }, 400);

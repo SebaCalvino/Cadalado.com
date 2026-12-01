@@ -3,7 +3,7 @@
 // (1v1 o 2v2; los bots completan los lugares vacíos). En cada ronda a cada luchador le toca un elemento
 // y un arma al azar. Online: el anfitrión simula la pelea y la manda por WebRTC; cada uno manda sus teclas.
 import { estiloBanner, avatarJugador } from '/comun/banners.js';
-import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNombre } from '/comun/sala.js';
+import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNombre, miSkin } from '/comun/sala.js';
 import { NPCS, POR_ID } from '/comun/npcs.js';
 import { Red } from '/comun/red.js';
 import { cadaTanto } from '/comun/reloj.js';
@@ -162,7 +162,7 @@ function menu() {
     const f = new FormData(e.target);
     if (!cuenta) guardarNombre(nombre());
     try {
-      const { code } = await api('/api/pelea/crear', { pid: pid(), nombre: nombre(), opciones: { publica: f.get('publica') === 'on', luchador: leer('pelea.luchador', azarDe(ROSTER)) } });
+      const { code } = await api('/api/pelea/crear', { pid: pid(), nombre: nombre(), opciones: { publica: f.get('publica') === 'on', luchador: miSkin(cuenta, ROSTER) } });
       ir(`/pelea/sala/${code}`);
     } catch (err) { toast(err.message, true); }
   };
@@ -195,17 +195,16 @@ function seleccion({ dos }) {
   const conf = {
     modo: leer('pelea.modo', '1v1'), dif: Number(leer('pelea.dif', 1)), rondas: Number(leer('pelea.rondas', 3)), escenario: leer('pelea.escenario', 'azar'), tiempo: Number(leer('pelea.tiempo', 90)),
   };
-  let p1 = leer('pelea.luchador', null), p2 = null, turno = 1;
-  if (!ROSTER.includes(p1)) p1 = null;
-  let hover1 = p1 || ROSTER[0], hover2 = ROSTER[1];
+  const p1 = miSkin(cuenta, ROSTER);
+  let p2 = dos ? azarDe(ROSTER.filter((x) => x !== p1)) : null;
+  const hover2 = azarDe(ROSTER.filter((x) => x !== p1));
   const pintar = () => {
     const lado = (n, id, etiqueta) => `<div class="pf-lado p${n}"><img src="${foto(id)}" data-npc="${id}" alt=""><b>${esc(nombreNpc(id))}</b><small>${etiqueta}</small></div>`;
     app.innerHTML = `<div class="pf-sel">
-      <h2>Elegí tu luchador</h2>
-      ${lado(1, p1 || hover1, dos ? 'Jugador 1' : 'Vos')}
+      <h2>${dos ? 'Jugador 1 contra Jugador 2' : 'Tu luchador'}</h2>
+      ${lado(1, p1, dos ? 'Jugador 1 · tu skin' : 'Vos · tu skin')}
       <div class="pf-medio">
-        <div class="pf-grilla">${ROSTER.map((id) => `<button class="pf-cara ${(p1 || hover1) === id ? 'p1' : ''} ${dos && (p2 || (turno === 2 ? hover2 : null)) === id ? 'p2' : ''}" data-id="${id}"><img src="${foto(id)}" data-npc="${id}" alt="" loading="lazy"><span>${esc(nombreNpc(id))}</span></button>`).join('')}
-          <button class="pf-cara azar" data-id="azar" title="Al azar">?</button></div>
+        <p class="pf-ayuda" style="margin:0 0 8px">Peleás con tu skin del casillero (la cambiás en el <a href="/personaje" style="color:inherit">Casillero</a>).${dos ? ' El Jugador 2 sale al azar.' : ' Tu rival sale al azar.'}</p>
         <div class="pf-opciones">
           ${seg('Modo', 'modo', conf.modo, [['1v1', '1 vs 1'], ['2v2', '2 vs 2']])}
           ${seg('Nivel de los bots', 'dif', conf.dif, [[0, 'Fácil'], [1, 'Normal'], [2, 'Difícil'], [3, 'Leyenda']])}
@@ -213,36 +212,16 @@ function seleccion({ dos }) {
           ${seg('Tiempo', 'tiempo', conf.tiempo, [[60, '60'], [90, '90'], [0, '∞']])}
           ${seg('Escenario', 'escenario', conf.escenario, [['azar', 'Al azar'], ...ESCENARIOS.map((e) => [e.id, e.nombre.replace('El ', '').replace('La ', '')])])}
         </div>
-        <p class="pf-ayuda">${dos ? (turno === 1 && !p1 ? 'Elige el <b style="color:var(--rojo-eq)">Jugador 1</b>' : 'Elige el <b style="color:var(--azul-eq)">Jugador 2</b>') : 'Clic o Enter para elegir. Tu rival y los demás salen al azar.'}${conf.modo === '2v2' ? ' En 2v2, cada uno tiene un bot de compañero.' : ''}</p>
-        <div class="pf-listo"><a class="btn btn-borde" href="/pelea/" data-ir>Volver</a>${p1 && (!dos || p2) ? '<button class="btn btn-lima btn-grande" data-pelear>¡A pelear!</button>' : ''}</div>
+        <div class="pf-listo"><a class="btn btn-borde" href="/pelea/" data-ir>Volver</a><button class="btn btn-lima btn-grande" data-pelear>¡A pelear!</button></div>
       </div>
-      ${dos ? lado(2, p2 || hover2, 'Jugador 2') : `<div class="pf-lado p2"><img src="${foto(hover2)}" data-npc="${hover2}" alt="" style="filter:brightness(.25)"><b>???</b><small>Tu rival sale al azar</small></div>`}
+      ${dos ? lado(2, p2, 'Jugador 2 · al azar') : `<div class="pf-lado p2"><img src="${foto(hover2)}" data-npc="${hover2}" alt="" style="filter:brightness(.25)"><b>???</b><small>Tu rival sale al azar</small></div>`}
     </div>`;
-    app.querySelectorAll('.pf-cara').forEach((b) => {
-      b.onmouseenter = () => { if (b.dataset.id === 'azar') return; if (turno === 1 && !p1) hover1 = b.dataset.id; else if (dos) hover2 = b.dataset.id; actualizarLados(); };
-      b.onclick = () => elegir(b.dataset.id === 'azar' ? azarDe(ROSTER) : b.dataset.id);
-    });
     app.querySelectorAll('[data-op]').forEach((s) => s.querySelectorAll('button').forEach((b) => (b.onclick = () => {
       const op = s.dataset.op, v = b.dataset.v;
       conf[op] = ['dif', 'rondas', 'tiempo'].includes(op) ? Number(v) : v;
       guardar('pelea.' + op, v); sfx('cursor'); pintar();
     })));
     app.querySelector('[data-pelear]')?.addEventListener('click', arrancar);
-  };
-  const actualizarLados = () => {
-    const l1 = app.querySelector('.pf-lado.p1'), l2 = app.querySelector('.pf-lado.p2');
-    const id1 = p1 || hover1;
-    l1.querySelector('img').src = foto(id1); l1.querySelector('b').textContent = nombreNpc(id1);
-    if (dos) { const id2 = p2 || hover2; l2.querySelector('img').src = foto(id2); l2.querySelector('b').textContent = nombreNpc(id2); }
-    app.querySelectorAll('.pf-cara').forEach((b) => { b.classList.toggle('p1', b.dataset.id === id1); b.classList.toggle('p2', dos && b.dataset.id === (p2 || (turno === 2 ? hover2 : null))); });
-    sfx('cursor');
-  };
-  const elegir = (id) => {
-    sfx('elegir');
-    if (!p1) { p1 = id; guardar('pelea.luchador', id); locutor(nombreNpc(id)); if (dos) turno = 2; }
-    else if (dos && !p2) { p2 = id; locutor(nombreNpc(id)); }
-    else if (!dos) { p1 = id; guardar('pelea.luchador', id); locutor(nombreNpc(id)); }
-    pintar();
   };
   const arrancar = () => {
     const usados = new Set([p1, p2]);
@@ -261,13 +240,7 @@ function seleccion({ dos }) {
   };
   const tecla = (e) => {
     if (e.target.closest?.('input')) return;
-    const i = ROSTER.indexOf(turno === 2 && dos ? hover2 : hover1);
-    const grilla = app.querySelector('.pf-grilla');
-    if (!grilla) return;
-    const cols = Math.max(1, Math.round(grilla.clientWidth / 84));
-    const mover = { ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1, ArrowDown: cols, KeyS: cols, ArrowUp: -cols, KeyW: -cols }[e.code];
-    if (mover) { e.preventDefault(); const n = ROSTER[(i + mover + ROSTER.length) % ROSTER.length]; if (turno === 2 && dos) hover2 = n; else hover1 = n; actualizarLados(); }
-    if (e.code === 'Enter' || e.code === 'KeyJ' || e.code === 'Space') { e.preventDefault(); if (p1 && (!dos || p2)) arrancar(); else elegir(turno === 2 && dos ? hover2 : hover1); }
+    if (e.code === 'Enter' || e.code === 'KeyJ' || e.code === 'Space') { e.preventDefault(); arrancar(); }
   };
   addEventListener('keydown', tecla);
   limpiar.push(() => removeEventListener('keydown', tecla));
@@ -383,7 +356,6 @@ async function pelearLocal({ luch, conf, dos, alVolver }) {
     capa.innerHTML = `<div class="pf-caja"><h2>Pausa</h2><p>${AYUDA_SOLO}</p><div class="pf-opc">
       <button data-a="seguir"><b>▶ Seguir</b><small>Volver a la pelea.</small></button>
       <button data-a="otra"><b>↻ Empezar de nuevo</b><small>Misma pelea desde la ronda 1.</small></button>
-      <button data-a="elegir"><b>☰ Elegir otros luchadores</b><small>Volver a la grilla.</small></button>
       <button data-a="sonido"><b>♪ Sonido</b><small>${leer('cadalado.audio', '') === 'silencio' ? 'Apagado' : 'Prendido'}</small></button>
       <button data-a="locutor"><b>🎙 Locutor</b><small>${leer('pelea.locutor', 'si') === 'no' ? 'Callado' : 'Habla'}</small></button>
       <button data-a="sangre"><b>🩸 Sangre</b><small>${leer('pelea.sangre', 'si') === 'no' ? 'Sin sangre' : 'Con sangre'}</small></button>
@@ -408,7 +380,7 @@ async function pelearLocal({ luch, conf, dos, alVolver }) {
     capa.classList.remove('hidden');
     capa.innerHTML = `<div class="pf-caja"><div class="pf-festejo"><b>${gana === null ? '¡Empate!' : dos ? `¡Ganó ${gana === 0 ? 'el Jugador 1' : 'el Jugador 2'}!` : yoGane ? '¡Ganaste!' : 'Perdiste…'}</b><span>${c.victorias[0]} a ${c.victorias[1]} en rondas</span></div>
       <div class="pf-opc"><button data-a="otra"><b>↻ Revancha</b><small>Los mismos luchadores, elementos nuevos.</small></button>
-      <button data-a="elegir"><b>☰ Elegir otros</b><small>Volver a la grilla de luchadores.</small></button>
+      <button data-a="elegir"><b>☰ Opciones</b><small>Volver a elegir modo, rondas y escenario.</small></button>
       <a href="/pelea/" data-ir><b>↩ Menú</b><small>Volver al menú de Piña Final.</small></a></div></div>`;
     capa.querySelector('[data-a="otra"]').onclick = () => { capa.classList.add('hidden'); nueva(); };
     capa.querySelector('[data-a="elegir"]').onclick = alVolver;
@@ -443,6 +415,7 @@ async function pelearLocal({ luch, conf, dos, alVolver }) {
 
 // ---------------------------------------------------------------- online
 function abrirSala(code) {
+  let skinMandada = false;
   document.title = `Piña Final ${code} · cadalado`;
   document.body.classList.add('en-pelea');
   app.innerHTML = htmlPelea();
@@ -544,7 +517,7 @@ function abrirSala(code) {
       </div>
       <p style="margin:0">Mirando: ${est.jugadores.filter((j) => j.online && est.equipos[j.id] === 'afuera').map((j) => esc(j.nombre)).join(', ') || 'nadie'} ${est.equipos[est.yo] !== 'afuera' ? '<button class="btn btn-chico btn-borde" data-eq="afuera">Solo mirar</button>' : ''}</p>
       <h3 style="margin:14px 0 0;font:900 18px 'Barlow Condensed',sans-serif;text-transform:uppercase">Tu luchador: <span style="color:var(--pf)">${esc(nombreNpc(mio))}</span></h3>
-      <div class="pf-mini">${ROSTER.map((id) => `<button class="pf-cara ${mio === id ? 'p1' : ''}" data-luch="${id}"><img src="${foto(id)}" data-npc="${id}" alt="" loading="lazy"><span>${esc(nombreNpc(id))}</span></button>`).join('')}</div>
+      <p class="pf-ayuda" style="margin:2px 0 0">Es tu skin del casillero.</p>
       <div class="pf-opciones">
         ${seg('Modo', 'modo', est.modo, [['1v1', '1 vs 1'], ['2v2', '2 vs 2']])}
         ${seg('Rondas', 'mejorDe', est.mejorDe, [[1, '1'], [3, '3'], [5, '5']])}
@@ -560,7 +533,7 @@ function abrirSala(code) {
     capa.dataset.firma = html; capa.innerHTML = html;
     capa.querySelector('[data-copiar]').onclick = () => { navigator.clipboard?.writeText(location.href); toast('Link copiado'); };
     capa.querySelectorAll('[data-eq]').forEach((b) => (b.onclick = () => sala.enviar({ t: 'equipo', e: b.dataset.eq })));
-    capa.querySelectorAll('[data-luch]').forEach((b) => (b.onclick = () => { guardar('pelea.luchador', b.dataset.luch); sfx('elegir'); sala.enviar({ t: 'luchador', id: b.dataset.luch }); }));
+    if (!skinMandada && mio !== miSkin(cuenta, ROSTER)) { skinMandada = true; sala.enviar({ t: 'luchador', id: miSkin(cuenta, ROSTER) }); }
     capa.querySelectorAll('[data-op]').forEach((s) => s.querySelectorAll('button').forEach((b) => {
       b.disabled = !host;
       b.onclick = () => sala.enviar({ t: 'config', [s.dataset.op]: ['mejorDe', 'tiempo', 'dificultad'].includes(s.dataset.op) ? Number(b.dataset.v) : b.dataset.v });

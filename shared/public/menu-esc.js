@@ -16,6 +16,8 @@ const IC = {
   salir: svg('<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>'),
   casa: svg('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'),
   pausa: svg('<path d="M8 5v14M16 5v14"/>', 'stroke-width="3.200"'),
+  terminar: svg('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),
+  config: svg('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.300"/><circle cx="10" cy="17" r="2.300"/>'),
 };
 
 function estilos() {
@@ -47,6 +49,15 @@ function estilos() {
   .cl-esc-opcion .icono svg{width:23px;height:23px}
   .cl-esc-opcion b{font:800 18px/1 'Barlow Condensed',Arial,sans-serif;text-transform:uppercase}
   .cl-esc-opcion small{color:#a7ad9e;font:500 12px/1.3 Barlow,Arial,sans-serif}
+  .cl-esc-partida{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+  .cl-esc-accion{position:relative;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;border:1px solid #3a2a25;background:linear-gradient(135deg,#2a1c19,#1d211b 70%);color:#f4f1ea;text-align:left;cursor:pointer;font:inherit;transition:transform .14s,border-color .14s}
+  .cl-esc-accion:hover,.cl-esc-accion:focus-visible{border-color:#ff6b5a;transform:translateY(-3px);outline:none}
+  .cl-esc-accion .icono{flex:none;display:grid;place-items:center;width:50px;height:50px;border-radius:13px;background:#3a1f1a;color:#ff8a7a}
+  .cl-esc-accion .icono svg{width:27px;height:27px}
+  .cl-esc-accion.config .icono{background:#22301b;color:#c5f04a}.cl-esc-accion.config{border-color:#2f3a28;background:linear-gradient(135deg,#1f2a1a,#1d211b 70%)}.cl-esc-accion.config:hover{border-color:#c5f04a}
+  .cl-esc-accion b{display:block;font:800 21px/1 'Barlow Condensed',Arial,sans-serif;text-transform:uppercase}
+  .cl-esc-accion small{display:block;margin-top:4px;color:#b8bcae;font:500 12.5px/1.3 Barlow,Arial,sans-serif}
+  .cl-esc-caja{position:relative}
   .cl-esc-opcion.apagada{opacity:.55;cursor:default}.cl-esc-opcion.apagada:hover{transform:none;border-color:#2f352b;background:#1d211b}
   .cl-esc-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 2px -6px;font:800 12px/1 Barlow,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#c5f04a}
   .cl-esc-h span{font:500 12px Barlow,sans-serif;letter-spacing:0;text-transform:none;color:#a7ad9e}
@@ -103,11 +114,15 @@ export function menuEsc({ juego = 'Juego', volver = '/', boton = true } = {}) {
         <button class="cl-esc-seguir" data-seguir>${IC.seguir}Seguir jugando</button>
         <div class="cl-esc-grid">
           <button class="cl-esc-opcion" data-copiar><span class="icono">${IC.invitar}</span><b>Invitar</b><small>Copiá el enlace de esta partida.</small></button>
-          ${window.__reiniciar?.puede?.() ? `<button class="cl-esc-opcion" data-reiniciar><span class="icono">${IC.reiniciar}</span><b>Reiniciar</b><small>Todos vuelven a la configuración.</small></button>` : ''}
           <button class="cl-esc-opcion" data-audio><span class="icono" data-audio-icono></span><b>Sonido</b><small data-audio-estado></small></button>
           <button class="cl-esc-opcion" data-pantalla><span class="icono">${IC.pantalla}</span><b>Pantalla completa</b><small>Agrandá el juego.</small></button>
           ${juego === 'Battle Shmitz' ? `<button class="cl-esc-opcion" data-camara><span class="icono">${IC.camara}</span><b>Cámara</b><small data-camara-estado></small></button>` : ''}
         </div>
+        ${window.__reiniciar?.puede?.() || window.__terminar?.puede?.() ? `<div class="cl-esc-h">Partida <span>Solo el anfitrión.</span></div>
+        <div class="cl-esc-partida">
+          ${window.__reiniciar?.puede?.() ? `<button class="cl-esc-accion config" data-reiniciar><span class="icono">${IC.config}</span><span><b>Volver a configurar</b><small>Se corta el partido y todos vuelven a elegir equipos, estadio y reglas.</small></span></button>` : ''}
+          ${window.__terminar?.puede?.() ? `<button class="cl-esc-accion" data-terminar><span class="icono">${IC.terminar}</span><span><b>Terminar partido</b><small>Termina ahora con el resultado que hay y se ve el festejo.</small></span></button>` : ''}
+        </div>` : ''}
         <div class="cl-esc-h">Cambiar de juego <span>${enLobby ? (lobby.soyLider ? 'Tocá uno y entra toda tu lobby junta.' : `Lo elige ${esc(lobby.lider || 'el líder')}, el líder de tu lobby.`) : 'Tocá uno para ir a su menú.'}</span></div>
         <div class="cl-esc-juegos" data-juegos></div>
         <p class="cl-esc-error" data-error></p>
@@ -119,7 +134,15 @@ export function menuEsc({ juego = 'Juego', volver = '/', boton = true } = {}) {
       </div></div>`;
     const $ = (s) => capa.querySelector(s);
     capa.addEventListener('click', (e) => { if (e.target === capa || e.target.closest('[data-seguir],[data-cerrar]')) cerrar(); });
-    $('[data-reiniciar]')?.addEventListener('click', () => { if (confirm('¿Reiniciar la partida? Todos vuelven a la configuración.')) { window.__reiniciar?.hacer?.(); cerrar(); } });
+    const caja = capa.querySelector('.cl-esc-caja');
+    $('[data-reiniciar]')?.addEventListener('click', async () => {
+      const { confirmar } = await import('./confirmar.js');
+      if (await confirmar({ dentro: caja, titulo: '¿Volver a configurar?', texto: 'Se corta el partido y todos vuelven a la pantalla de equipos y reglas.', si: 'Sí, volver', icono: IC.config })) { window.__reiniciar?.hacer?.(); cerrar(); }
+    });
+    $('[data-terminar]')?.addEventListener('click', async () => {
+      const { confirmar } = await import('./confirmar.js');
+      if (await confirmar({ dentro: caja, titulo: '¿Terminar el partido?', texto: 'Termina ahora con el resultado que hay.', si: 'Terminar', peligro: true, icono: IC.terminar })) { window.__terminar?.hacer?.(); cerrar(); }
+    });
     const pintarAudio = () => { $('[data-audio-icono]').innerHTML = silencio() ? IC.mudo : IC.sonido; $('[data-audio-estado]').textContent = silencio() ? 'Apagado. Tocá para activarlo.' : 'Activado. Tocá para silenciarlo.'; };
     pintarAudio();
     $('[data-audio]').onclick = () => { localStorage.setItem('cadalado.audio', silencio() ? 'activo' : 'silencio'); pintarAudio(); };
@@ -156,7 +179,7 @@ export function menuEsc({ juego = 'Juego', volver = '/', boton = true } = {}) {
     if (enfocarJuegos) $('[data-juegos]').scrollIntoView({ block: 'center' }), $('[data-ir-juego]')?.focus();
   };
   addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.cf-capa, .en-capa')) return;
     if (e.target.closest?.('input, textarea, select') && !abierto) return e.target.blur();
     e.preventDefault(); abierto ? cerrar() : abrir();
   });
@@ -170,6 +193,7 @@ export function menuEsc({ juego = 'Juego', volver = '/', boton = true } = {}) {
     r.onclick = () => abrir({ enfocarJuegos: true }); document.body.append(r);
     setInterval(() => r.classList.toggle('ver', (window.__lobby?.miembros || 0) >= 2 && !!window.__lobby?.soyLider), 1500);
   }
+  window.__menuEsc = { abrir, cerrar }; // para los juegos que tienen su propio botón de menú
   return { abrir, cerrar };
 }
 
