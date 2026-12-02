@@ -10,6 +10,9 @@ const POS = /^\/api\/(royale|haxball|carrera|pelea|futbol|picada|basket|gta)\/po
 // páginas de sala: se sirve el juego y él acomoda la dirección
 const PAGINA_SALA = /^\/(royale|carrera|casino|memes|haxball|pelea|futbol|picada|truco|basket|gta)\/(?:sala|mesa)\/[A-Za-z0-9-]+\/?$|^\/(ajedrez)\/(?:game\/[a-z0-9]+|local)\/?$|^\/(pelea|futbol)\/(?:bots|local)\/?$|^\/(haxball)\/(?:local|entrenar)\/?$|^\/(basket)\/jugar\/?$/;
 const REDIRIGIR = { '/equipo': '/', '/creadores': '/' };
+// juegos ocultos por ahora (en obras): ni la página ni la API se pueden usar. Para volver a mostrarlo, sacalo
+// de acá, de "run_worker_first" en wrangler.json y el `oculto` de portal/public/js/datos.js.
+const OCULTOS = /^\/(?:api\/)?(gta)(?:\/|$)/;
 const DOMINIO = 'https://cadalado.com';
 
 // La dirección vieja (*.workers.dev): las páginas muestran que el sitio se mudó y te llevan a cadalado.com
@@ -59,6 +62,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+    if (OCULTOS.test(path)) {
+      const pagina = await env.ASSETS.fetch(new Request(new URL('/404.html', url), { method: 'GET' }));
+      return new Response(path.startsWith('/api/') ? JSON.stringify({ error: 'No existe' }) : pagina.body, { status: 404, headers: { 'content-type': path.startsWith('/api/') ? 'application/json' : 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+    }
     if (url.hostname.endsWith('.workers.dev') && request.method === 'GET' && !path.startsWith('/api/') && !path.startsWith('/ajedrez/api/') && (request.headers.get('accept') || '').includes('text/html')) {
       return paginaMudanza(DOMINIO + path + url.search);
     }

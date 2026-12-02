@@ -7,9 +7,15 @@ import { fotoDe } from '/comun/foto.js';
 
 // La primera es la más nueva. Cambiar VERSION cuando se agreguen novedades (así se vuelve a mostrar).
 // El creador puede borrar cualquiera desde la pantalla de novedades (queda oculta para todos).
-const VERSION = '2026-12-01b';
+const VERSION = '2026-12-02a';
 const CLAVE = 'cadalado.novedades.vistas';
 let NOVEDADES = [
+  {
+    id: 'podio', etiqueta: 'Nuevo en el club', color: '#ffd75e',
+    titulo: 'El podio de horas',
+    puntos: ['Cada lunes: 100k al 1º, 50k al 2º, 30k al 3º y 15k al 4º y 5º', 'El top 3 de la semana lleva el verificado verde', 'La leyenda del club: verificado un mes y 50k', 'Los verificados eligen el color de su nombre'],
+    podio: true, imagenes: [], accion: { texto: 'Ver el podio', href: '/podio' },
+  },
   {
     id: 'haxball-original', etiqueta: 'Juego renovado', color: '#4fd1c5',
     titulo: 'Cambios en Haxball',
@@ -29,13 +35,7 @@ let NOVEDADES = [
     puntos: ['5.000 fichas gratis todos los días', 'Si te quedás seco, la casa te deja en 5.000', 'Más premio por jugar: 1.500 si ganás'],
     imagenes: ['/img/casino-poster.webp?v=4'], accion: { texto: 'Ir al casino', href: '/casino/' },
   },
-  {
-    id: 'tu-skin', etiqueta: 'Casillero', color: '#ff4fa3',
-    titulo: 'Tu skin en todos los juegos',
-    puntos: ['Jugás con la skin del Casillero', 'Rueda de gestos (B) nueva', 'Horas jugadas por juego en tu perfil'],
-    modelo: 'brunorot', fondo: '/img/tienda/brunorot.webp', mini: '/img/personajes/brunorot.webp',
-    imagenes: ['/img/tienda/brunorot.webp'], accion: { texto: 'Ir al casillero', href: '/personaje' },
-  },
+
 ];
 // las que borró el creador (para todos)
 let ocultas = null;
@@ -54,6 +54,8 @@ const arte = (n, chico = false) => chico && n.mini
   ? `<img class="nv-img" src="${n.mini}" alt="" loading="lazy">`
   : n.modelo
   ? `<img class="nv-img nv-fondo-img" src="${n.fondo}" alt=""><div class="nv-3d" data-3d><span class="nv-girar">Arrastrá para girarla</span></div>`
+  : n.podio
+  ? (chico ? '<span class="nv-podio-mini"><i></i><i></i><i></i></span>' : `<div class="nv-podio"><i class="nv-podio-rayos"></i><div class="nv-podio-p"><div class="p2"><span>2</span></div><div class="p1"><b class="nv-podio-corona"></b><span>1</span></div><div class="p3"><span>3</span></div></div><div class="nv-podio-txt"><b>100.000</b><small>fichas al 1º · cada lunes</small></div></div>`)
   : n.avisos
   ? `<div class="nv-avisos">${n.avisos.map(([id, nombre, txt, etq], k) => `<div class="nv-aviso" style="--k:${k}"><img src="/img/personajes/${id}.webp" alt=""><div><small>${etq || (k ? k === 1 ? 'Te comentaron' : 'Te respondieron' : 'Nueva publicación')}</small><p><b>${esc(nombre)}</b> ${esc(txt)}</p></div></div>`).join('')}</div>`
   : n.imagenes.length > 1
@@ -202,8 +204,7 @@ export async function abrirMisiones() {
       ${d.cuenta ? '' : '<p class="mis-aviso"><a href="/entrar">Entrá con tu cuenta</a> para sumar avance: sin cuenta no se puede guardar.</p>'}
       <ol class="mis-lista">${e.pasos.map((p, k) => `<li class="${p.estado}"><span class="mis-n">${p.estado === 'hecho' ? '✓' : k + 1}</span><div><b>${esc(p.texto)}</b><i class="mis-barra"><i style="width:${(p.progreso / p.meta) * 100}%"></i></i></div><span class="mis-cuenta">${p.estado === 'bloqueado' ? 'Bloqueada' : `${p.progreso}/${p.meta}`}</span></li>`).join('')}</ol>
       <div class="mis-botones">${e.hecha ? '<a class="nv-seguir" href="/personaje">Ir al casillero</a>' : actual?.ir ? `<a class="nv-seguir" href="${esc(actual.ir)}">Ir a la misión</a>` : ''}<button class="nv-accion" data-cerrar>Cerrar</button></div>
-    </div>
-    ${leyendaHtml(d.leyenda)}`;
+    </div>`;
   caja.querySelectorAll('[data-cerrar]').forEach((b) => (b.onclick = cerrar));
   // Steve en 3D, girable (como en la tienda)
   const premio = caja.querySelector('[data-premio]');
@@ -220,26 +221,6 @@ function steveHtml(e) {
     <ol class="mis-lista">${e.pasos.map((p, k) => `<li class="${p.estado}"><span class="mis-n">${p.estado === 'hecho' ? '✓' : k + 1}</span><div><b>${esc(p.texto)}</b><i class="mis-barra"><i style="width:${(p.progreso / p.meta) * 100}%"></i></i></div><span class="mis-cuenta">${p.estado === 'bloqueado' ? 'Bloqueada' : p.estado === 'actual' && p.ir ? `<a href="${p.ir}">${p.progreso}/${p.meta} · Ir</a>` : `${p.progreso}/${p.meta}`}</span></li>`).join('')}</ol></div>
   </section>`;
 }
-// La leyenda del inframundo: el altar de los que le ganaron a Poppy en Imposible y los rankings
-function leyendaHtml(l) {
-  if (!l) return '';
-  const fecha = (t) => new Date(t).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
-  const persona = (x) => `<a class="mis-pod-av" ${x.usuario ? `href="/perfil?u=${encodeURIComponent(x.usuario)}"` : ''} title="${esc(x.nombre)}">${fotoDe({ usuario: x.usuario, foto: x.foto || 0, nombre: x.nombre, look: x.look })}</a>`;
-  const altar = l.campeones.length
-    ? `<div class="ley-altar">${l.campeones.map((c, i) => `<div class="ley-campeon ${i ? '' : 'primero'}"><span class="ley-corona">♛</span>${persona(c)}<b>${esc(c.nombre)}</b><small>${i ? 'También venció a Poppy' : 'El primero en vencer a Poppy'}</small><em>${c.marcador ? `${c.marcador[0]} a ${c.marcador[1]}` : ''} · ${c.pts} puntos · ${esc(fecha(c.cuando))}</em><span class="ley-velas"><i></i><i></i></span></div>`).join('')}</div><p class="ley-gloria">Gloria eterna a quienes bajaron al inframundo y volvieron.</p>`
-    : '<div class="ley-vacio"><b>El altar está vacío</b><span>Nadie le ganó a Poppy en Imposible. El primero se lleva 50.000 fichas, la skin de Poppy y este lugar para siempre.</span></div>';
-  return `<section class="mis-leyenda">
-    <div class="ley-cabeza"><img src="/img/tienda/poppy.webp" alt=""><div><span class="nv-tag" style="--c:#ff3a1a">Siempre activa · la más difícil</span><h3>${esc(l.nombre)}</h3>
-      <p>${l.soyCampeon ? '<b>Sos leyenda.</b> Le ganaste a Poppy en Imposible: la skin de Poppy ya es tuya.' : `${esc(l.texto)}, en El basket de Poppy. Premio: <b>${Number(l.fichas).toLocaleString('es-AR')} fichas</b>, la skin de Poppy y tu nombre en el altar.`}</p>
-      <a class="nv-seguir" href="/basket/jugar?modo=inframundo">Bajar al inframundo</a></div></div>
-    ${altar}
-    <div class="ley-rankings">
-      <div><h4>Los que más le metieron</h4>${l.individual.length ? `<ol>${l.individual.map((x) => `<li>${persona(x)}<b>${esc(x.nombre)}</b><span>${x.pts} pts${x.gano ? ' · ganó' : ''}</span></li>`).join('')}</ol>` : '<p>Todavía nadie jugó en Imposible.</p>'}</div>
-      <div><h4>Los equipos que más le metieron</h4>${l.equipos.length ? `<ol>${l.equipos.map((e) => `<li><b>${e.nombres.map(esc).join(', ')}</b><span>${e.total} a ${e.poppy}${e.gano ? ' · ganaron' : ''}</span></li>`).join('')}</ol>` : '<p>Todavía nadie jugó en Imposible.</p>'}</div>
-    </div>
-  </section>`;
-}
-
 // En la lobby: se abre sola si hay novedades sin ver; botones para volver a verlas y para las misiones.
 export async function montarNovedades() {
   await quitarOcultas();
@@ -251,7 +232,7 @@ export async function montarNovedades() {
     if (top) {
       b.classList.add('lb-nov-grande');
       b.style.setProperty('--c', top.color);
-      b.innerHTML = `<span class="lb-nov-img">${top.imagenes?.[0] ? `<img src="${top.imagenes[0]}" alt="">` : top.mini ? `<img src="${top.mini}" alt="">` : ''}</span><span class="lb-nov-tx"><small>Novedades · ${NOVEDADES.length}</small><b>${esc(top.titulo)}</b><em>Ver todo lo nuevo</em></span>`;
+      b.innerHTML = `<span class="lb-nov-img">${top.imagenes?.[0] ? `<img src="${top.imagenes[0]}" alt="">` : top.mini ? `<img src="${top.mini}" alt="">` : top.podio ? arte(top, true) : ''}</span><span class="lb-nov-tx"><small>Novedades · ${NOVEDADES.length}</small><b>${esc(top.titulo)}</b><em>Ver todo lo nuevo</em></span>`;
     } else b.hidden = true;
   });
   const tarjeta = document.querySelector('[data-evento]');

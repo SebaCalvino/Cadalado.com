@@ -142,6 +142,8 @@ export async function montarLobby(raiz) {
   const yoP = crearPersona(THREE, { ...miLook, travesuras: {} }, { sombras: true, tamGlobo: .4, animacionesSincronizadas: true });
   yoP.grupo.position.set(0, 0, -.9); yoP.grupo.rotation.y = 0; escena.add(yoP.grupo);
   $('[data-yo-nombre]', raiz).textContent = miNombre;
+  // con tu insignia (azul o verde) y el color de tu nombre si sos verificado
+  yo().then((u) => { if (u && (u.admin || u.verde)) import('/comun/foto.js').then((f) => { $('[data-yo-nombre]', raiz).innerHTML = f.nombreCon({ ...u, nombre: miNombre }); }); }).catch(() => {});
   $('[data-yo-como]', raiz).textContent = guardado?.npc ? `Jugás como ${NPCS.find((n) => n.id === guardado.npc)?.nombre || ''}` : 'Tu personaje';
 
   // cada tanto alguien del elenco dice algo

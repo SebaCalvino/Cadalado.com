@@ -6,9 +6,10 @@ import { fetchConTiempo } from '/comun/pedir.js';
 
 // estado: 'disponible' | 'desarrollo'
 // lobby: dirección de su lista de salas. formato: cómo leerla (ver LECTORES en inicio.js).
-export const JUEGOS = [
+const TODOS_LOS_JUEGOS = [
   {
-    id: 'gta', nombre: 'GTA Gays City', rendimiento: 'medio', estado: 'disponible',
+    // Se mantiene el bloqueo público de main mientras se valida la nueva versión.
+    id: 'gta', nombre: 'GTA Gays City', rendimiento: 'medio', estado: 'disponible', oculto: true,
     url: '/gta/', linea: 'Ferchus y Vicky toman la ciudad: autos livianos, personajes del club y caos multijugador.',
     datos: [['Jugadores', '1–8'], ['Modalidad', 'Exploración cooperativa'], ['Controles', 'Teclado y mouse']],
     color: '#c8f449', captura: '/img/gta/portada-chica.webp', poster: '/img/gta/portada-chica.webp',
@@ -191,6 +192,7 @@ export const JUEGOS = [
     formato: 'ajedrez',
   },
 ];
+export const JUEGOS = TODOS_LOS_JUEGOS.filter((j) => !j.oculto);
 
 // Ideas que todavía no son juegos (se muestran como propuestas, no como algo que se puede jugar).
 export const IDEAS = [

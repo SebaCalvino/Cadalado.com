@@ -478,7 +478,7 @@ export const NPCS = [
   },
   {
     id: 'brunorot',
-    nombre: 'Bruno Rot',
+    nombre: 'Bruno Roth',
     // Mítico. Repartidor de PedidosYa (y, según él, el creador de la compañía). Ludópata como Dobro, a quien le
     // debe un palo en apuestas; muy judío, cita la Torá; amigo de Turquie; dice que el caso Bernstein lo empezó él.
     // Todo inventado para el show. Modelo de Meshy: modelos/brunorot.glb.

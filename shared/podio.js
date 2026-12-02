@@ -1,0 +1,169 @@
+// El podio de cadalado: quién jugó más horas.
+//  · Semanal (de lunes a domingo, hora argentina): el top 5 cobra fichas al cerrar la semana (100k, 50k, 30k,
+//    15k y 15k) y los tres primeros llevan el verificado verde una semana.
+//  · Histórico: el que más horas jugó desde siempre es "la leyenda del club": cada mes se le da el verificado
+//    verde por un mes (y 50.000 fichas).
+// Los verificados (verde o azul) pueden elegir el color de su nombre desde el perfil.
+// No hay reloj que cierre la semana: la primera consulta después del cierre paga una sola vez (setNX).
+import { getStore } from './store.js';
+import { fichaChica } from './cuenta.js';
+
+const ARG = 3 * 3_600_000; // Argentina: UTC-3
+const DIA = 86_400_000;
+export const PREMIOS_SEMANA = [100_000, 50_000, 30_000, 15_000, 15_000];
+export const VERDE_PUESTOS = 3; // cuántos de la semana llevan el verificado verde
+export const VERDE_SEMANA_MS = 7 * DIA;
+export const LEYENDA = { fichas: 50_000, ms: 30 * DIA };
+
+// semana: el lunes en que empieza (AAAA-MM-DD, hora argentina)
+export function semanaDe(t = Date.now()) {
+  const d = new Date(t - ARG);
+  const dia = (d.getUTCDay() + 6) % 7; // lunes = 0
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dia)).toISOString().slice(0, 10);
+}
+export const inicioSemana = (sem) => Date.parse(sem + 'T00:00:00Z') + ARG;
+export const finSemana = (sem) => inicioSemana(sem) + 7 * DIA;
+export const semanaAnterior = (sem) => semanaDe(inicioSemana(sem) - DIA);
+export const mesDe = (t = Date.now()) => new Date(t - ARG).toISOString().slice(0, 7);
+
+const kSemana = (sem) => `tsem:${sem}`;
+const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
+
+// Suma segundos a la semana actual (lo llama sumarTiempo, junto con el total por juego).
+export async function anotarSemana(uid, seg, ahora = Date.now()) {
+  if (!uid || !(seg > 0)) return;
+  const s = getStore(), k = kSemana(semanaDe(ahora));
+  const ya = Number(await s.hget(k, uid)) || 0;
+  await s.hset(k, uid, String(Math.round(ya + seg)), 70 * 86400);
+}
+
+// ---------------------------------------------------------------- insignias
+// 'azul': admins y verificados fijos (lo decide cuenta.js). 'verde': ganado en el podio, con vencimiento.
+export const verdeActivo = (u, ahora = Date.now()) => !!(u?.verde && Number(u.verde.hasta) > ahora);
+
+async function cuenta(uid) { return parse(await getStore().get(`u:${uid}`)); }
+async function darVerde(uid, hasta, motivo) {
+  const u = await cuenta(uid);
+  if (!u) return null;
+  const antes = Number(u.verde?.hasta) || 0;
+  u.verde = { hasta: Math.max(antes, hasta), motivo, desde: Date.now() };
+  await getStore().set(`u:${uid}`, JSON.stringify(u));
+  (await import('./cuenta.js')).olvidarCuenta(uid);
+  return u;
+}
+
+// ---------------------------------------------------------------- tablas
+const real = (u) => u && !u.ficticia;
+async function filas(hash) {
+  const lista = Object.entries(hash).map(([uid, v]) => ({ uid, seg: Number(v) || 0 })).filter((x) => x.seg > 0).sort((a, b) => b.seg - a.seg);
+  const out = [];
+  for (const x of lista) {
+    const u = await cuenta(x.uid);
+    if (real(u)) out.push({ ...x, u });
+  }
+  return out;
+}
+export async function tablaSemana(sem) { return filas(await getStore().hgetall(kSemana(sem))); }
+
+// Histórico: el tiempo de cada cuenta en todos los juegos (hash tiempo:<uid>). Se arma recorriendo las cuentas
+// y se guarda un rato en memoria (no cambia tan rápido).
+let cacheHist = null;
+export async function tablaHistorica(ahora = Date.now()) {
+  if (cacheHist && ahora - cacheHist.t < 60_000) return cacheHist.lista;
+  const s = getStore();
+  const totales = {};
+  for (const k of await s.claves('tiempo:')) {
+    const uid = k.slice(7);
+    if (!uid || uid.includes(':')) continue;
+    totales[uid] = Object.values(await s.hgetall(k)).reduce((a, v) => a + (Number(v) || 0), 0);
+  }
+  const lista = await filas(totales);
+  cacheHist = { t: ahora, lista };
+  return lista;
+}
+
+// ---------------------------------------------------------------- cierres (una sola vez cada uno)
+async function avisarPremio(uid, premio) {
+  const s = getStore();
+  await s.lpush(`podio:premios:${uid}`, JSON.stringify(premio), 20, 60 * 86400);
+  const { notificar } = await import('./muro.js');
+  await notificar([uid], { tipo: 'fichas', de: 'cadalado', usuario: '', foto: 0, look: null, admin: true, monto: premio.fichas || 0, texto: premio.texto, ts: premio.ts }).catch(() => {});
+}
+
+export async function cerrarSemana(ahora = Date.now()) {
+  const s = getStore();
+  const sem = semanaAnterior(semanaDe(ahora));
+  if (!(await s.setNX(`podio:pagado:${sem}`, String(ahora), 400 * 86400 * 1000))) return null;
+  const top = (await tablaSemana(sem)).slice(0, PREMIOS_SEMANA.length);
+  const { mover, quien } = await import('../games/casino/lib/fichas.js');
+  const hastaVerde = finSemana(semanaDe(ahora)); // toda la semana que arranca
+  const ganadores = [];
+  for (const [i, x] of top.entries()) {
+    const fichas = PREMIOS_SEMANA[i];
+    await mover(quien(null, x.uid), fichas).catch(() => {});
+    const verde = i < VERDE_PUESTOS;
+    if (verde) await darVerde(x.uid, Math.max(hastaVerde, ahora + VERDE_SEMANA_MS - DIA), 'semana');
+    ganadores.push({ uid: x.uid, nombre: x.u.nombre, usuario: x.u.usuario, foto: x.u.perfil?.foto || 0, look: x.u.look || null, seg: x.seg, puesto: i + 1, fichas, verde });
+    await avisarPremio(x.uid, { tipo: 'semana', sem, puesto: i + 1, fichas, verde, seg: x.seg, ts: ahora, texto: `${fichas.toLocaleString('es-AR')} fichas por salir ${i + 1}º del podio de la semana` });
+  }
+  await s.set(`podio:semana:${sem}`, JSON.stringify({ sem, ganadores, t: ahora }), 400 * 86400);
+  await s.set('podio:ultima', sem, 400 * 86400);
+  return ganadores;
+}
+
+export async function coronarLeyenda(ahora = Date.now()) {
+  const s = getStore();
+  const mes = mesDe(ahora);
+  if (await s.get(`podio:leyenda:${mes}`)) return null;
+  const top = (await tablaHistorica(ahora))[0];
+  if (!top) return null; // todavía nadie jugó: se corona cuando haya alguien
+  if (!(await s.setNX(`podio:leyenda:${mes}`, String(ahora), 400 * 86400 * 1000))) return null;
+  const { mover, quien } = await import('../games/casino/lib/fichas.js');
+  await mover(quien(null, top.uid), LEYENDA.fichas).catch(() => {});
+  await darVerde(top.uid, ahora + LEYENDA.ms, 'leyenda');
+  const dato = { uid: top.uid, nombre: top.u.nombre, usuario: top.u.usuario, seg: top.seg, mes, hasta: ahora + LEYENDA.ms, t: ahora };
+  await s.set('podio:leyenda', JSON.stringify(dato), 400 * 86400);
+  await avisarPremio(top.uid, { tipo: 'leyenda', mes, puesto: 1, fichas: LEYENDA.fichas, verde: true, seg: top.seg, ts: ahora, texto: `${LEYENDA.fichas.toLocaleString('es-AR')} fichas por ser la leyenda del club (el que más jugó en la historia)` });
+  return dato;
+}
+
+let ultimoChequeo = 0;
+export async function cerrarSiToca(ahora = Date.now()) {
+  if (ahora - ultimoChequeo < 30_000) return;
+  ultimoChequeo = ahora;
+  await cerrarSemana(ahora).catch(() => {});
+  await coronarLeyenda(ahora).catch(() => {});
+}
+
+// ---------------------------------------------------------------- lo que ve cada uno
+// con la misma insignia y el mismo color de nombre que en el resto del club
+const persona = (x, i, extra = {}) => ({ puesto: i + 1, ...fichaChica(x.u), seg: x.seg, yo: false, ...extra });
+
+export async function verPodio(uid, ahora = Date.now(), { cuantos = 10 } = {}) {
+  await cerrarSiToca(ahora);
+  const s = getStore();
+  const sem = semanaDe(ahora);
+  const [semana, historico] = await Promise.all([tablaSemana(sem), tablaHistorica(ahora)]);
+  const marcar = (lista) => lista.slice(0, cuantos).map((x, i) => ({ ...persona(x, i), yo: x.uid === uid, premio: PREMIOS_SEMANA[i] || 0 }));
+  const lugar = (lista) => { const i = uid ? lista.findIndex((x) => x.uid === uid) : -1; return i >= 0 ? { puesto: i + 1, seg: lista[i].seg } : null; };
+  const ultima = await s.get('podio:ultima');
+  const anterior = ultima ? parse(await s.get(`podio:semana:${ultima}`)) : null;
+  const leyenda = parse(await s.get('podio:leyenda'));
+  return {
+    semana: { sem, desde: inicioSemana(sem), hasta: finSemana(sem), premios: PREMIOS_SEMANA, verdes: VERDE_PUESTOS, lista: marcar(semana), total: semana.length, yo: lugar(semana) },
+    historico: { lista: marcar(historico).map((x) => ({ ...x, premio: 0 })), total: historico.length, yo: lugar(historico) },
+    anterior: anterior && { sem: anterior.sem, ganadores: (anterior.ganadores || []).map(({ uid: id, ...g }) => ({ ...g, yo: id === uid })) },
+    leyenda: leyenda && { nombre: leyenda.nombre, usuario: leyenda.usuario, seg: leyenda.seg, hasta: leyenda.hasta, mes: leyenda.mes, yo: leyenda.uid === uid, fichas: LEYENDA.fichas },
+    reglas: { leyendaFichas: LEYENDA.fichas, leyendaDias: Math.round(LEYENDA.ms / DIA) },
+  };
+}
+
+// Los premios que todavía no festejaste (se muestran una vez, con toda la fiesta, y se borran)
+export async function premiosNuevos(uid, ahora = Date.now()) {
+  if (!uid) return [];
+  await cerrarSiToca(ahora);
+  const s = getStore(), k = `podio:premios:${uid}`;
+  const lista = (await s.lrange(k, 0, 19)).map(parse).filter(Boolean);
+  if (lista.length) await s.del(k);
+  return lista.reverse();
+}

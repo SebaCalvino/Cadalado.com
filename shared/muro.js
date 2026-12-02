@@ -67,7 +67,7 @@ async function alDia(lista) {
   const fichas = await fichasDe(lista.map((p) => p.uid));
   return lista.map((p) => {
     const f = p.uid && fichas.get(p.uid);
-    return f ? { ...p, nombre: f.nombre, usuario: f.usuario, fotoPerfil: f.foto, admin: f.admin, look: f.look || p.look } : p;
+    return f ? { ...p, nombre: f.nombre, usuario: f.usuario, fotoPerfil: f.foto, admin: f.admin, verde: f.verde, colorNombre: f.colorNombre, look: f.look || p.look } : p;
   });
 }
 

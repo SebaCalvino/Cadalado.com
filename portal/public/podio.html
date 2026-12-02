@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Podio · cadalado</title>
+  <meta name="description" content="El podio de cadalado: los que más horas jugaron en la historia del club y el podio semanal con premios.">
+  <meta name="theme-color" content="#141413">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/podio.css?v=1">
+</head>
+<body class="pagina-podio">
+  <div id="cabecera"></div>
+  <main class="po" data-podio>
+    <div class="po-fondo" aria-hidden="true"><i class="po-rayos"></i><i class="po-foco a"></i><i class="po-foco b"></i></div>
+    <canvas class="po-chispas" data-chispas aria-hidden="true"></canvas>
+
+    <section class="po-hist" aria-labelledby="po-titulo">
+      <header class="po-cab">
+        <small>Salón de la fama</small>
+        <h1 id="po-titulo"><span>El</span> podio</h1>
+        <p>Los que más horas jugaron en toda la historia de cadalado</p>
+      </header>
+      <div class="po-escena" data-escena>
+        <div class="po-lugar p2"></div><div class="po-lugar p1"></div><div class="po-lugar p3"></div>
+      </div>
+      <ol class="po-resto" data-resto></ol>
+      <div class="po-leyenda" data-leyenda></div>
+    </section>
+
+    <aside class="po-semana" aria-labelledby="po-sem-titulo">
+      <header>
+        <div><small>Podio semanal</small><h2 id="po-sem-titulo">Esta semana</h2></div>
+        <div class="po-reloj"><small>Cierra en</small><b data-reloj>—</b></div>
+      </header>
+      <ol class="po-sem-lista" data-semana></ol>
+      <div class="po-tuyo" data-tuyo></div>
+      <div class="po-reglas">
+        <b>Premios cada lunes</b>
+        <ul data-reglas></ul>
+      </div>
+      <div class="po-anterior" data-anterior hidden></div>
+    </aside>
+  </main>
+  <script type="module" src="/js/podio.js"></script>
+</body>
+</html>
