@@ -268,8 +268,7 @@ function htmlCancha() {
       <span class="hx-info" data-info></span><button class="hx-menu-btn" data-menu>Menú (ESC)</button></div>
     <div class="hx-lienzo"><canvas data-cancha></canvas><div class="hx-cuenta hidden" data-cuenta-inicio></div><div class="hx-mirando hidden" data-mirando></div></div>
     <div class="hx-panel hidden" data-panel></div>
-    <div class="hx-pie" data-pie></div>
-    <div class="hx-chat hidden" data-chatbox><div class="log" data-log></div><form data-chat><input class="entrada" maxlength="200" placeholder="Chat… (Enter)" autocomplete="off"></form></div>
+    <div class="hx-chat hidden" data-chatbox><div class="log" data-log></div><form data-chat><input maxlength="200" placeholder="Tocá Enter para escribir en el chat" autocomplete="off"></form><div class="hx-pie" data-pie></div></div>
     <div class="hx-tactil"><div class="hx-joy" data-joy><i></i></div><button class="hx-patear" data-patear>PATEAR</button></div>
   </div>`;
 }
@@ -330,24 +329,29 @@ function tactil(raiz) {
 }
 const sumar = (a, b) => ({ x: Math.max(-1, Math.min(1, a.x + b.x)), y: Math.max(-1, Math.min(1, a.y + b.y)), patea: a.patea || b.patea });
 
-// panel de modificadores (minutos, goles y estadio), igual para local y online
+// configuración de la partida (cancha, tiempo, goles y reglas): el anfitrión la cambia, los demás la ven
+const GRUPOS_CANCHA = [['Fútbol', ['classic', 'easy', 'small', 'rounded', 'big', 'bigEasy', 'bigRounded', 'huge']], ['Futsal', ['futsal', 'futsal7']]];
+const OPC_MIN = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 30];
+const OPC_GOLES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20];
 function modificadores(c, puede) {
-  return `<div class="hx-mods"><h3>Modificadores de la partida <small>${puede ? 'Solo vos, como anfitrión, podés cambiarlos.' : 'Los cambia el anfitrión.'}</small></h3>
-    <div class="hx-cond"><label>⏱️ Minutos de partido (0 = ilimitado)<input class="entrada" type="number" min="0" max="30" value="${c.minutos}" data-mod="minutos" ${puede ? '' : 'disabled'}><small>${c.minutos ? `${c.minutos} minutos` : 'Tiempo ilimitado'}</small></label>
-    <label>🎯 Goles para ganar (0 = ilimitado)<input class="entrada" type="number" min="0" max="30" value="${c.goles}" data-mod="goles" ${puede ? '' : 'disabled'}><small>${c.goles ? `A ${c.goles} goles` : 'Goles ilimitados'}</small></label></div>
-    <span class="hx-sub">Estadio</span>
-    <div class="hx-estadios">${ESTADIOS.map((e) => `<button type="button" class="${c.estadio === e.id ? 'on' : ''}" data-estadio="${e.id}" ${puede ? '' : 'disabled'}>${e.nombre}${e.nuevo ? '<i class="hx-nuevo">Nuevo</i>' : ''}</button>`).join('')}</div>
-    <small class="hx-nota">Classic para 1v1 a 3v3; Big, Huge y Gigante para equipos grandes. Futsal: piso gris y pelota amarilla, como las salas de futsal. Pasillo (angosto y largo), La Jaula (cuadrada), Pilares y Flipper (con obstáculos que rebotan).</small>
-    <span class="hx-sub">Reglas</span>
-    <div class="hx-reglas">${Object.entries({ pelota: 'Pelota', comba: 'Comba', velocidad: 'Velocidad', patada: 'Patada' }).map(([k, t]) => {
-      const actual = limpiarReglas(c.reglas)[k];
-      return `<div class="hx-regla"><b>${t}</b><div>${Object.entries(REGLAS[k]).map(([v, o]) => `<button type="button" class="${actual === v ? 'on' : ''}" data-regla="${k}" data-valor="${v}" ${puede ? '' : 'disabled'}>${o.nombre}</button>`).join('')}</div></div>`;
-    }).join('')}</div>
-    <small class="hx-nota">Comba: llevá la pelota dominada y se va poniendo roja; cuanto más roja, más dobla al patear.</small></div>`;
+  const dis = puede ? '' : 'disabled';
+  const opciones = (lista, actual, texto) => lista.map((v) => `<option value="${v}" ${v === actual ? 'selected' : ''}>${texto(v)}</option>`).join('');
+  const canchas = GRUPOS_CANCHA.map(([g, ids]) => `<optgroup label="${g}">${ids.map((id) => ESTADIOS.find((e) => e.id === id)).filter(Boolean).map((e) => `<option value="${e.id}" ${c.estadio === e.id ? 'selected' : ''}>${e.nombre}</option>`).join('')}</optgroup>`).join('');
+  const reglas = Object.entries({ pelota: 'Pelota', comba: 'Comba', velocidad: 'Velocidad', patada: 'Patada' }).map(([k, t]) => {
+    const actual = limpiarReglas(c.reglas)[k];
+    return `<div class="hx-regla"><b>${t}</b><div>${Object.entries(REGLAS[k]).map(([v, o]) => `<button type="button" class="${actual === v ? 'on' : ''}" data-regla="${k}" data-valor="${v}" ${dis}>${o.nombre}</button>`).join('')}</div></div>`;
+  }).join('');
+  return `<section class="hx-conf"><header><b>Partida</b><small>${puede ? 'Sos el anfitrión: la configurás vos' : 'La configura el anfitrión'}</small></header>
+    <div class="hx-conf-fila">
+      <label><span>Cancha</span><select data-sel="estadio" ${dis}>${canchas}</select></label>
+      <label><span>Tiempo</span><select data-sel="minutos" ${dis}>${opciones(OPC_MIN, c.minutos, (v) => (v ? `${v} min` : 'Sin límite'))}</select></label>
+      <label><span>Goles</span><select data-sel="goles" ${dis}>${opciones(OPC_GOLES, c.goles, (v) => (v ? `A ${v}` : 'Sin límite'))}</select></label>
+    </div>
+    <div class="hx-reglas">${reglas}</div>
+    <small class="hx-nota">Comba: llevá la pelota dominada y se pone roja; cuanto más roja, más dobla al patear.</small></section>`;
 }
 function engancharModificadores(raiz, cambio) {
-  raiz.querySelectorAll('[data-mod]').forEach((i) => (i.onchange = () => { const v = Math.max(0, Math.min(30, Math.round(+i.value || 0))); cambio({ [i.dataset.mod]: v }); i.nextElementSibling.textContent = i.dataset.mod === 'minutos' ? (v ? `${v} minutos` : 'Tiempo ilimitado') : v ? `A ${v} goles` : 'Goles ilimitados'; }));
-  raiz.querySelectorAll('[data-estadio]').forEach((b) => (b.onclick = () => { raiz.querySelectorAll('[data-estadio]').forEach((x) => x.classList.toggle('on', x === b)); cambio({ estadio: b.dataset.estadio }); }));
+  raiz.querySelectorAll('[data-sel]').forEach((s) => (s.onchange = () => cambio({ [s.dataset.sel]: s.dataset.sel === 'estadio' ? s.value : Number(s.value) })));
   raiz.querySelectorAll('[data-regla]').forEach((b) => (b.onclick = () => { raiz.querySelectorAll(`[data-regla="${b.dataset.regla}"]`).forEach((x) => x.classList.toggle('on', x === b)); cambio({ [b.dataset.regla]: b.dataset.valor }); }));
 }
 
@@ -474,7 +478,7 @@ function abrirSala(code) {
     if (nueva === 'lobby') { mundo = nuevoMundo(est.estadio); vista = null; }
     if (nueva !== 'fin') { limpiarFestejo(); limpiarFestejo = () => {}; }
     $('[data-panel]').classList.toggle('hidden', !(nueva === 'lobby' || nueva === 'fin'));
-    $('[data-pie]').textContent = nueva === 'partida' || nueva === 'cuenta' ? 'WASD o flechas (mover) · ESPACIO / SHIFT / CTRL / X (patada) · Enter: chat · ESC menú' : '';
+    $('[data-pie]').textContent = nueva === 'partida' || nueva === 'cuenta' ? 'Mover: WASD o flechas · Patear: Espacio, X, Shift o Ctrl · Chat: Enter · Menú: Esc' : '';
   }
 
   function pintarPanel(forzar = false) {
@@ -491,17 +495,19 @@ function abrirSala(code) {
     const html = `${fase==='fin'&&ganadores.length?`<div class="hx-festejo"><b>¡Festeja el equipo ${NOMBRE_EQ[est.ganador]}!</b><canvas></canvas><span>${ganadores.map(id=>esc(nombreDe(id))).join(' · ')}</span></div>`:''}<div class="hx-cabeza"><h2>${fase === 'fin' ? (est.ganador === 'empate' ? '¡Empate!' : `¡Ganó el ${NOMBRE_EQ[est.ganador]}!`) + ` ${est.marcador.rojo} - ${est.marcador.azul}` : `Sala ${code}`}</h2>
         <button class="btn btn-chico" data-copiar>Copiar link de invitación</button><a class="btn btn-chico btn-borde" href="/haxball/" data-ir>Salir</a></div>
       <div class="hx-equipos">
-        ${['rojo', 'azul'].map((e) => `<div class="hx-eq ${e}"><h3><i class="hx-pt ${e}"></i> Equipo ${NOMBRE_EQ[e]} <small>(${n[e]}/10)</small></h3><ul>${de(e).map(fila).join('')}${botsDe(e).map(filaBot).join('')}</ul>
-          ${host && n[e] < 10 ? `<button class="hx-mas-bot" data-bot-mas="${e}"><span>+</span> Sumar bot</button>` : ''}
-          ${est.equipos[est.yo] === e ? `<span class="hx-aca">En este equipo</span>` : `<button class="btn" data-eq="${e}">Unirme al Equipo ${NOMBRE_EQ[e]}</button>`}</div>`).join('')}
+        ${['rojo', 'afuera', 'azul'].map((e) => e === 'afuera'
+          ? `<div class="hx-eq afuera"><h3>Mirando <small>${de('afuera').length}</small></h3><ul>${de('afuera').map(fila).join('') || '<li class="hx-vacio">Nadie</li>'}</ul>
+            ${est.equipos[est.yo] === 'afuera' ? '<span class="hx-aca">Estás mirando</span>' : '<button class="btn btn-chico btn-borde" data-eq="afuera">Mirar</button>'}</div>`
+          : `<div class="hx-eq ${e}"><h3><span><i class="hx-pt ${e}"></i> ${NOMBRE_EQ[e]}</span><small>${n[e]}/10</small></h3><ul>${de(e).map(fila).join('')}${botsDe(e).map(filaBot).join('')}</ul>
+          ${host && n[e] < 10 ? `<button class="hx-mas-bot" data-bot-mas="${e}"><span>+</span> Bot</button>` : ''}
+          ${est.equipos[est.yo] === e ? `<span class="hx-aca">Estás en este equipo</span>` : `<button class="btn" data-eq="${e}">Jugar en ${NOMBRE_EQ[e]}</button>`}</div>`).join('')}
       </div>
-      <div class="hx-afuera">Mirando: ${de('afuera').map((id) => esc(nombreDe(id))).join(', ') || 'nadie'} ${est.equipos[est.yo] !== 'afuera' ? '<button class="btn btn-chico btn-borde" data-eq="afuera">Mirar</button>' : ''}</div>
       ${modificadores({ minutos: est.minutos, goles: est.golesMax, estadio: est.estadio, reglas: est.reglas }, host)}
-      ${host ? `<button class="btn btn-lima btn-grande hx-iniciar" data-empezar>${fase === 'fin' ? 'Revancha' : '¡Iniciar partido!'}</button>` : '<p class="hx-espera">Esperando que el anfitrión dé el pitazo inicial…</p>'}
-      <p class="hx-vs"><i class="hx-pt rojo"></i> ${n.rojo} vs <i class="hx-pt azul"></i> ${n.azul}</p>`;
+      <div class="hx-pie-sala">${host ? `<button class="btn btn-lima btn-grande hx-iniciar" data-empezar>${fase === 'fin' ? 'Revancha' : 'Empezar partido'}</button>` : '<p class="hx-espera">Esperando que el anfitrión empiece el partido…</p>'}
+        <span class="hx-vs"><i class="hx-pt rojo"></i> ${n.rojo} vs ${n.azul} <i class="hx-pt azul"></i></span></div>`;
     const p = $('[data-panel]');
     if (!forzar && p.dataset.firma === html) return;
-    if (p.contains(document.activeElement) && document.activeElement.matches('input')) return; // no pisar lo que estás escribiendo
+    if (p.contains(document.activeElement) && document.activeElement.matches('input, select')) return; // no pisar lo que estás escribiendo
     limpiarFestejo(); limpiarFestejo=()=>{};
     p.dataset.firma = html; p.innerHTML = html;
     if(fase==='fin'&&ganadores.length)limpiarFestejo=festejo(p.querySelector('.hx-festejo'),ganadores.map(id=>({look:lookDe(id)})));

@@ -37,8 +37,8 @@ test('física: la pelota rebota en el borde y no sale de la cancha', () => {
   assert.equal(g, 'rojo'); assert.ok(n.pelota.x < 370 + 30, 'queda adentro de la red');
 });
 
-test('física: estadios de HaxBall y saque (el que no saca no entra al círculo)', () => {
-  assert.equal(ESTADIOS.length, 15);
+test('física: estadios (sin los inventados) y saque (el que no saca no entra al círculo)', () => {
+  assert.deepEqual(ESTADIOS.map((e) => e.id), ['classic', 'easy', 'small', 'big', 'rounded', 'bigEasy', 'bigRounded', 'huge', 'futsal', 'futsal7']);
   assert.equal(estadio('huge').campoW, 700);
   const m = nuevoMundo('classic');
   m.jug.set('a', { x: 0, y: 0, vx: 0, vy: 0, equipo: 'rojo' });

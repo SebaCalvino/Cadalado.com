@@ -46,16 +46,9 @@ export const ESTADIOS = [
   { id: 'bigEasy', nombre: 'Big Easy', ancho: 600, alto: 270, campoW: 550, campoH: 240, arco: 95, saque: 80, esquina: 0 },
   { id: 'bigRounded', nombre: 'Big Rounded', ancho: 600, alto: 270, campoW: 550, campoH: 240, arco: 80, saque: 75, esquina: 100 },
   { id: 'huge', nombre: 'Huge', ancho: 750, alto: 350, campoW: 700, campoH: 320, arco: 100, saque: 80, esquina: 0 },
-  // los de cadalado
-  { id: 'futsal', nombre: 'Futsal', ancho: 480, alto: 235, campoW: 430, campoH: 205, arco: 70, saque: 70, esquina: 0, nuevo: true, estilo: 'futsal', pelota: '#FFD84A' },
-  { id: 'futsal7', nombre: 'Futsal x7', ancho: 660, alto: 310, campoW: 610, campoH: 280, arco: 85, saque: 85, esquina: 0, nuevo: true, estilo: 'futsal', pelota: '#FFD84A' },
-  { id: 'pasillo', nombre: 'Pasillo', ancho: 650, alto: 150, campoW: 600, campoH: 120, arco: 58, saque: 60, esquina: 0, nuevo: true },
-  { id: 'jaula', nombre: 'La Jaula', ancho: 380, alto: 380, campoW: 330, campoH: 330, arco: 90, saque: 75, esquina: 90, nuevo: true },
-  { id: 'pilares', nombre: 'Pilares', ancho: 600, alto: 270, campoW: 550, campoH: 240, arco: 80, saque: 80, esquina: 40, nuevo: true,
-    obstaculos: [[-230, -110, 20], [-230, 110, 20], [230, -110, 20], [230, 110, 20], [0, -170, 22], [0, 170, 22]] },
-  { id: 'flipper', nombre: 'Flipper', ancho: 480, alto: 240, campoW: 430, campoH: 210, arco: 70, saque: 70, esquina: 60, nuevo: true,
-    obstaculos: [[-140, -75, 11], [-140, 75, 11], [140, -75, 11], [140, 75, 11], [-250, 0, 11], [250, 0, 11], [0, -140, 11], [0, 140, 11], [-70, -150, 9], [70, 150, 9], [-70, 150, 9], [70, -150, 9]] },
-  { id: 'gigante', nombre: 'Gigante', ancho: 900, alto: 430, campoW: 850, campoH: 400, arco: 120, saque: 95, esquina: 120, nuevo: true },
+  // futsal: piso de cancha techada y pelota amarilla
+  { id: 'futsal', nombre: 'Futsal', ancho: 480, alto: 235, campoW: 430, campoH: 205, arco: 70, saque: 70, esquina: 0, estilo: 'futsal', pelota: '#FFD84A' },
+  { id: 'futsal7', nombre: 'Futsal x7', ancho: 660, alto: 310, campoW: 610, campoH: 280, arco: 85, saque: 85, esquina: 0, estilo: 'futsal', pelota: '#FFD84A' },
 ];
 
 // Un arco de círculo se aproxima con tramos rectos (suficiente para chocar y para dibujar).
@@ -89,7 +82,7 @@ export function estadio(id) {
     seg([...arcoTramos(f[0], f[1], s[0], s[1], 90 * t)], est.redes);
     est.postes.push({ x, y: -A, r: 8, color }, { x, y: A, r: 8, color });
   }
-  // obstáculos fijos en la cancha (pilares, hongos del flipper): rebotan como los postes
+  // obstáculos fijos en la cancha (si algún estadio los tiene): rebotan como los postes
   for (const [x, y, r] of e.obstaculos || []) est.postes.push({ x, y, r, color: '#3b4136', obstaculo: true });
   // la pelota no sale de la cancha (salvo por la boca de los arcos)
   seg([[W, -H], [W, -A]], est.segPelota, false); seg([[W, A], [W, H]], est.segPelota, false);
