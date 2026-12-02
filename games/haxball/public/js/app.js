@@ -10,7 +10,7 @@ import { lookParaDibujo } from '/comun/look.js';
 import { caraRedonda } from '/comun/caras3d.js';
 import { Red } from '/comun/red.js';
 import { cadaTanto } from '/comun/reloj.js';
-import { ESTADIOS, COLOR, R_JUG, R_PEL, COMBA, REGLAS, REGLAS_BASE, limpiarReglas, reglasDe, estadio, nuevoMundo, acomodar, paso, pensarBot, codificar, decodificar } from './fisica.js';
+import { ESTADIOS, COLOR, R_JUG, R_PEL, COMBA, rojoPelota, REGLAS, REGLAS_BASE, limpiarReglas, reglasDe, estadio, nuevoMundo, acomodar, paso, pensarBot, codificar, decodificar } from './fisica.js';
 import * as THREE from '/comun/vendor/three.module.min.js';
 import { crearPersona } from '/comun/persona3d.js';
 import { fondoMenu } from '/comun/fondo-menu.js';
@@ -222,8 +222,8 @@ function dibujarCancha(g, lienzo, m, { yo, nombre, cara, cartel }) {
     g.beginPath(); g.arc(j.x, j.y, R_JUG, 0, Math.PI * 2); g.strokeStyle = j.patea ? 'white' : 'black'; g.stroke();
   }
   const p = m.pelota;
-  // con comba, la pelota arranca blanca y se va poniendo roja a medida que dobla; al terminar la curva vuelve a su color
-  const carga = Math.min(1, (p.giro || 0) / COMBA.rojo); // se va poniendo roja mientras dobla, no al patear
+  // comba: se va poniendo roja mientras la llevás dominada; cuanto más roja, más dobla al patearla
+  const carga = rojoPelota(p, m.reglas?.comba ?? 1);
   g.beginPath(); g.arc(p.x, p.y, m.reglas?.rPel || R_PEL, 0, Math.PI * 2); g.fillStyle = carga > 0.02 ? mezclar(est.pelota || '#FFFFFF', '#ff2a1a', carga) : est.pelota || '#FFFFFF'; g.fill(); g.strokeStyle = 'black'; g.stroke();
   for (const q of est.postes) { g.beginPath(); g.arc(q.x, q.y, q.r, 0, Math.PI * 2); g.fillStyle = q.color; g.fill(); g.strokeStyle = 'black'; g.stroke(); }
   // cartel de gol animado
@@ -343,7 +343,7 @@ function modificadores(c, puede) {
       const actual = limpiarReglas(c.reglas)[k];
       return `<div class="hx-regla"><b>${t}</b><div>${Object.entries(REGLAS[k]).map(([v, o]) => `<button type="button" class="${actual === v ? 'on' : ''}" data-regla="${k}" data-valor="${v}" ${puede ? '' : 'disabled'}>${o.nombre}</button>`).join('')}</div></div>`;
     }).join('')}</div>
-    <small class="hx-nota">Comba: si pateás moviéndote de costado, la pelota sale con efecto y dobla.</small></div>`;
+    <small class="hx-nota">Comba: llevá la pelota dominada y se va poniendo roja; cuanto más roja, más dobla al patear.</small></div>`;
 }
 function engancharModificadores(raiz, cambio) {
   raiz.querySelectorAll('[data-mod]').forEach((i) => (i.onchange = () => { const v = Math.max(0, Math.min(30, Math.round(+i.value || 0))); cambio({ [i.dataset.mod]: v }); i.nextElementSibling.textContent = i.dataset.mod === 'minutos' ? (v ? `${v} minutos` : 'Tiempo ilimitado') : v ? `A ${v} goles` : 'Goles ilimitados'; }));

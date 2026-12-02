@@ -111,14 +111,15 @@ test('haxball: salida con posiciones (arquero, defensa, ataque) en todos los est
   }
 });
 
-test('haxball: comba (la pelota dobla si pateás moviéndote de costado) y reglas de la sala', async () => {
+test('haxball: comba (con la pelota cargada dobla para adentro según hacia dónde te movías) y reglas de la sala', async () => {
   const { limpiarReglas, reglasDe } = await import('../public/js/fisica.js');
   assert.deepEqual(limpiarReglas({ pelota: 'grande', comba: 'trucho', velocidad: 'rapida' }), { pelota: 'grande', comba: 'normal', velocidad: 'rapida', patada: 'normal' });
-  const tiro = (comba, deCostado) => {
+  const tiro = (comba, deCostado, cargada = deCostado) => {
     const m = nuevoMundo('big', { comba });
     m.saque = null;
     m.jug.set('a', { x: -40, y: 0, vx: 0, vy: deCostado ? 2.4 : 0, equipo: 'rojo' });
     m.pelota.x = -40 + R_JUG + R_PEL + 2;
+    if (cargada) { m.pelota.carga = 1; m.pelota.dueno = 'a'; } // la venía llevando dominada (roja)
     const ent = new Map([['a', { x: 0, y: 0, patea: true }]]);
     paso(m, ent);
     ent.set('a', { x: 0, y: 0, patea: false });
@@ -128,7 +129,8 @@ test('haxball: comba (la pelota dobla si pateás moviéndote de costado) y regla
   };
   const recto = tiro('no', true), conComba = tiro('normal', true), mucha = tiro('mucha', true), quieto = tiro('normal', false);
   assert.ok(Math.abs(recto.angulo) < 0.01, 'sin comba sale derecha');
-  assert.ok(Math.abs(quieto.angulo) < 0.01, 'pateando quieto sale derecha');
+  assert.ok(Math.abs(quieto.angulo) < 0.01, 'pateando quieto y sin carga sale derecha');
+  assert.ok(Math.abs(tiro('normal', true, false).angulo) < 0.01, 'de costado pero con la pelota blanca (sin dominarla) sale derecha');
   // moviéndose hacia abajo (y+) y pateando a la derecha, la pelota cierra hacia arriba (hacia adentro)
   assert.ok(conComba.angulo < -0.2, 'con comba dobla para adentro: ' + conComba.angulo);
   assert.ok(mucha.angulo < conComba.angulo * 1.5, 'con mucha comba dobla más');
@@ -169,19 +171,58 @@ test('salas: se cierran solas si nadie hace nada en 25 min o si quedan solo bots
   assert.equal(x.status, 404, 'sin personas conectadas se cierra');
 });
 
-test('haxball: con comba la pelota se va poniendo roja mientras dobla (no de golpe al patear)', async () => {
-  const { COMBA } = await import('../public/js/fisica.js');
-  const m = nuevoMundo('big', { comba: 'mucha' }); m.saque = null;
-  m.jug.set('a', { x: -40, y: 0, vx: 0, vy: 2.4, equipo: 'rojo' });
-  m.pelota.x = -40 + R_JUG + R_PEL + 2;
-  paso(m, new Map([['a', { x: 0, y: 0, patea: true }]]));
-  m.jug.get('a').x = -400;
-  const rojo = () => Math.min(1, (m.pelota.giro || 0) / COMBA.rojo);
-  assert.ok(rojo() < 0.05, 'recién pateada, todavía blanca');
-  const cargas = [];
-  for (let i = 0; i < 90; i++) { paso(m, new Map([['a', { x: 0, y: 0, patea: false }]])); if (i % 15 === 14) cargas.push(rojo()); }
-  for (let i = 1; i < cargas.length; i++) assert.ok(cargas[i] >= cargas[i - 1], 'se va poniendo más roja: ' + cargas.join(','));
-  assert.ok(cargas.at(-1) > 0.8, 'al final de la curva está roja');
+test('haxball: con la pelota dominada se va poniendo roja y cuanto más roja más dobla', async () => {
+  const { rojoPelota } = await import('../public/js/fisica.js');
+  // lleva la pelota corriendo hacia adelante (conducción) y al final patea moviéndose un poco de costado
+  const conducir = (pasos) => {
+    const m = nuevoMundo('big'); m.saque = null;
+    m.jug.set('a', { x: -300, y: 0, vx: 0, vy: 0, equipo: 'rojo' });
+    m.jug.set('b', { x: 300, y: 200, vx: 0, vy: 0, equipo: 'azul' });
+    m.pelota.x = -300 + R_JUG + R_PEL + 1;
+    const rojos = [];
+    for (let i = 0; i < pasos; i++) {
+      const a = m.jug.get('a'), p = m.pelota;
+      const dx = p.x - 12 - a.x, dy = p.y - a.y, d = Math.hypot(dx, dy) || 1; // va detrás de la pelota
+      paso(m, new Map([['a', { x: dx / d, y: dy / d, patea: false }]]));
+      if (i % 20 === 19) rojos.push(rojoPelota(m.pelota));
+    }
+    m.jug.get('a').vy = 1.5;
+    paso(m, new Map([['a', { x: 1, y: 0, patea: true }]]));
+    return { m, rojos };
+  };
+  const corta = conducir(3), larga = conducir(110);
+  assert.ok(rojoPelota(corta.m.pelota) < 0.4, 'apenas la tocó: casi blanca ' + rojoPelota(corta.m.pelota));
+  assert.equal(corta.m.pelota.efecto, 0, 'blanca: sale derecha, sin comba');
+  for (let i = 1; i < larga.rojos.length; i++) assert.ok(larga.rojos[i] >= larga.rojos[i - 1] - 0.02, 'se va poniendo roja mientras la lleva: ' + larga.rojos.join(','));
+  assert.ok(larga.rojos.at(-1) > 0.85, 'después de llevarla un rato está roja: ' + larga.rojos.join(','));
+  assert.ok(Math.abs(larga.m.pelota.efecto) > Math.abs(corta.m.pelota.efecto) * 2.5, 'más roja, más comba ' + larga.m.pelota.efecto + ' ' + corta.m.pelota.efecto);
+  assert.equal(larga.m.pelota.carga, 0, 'al patear la carga se vuelve efecto');
+  assert.ok(rojoPelota(larga.m.pelota) > 0.85, 'sigue roja mientras dobla');
   // viaja en la foto
-  assert.ok(Math.abs(decodificar(codificar(m)).pelota.giro - m.pelota.giro) < 0.002);
+  assert.ok(Math.abs(decodificar(codificar(larga.m)).pelota.efecto - larga.m.pelota.efecto) < 1e-5);
+  // si la pelota se le va (nadie la toca), se apaga
+  const m = nuevoMundo('big'); m.saque = null; m.pelota.carga = 0.9; m.pelota.dueno = 'a';
+  m.jug.set('a', { x: -400, y: 0, vx: 0, vy: 0, equipo: 'rojo' });
+  for (let i = 0; i < 60; i++) paso(m, new Map());
+  assert.ok(m.pelota.carga < 0.1, 'suelta, vuelve a blanca');
+  // si la agarra otro, arranca de cero
+  const m2 = nuevoMundo('big'); m2.saque = null; m2.pelota.carga = 0.9; m2.pelota.dueno = 'a';
+  m2.jug.set('b', { x: -(R_JUG + R_PEL + 2), y: 0, vx: 0, vy: 0, equipo: 'azul' });
+  paso(m2, new Map());
+  assert.equal(m2.pelota.dueno, 'b'); assert.equal(m2.pelota.carga, 0);
+  assert.equal(decodificar(codificar(m2)).pelota.dueno, 'b');
+});
+
+test('haxball: los bots no le sacan la pelota ni chocan a un compañero que la lleva', async () => {
+  const { pensarBot } = await import('../public/js/fisica.js');
+  const m = nuevoMundo('big'); m.saque = null;
+  m.jug.set('persona', { x: 0, y: 0, vx: 1, vy: 0, equipo: 'rojo' });
+  m.pelota.x = R_JUG + R_PEL + 2; m.pelota.dueno = 'persona'; m.pelota.carga = 0.5;
+  m.jug.set('bot1', { x: 70, y: 10, vx: 0, vy: 0, equipo: 'rojo' }); // compañero, cerca y adelante
+  m.jug.set('bot2', { x: -300, y: 100, vx: 0, vy: 0, equipo: 'azul' });
+  const e = pensarBot(m, 'bot1', 1);
+  assert.equal(e.patea, false, 'no le pega');
+  const p = m.pelota, b = m.jug.get('bot1');
+  // no se mueve hacia la pelota (se abre)
+  assert.ok(e.x * (p.x - b.x) + e.y * (p.y - b.y) <= 0, 'no va hacia la pelota: ' + JSON.stringify(e));
 });

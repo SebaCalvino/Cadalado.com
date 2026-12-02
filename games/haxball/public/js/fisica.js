@@ -27,10 +27,15 @@ export function reglasDe(r) {
   return { rPel: REGLAS.pelota[l.pelota].v, comba: REGLAS.comba[l.comba].v, vel: REGLAS.velocidad[l.velocidad].v, patada: REGLAS.patada[l.patada].v };
 }
 const BASE_NUM = reglasDe(REGLAS_BASE);
-// Comba: si pateás moviéndote de costado, la pelota sale con efecto y dobla (como en las salas de HaxBall).
-// La curva cierra hacia adentro (para el lado contrario al que te movías) y dura bastante: una transición
-// larga y suave, como en las salas de comba. `max` es el efecto máximo (la pelota se ve roja del todo).
-export const COMBA = { fuerza: 0.0032, dura: 0.99, max: 0.0154, rojo: 0.6 }; // rojo: lo que tiene que doblar (rad) para verse roja del todo
+// Comba: mientras llevás la pelota dominada (pegada a vos, sin que se te vaya ni la toque otro) se va
+// "cargando" y se pone roja de a poco. Cuanto más roja está cuando pateás, más dobla. La curva cierra hacia
+// adentro (para el lado contrario al que te movías) y después se va apagando junto con el rojo.
+//   dom: distancia (entre bordes) a la que cuenta como dominada · sube: carga por paso (60 por segundo:
+//   ~1,6 s para ponerse roja del todo) · suelta: lo que se apaga por paso si se te separa un poco
+//   max: el efecto con la pelota roja del todo · minimo: si está más blanca que esto, sale derecha (sin comba)
+export const COMBA = { dura: 0.99, max: 0.0154, dom: 14, sube: 1 / 95, suelta: 0.955, minimo: 0.08 };
+// lo rojo que se ve la pelota: la carga mientras la llevás, y después el efecto que le queda mientras dobla
+export const rojoPelota = (p, comba = 1) => Math.min(1, Math.max(p.carga || 0, comba ? Math.abs(p.efecto || 0) / (COMBA.max * comba) : 0));
 
 export const ESTADIOS = [
   { id: 'classic', nombre: 'Classic', ancho: 420, alto: 200, campoW: 370, campoH: 170, arco: 64, saque: 75, esquina: 0 },
@@ -138,7 +143,7 @@ export function acomodar(mundo, saca = 'rojo') {
       j.x = x * (eq === 'rojo' ? -1 : 1); j.y = y; j.vx = j.vy = 0;
     });
   }
-  Object.assign(mundo.pelota, { x: 0, y: 0, vx: 0, vy: 0, efecto: 0, giro: 0 });
+  Object.assign(mundo.pelota, { x: 0, y: 0, vx: 0, vy: 0, efecto: 0, carga: 0, dueno: '' });
   mundo.saque = saca;
 }
 
@@ -198,9 +203,15 @@ export function paso(mundo, entradas) {
       if (d - R_JUG - R_PEL < 4) {
         const ux = dx / d, uy = dy / d, fuerza = JUG.patada * R.patada * PEL.invMasa;
         p.vx += ux * fuerza; p.vy += uy * fuerza;
-        // comba: lo que te movías de costado respecto de la patada
-        p.efecto = R.comba ? Math.max(-COMBA.max, Math.min(COMBA.max, -(ux * j.vy - uy * j.vx) * COMBA.fuerza * R.comba)) : 0;
-        p.giro = 0;
+        // comba: SOLO si la venía llevando dominada y la pelota está roja. La fuerza es lo roja que está; el lado
+        // lo da hacia dónde te movías (si ibas derecho, cierra hacia el centro). Blanca: sale derecha.
+        const carga = R.comba && p.dueno === id ? p.carga || 0 : 0;
+        if (carga >= COMBA.minimo) {
+          const lat = -(ux * j.vy - uy * j.vx);
+          const lado = Math.abs(lat) > 0.15 ? Math.sign(lat) : Math.sign(ux || 1) * (p.y < 0 ? 1 : -1);
+          p.efecto = lado * COMBA.max * carga * R.comba;
+        } else p.efecto = 0;
+        p.carga = 0; p.dueno = '';
         j.pateo = true; mundo.ultimoToque = id;
         if (mundo.saque) mundo.saque = null;
       }
@@ -213,9 +224,8 @@ export function paso(mundo, entradas) {
   if (p.efecto) {
     const c = Math.cos(p.efecto), sn = Math.sin(p.efecto), vx = p.vx * c - p.vy * sn;
     p.vy = p.vx * sn + p.vy * c; p.vx = vx;
-    p.giro = (p.giro || 0) + Math.abs(p.efecto); // cuánto lleva doblado (con esto se va poniendo roja)
     p.efecto *= COMBA.dura; if (Math.abs(p.efecto) < 1e-4) p.efecto = 0;
-  } else if (p.giro) { p.giro *= 0.92; if (p.giro < 0.01) p.giro = 0; } // terminó la curva: vuelve a su color
+  }
   p.x += p.vx; p.y += p.vy; p.vx *= PEL.freno; p.vy *= PEL.freno;
   // choques entre discos
   for (let i = 0; i < js.length; i++) {
@@ -247,6 +257,20 @@ export function paso(mundo, entradas) {
       } else if (!(Math.hypot(j.x, j.y) < est.saque) && j.x * lado < R_JUG) { j.x = lado * R_JUG; if (j.vx * lado < 0) j.vx = 0; }
     }
   }
+  // pelota dominada: si uno solo la tiene pegada y es el mismo de antes, se va cargando (y poniendo roja).
+  // Si la agarra otro arranca de cero; si la disputan dos se apaga rápido; si se le separa, se apaga de a poco.
+  if (R.comba) {
+    let cerca = null, n = 0;
+    for (const [id, j] of js) {
+      const gap = Math.hypot(p.x - j.x, p.y - j.y) - R_JUG - R_PEL;
+      if (gap < COMBA.dom) { n++; if (!cerca || gap < cerca.gap) cerca = { id, gap }; }
+    }
+    if (n === 1 && cerca.id === p.dueno) p.carga = Math.min(1, (p.carga || 0) + COMBA.sube);
+    else if (n === 1) { p.dueno = cerca.id; p.carga = 0; }
+    else if (n > 1) p.carga = Math.max(0, (p.carga || 0) - 0.08);
+    else if (p.carga) p.carga *= COMBA.suelta;
+    if (p.carga && p.carga < 0.01) p.carga = 0;
+  }
   // gol: la pelota cruza la línea entre los postes
   if (!mundo.gol && Math.abs(p.y) < est.arco && Math.abs(p.x) > est.campoW) { mundo.gol = p.x < 0 ? 'azul' : 'rojo'; return mundo.gol; }
   return null;
@@ -272,8 +296,15 @@ export function pensarBot(mundo, id, t = 0) {
   const candidatos = mundo.saque === j.equipo && compas.some(([cid]) => cid.startsWith('bot')) ? compas.filter(([cid]) => cid.startsWith('bot')) : compas;
   const orden = [...candidatos].sort((a, b) => dist(a[1]) - dist(b[1]));
   const puesto = orden.findIndex(([cid]) => cid === id);
-  // va a la pelota el más cerca; con equipos grandes, también el segundo si tiene ganas (presiona como una persona)
-  const yoVoy = puesto === 0 || (!mundo.saque && compas.length >= 4 && puesto === 1 && yo.ganas > 0.45 && dist(j) < 170);
+  // ¿la tiene un compañero? (pegada a él, o la viene llevando dominada): entonces no se la saca ni lo choca
+  const gapPel = (o) => dist(o) - R_JUG - R_PEL;
+  // (una persona siempre tiene prioridad; entre bots, el que está más cerca de la pelota)
+  const portador = compas.find(([cid, o]) => cid !== id && (!cid.startsWith('bot') || dist(o) < dist(j)) && (gapPel(o) < 10 || (p.dueno === cid && gapPel(o) < 40)));
+  const todos = [...mundo.jug.values()].sort((a, b) => dist(a) - dist(b));
+  const laTieneElRival = !!todos[0] && todos[0].equipo !== j.equipo && gapPel(todos[0]) < 30;
+  // va a la pelota el más cerca; con equipos grandes, también el segundo si tiene ganas, pero solo para
+  // presionar cuando la tiene el rival (nunca encima de un compañero)
+  const yoVoy = !portador && (puesto === 0 || (!mundo.saque && laTieneElRival && compas.length >= 4 && puesto === 1 && yo.ganas > 0.45 && dist(j) < 170));
   compas.sort((a, b) => dist(a[1]) - dist(b[1]));
   let tx, ty, patea = false;
   if (yoVoy) {
@@ -309,10 +340,21 @@ export function pensarBot(mundo, id, t = 0) {
       if (yo.vago > 0.8) { tx = j.x + (tx - j.x) * 0.4; ty = j.y + (ty - j.y) * 0.4; }
       if (yo.ganas > 0.6 && (p.x - arcoPropio.x) * ataque > est.campoW) tx += ataque * 60;
       // el que queda cerca de la pelota también la va a buscar
-      if (dist(j) < 60 + yo.ganas * 50 && !mundo.saque) { tx = p.x - ataque * 14; ty = p.y; patea = dist(j) < R_JUG + R_PEL + 3 && (j.x - p.x) * ataque < 0; }
+      if (!portador && dist(j) < 60 + yo.ganas * 50 && !mundo.saque) { tx = p.x - ataque * 14; ty = p.y; patea = dist(j) < R_JUG + R_PEL + 3 && (j.x - p.x) * ataque < 0; }
+    }
+    // si un compañero la lleva: se abre para recibir un pase (adelante y al costado) en vez de ir encima
+    if (portador) {
+      const c = portador[1], lado = Math.sign(j.y - c.y) || (yo.lado > 0 ? 1 : -1);
+      if (Math.hypot(tx - c.x, ty - c.y) < 110) { tx = c.x + ataque * (50 + yo.ganas * 60); ty = c.y + lado * (90 + yo.deriva * 30); }
+      patea = false;
     }
     // no se para en el lugar exacto: frena antes y se acomoda de a poco
     if (Math.hypot(tx - j.x, ty - j.y) < 12 + yo.deriva * 10) return { x: 0, y: 0, patea };
+  }
+  // nunca se lleva puesto a un compañero que tiene la pelota: si queda cerca, se corre para afuera
+  if (portador) {
+    const c = portador[1], ex = j.x - c.x, ey = j.y - c.y, ed = Math.hypot(ex, ey) || 1;
+    if (ed < 75) { tx = j.x + (ex / ed) * 60; ty = j.y + (ey / ed) * 60; patea = false; }
   }
   // tampoco corre en línea recta perfecta: un leve zigzag
   let dx = tx - j.x, dy = ty - j.y;
@@ -327,12 +369,13 @@ export function pensarBot(mundo, id, t = 0) {
 const n1 = (v) => Math.round(v * 10);
 export function codificar(mundo, extra = '') {
   const p = mundo.pelota;
-  return `M${extra}|${n1(p.x)},${n1(p.y)},${n1(p.vx)},${n1(p.vy)},${Math.round((p.efecto || 0) * 1e5)},${Math.round((p.giro || 0) * 1e3)}|` + [...mundo.jug.entries()].map(([id, j]) => `${id}:${n1(j.x)},${n1(j.y)},${n1(j.vx)},${n1(j.vy)},${j.patea ? 1 : 0},${j.equipo[0]}`).join(';');
+  return `M${extra}|${n1(p.x)},${n1(p.y)},${n1(p.vx)},${n1(p.vy)},${Math.round((p.efecto || 0) * 1e5)},${Math.round((p.carga || 0) * 1e3)},${String(p.dueno || '').replace(/[,|;:]/g, '')}|` + [...mundo.jug.entries()].map(([id, j]) => `${id}:${n1(j.x)},${n1(j.y)},${n1(j.vx)},${n1(j.vy)},${j.patea ? 1 : 0},${j.equipo[0]}`).join(';');
 }
 export function decodificar(s) {
   if (!s || s[0] !== 'M') return null;
   const [cab, pel, jugs] = s.split('|');
-  const [x, y, vx, vy, ef, gi] = pel.split(',').map(Number).map((v, i) => (i < 4 ? v / 10 : i === 4 ? (v || 0) / 1e5 : (v || 0) / 1e3));
+  const campos = pel.split(','), dueno = campos[6] || '';
+  const [x, y, vx, vy, ef, ca] = campos.slice(0, 6).map(Number).map((v, i) => (i < 4 ? v / 10 : i === 4 ? (v || 0) / 1e5 : (v || 0) / 1e3));
   const jug = new Map();
   for (const t of (jugs || '').split(';')) {
     if (!t) continue;
@@ -340,5 +383,5 @@ export function decodificar(s) {
     const [jx, jy, jvx, jvy, k, e] = t.slice(i + 1).split(',');
     jug.set(t.slice(0, i), { x: jx / 10, y: jy / 10, vx: jvx / 10, vy: jvy / 10, patea: k === '1', equipo: e === 'r' ? 'rojo' : 'azul' });
   }
-  return { extra: cab.slice(1), pelota: { x, y, vx, vy, efecto: ef || 0, giro: gi || 0 }, jug };
+  return { extra: cab.slice(1), pelota: { x, y, vx, vy, efecto: ef || 0, carga: ca || 0, dueno }, jug };
 }
