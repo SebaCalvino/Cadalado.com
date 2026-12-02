@@ -7,6 +7,14 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/api/gta/:ruta*",
+      "destination": "/api/juegos/gta?ruta=:ruta*"
+    },
+    {
+      "source": "/gta/sala/:code",
+      "destination": "/gta/index"
+    },
+    {
       "source": "/ajedrez/api/:ruta*",
       "destination": "/api/juegos/ajedrez?ruta=:ruta*"
     },

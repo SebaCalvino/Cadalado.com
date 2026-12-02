@@ -8,6 +8,13 @@ import { fetchConTiempo } from '/comun/pedir.js';
 // lobby: dirección de su lista de salas. formato: cómo leerla (ver LECTORES en inicio.js).
 export const JUEGOS = [
   {
+    id: 'gta', nombre: 'Ciudad Cadalado', rendimiento: 'pesado', estado: 'disponible',
+    url: '/gta/', linea: 'La ciudad es del club. Explorá Times Square con tu skin, encontrate con tus amigos y manejá autos compartidos.',
+    datos: [['Jugadores', '1–8'], ['Modalidad', 'Exploración cooperativa'], ['Controles', 'Teclado y mouse']],
+    color: '#c8f449', captura: '/img/ciudad-cadalado.svg', poster: '/img/ciudad-cadalado.svg',
+    lobby: '/api/gta/lobby', formato: 'salas',
+  },
+  {
     id: 'despacho',
     rendimiento: 'liviano',
     nombre: 'El escape de Jeffrey',

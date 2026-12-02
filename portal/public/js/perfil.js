@@ -10,7 +10,7 @@ import { fotoDe } from '/comun/foto.js';
 iniciarPagina();
 const $ = (s, r = document) => r.querySelector(s);
 const juego = (id) => JUEGOS.find((j) => j.id === id);
-const RESULTADO = { victoria: 'Victoria', derrota: 'Derrota', tablas: 'Tablas', abortada: 'Abortada' };
+const RESULTADO = { victoria: 'Victoria', derrota: 'Derrota', tablas: 'Tablas', empate: 'Empate', abortada: 'Abortada' };
 export const FONDOS = {
   lima: { nombre: 'Lima', css: 'radial-gradient(circle at 20% 120%, #c5f04a88, transparent 55%), radial-gradient(circle at 90% -20%, #8fb52a66, transparent 50%), linear-gradient(135deg, #1d2614, #121510)' },
   noche: { nombre: 'Noche', css: 'radial-gradient(1px 1px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 20%, #fff, transparent), radial-gradient(1px 1px at 45% 60%, #fffc, transparent), radial-gradient(1px 1px at 85% 70%, #fff9, transparent), radial-gradient(circle at 80% 10%, #3b4f9a88, transparent 45%), linear-gradient(180deg, #0b1026, #1a1f3d)' },
@@ -29,6 +29,7 @@ const yoMismo = await yo();
 let datos = null; // lo que devuelve /perfil
 let u = null; // usuario público (con su perfil)
 let visor = null;
+let historialExpandido = false;
 
 async function cargar() {
   const usuario = quien || yoMismo?.usuario;
@@ -107,7 +108,7 @@ function pintar(p = u.perfil) {
   const t = datos.tiempo || {}, totalSeg = Object.values(t).reduce((a, b) => a + b, 0);
   const horas = (seg) => (seg >= 3600 ? `${(seg / 3600).toFixed(seg >= 36000 ? 0 : 1).replace('.', ',')} h` : `${Math.max(seg ? 1 : 0, Math.round(seg / 60))} min`);
   $('[data-stats]').innerHTML = `
-    <div class="stat lima"><b>${horas(totalSeg)}</b><span>Jugadas</span></div>
+    <div class="stat lima"><b>${horas(totalSeg)}</b><span>Tiempo jugado</span></div>
     <div class="stat"><b>${r.jugadas}</b><span>Partidas</span></div>
     <div class="stat"><b>${r.victorias}</b><span>Victorias</span></div>
     <div class="stat"><b>${pct}%</b><span>Efectividad</span></div>`;
@@ -116,16 +117,26 @@ function pintar(p = u.perfil) {
   $('[data-horas]').innerHTML = porJuego.length
     ? porJuego.map(([id, v]) => { const jj = juego(id) || { nombre: id, color: '#888' }; return `<div class="pf-hora" style="--color:${jj.color}"><span>${esc(jj.nombre)}</span><i style="width:${Math.max(6, (v / max) * 100)}%"></i><b>${horas(v)}</b></div>`; }).join('')
     : '<div class="vacio">Todavía no hay horas registradas. Se cuentan jugando online.</div>';
-  $('[data-ultimas]').innerHTML = datos.ultimas.length
-    ? datos.ultimas.map((h) => {
-        const jj = juego(h.juego) || { nombre: h.juego, color: '#888' };
-        const rivales = h.rivales?.length ? 'vs ' + h.rivales.join(', ') : jj.nombre;
-        return `<div class="fila" style="--color:${jj.color}"><span class="tag"></span><span class="quien"><b>${esc(rivales)}</b><small>${esc([jj.nombre, h.marcador, hace(h.fecha)].filter(Boolean).join(' · '))}</small></span>
-          <span class="resultado ${esc(h.resultado)}">${RESULTADO[h.resultado] || esc(h.resultado)}</span></div>`;
-      }).join('')
-    : `<div class="vacio">Todavía no hay partidas.</div>`;
+  pintarHistorial();
   pintarAcciones();
 }
+
+
+function pintarHistorial() {
+  const partidas = [...(datos.ultimas || [])].sort((a,b) => (b.fecha || 0) - (a.fecha || 0));
+  const visibles = historialExpandido ? partidas : partidas.slice(0, 5);
+  $('[data-total-partidas]').textContent = partidas.length ? `${partidas.length} recientes` : '';
+  $('[data-ultimas]').innerHTML = visibles.length ? visibles.map(h => {
+    const j = juego(h.juego) || { nombre: h.juego, captura: '/favicon.svg' };
+    const rivales = h.rivales?.length ? 'Contra ' + h.rivales.join(', ') : '';
+    return `<article class="pf-partida"><img src="${esc(j.captura)}" alt="" loading="lazy"><span class="quien"><b>${esc(j.nombre)}</b><small>${esc([rivales,h.marcador,hace(h.fecha)].filter(Boolean).join(' · '))}</small></span><span class="resultado ${esc(h.resultado || '')}">${esc(RESULTADO[h.resultado] || h.resultado || 'Finalizada')}</span></article>`;
+  }).join('') : '<div class="vacio">Todavía no hay partidas. Tu próxima partida aparece acá.</div>';
+  const button = $('[data-ver-partidas]');
+  button.classList.toggle('hidden', partidas.length <= 5);
+  button.textContent = historialExpandido ? 'Mostrar solo las últimas 5' : `Ver las ${partidas.length} partidas recientes`;
+  button.setAttribute('aria-expanded', String(historialExpandido));
+}
+$('[data-ver-partidas]').onclick = () => { historialExpandido = !historialExpandido; pintarHistorial(); };
 
 function pintarAcciones() {
   const el = $('[data-acciones]');
@@ -201,7 +212,6 @@ async function montarPersonaje() {
     requestAnimationFrame(cuadro);
     if (caja.classList.contains('hidden') || document.hidden) return;
     const dt = Math.min(0.05, (ms - ultimo) / 1000); ultimo = ms;
-    if (arrastre == null) giroObj += dt * 0.25;
     giro += (giroObj - giro) * Math.min(1, dt * 8);
     persona.grupo.rotation.y = giro;
     persona.animar('quieto', dt);
