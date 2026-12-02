@@ -19,7 +19,7 @@ body.pagina-podio{overflow:hidden;background:#07080a}
 
 .po-escena{display:grid;grid-template-columns:1fr 1.18fr 1fr;align-items:end;gap:14px;min-height:0;padding:0 2%}
 .po-lugar{display:grid;grid-template-rows:auto auto;justify-items:center;min-height:0}
-.po-persona,.po-vacio{position:relative;display:grid;justify-items:center;gap:4px;padding-bottom:10px;text-decoration:none;color:inherit;opacity:0;animation:po-cae .8s cubic-bezier(.2,1.6,.4,1) forwards;animation-delay:calc(var(--d,0s) + .45s)}
+.po-persona,.po-vacio{position:relative;display:grid;justify-items:center;gap:4px;padding-bottom:10px;text-decoration:none;color:inherit;animation:po-cae .8s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--d,0s) + .45s)}
 .po-vacio{opacity:.65;animation:none}
 .po-av .foto,.po-av-vacio{width:clamp(78px,13vh,128px);border-radius:50%;box-shadow:0 0 0 5px var(--anillo,#b9c2cc),0 14px 40px #000c;transition:transform .2s}
 .p1 .po-av .foto{width:clamp(104px,18vh,172px)}
@@ -45,7 +45,7 @@ body.pagina-podio{overflow:hidden;background:#07080a}
 .po-bloque span{font:italic 900 clamp(46px,9vh,92px) 'Barlow Condensed',sans-serif;color:#0006;text-shadow:0 2px 0 #ffffff66}
 
 .po-resto{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px}
-.po-resto li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:#120f0acc;border:1px solid #ffd75e26;opacity:0;animation:po-sube .45s ease-out forwards;animation-delay:calc(1.1s + var(--i,0) * .06s)}
+.po-resto li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:#120f0acc;border:1px solid #ffd75e26;animation:po-sube .45s ease-out both;animation-delay:calc(1.1s + var(--i,0) * .06s)}
 .po-resto li.yo{border-color:#c5f04a;background:#1b2410cc}
 .po-num{font:900 18px 'Barlow Condensed',sans-serif;color:#ffd75e;min-width:20px;text-align:center}
 .po-resto a{display:flex;align-items:center;gap:7px;min-width:0;color:#fff;text-decoration:none;font-weight:700;font-size:14px}
@@ -66,7 +66,7 @@ body.pagina-podio{overflow:hidden;background:#07080a}
 .po-reloj{text-align:right}
 .po-reloj b{display:block;font:800 20px 'JetBrains Mono',monospace;color:#ffd75e;text-shadow:0 0 14px #ffb02077}
 .po-sem-lista{list-style:none;margin:0;padding:0;display:grid;gap:7px}
-.po-sem-lista li{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:#0b0e09;border:1px solid #ffffff14;overflow:hidden;opacity:0;animation:po-sube .45s ease-out forwards;animation-delay:calc(.5s + var(--i) * .09s)}
+.po-sem-lista li{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:#0b0e09;border:1px solid #ffffff14;overflow:hidden;animation:po-sube .45s ease-out both;animation-delay:calc(.5s + var(--i) * .09s)}
 .po-sem-lista li.verdea{border-color:#2fd46a44}
 .po-sem-lista li:first-child{background:linear-gradient(90deg,#3a2c05,#0b0e09 70%);border-color:#ffd75e88;box-shadow:0 0 24px #ffb02033}
 .po-sem-lista li.yo{box-shadow:inset 0 0 0 2px #c5f04a}
@@ -115,4 +115,5 @@ body.pagina-podio{overflow:hidden;background:#07080a}
   .po{position:relative;inset:auto;grid-template-columns:1fr;min-height:calc(100vh - 64px);overflow:visible}
   .po-fondo,.po-chispas{position:fixed}
 }
-@media (prefers-reduced-motion:reduce){.po *,.po *::before,.po *::after{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+/* si la compu tiene "reducir animaciones", el sitio las apaga todas: que igual se vea todo, quieto */
+@media (prefers-reduced-motion:reduce){.po-persona,.po-resto li,.po-sem-lista li{opacity:1;transform:none}}
