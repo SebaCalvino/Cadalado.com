@@ -203,10 +203,7 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .bs-gente b { font: 800 14px 'Barlow Condensed', sans-serif; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bs-gente small { color: #9fa99a; font-size: 11px; }
 .bs-gente div.bot small { color: #ffb36b; }
-/* banner del perfil detrás del jugador */
-.bs-gente div.con-banner { grid-column: span 2; min-height: 62px; padding: 8px 12px; grid-template-columns: 44px 1fr; }
-.bs-gente div.con-banner .av { width: 44px; height: 44px; }
-.bs-gente div.con-banner b { font-size: 18px; }
+/* con banner: el mismo tamaño que los demás (y que los bots), solo cambia el fondo */
 .bs-gente div.con-banner { border-color: rgba(255, 255, 255, .28); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25); }
 .bs-gente div.con-banner b, .bs-gente div.con-banner small { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .9); }
 .bs-gente div.con-banner .av { border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
