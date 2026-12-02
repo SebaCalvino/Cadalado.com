@@ -12,7 +12,7 @@ const CUENTA_MS = 3500;
 const FIN_MS = 15_000;
 const MAX_POR_EQUIPO = 10;
 const MAX_BOTS = 19; // con una persona, llena los dos equipos (10 y 10)
-const ESTADIOS = ['classic', 'easy', 'small', 'big', 'rounded', 'bigEasy', 'bigRounded', 'huge', 'futsal', 'futsal7', 'pasillo', 'jaula', 'pilares', 'flipper', 'gigante'];
+const ESTADIOS = ['classic', 'easy', 'small', 'big', 'rounded', 'bigEasy', 'bigRounded', 'huge', 'futsal', 'futsal7'];
 const entero = (v, max) => { const n = Number(v); return Number.isInteger(n) && n >= 0 && n <= max ? n : null; };
 
 const nombreBot = (r, i) => {
