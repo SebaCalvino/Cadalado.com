@@ -144,7 +144,7 @@ async function cargarAmigos() {
   $('[data-badge-chats]').classList.toggle('hidden', !sinLeer);
   $('[data-n-amigos]').textContent = amigos.length ? `(${amigos.length})` : '';
 
-  const dato = (a) => `data-persona='${esc(JSON.stringify({ usuario: a.usuario, nombre: a.nombre, foto: a.foto || 0, admin: !!a.admin, look: a.look || null, enLinea: a.enLinea }))}'`;
+  const dato = (a) => `data-persona='${esc(JSON.stringify({ usuario: a.usuario, nombre: a.nombre, foto: a.foto || 0, admin: !!a.admin, verde: !!a.verde, colorNombre: a.colorNombre || '', look: a.look || null, enLinea: a.enLinea }))}'`;
   $('[data-solicitudes]').innerHTML =
     (recibidas.length ? `<h3 style="font-size:22px">Te quieren sumar</h3><div class="filas">${recibidas.map((a) => `
       <div class="fila amigo"><span ${dato(a)}>${fotoDe(a)}</span><span class="quien" ${dato(a)}><b>${nombreCon(a)}</b><small>@${esc(a.usuario)}</small></span>

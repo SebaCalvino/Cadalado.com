@@ -150,6 +150,15 @@ export async function handle(request) {
     if (ruta === '/sugeridos' && metodo === 'GET') {
       return json(await c.sugeridos(await necesitaCuenta(request)));
     }
+    // el podio de horas jugadas (semanal e histórico) y los premios que todavía no festejaste
+    if (ruta === '/podio' && metodo === 'GET') {
+      const u = await c.usuarioActual(request);
+      return json(await (await import('./podio.js')).verPodio(u?.id), 200, { 'cache-control': 'no-store' });
+    }
+    if (ruta === '/podio/premios' && metodo === 'GET') {
+      const u = await c.usuarioActual(request);
+      return json({ premios: u ? await (await import('./podio.js')).premiosNuevos(u.id) : [] }, 200, { 'cache-control': 'no-store' });
+    }
     if (ruta === '/ranking-truco' && metodo === 'GET') {
       const u = await c.usuarioActual(request);
       return json(await (await import('./ranking-truco.js')).verRanking(u?.id));

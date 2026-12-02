@@ -65,10 +65,16 @@ export const esAdmin = (u) => !!u && admins().includes(String(u.usuario).toLower
 export const VERIFICADOS = ['eminenciadelrapretro'];
 // ¿Lleva el tilde? (el campo "admin" de lo que se muestra es solo la insignia; los permisos usan esAdmin)
 export const tieneInsignia = (u) => esAdmin(u) || (!!u && VERIFICADOS.includes(String(u.usuario).toLowerCase()));
+// Verificado verde: el que se gana en el podio (una semana los tres primeros, un mes la leyenda del club).
+export const tieneVerde = (u) => !tieneInsignia(u) && !!(u?.verde && Number(u.verde.hasta) > Date.now());
+export const esVerificado = (u) => tieneInsignia(u) || tieneVerde(u);
+// Color del nombre: solo para verificados (azul o verde). Si se le vence el verde, vuelve al color normal.
+const colorNombre = (u) => (esVerificado(u) && limpiarPerfil(u.perfil).colorNombre) || '';
+const marcas = (u) => ({ admin: tieneInsignia(u), verde: tieneVerde(u), verdeHasta: tieneVerde(u) ? Number(u.verde.hasta) : 0, colorNombre: colorNombre(u) });
 
-export const publico = (u) => u && { id: u.id, usuario: u.usuario, nombre: u.nombre, creado: u.creado, look: u.look || null, perfil: limpiarPerfil(u.perfil), foto: limpiarPerfil(u.perfil).foto || 0, admin: tieneInsignia(u) };
+export const publico = (u) => u && { id: u.id, usuario: u.usuario, nombre: u.nombre, creado: u.creado, look: u.look || null, perfil: limpiarPerfil(u.perfil), foto: limpiarPerfil(u.perfil).foto || 0, ...marcas(u) };
 // Lo mínimo para mostrar a alguien en chiquito (nombre actual, foto e insignia).
-export const fichaChica = (u) => u && { usuario: u.usuario, nombre: u.nombre, foto: limpiarPerfil(u.perfil).foto || 0, admin: tieneInsignia(u), look: u.look || null };
+export const fichaChica = (u) => u && { usuario: u.usuario, nombre: u.nombre, foto: limpiarPerfil(u.perfil).foto || 0, look: u.look || null, ...marcas(u) };
 // Las fichas de varias cuentas de una (para poner al día nombres y fotos de publicaciones y mensajes viejos).
 export async function fichasDe(uids) {
   const unicos = [...new Set(uids.filter(Boolean))];
@@ -124,6 +130,8 @@ async function limitar(request, accion, max = 15) {
 const SESION_MEM_MS = 8000, VISTO_CADA_MS = 60_000;
 const sesionesMem = new Map(), vistoMem = new Map();
 export function olvidarSesion(token) { sesionesMem.delete(token); }
+// Si cambió una cuenta desde otro lado (premios del podio), que las sesiones en memoria la vuelvan a leer.
+export function olvidarCuenta(id) { for (const [t, m] of sesionesMem) if (m.u?.id === id) sesionesMem.delete(t); }
 export async function usuarioActual(request) {
   const token = cookies(request)[COOKIE];
   if (!token || !/^[A-Za-z0-9_-]{20,80}$/.test(token)) return null;
@@ -285,11 +293,13 @@ export function limpiarPerfil(p) {
     // banner de las salas de juego ('' = el del fondo de la portada; 'portada' = la imagen que subiste)
     banner: [...IDS_BANNER, 'portada'].includes(x.banner) ? x.banner : '',
     personaje: x.personaje !== false, // mostrar tu personaje 3D en el perfil
+    colorNombre: COLOR_OK.test(x.colorNombre) ? x.colorNombre.toLowerCase() : '', // solo se usa si sos verificado
   };
 }
 
 export async function guardarPerfil(u, datos) {
   const actual = limpiarPerfil(u.perfil);
+  if (datos.colorNombre && datos.colorNombre !== actual.colorNombre && !esVerificado(u)) throw new ErrorCuenta('El color del nombre es solo para verificados (los del podio y los del club).', 403);
   const nuevo = limpiarPerfil({ ...actual, ...datos, foto: actual.foto, portada: actual.portada });
   u.perfil = nuevo;
   if (datos.nombre !== undefined) {
@@ -524,7 +534,7 @@ export async function leerChat(u, con, cuantos = 60) {
   const admin = esAdmin(u);
   return lista.map(({ de, ...m }) => {
     const f = fichas.get(de);
-    return { ...m, ...(f ? { nombre: f.nombre, usuario: f.usuario, foto: f.foto, admin: f.admin, look: f.look } : {}), mio: de === u.id, puedeBorrar: de === u.id || admin };
+    return { ...m, ...(f ? { nombre: f.nombre, usuario: f.usuario, foto: f.foto, admin: f.admin, verde: f.verde, colorNombre: f.colorNombre, look: f.look } : {}), mio: de === u.id, puedeBorrar: de === u.id || admin };
   });
 }
 

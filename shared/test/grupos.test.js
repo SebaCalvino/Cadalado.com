@@ -249,7 +249,7 @@ test('tienda: la skin de Asman se borró: no existe ni para quien la tenía', as
   assert.equal((await a('POST', '/tienda/codigo', { pid, codigo: 'fuera de mi despacho' })).status, 404, 'ya no hay canje');
 });
 
-test('tienda: las comunes de antes ya no se venden y Bruno Rot es mítico', async () => {
+test('tienda: las comunes de antes ya no se venden y Bruno Roth es mítico', async () => {
   const { SKINS, RETIRADAS, poolCofre } = await import('../tienda.js');
   for (const id of ['capitan', 'chapa', 'claude']) {
     assert.ok(!SKINS.some((x) => x.id === id), id + ' no está en venta');

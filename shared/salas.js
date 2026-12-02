@@ -37,6 +37,8 @@ export async function sumarTiempo(uid, juego, ms) {
   const s = getStore(), k = `tiempo:${uid}`;
   const ya = Number(await s.hget(k, juego)) || 0;
   await s.hset(k, juego, String(Math.round(ya + acum / 1000)), 400 * 86400);
+  // y a la semana (para el podio de los que más jugaron)
+  await (await import('./podio.js')).anotarSemana(uid, acum / 1000).catch(() => {});
 } // sin aparecer por la sala hace 3 min: se fue
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

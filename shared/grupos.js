@@ -2,7 +2,7 @@
 // el líder elige el juego y cuando aprieta JUGAR se van todos a la misma sala.
 // Funciona con y sin cuenta: la clave de cada uno es su cuenta ('u:<id>') o su dispositivo ('p:<pid>').
 import { getStore } from './store.js';
-import { ErrorCuenta, anotarJuntos, tieneInsignia, limpiarPerfil } from './cuenta.js';
+import { ErrorCuenta, anotarJuntos, tieneInsignia, tieneVerde, esVerificado, limpiarPerfil } from './cuenta.js';
 // el banner de las partidas (el elegido, o el del fondo del perfil) y la versión de la portada
 const bannerDe = (u) => { const p = limpiarPerfil(u.perfil); return { banner: p.banner || p.fondo || 'lima', portada: p.portada || 0 }; };
 import { limpiarLook } from './public/look.js';
@@ -18,7 +18,7 @@ const limpiarNombre = (n) => String(n ?? '').replace(/[\u0000-\u001f]/g, '').tri
 
 // quién sos: con cuenta, tu cuenta; sin cuenta, tu dispositivo
 export function quien(u, body) {
-  if (u) return { k: 'u:' + u.id, nombre: u.nombre, uid: u.id, usuario: u.usuario, look: u.look ? limpiarLook(u.look) : null, foto: limpiarPerfil(u.perfil).foto || 0, admin: tieneInsignia(u), ...bannerDe(u) };
+  if (u) return { k: 'u:' + u.id, nombre: u.nombre, uid: u.id, usuario: u.usuario, look: u.look ? limpiarLook(u.look) : null, foto: limpiarPerfil(u.perfil).foto || 0, admin: tieneInsignia(u), verde: tieneVerde(u), colorNombre: esVerificado(u) ? limpiarPerfil(u.perfil).colorNombre : '', ...bannerDe(u) };
   const p = String(body.pid || '');
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(p)) throw err('Falta tu identificador.');
   return { k: 'p:' + p, nombre: limpiarNombre(body.nombre), look: body.look ? limpiarLook(body.look) : null };
@@ -217,7 +217,7 @@ export async function listarGrupos(yo) {
       if (!u) continue;
       const visto = Number(await s.get(`visto:${id}`)) || 0;
       const r = await resumen(await s.get(`grupo-de:u:${id}`));
-      amigos.push({ nombre: u.nombre, usuario: u.usuario, look: u.look || null, foto: limpiarPerfil(u.perfil).foto || 0, admin: tieneInsignia(u), ...bannerDe(u), enLinea: Date.now() - visto < 5 * 60_000 || !!r, visto: visto || null, grupo: r });
+      amigos.push({ nombre: u.nombre, usuario: u.usuario, look: u.look || null, foto: limpiarPerfil(u.perfil).foto || 0, admin: tieneInsignia(u), verde: tieneVerde(u), colorNombre: esVerificado(u) ? limpiarPerfil(u.perfil).colorNombre : '', ...bannerDe(u), enLinea: Date.now() - visto < 5 * 60_000 || !!r, visto: visto || null, grupo: r });
     }
     amigos.sort((a, b) => !!b.grupo - !!a.grupo || b.enLinea - a.enLinea);
   }
