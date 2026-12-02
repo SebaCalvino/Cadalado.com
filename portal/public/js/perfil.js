@@ -5,7 +5,7 @@ import { iniciarPagina, api, yo, esc, avatar, toast, hace } from './comun.js';
 import { lookParaDibujo } from '/comun/look.js';
 import { lookDeNombre } from '/comun/avatar.js';
 import { BANNERS, fondoBanner } from '/comun/banners.js';
-import { fotoDe } from '/comun/foto.js';
+import { fotoDe, nombreCon } from '/comun/foto.js';
 
 iniciarPagina();
 const $ = (s, r = document) => r.querySelector(s);
@@ -76,7 +76,9 @@ function pintar(p = u.perfil) {
       foto.querySelector('.avatar')?.replaceWith(copia);
     }).catch(() => {});
   }
-  $('[data-nombre]').textContent = u.nombre;
+  // tu nombre con su insignia (azul del club o verde del podio) y, si sos verificado, con tu color
+  const verificado = !!(u.admin || u.verde);
+  $('[data-nombre]').innerHTML = nombreCon({ nombre: u.nombre, admin: u.admin, verde: u.verde, colorNombre: verificado ? p.colorNombre : '' });
   $('[data-usuario]').textContent = '@' + u.usuario;
   $('[data-linea]').innerHTML = datos.enLinea ? '<i class="pf-punto"></i> en línea' : '';
   const est = $('[data-estado-txt]');
@@ -230,6 +232,11 @@ const imagenes = { foto: undefined, portada: undefined }; // data URL nueva, nul
 
 $('[data-favoritos]').innerHTML = '<option value="">Ninguno</option>' + JUEGOS.filter((j) => j.estado === 'disponible').map((j) => `<option value="${j.id}">${esc(j.nombre)}</option>`).join('');
 $('[data-fondos]').innerHTML = Object.entries(FONDOS).map(([id, f]) => `<button type="button" class="pf-fondo" data-fondo="${id}" style="background:${f.css}" title="${f.nombre}"><span>${f.nombre}</span></button>`).join('');
+// color del nombre (solo verificados): la paleta del sitio, uno libre y "sin color"
+const COLORES_NOMBRE = ['#c5f04a', '#2fd46a', '#4fd1c5', '#7aa2ff', '#c084fc', '#ff4fa3', '#ff6b5b', '#ffb020', '#ffd75e'];
+$('[data-colores-nombre]').innerHTML = '<button type="button" class="pf-color pf-color-nada" data-cn="" aria-label="Sin color" title="Sin color">×</button>'
+  + COLORES_NOMBRE.map((c) => `<button type="button" class="pf-color" data-cn="${c}" style="--c:${c}" aria-label="Nombre color ${c}"></button>`).join('')
+  + '<label class="pf-color pf-color-libre" title="Otro color"><input type="color" data-cn-libre></label>';
 $('[data-colores]').innerHTML = COLORES.map((c) => `<button type="button" class="pf-color" data-color="${c}" style="--c:${c}" aria-label="Color ${c}"></button>`).join('') +
   '<label class="pf-color pf-color-libre" title="Otro color"><input type="color" data-color-libre></label>';
 
@@ -249,6 +256,7 @@ function abrirEditor() {
   imagenes.foto = imagenes.portada = undefined;
   for (const k of ['nombre', 'estado', 'bio', 'frase', 'lugar', 'favorito']) form.elements[k].value = borrador[k] || '';
   form.elements.personaje.checked = borrador.personaje;
+  $('[data-campo-nombre]').hidden = !(u.admin || u.verde);
   marcarElecciones();
   previsualizarImgs();
   contar();
@@ -258,6 +266,10 @@ function abrirEditor() {
 function marcarElecciones() {
   document.querySelectorAll('[data-fondo]').forEach((b) => b.classList.toggle('on', b.dataset.fondo === borrador.fondo));
   document.querySelectorAll('[data-color]').forEach((b) => b.classList.toggle('on', b.dataset.color === borrador.color));
+  document.querySelectorAll('[data-cn]').forEach((b) => b.classList.toggle('on', b.dataset.cn === (borrador.colorNombre || '')));
+  const libre = $('[data-cn-libre]').closest('label');
+  libre.classList.toggle('on', !!borrador.colorNombre && !COLORES_NOMBRE.includes(borrador.colorNombre));
+  if (borrador.colorNombre) { $('[data-cn-libre]').value = borrador.colorNombre; libre.style.setProperty('--c', borrador.colorNombre); }
   $('[data-color-libre]').value = borrador.color;
   $('[data-color-libre]').closest('label').classList.toggle('on', !COLORES.includes(borrador.color));
   $('[data-color-libre]').closest('label').style.setProperty('--c', borrador.color);
@@ -290,13 +302,16 @@ form.addEventListener('click', (e) => {
   const c = e.target.closest('[data-color]');
   const s = e.target.closest('[data-sacar]');
   const bn = e.target.closest('[data-banner]');
+  const cn = e.target.closest('[data-cn]');
   if (bn) { borrador.banner = bn.dataset.banner; pintarBanners(); return; }
+  if (cn) { borrador.colorNombre = cn.dataset.cn; marcarElecciones(); enVivo(); return; }
   if (f) { borrador.fondo = f.dataset.fondo; if (imagenes.portada === undefined && u.perfil.portada) imagenes.portada = null; }
   else if (c) borrador.color = c.dataset.color;
   else if (s) imagenes[s.dataset.sacar] = null;
   else return;
   marcarElecciones(); previsualizarImgs(); enVivo(); pintarBanners();
 });
+$('[data-cn-libre]').addEventListener('input', (e) => { borrador.colorNombre = e.target.value.toLowerCase(); marcarElecciones(); enVivo(); });
 $('[data-color-libre]').addEventListener('input', (e) => { borrador.color = e.target.value.toLowerCase(); marcarElecciones(); enVivo(); });
 
 // La foto de perfil puede ser un GIF animado: se sube tal cual (recomprimirlo lo dejaría quieto) y se mandan
@@ -376,7 +391,10 @@ dlg.addEventListener('close', async () => {
   }
 });
 
-cargar();
+cargar().then(() => {
+  // desde la fiesta del podio: "Elegir el color de mi nombre"
+  if (location.hash === '#color-nombre' && esMio()) { abrirEditor(); setTimeout(() => document.getElementById('color-nombre')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 150); }
+});
 
 // Tu historial completo, amigos, chats y cuenta viven abajo de tu perfil (antes era la página /club).
 let clubMontado = false;

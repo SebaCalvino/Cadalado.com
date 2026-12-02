@@ -14,6 +14,9 @@ const CSS = `
 .nb-tabs a>span{transform:skewX(11deg)}
 .nb-tabs a:hover{color:#fff;background:#ffffff12}
 .nb-tabs a.on{background:#c5f04a;color:#141413;box-shadow:0 0 22px rgba(197,240,74,.35)}
+.nb-tabs a[href="/podio"]:not(.on)>span{background:linear-gradient(90deg,#ffd75e,#fff6c9,#ffb020,#ffd75e);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:nb-oro 3s linear infinite}
+.nb-tabs a[href="/podio"].on{background:linear-gradient(90deg,#ffd75e,#ffb020);box-shadow:0 0 22px rgba(255,190,40,.5)}
+@keyframes nb-oro{to{background-position:-250% 0}}
 .nb-der{margin-left:auto;display:flex;align-items:center;gap:10px}
 .nb-salas{display:flex;align-items:center;gap:8px;font:600 12px/1 'JetBrains Mono',monospace;color:#b9bfae;margin-right:4px;padding:8px 10px;border-radius:10px;border:1px solid transparent;background:none;cursor:pointer}
 .nb-salas:hover{border-color:#c5f04a66;color:#c5f04a}
@@ -72,6 +75,7 @@ const TABS = [
   ['juegos', '/#juegos', 'Juegos'],
   ['casillero', '/personaje', 'Casillero'],
   ['tienda', '/tienda', 'Tienda'],
+  ['podio', '/podio', 'Podio'],
 ];
 
 // Arma la barra en el lugar marcado con [data-barra] (o #cabecera). `activo`: la pestaña de esta página.
@@ -83,7 +87,7 @@ export function montarBarra({ activo = null, fija = true } = {}) {
     document.head.append(st);
   }
   const ruta = location.pathname.replace(/\/$/, '') || '/';
-  activo ??= ruta === '/' ? 'lobby' : ruta === '/personaje' ? 'casillero' : ruta === '/tienda' ? 'tienda' : '';
+  activo ??= ruta === '/' ? 'lobby' : ruta === '/personaje' ? 'casillero' : ruta === '/tienda' ? 'tienda' : ruta === '/podio' ? 'podio' : '';
   const lugar = document.querySelector('[data-barra]') || document.querySelector('#cabecera');
   if (!lugar) return null;
   const nb = document.createElement('header');

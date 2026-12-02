@@ -7,7 +7,7 @@ instalarMenciones();
 document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-ver-mas]'); if (!b) return; const t = b.previousElementSibling; const abierto = t.classList.toggle('abierto'); b.textContent = abierto ? 'Ver menos' : 'Ver más'; });
 // misión de Esteban: el primer mensaje en el muro (con cuenta) te da su skin
 const premioEsteban = (r) => { if (r?.premio === 'esteban') toast('¡Misión cumplida! Steve ya es tuyo: ponételo en el casillero. ¿Por qué todo es cuadrado?'); };
-import { fotoDe, INSIGNIA } from '/comun/foto.js';
+import { fotoDe, INSIGNIA, insigniaDe, colorDe } from '/comun/foto.js';
 // confirmaciones con el estilo del sitio (no el cartel del navegador)
 const pregunta = async (texto) => (await import('/comun/confirmar.js')).confirmar({ titulo: texto, si: 'Sí', peligro: /borrar|eliminar|quitar|denunciar/i.test(texto) });
 
@@ -39,9 +39,9 @@ const ICONO = {
 };
 
 // la foto de perfil del autor (si no subió, su personaje); al tocarla se abre el menú de esa persona
-const persona = (a) => (a.usuario ? ` data-persona='${esc(JSON.stringify({ usuario: a.usuario, nombre: a.nombre, foto: a.fotoPerfil || 0, admin: !!a.admin, look: a.look || null }))}'` : '');
+const persona = (a) => (a.usuario ? ` data-persona='${esc(JSON.stringify({ usuario: a.usuario, nombre: a.nombre, foto: a.fotoPerfil || 0, admin: !!a.admin, verde: !!a.verde, colorNombre: a.colorNombre || '', look: a.look || null }))}'` : '');
 const cara = (a, clase = '') => `<span class="mu-av ${clase}"${persona(a)}>${fotoDe({ usuario: a.usuario, foto: a.fotoPerfil ?? a.perfil?.foto ?? 0, nombre: a.nombre, look: a.look })}</span>`;
-const firma = (a) => `<span class="mu-quien"><b class="mu-nombre"${persona(a)}>${esc(a.nombre)}</b>${a.admin ? INSIGNIA : ''}</span>`;
+const firma = (a) => `<span class="mu-quien"><b class="mu-nombre"${persona(a)}${colorDe(a) ? ` style="color:${colorDe(a)}"` : ''}>${esc(a.nombre)}</b>${insigniaDe(a)}</span>`;
 const fecha = (t) => `<time datetime="${new Date(t).toISOString()}" title="${new Date(t).toLocaleString('es-AR')}">${hace(t)}</time>`;
 
 function aviso(el, texto, mal = true) {

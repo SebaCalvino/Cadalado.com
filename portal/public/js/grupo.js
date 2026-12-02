@@ -677,7 +677,7 @@ export function montarGrupo(opciones = {}) {
     e.stopPropagation();
     menuPersona(p, e);
   });
-  const dato = (p) => `data-persona='${esc(JSON.stringify({ usuario: p.usuario || null, nombre: p.nombre, foto: p.foto ?? p.perfil?.foto ?? 0, admin: !!p.admin, look: p.look || null, enLinea: p.enLinea }))}'`;
+  const dato = (p) => `data-persona='${esc(JSON.stringify({ usuario: p.usuario || null, nombre: p.nombre, foto: p.foto ?? p.perfil?.foto ?? 0, admin: !!p.admin, verde: !!p.verde, colorNombre: p.colorNombre || '', look: p.look || null, enLinea: p.enLinea }))}'`;
 
   // ---------- panel
   const hace = (ts) => { const m = Math.round((Date.now() - ts) / 60000); return m < 60 ? `hace ${Math.max(1, m)} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };

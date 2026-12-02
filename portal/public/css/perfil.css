@@ -191,3 +191,8 @@ body:has(.pf) { min-height: 100dvh; height: auto; overflow-y: auto; }
 .pf-modo-seccion [data-panel="chats"] .chat-log { flex: 1; min-height: 0; overflow: auto; }
 @media (max-width: 860px) { body:has(.pf) { height: auto; overflow: auto; } .pf { height: auto; } }
 .pf-stats .stat span { font-size: 11px; }
+
+/* color del nombre (verificados) */
+.pf-campo-nombre{padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,#2fd46a14,transparent);border:1px solid #2fd46a44}
+.pf-campo-nombre>span small{color:#7dff9f}
+.pf-color-nada{display:grid;place-items:center;background:#1d211b!important;color:#9aa08f;font:800 18px/1 sans-serif}

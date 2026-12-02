@@ -1,0 +1,84 @@
+// Podio de horas: la semana cierra una sola vez, paga 100k/50k/30k/15k/15k, los tres primeros llevan el
+// verificado verde (con color de nombre) y la leyenda (el que más jugó en la historia) se corona cada mes.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { handle } from '../club-api.js';
+import { getStore } from '../store.js';
+import { anotarSemana, cerrarSemana, coronarLeyenda, verPodio, premiosNuevos, semanaDe, inicioSemana, finSemana, PREMIOS_SEMANA } from '../podio.js';
+import { saldo, quien } from '../../games/casino/lib/fichas.js';
+
+function cliente(ip) {
+  let cookie = '';
+  return async (metodo, ruta, body) => {
+    const res = await handle(new Request('http://localhost/api/club' + ruta, { method: metodo, headers: { 'content-type': 'application/json', cookie, 'x-forwarded-for': ip }, body: body ? JSON.stringify(body) : undefined }));
+    const sc = res.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
+    return { status: res.status, data: await res.json() };
+  };
+}
+const rnd = () => Math.random().toString(36).slice(2, 8);
+
+test('podio: semana de lunes a domingo en hora argentina', () => {
+  assert.equal(semanaDe(Date.parse('2026-12-02T15:00:00-03:00')), '2026-11-30');
+  assert.equal(semanaDe(Date.parse('2026-11-30T00:30:00-03:00')), '2026-11-30', 'el lunes a la madrugada ya es la semana nueva');
+  assert.equal(semanaDe(Date.parse('2026-11-29T23:59:00-03:00')), '2026-11-23', 'el domingo a la noche es la anterior');
+  assert.equal(finSemana('2026-11-30') - inicioSemana('2026-11-30'), 7 * 86_400_000);
+});
+
+test('podio: cierre semanal, premios, verificado verde, color de nombre y la leyenda', async () => {
+  const jugadores = [];
+  for (let i = 0; i < 6; i++) {
+    const api = cliente(`31.0.0.${i + 1}`);
+    const usuario = 'pod' + i + rnd();
+    await api('POST', '/registro', { usuario, nombre: 'Pod' + i, clave: 'clave123' });
+    const yo = (await api('GET', '/yo')).data.usuario;
+    jugadores.push({ api, usuario, id: yo.id });
+  }
+  // una semana del futuro (para no chocar con otras pruebas): el lunes siguiente se cierra
+  const enSemana = Date.parse('2031-03-05T12:00:00-03:00');
+  const lunesSig = Date.parse('2031-03-10T10:00:00-03:00');
+  for (const [i, j] of jugadores.entries()) await anotarSemana(j.id, (10 - i) * 3600, enSemana); // el 0 jugó más
+  const antes = await Promise.all(jugadores.map((j) => saldo(quien(null, j.id))));
+
+  // antes de cerrar: el podio de esa semana muestra el orden
+  const vista = await verPodio(jugadores[0].id, enSemana);
+  assert.equal(vista.semana.lista[0].usuario, jugadores[0].usuario);
+  assert.equal(vista.semana.lista[0].yo, true);
+  assert.deepEqual(vista.semana.premios, PREMIOS_SEMANA);
+
+  const ganadores = await cerrarSemana(lunesSig);
+  assert.equal(ganadores.length, 5, 'cobran los cinco primeros');
+  assert.equal(await cerrarSemana(lunesSig + 60_000), null, 'se paga una sola vez');
+  const despues = await Promise.all(jugadores.map((j) => saldo(quien(null, j.id))));
+  assert.deepEqual(despues.map((d, i) => d - antes[i]), [100_000, 50_000, 30_000, 15_000, 15_000, 0]);
+
+  // los tres primeros llevan el verde; el cuarto no
+  const yo0 = (await jugadores[0].api('GET', '/yo')).data.usuario;
+  const yo3 = (await jugadores[3].api('GET', '/yo')).data.usuario;
+  assert.equal(yo0.verde, true);
+  assert.equal(yo0.admin, false, 'no es el azul de los creadores');
+  assert.equal(yo3.verde, false);
+
+  // color de nombre: el verificado puede, el otro no
+  let r = await jugadores[0].api('POST', '/perfil', { colorNombre: '#FF4FA3' });
+  assert.equal(r.status, 200);
+  assert.equal((await jugadores[0].api('GET', '/yo')).data.usuario.colorNombre, '#ff4fa3');
+  r = await jugadores[3].api('POST', '/perfil', { colorNombre: '#ff4fa3' });
+  assert.equal(r.status, 403);
+
+  // el festejo llega una vez
+  const p = await premiosNuevos(jugadores[1].id, lunesSig);
+  assert.equal(p.length, 1);
+  assert.equal(p[0].puesto, 2);
+  assert.equal(p[0].fichas, 50_000);
+  assert.equal(p[0].verde, true);
+  assert.equal((await premiosNuevos(jugadores[1].id, lunesSig)).length, 0);
+
+  // leyenda: el que más jugó en la historia, una vez por mes
+  await getStore().hset(`tiempo:${jugadores[5].id}`, 'haxball', String(10 ** 9));
+  const saldoLey = await saldo(quien(null, jugadores[5].id));
+  const ley = await coronarLeyenda(Date.parse('2031-04-02T12:00:00-03:00'));
+  assert.equal(ley.usuario, jugadores[5].usuario);
+  assert.equal(await coronarLeyenda(Date.parse('2031-04-20T12:00:00-03:00')), null, 'una por mes');
+  assert.equal((await saldo(quien(null, jugadores[5].id))) - saldoLey, 50_000);
+  assert.equal((await jugadores[5].api('GET', '/yo')).data.usuario.verde, true);
+});
