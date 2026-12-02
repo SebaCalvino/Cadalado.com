@@ -115,30 +115,64 @@
 @media (max-width: 600px) { .pf-banners { grid-template-columns: 1fr; } }
 .pf-subir .pf-gif { display: block; font-size: 11px; opacity: .7; font-weight: 600; }
 
-/* ---------- sin scroll: el perfil entra entero en la pantalla ---------- */
-body:has(.pf) { height: 100vh; overflow: hidden; }
-.pf { padding: 14px 0 14px; height: calc(100vh - 64px); box-sizing: border-box; }
-.pf > .contenedor { height: 100%; }
-.pf [data-pf-contenido]:not(.hidden) { height: 100%; display: flex; flex-direction: column; }
-.pf-portada { height: clamp(96px, 14vh, 150px); flex: none; }
-.pf-cabeza { margin-top: -50px; flex: none; }
-.pf-foto { width: 104px; height: 104px; }
-.pf-nombre h1 { font-size: clamp(30px, 3.6vw, 44px); }
-.pf-grilla { flex: 1; min-height: 0; margin-top: 14px; align-items: stretch; }
-.pf-col { min-height: 0; overflow: hidden; }
-.pf-card { padding: 14px 16px; }
-.pf-ultimas { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.pf-ultimas .filas { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; padding-right: 4px; }
-.pf-pj { flex: 0 1 30vh; min-height: 150px; max-height: 30vh; }
-.pf-stats { flex: none; }
-.pf-stats .stat { padding: 10px 14px; }
-.pf-stats .stat b { font-size: 30px; }
-.pf-horas-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.pf-horas { flex: 1; min-height: 0; overflow: auto; display: grid; gap: 8px; align-content: start; scrollbar-width: thin; }
-.pf-hora { display: grid; grid-template-columns: 120px 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
-.pf-hora span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pf-hora i { height: 10px; border-radius: 99px; background: var(--color); box-shadow: 0 0 10px color-mix(in srgb, var(--color) 50%, transparent); }
-.pf-hora b { font: 700 13px var(--mono); color: var(--blanco); }
+/* Portada e identidad separadas; el contenido crece con la página. */
+body:has(.pf) { min-height: 100dvh; height: auto; overflow-y: auto; }
+.pf { padding: 22px 0 64px; height: auto; }
+.pf [data-pf-contenido]:not(.hidden) { display: block; }
+.pf-portada { height: clamp(160px, 22vw, 260px); border-radius: 22px 22px 0 0; }
+.pf-cabeza { margin: 0; padding: 24px 28px; align-items: center; gap: 24px; background: var(--carbon-2); border: 1px solid var(--borde); border-top: 0; border-radius: 0 0 22px 22px; }
+.pf-foto { width: 100px; height: 100px; box-shadow: 0 0 0 4px var(--carbon-2), 0 0 0 7px var(--acento); }
+.pf-nombre h1 { font-size: clamp(32px, 4vw, 52px); line-height: 1.05; text-shadow: none; }
+.pf-acciones { padding: 0; }
+.pf-grilla { margin-top: 22px; grid-template-columns: minmax(0,1.3fr) minmax(300px,.85fr); gap: 22px; align-items: start; }
+.pf-col { gap: 22px; overflow: visible; }
+.pf-card { padding: 22px; }
+.pf-card-cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+.pf-card-cab h3 { margin: 5px 0 0; font-size: 26px; color: var(--blanco); }
+.pf-eyebrow { font: 700 10px var(--mono); letter-spacing: .15em; color: var(--acento); }
+[data-total-partidas] { font: 600 12px var(--mono); color: var(--gris); }
+.pf-ultimas .filas { display: grid; gap: 10px; overflow: visible; max-height: none; }
+.pf-partida { display: grid; grid-template-columns: 76px minmax(0,1fr) auto; gap: 14px; align-items: center; background: var(--carbon-3); border: 1px solid var(--borde); border-radius: 12px; padding: 12px; min-height: 76px; }
+.pf-partida img { width: 76px; height: 52px; object-fit: cover; border-radius: 7px; }
+.pf-partida .quien { min-width: 0; display: grid; gap: 4px; }
+.pf-partida .quien b { font-size: 16px; overflow-wrap: anywhere; }
+.pf-partida small { font-size: 12px; color: var(--gris); line-height: 1.4; overflow-wrap: anywhere; }
+.pf-partida .resultado { white-space: normal; text-align: center; font-size: 11px; padding: 6px 8px; border-radius: 6px; }
+.pf-ver-mas { margin-top: 16px; width: 100%; }
+.pf-fav { padding: 0; }
+.pf-fav a:after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 35%,#000b); pointer-events: none; }
+.pf-fav span, .pf-fav em { z-index: 1; }
+.pf-pj { height: 360px; padding: 0; }
+.pf-stats { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; margin-top: 22px; }
+.pf-stats .stat { padding: 18px 22px; }
+.pf-stats .stat b { font-size: 32px; }
+.pf-horas { display: grid; gap: 14px; }
+.pf-hora { display: grid; grid-template-columns: minmax(100px,1fr) 1fr auto; align-items: center; gap: 12px; font-size: 14px; }
+.pf-hora span { overflow-wrap: anywhere; }
+.pf-hora i { height: 8px; border-radius: 99px; background: var(--color); }
+.pf-hora b { font: 700 13px var(--mono); }
+.pf-modo-seccion { height: calc(100dvh - 64px); }
+.pf-modo-seccion > .contenedor, .pf-modo-seccion [data-pf-contenido]:not(.hidden) { height: 100%; }
+.pf-modo-seccion [data-pf-contenido]:not(.hidden) { display: flex; flex-direction: column; }
+.pf-modo-seccion > .contenedor [data-stats] { display: none; }
+@media(max-width: 820px) {
+ .pf-grilla { grid-template-columns: 1fr; }
+ .pf-cabeza { grid-template-columns: 80px minmax(0,1fr); text-align: left; justify-items: stretch; padding: 22px; gap: 20px; }
+ .pf-foto { width: 80px; height: 80px; }
+ .pf-sub { justify-content: flex-start; }
+ .pf-acciones { grid-column: 1/-1; justify-content: flex-start; }
+ .pf-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .pf-pj { height: 300px; }
+}
+@media(max-width: 480px) {
+ .pf-card { padding: 16px; }
+ .pf-fav, .pf-pj { padding: 0; }
+ .pf-partida { grid-template-columns: 54px minmax(0,1fr); gap: 10px; }
+ .pf-partida img { width: 54px; height: 44px; }
+ .pf-partida .resultado { grid-column: 2; justify-self: start; }
+ .pf-nombre h1 { font-size: 30px; }
+ .pf-fav b { font-size: 25px; }
+}
 /* secciones del menú (Historial, Amigos, Chats, Cuenta): solas, sin pestañas */
 .pf-modo-seccion .pf-portada, .pf-modo-seccion .pf-cabeza, .pf-modo-seccion .pf-grilla { display: none !important; }
 .pf-modo-seccion .club-tabs { display: none; }
@@ -156,4 +190,4 @@ body:has(.pf) { height: 100vh; overflow: hidden; }
 .pf-modo-seccion [data-panel="chats"] .chat { height: 100%; min-height: 0; display: flex; flex-direction: column; }
 .pf-modo-seccion [data-panel="chats"] .chat-log { flex: 1; min-height: 0; overflow: auto; }
 @media (max-width: 860px) { body:has(.pf) { height: auto; overflow: auto; } .pf { height: auto; } }
-.pf-stats { grid-template-columns: repeat(4, 1fr); } .pf-stats .stat span { font-size: 10px; }
+.pf-stats .stat span { font-size: 11px; }

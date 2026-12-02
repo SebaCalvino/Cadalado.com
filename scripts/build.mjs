@@ -5,7 +5,10 @@
 // Para sumar un juego, agregalo a JUEGOS.
 import { cp, rm, mkdir } from 'node:fs/promises';
 
+await import('./build-gta.mjs');
+
 export const JUEGOS = [
+  { carpeta: 'games/gta', ruta: 'gta' },
   { carpeta: 'games/chessort', ruta: 'ajedrez' },
   { carpeta: 'games/truco', ruta: 'truco' },
   { carpeta: 'games/memes', ruta: 'memes' },

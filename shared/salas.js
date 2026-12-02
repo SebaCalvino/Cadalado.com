@@ -6,6 +6,7 @@
 //
 // Definición de un juego:
 //   id            'memes'
+//   admitir(r, pid)        → (opcional) mensaje de rechazo antes de agregar un jugador
 //   nueva(opts, ctx)        → campos propios de la sala nueva
 //   unirse(r, jugador, ctx) → (opcional) qué pasa cuando alguien entra
 //   accion(r, msg, ctx)     → aplica una acción; puede devolver { error }
@@ -278,6 +279,8 @@ export function crearJuego(def) {
       const res = await mutar(code, async (rm, ctx) => {
         rm.act = Date.now();
         if (msg.t === 'join') {
+          const rechazo = def.admitir?.(rm, pid);
+          if (rechazo) return { error: rechazo };
           // el personaje: el de la cuenta, o el que trae el navegador
           agregarJugador(rm, pid, { nombre: u?.nombre || limpiarNombre(msg.nombre), uid: u?.id, look: u?.look || msg.look || null, ficha: fichaDe(u) }, ctx);
           if (!rm.host || !rm.jugadores[rm.host]) rm.host = pid;

@@ -3,12 +3,12 @@
 // que corresponde: el de la sala (si es de una sala) o el del club (todo lo demás).
 export { Objeto } from './objeto.js';
 
-const SALA = /^\/api\/(memes|casino|carrera|royale|haxball|pelea|futbol|picada|basket)\/salas\/([A-Za-z0-9-]{3,24})(?:\/|$)/;
+const SALA = /^\/api\/(memes|casino|carrera|royale|haxball|pelea|futbol|picada|basket|gta)\/salas\/([A-Za-z0-9-]{3,24})(?:\/|$)/;
 const TRUCO = /^\/api\/truco\/rooms\/([A-Za-z0-9]{5})(?:\/|$)/;
 const AJEDREZ = /^\/ajedrez\/api\/game\/([a-z0-9]{4,16})(?:\/|$)/;
-const POS = /^\/api\/(royale|haxball|carrera|pelea|futbol|picada|basket)\/pos$/;
+const POS = /^\/api\/(royale|haxball|carrera|pelea|futbol|picada|basket|gta)\/pos$/;
 // páginas de sala: se sirve el juego y él acomoda la dirección
-const PAGINA_SALA = /^\/(royale|carrera|casino|memes|haxball|pelea|futbol|picada|truco|basket)\/(?:sala|mesa)\/[A-Za-z0-9-]+\/?$|^\/(ajedrez)\/(?:game\/[a-z0-9]+|local)\/?$|^\/(pelea|futbol)\/(?:bots|local)\/?$|^\/(haxball)\/(?:local|entrenar)\/?$|^\/(basket)\/jugar\/?$/;
+const PAGINA_SALA = /^\/(royale|carrera|casino|memes|haxball|pelea|futbol|picada|truco|basket|gta)\/(?:sala|mesa)\/[A-Za-z0-9-]+\/?$|^\/(ajedrez)\/(?:game\/[a-z0-9]+|local)\/?$|^\/(pelea|futbol)\/(?:bots|local)\/?$|^\/(haxball)\/(?:local|entrenar)\/?$|^\/(basket)\/jugar\/?$/;
 const REDIRIGIR = { '/equipo': '/', '/creadores': '/' };
 const DOMINIO = 'https://cadalado.com';
 
