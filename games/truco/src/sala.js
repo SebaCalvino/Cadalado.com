@@ -20,6 +20,9 @@ const ROOM_TTL = 3 * 24 * 3600;
 const GONE_MS = 20_000; // un navegador que no consulta hace 20 s se fue (se cierra su socket)
 const MAX_QUEUE = 400;
 const LOBBY = 'lobby:truco';
+// Mesa sin nadie que consulte hace 8 min: queda en suspensión (sale de la lista, no corre nada y se borra sola
+// en unas horas si nadie vuelve). Si alguien vuelve antes, sigue donde estaba.
+const SUSPENDER_MS = 8 * 60_000, SUSPENDIDA_TTL = 6 * 3600;
 const roomKey = (code) => `truco:${code}`;
 const lockKey = (code) => `lock:truco:${code}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -51,6 +54,8 @@ export async function listarLobby() {
     let r;
     try { r = JSON.parse(raw); } catch { viejas.push(code); continue; }
     const age = now - (r.updatedAt || 0);
+    // la lista se actualiza solo cuando pasa algo: si hace rato que no, se mira si alguien sigue en la mesa
+    if (r.status !== 'ended' && age > 3 * 60_000 && (await suspenderSiVacia(code, now))) { viejas.push(code); continue; }
     if ((r.online === 0 && age > 10 * 60_000) || (r.status === 'ended' && age > 5 * 60_000) || age > 24 * 3600_000) {
       viejas.push(code);
       continue;
@@ -62,6 +67,18 @@ export async function listarLobby() {
   if (viejas.length) await store.hdel(LOBBY, viejas).catch(() => null);
   const byRecent = (a, b) => b.updatedAt - a.updatedAt;
   return { open: open.sort(byRecent).slice(0, 30), live: live.sort(byRecent).slice(0, 30) };
+}
+
+// ¿Nadie consulta la mesa hace más de SUSPENDER_MS? Entonces queda suspendida (y se la saca de la lista).
+async function suspenderSiVacia(code, now = Date.now()) {
+  const store = getStore();
+  let blob;
+  try { blob = JSON.parse(await store.get(roomKey(code))); } catch { return true; }
+  if (!blob) return true;
+  const ultimo = Math.max(0, ...Object.values(blob.socks || {}).map((d) => d?.seen || 0));
+  if (now - ultimo < SUSPENDER_MS) return false;
+  if (!blob.suspendida) { blob.suspendida = now; await store.set(roomKey(code), JSON.stringify(blob), SUSPENDIDA_TTL); }
+  return true;
 }
 
 async function buscarAbierta(mode, elo) {
