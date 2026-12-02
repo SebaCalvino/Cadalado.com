@@ -40,7 +40,7 @@ function pintar(d) {
   document.querySelectorAll('[data-horas]').forEach((el) => contarHoras(el, Number(el.dataset.horas)));
   $('[data-resto]').innerHTML = h.slice(3, 10).map((x) => `<li class="${x.yo ? 'yo' : ''}" style="--i:${x.puesto}"><span class="po-num">${x.puesto}</span><a href="${perfil(x)}">${fotoDe(x)}${nombre(x)}</a><span class="po-h">${horas(x.seg)}</span></li>`).join('')
     + (d.historico.yo && d.historico.yo.puesto > 10 ? `<li class="yo"><span class="po-num">${d.historico.yo.puesto}</span><a>Vos</a><span class="po-h">${horas(d.historico.yo.seg)}</span></li>` : '');
-  $('[data-leyenda]').innerHTML = `<b>La leyenda del club</b><span>El 1º de la historia se corona cada mes: <em>verificado verde por ${d.reglas.leyendaDias} días</em>, color de nombre y <em>${fmtFichas(d.reglas.leyendaFichas)} fichas</em>.${d.leyenda ? ` Leyenda de ${new Date(d.leyenda.mes + '-15T12:00:00').toLocaleDateString('es-AR', { month: 'long' })}: <strong>${esc(d.leyenda.nombre)}</strong>.` : ''}</span>`;
+  $('[data-leyenda]').innerHTML = `<b>La leyenda del club</b><span>Los 3 primeros de la historia llevan el <em>verificado verde hasta el lunes</em>. El 1º además se corona cada mes: <em>verificado verde por ${d.reglas.leyendaDias} días</em>, color de nombre y <em>${fmtFichas(d.reglas.leyendaFichas)} fichas</em>.${d.leyenda ? ` Leyenda de ${new Date(d.leyenda.mes + '-15T12:00:00').toLocaleDateString('es-AR', { month: 'long' })}: <strong>${esc(d.leyenda.nombre)}</strong>.` : ''}</span>`;
 
   // esta semana
   const s = d.semana, max = s.lista[0]?.seg || 1;

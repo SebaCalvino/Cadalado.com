@@ -7,13 +7,13 @@ import { fotoDe } from '/comun/foto.js';
 
 // La primera es la más nueva. Cambiar VERSION cuando se agreguen novedades (así se vuelve a mostrar).
 // El creador puede borrar cualquiera desde la pantalla de novedades (queda oculta para todos).
-const VERSION = '2026-12-02a';
+const VERSION = '2026-12-02b';
 const CLAVE = 'cadalado.novedades.vistas';
 let NOVEDADES = [
   {
     id: 'podio', etiqueta: 'Nuevo en el club', color: '#ffd75e',
     titulo: 'El podio de horas',
-    puntos: ['Cada lunes: 100k al 1º, 50k al 2º, 30k al 3º y 15k al 4º y 5º', 'El top 3 de la semana lleva el verificado verde', 'La leyenda del club: verificado un mes y 50k', 'Los verificados eligen el color de su nombre'],
+    puntos: ['Cada lunes: 100k al 1º, 75k al 2º, 50k al 3º y 35k al 4º y 5º', 'El top 3 de la semana y el de la historia llevan el verificado verde', 'La leyenda del club: verificado un mes y 50k', 'Los verificados eligen el color de su nombre'],
     podio: true, imagenes: [], accion: { texto: 'Ver el podio', href: '/podio' },
   },
   {
@@ -211,7 +211,7 @@ export async function abrirMisiones() {
   visorSkin(premio, e.premio || 'esteban', { zoom: 1.3 }).then((v) => { if (cerrada) v.destruir(); else { visor = v; premio.classList.add('en-3d'); } }).catch(() => {});
 }
 
-// Misión Steve: siempre activa, cuatro misiones en orden
+// Misión Steve: siempre activa, tres misiones en orden
 function steveHtml(e) {
   if (!e?.pasos) return '';
   const hechas = e.pasos.filter((p) => p.estado === 'hecho').length;

@@ -155,16 +155,16 @@ function sonido(tipo) {
 export function festejo(premio, u) {
   estilos();
   return new Promise((listo) => {
-    const leyenda = premio.tipo === 'leyenda';
+    const leyenda = premio.tipo === 'leyenda', salon = premio.tipo === 'salon';
     const capa = document.createElement('div');
     capa.className = 'pz' + (premio.verde ? ' verde' : '');
     capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-modal', 'true'); capa.setAttribute('aria-label', 'Ganaste un premio del podio');
     const titulo = leyenda ? 'Leyenda' : PUESTO[premio.puesto - 1] || `${premio.puesto}º`;
-    const sub = leyenda ? 'Sos el que más jugó en la historia del club' : `Saliste ${titulo} de la semana · ${horas(premio.seg)} jugadas`;
-    const dura = leyenda ? 'por un mes' : 'por una semana';
+    const sub = leyenda ? 'Sos el que más jugó en la historia del club' : salon ? `Estás ${titulo} en el salón de la fama · ${horas(premio.seg)} jugadas` : `Saliste ${titulo} de la semana · ${horas(premio.seg)} jugadas`;
+    const dura = leyenda ? 'por un mes' : salon ? 'hasta el lunes (aunque pierdas el puesto)' : 'por una semana';
     capa.innerHTML = `<i class="pz-rayos"></i><canvas></canvas><i class="pz-flash"></i>
       <div class="pz-caja">
-        <span class="pz-tag">${leyenda ? 'Salón de la fama · cadalado' : 'Podio semanal · cadalado'}</span>
+        <span class="pz-tag">${leyenda || salon ? 'Salón de la fama · cadalado' : 'Podio semanal · cadalado'}</span>
         <div class="pz-puesto">${esc(titulo)}</div>
         <div class="pz-sub">${esc(sub)}</div>
         ${premio.fichas ? `<div class="pz-fichas"><i></i><span data-monto>+0</span> fichas</div>` : ''}

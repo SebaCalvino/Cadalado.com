@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handle } from '../club-api.js';
 import { getStore } from '../store.js';
-import { anotarSemana, cerrarSemana, coronarLeyenda, verPodio, premiosNuevos, semanaDe, inicioSemana, finSemana, PREMIOS_SEMANA } from '../podio.js';
+import { anotarSemana, cerrarSemana, coronarLeyenda, verificarSalon, verPodio, premiosNuevos, semanaDe, inicioSemana, finSemana, PREMIOS_SEMANA } from '../podio.js';
 import { saldo, quien } from '../../games/casino/lib/fichas.js';
 
 function cliente(ip) {
@@ -49,7 +49,7 @@ test('podio: cierre semanal, premios, verificado verde, color de nombre y la ley
   assert.equal(ganadores.length, 5, 'cobran los cinco primeros');
   assert.equal(await cerrarSemana(lunesSig + 60_000), null, 'se paga una sola vez');
   const despues = await Promise.all(jugadores.map((j) => saldo(quien(null, j.id))));
-  assert.deepEqual(despues.map((d, i) => d - antes[i]), [100_000, 50_000, 30_000, 15_000, 15_000, 0]);
+  assert.deepEqual(despues.map((d, i) => d - antes[i]), [100_000, 75_000, 50_000, 35_000, 35_000, 0]);
 
   // los tres primeros llevan el verde; el cuarto no
   const yo0 = (await jugadores[0].api('GET', '/yo')).data.usuario;
@@ -69,7 +69,7 @@ test('podio: cierre semanal, premios, verificado verde, color de nombre y la ley
   const p = await premiosNuevos(jugadores[1].id, lunesSig);
   assert.equal(p.length, 1);
   assert.equal(p[0].puesto, 2);
-  assert.equal(p[0].fichas, 50_000);
+  assert.equal(p[0].fichas, 75_000);
   assert.equal(p[0].verde, true);
   assert.equal((await premiosNuevos(jugadores[1].id, lunesSig)).length, 0);
 
@@ -81,4 +81,13 @@ test('podio: cierre semanal, premios, verificado verde, color de nombre y la ley
   assert.equal(await coronarLeyenda(Date.parse('2031-04-20T12:00:00-03:00')), null, 'una por mes');
   assert.equal((await saldo(quien(null, jugadores[5].id))) - saldoLey, 50_000);
   assert.equal((await jugadores[5].api('GET', '/yo')).data.usuario.verde, true);
+
+  // salón de la fama: el top 3 de la historia queda verificado hasta el lunes siguiente
+  await getStore().hset(`tiempo:${jugadores[4].id}`, 'royale', String(10 ** 9 - 1));
+  const dentro = Date.parse('2031-04-08T12:00:00-03:00');
+  const verifs = await verificarSalon(dentro);
+  assert.ok(verifs.includes(jugadores[4].id));
+  assert.equal(await verificarSalon(dentro + 60_000), null, 'una vez por semana');
+  const u4 = JSON.parse(await getStore().get(`u:${jugadores[4].id}`));
+  assert.equal(u4.verde.hasta, finSemana(semanaDe(dentro)), 'hasta el lunes que viene');
 });

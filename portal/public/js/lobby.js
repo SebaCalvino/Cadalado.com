@@ -21,8 +21,8 @@ export async function montarLobby(raiz) {
   const guardado = u?.look || leer('cadalado.look', null) || LOOK_BASE;
   const miLook = lookParaDibujo(guardado);
 
-  // ---------------- modo de juego: a la derecha se ve el juego elegido y el botón JUGAR;
-  // la lista completa aparece recién al tocar JUGAR (pantalla de elegir juego)
+  // ---------------- modo de juego: a la derecha se ve el juego elegido y el botón JUGAR.
+  // Flujo: tocás el modo de juego → elegís uno (solo se elige, no se entra) → JUGAR te mete directo a ese juego.
   let modo = Math.max(0, JUEGOS.findIndex((j) => j.id === (localStorage.getItem('cadalado.modo') || 'casino')));
   let grupoApi = null;
   const conteo = {}; // salas abiertas por juego
@@ -33,6 +33,8 @@ export async function montarLobby(raiz) {
     if (!desdeGrupo) grupoApi?.elegirJuego(JUEGOS[i].id);
     const j = JUEGOS[i];
     $('[data-jugar-nombre]', raiz).textContent = j.nombre;
+    const sub = $('[data-jugar] small', raiz);
+    if (sub && !$('[data-jugar]', raiz).classList.contains('esperando')) sub.textContent = `Entrar a ${j.nombre}`;
     $('[data-modo-linea]', raiz).textContent = j.datos?.[0]?.[1] || '';
     $('[data-modo-img]', raiz).src = j.captura;
     $('[data-modo-caja]', raiz).style.setProperty('--c', j.color);
@@ -61,7 +63,7 @@ export async function montarLobby(raiz) {
       <header><div><small>${n > 1 ? `Tu lobby · ${n} personas` : 'Jugás solo o armás sala'}</small><h2>¿A qué jugamos?</h2></div><button class="lb-elegir-x" data-x aria-label="Cerrar">×</button></header>
       <div class="lb-elegir-g">${orden.map((i, k) => { const j = JUEGOS[i]; const r = RENDIMIENTO[j.rendimiento]; return `<button class="lb-carta solo-portada ${i === modo ? 'on' : ''} ${j.id === 'casino' ? 'oro' : ''}" data-carta="${i}" style="--c:${j.color};--k:${k}" aria-label="${esc(j.nombre)}" title="${esc(j.nombre)}${r ? ' · ' + esc(r.texto) : ''}">
         <span class="lb-carta-img"><img src="${j.poster || j.captura}" alt="${esc(j.nombre)}" loading="lazy">${conteo[j.id] ? `<i>${conteo[j.id]} ${conteo[j.id] === 1 ? 'sala abierta' : 'salas abiertas'}</i>` : ''}${j.nuevo ? '<em>Nuevo</em>' : ''}</span>
-        <span class="lb-carta-jugar">Jugar</span></button>`; }).join('')}</div></div>`;
+        </button>`; }).join('')}</div></div>`;
     document.body.append(pantalla);
     pantalla.addEventListener('click', (e) => {
       if (e.target === pantalla || e.target.closest('[data-x]')) return cerrarElegir();
@@ -69,8 +71,7 @@ export async function montarLobby(raiz) {
       if (!c) return;
       const i = +c.dataset.carta;
       if (!elegir(i)) return;
-      cerrarElegir();
-      grupoApi?.jugar(JUEGOS[i].id, JUEGOS[i].url);
+      cerrarElegir(); // solo se elige: para entrar, el botón grande de JUGAR
     });
   }
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && pantalla) { e.stopPropagation(); cerrarElegir(); } }, true);
@@ -241,10 +242,16 @@ export async function montarLobby(raiz) {
       if (n > 1 && g.juego) { const i = JUEGOS.findIndex((j) => j.id === g.juego); if (i >= 0 && i !== modo) elegir(i, true); }
       jugarBtn.classList.toggle('esperando', sigo);
       jugarBtn.querySelector('span').textContent = sigo ? 'Esperando' : 'Jugar';
-      jugarBtn.querySelector('small').textContent = sigo ? `Elige ${lider?.nombre || 'el líder'}` : n > 1 ? `Con tu lobby (${n})` : 'Elegí a qué jugamos';
+      jugarBtn.querySelector('small').textContent = sigo ? `Elige ${lider?.nombre || 'el líder'}` : n > 1 ? `Con tu lobby (${n}) · ${JUEGOS[modo].nombre}` : `Entrar a ${JUEGOS[modo].nombre}`;
     },
   });
-  jugarBtn.addEventListener('click', (e) => { e.preventDefault(); abrirElegir(); });
+  // JUGAR: te mete directo al juego elegido (no vuelve a la pantalla de elegir)
+  jugarBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (sigoAlLider()) return toast('Arranca el líder de la lobby.');
+    const j = JUEGOS[modo];
+    if (grupoApi) grupoApi.jugar(j.id, j.url); else location.href = j.url;
+  });
   // el link "Juegos" de la barra (/#juegos) abre el selector de juegos de la lobby
   const irAJuegos = () => { if (location.hash === '#juegos') { history.replaceState(null, '', location.pathname + location.search); abrirElegir(); } };
   addEventListener('hashchange', irAJuegos);
