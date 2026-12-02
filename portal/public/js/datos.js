@@ -6,9 +6,10 @@ import { fetchConTiempo } from '/comun/pedir.js';
 
 // estado: 'disponible' | 'desarrollo'
 // lobby: dirección de su lista de salas. formato: cómo leerla (ver LECTORES en inicio.js).
-export const JUEGOS = [
+const TODOS_LOS_JUEGOS = [
   {
-    id: 'gta', nombre: 'Ciudad Cadalado', rendimiento: 'pesado', estado: 'disponible',
+    // oculto: en obras (no aparece en ningún lado ni se puede abrir). Para mostrarlo, sacá `oculto` y OCULTOS en worker/index.js
+    id: 'gta', nombre: 'Ciudad Cadalado', rendimiento: 'pesado', estado: 'disponible', oculto: true,
     url: '/gta/', linea: 'La ciudad es del club. Explorá Times Square con tu skin, encontrate con tus amigos y manejá autos compartidos.',
     datos: [['Jugadores', '1–8'], ['Modalidad', 'Exploración cooperativa'], ['Controles', 'Teclado y mouse']],
     color: '#c8f449', captura: '/img/ciudad-cadalado.svg', poster: '/img/ciudad-cadalado.svg',
@@ -191,6 +192,7 @@ export const JUEGOS = [
     formato: 'ajedrez',
   },
 ];
+export const JUEGOS = TODOS_LOS_JUEGOS.filter((j) => !j.oculto);
 
 // Ideas que todavía no son juegos (se muestran como propuestas, no como algo que se puede jugar).
 export const IDEAS = [

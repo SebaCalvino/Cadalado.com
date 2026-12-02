@@ -65,7 +65,7 @@ export function personas(lista) {
       <span class="avatar" style="--av:${juego(p.juegos[0])?.color || 'var(--lima)'}" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
       <span class="rol">Del grupo</span>
       <h3>${esc(p.rol)}</h3>
-      <div class="juegos-de">${p.juegos.map((id) => `<span class="chip" style="box-shadow:inset 0 0 0 1px ${juego(id).color}">${esc(juego(id).nombre)}</span>`).join('')}</div>
+      <div class="juegos-de">${p.juegos.filter(juego).map((id) => `<span class="chip" style="box-shadow:inset 0 0 0 1px ${juego(id).color}">${esc(juego(id).nombre)}</span>`).join('')}</div>
     </article>`)
     .join('');
 }
