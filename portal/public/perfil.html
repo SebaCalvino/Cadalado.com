@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
   <link rel="stylesheet" href="/css/style.css">
-  <link rel="stylesheet" href="/css/perfil.css?v=2">
+  <link rel="stylesheet" href="/css/perfil.css?v=3">
 <link rel="stylesheet" href="/comun/animaciones.css"><script src="/comun/animar.js"></script></head>
 <body>
   <div id="cabecera"></div>
@@ -34,7 +34,17 @@
           </div>
           <div class="pf-acciones" data-acciones></div>
         </section>
+        <section class="pf-stats" data-stats aria-label="Tus estadísticas"></section>
         <div class="pf-grilla">
+          <div class="pf-col">
+            <section class="pf-card pf-ultimas">
+              <div class="pf-card-cab"><div><span class="pf-eyebrow">TU ACTIVIDAD</span><h3>Últimas partidas</h3></div><span data-total-partidas></span></div>
+              <div class="filas" data-ultimas></div>
+              <button class="btn btn-borde btn-chico pf-ver-mas hidden" type="button" data-ver-partidas aria-expanded="false">Ver más partidas</button>
+            </section>
+            <section class="pf-card pf-fav hidden" data-fav></section>
+            <section class="pf-card pf-horas-card"><h3>Tiempo por juego</h3><div class="pf-horas" data-horas></div></section>
+          </div>
           <div class="pf-col">
             <section class="pf-card" data-sobre>
               <h3>Sobre mí</h3>
@@ -42,19 +52,10 @@
               <blockquote class="pf-frase hidden" data-frase></blockquote>
               <ul class="pf-datos" data-datos></ul>
             </section>
-            <section class="pf-card pf-fav hidden" data-fav></section>
-            <section class="pf-card pf-ultimas">
-              <h3>Últimas partidas</h3>
-              <div class="filas" data-ultimas></div>
-            </section>
-          </div>
-          <div class="pf-col">
             <section class="pf-card pf-pj hidden" data-pj>
-              <canvas></canvas>
-              <span class="pf-pj-ayuda">Arrastrá para girar</span>
+              <canvas aria-label="Vista de tu personaje"></canvas>
+              <span class="pf-pj-ayuda">Tu personaje · arrastrá para girar</span>
             </section>
-            <section class="pf-stats" data-stats></section>
-            <section class="pf-card pf-horas-card"><h3>Horas por juego</h3><div class="pf-horas" data-horas></div></section>
           </div>
         </div>
         <div class="pf-club hidden" data-club>
