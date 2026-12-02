@@ -30,6 +30,8 @@ const MEMO = new BotMemo(60000);
 let memoLoaded = false;
 
 const BOT_SHOW_DELAY = 1200; // el bot que ganó el envido muestra a los 1,2 s
+// desconectado más de esto en partida: sale de la mesa y queda un bot en su silla (la partida sigue)
+export const EXPULSAR_MS = 8 * 60_000;
 const REACT_MS = 1100; // las reacciones de los bots salen un poco después de lo que las provocó
 const BOT_CLAIM_DELAY = 6000; // + hasta 4 s al azar: un bot rival reclama si el humano no muestra
 
@@ -538,6 +540,7 @@ export class TrucoRoom extends DurableObject {
       return this.tryRematch();
     }
     if (!r || r.status !== 'playing') return;
+    if (this.expulsarAusentes(Date.now())) { this.onGameChange(); return this.commit(); }
     if (this.forfeitDue(Date.now())) return this.commit();
     const g = r.game;
     const now = Date.now();
@@ -1165,6 +1168,26 @@ export class TrucoRoom extends DurableObject {
     return this.room.seats.some((s, i) => s && !s.bot && i !== seat && team(i) === team(seat) && online.has(s.pid));
   }
 
+  // Desconectado hace más de 8 minutos en partida: queda afuera de la mesa y un bot ocupa su silla.
+  expulsarAusentes(now = Date.now()) {
+    const r = this.room;
+    if (r?.status !== 'playing') return false;
+    const online = this.online();
+    let algo = false;
+    for (const [k, since] of Object.entries(r.afkSince || {})) {
+      const seat = Number(k), p = r.seats[seat];
+      if (!p || p.bot || online.has(p.pid) || now - since < EXPULSAR_MS) continue;
+      r.seats[seat] = { bot: true, name: this.botName() };
+      delete r.afkSince[seat];
+      if (r.afkBot) delete r.afkBot[seat];
+      if (r.hidden) delete r.hidden[seat];
+      if (r.host === p.pid) r.host = r.seats.find((s) => s && !s.bot && online.has(s.pid))?.pid || null;
+      this.addSystemChat(`${p.name} estuvo desconectado más de 8 minutos: queda afuera y juega un bot en su lugar`);
+      algo = true;
+    }
+    return algo;
+  }
+
   // Se fue y no volvió a tiempo, y no le queda ningún compañero en la mesa: su equipo pierde la partida.
   forfeitDue(now) {
     const r = this.room;
@@ -1648,6 +1671,7 @@ export class TrucoRoom extends DurableObject {
     for (const t of Object.values(r.botSenaDue || {})) at = Math.min(at, Math.max(now + 100, t));
     for (const all of Object.values(r.votes || {})) for (const v of Object.values(all || {})) if (v) at = Math.min(at, Math.max(now + 100, v.until));
     for (const [s, since] of Object.entries(r.afkSince || {})) if (!r.afkBot?.[s]) at = Math.min(at, Math.max(now + 100, since + TIMING.afk));
+    for (const since of Object.values(r.afkSince || {})) at = Math.min(at, Math.max(now + 100, since + EXPULSAR_MS));
     if (r.talkQueue?.length) at = Math.min(at, Math.max(now + 100, r.talkQueue[0].at));
     for (const T of [0, 1]) {
       const q = this.openAsk(T, now);

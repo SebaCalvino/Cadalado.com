@@ -313,6 +313,7 @@ const CSS = `
 .sc-menu button.rojo:hover{background:#3a1c22;color:#ffb3bf}
 .sc-menu svg{width:19px;height:19px;flex:none}
 [data-persona]{cursor:pointer}
+.sc-quien{display:inline-flex;align-items:center;gap:8px;min-width:0}.sc-conversa header .sc-quien:hover{color:#c5f04a}
 @media (max-width:560px){.sc-avisos{top:66px;right:8px;width:calc(100vw - 16px)}}
 @media (prefers-reduced-motion:reduce){.sc-panel,.sc-aviso,.sc-menu{animation:none}}
 `;
@@ -862,8 +863,8 @@ export function montarGrupo(opciones = {}) {
     const general = chatCon === 'general';
     return `<div class="sc-chat con-otro">${lista}
       <div class="sc-conversa">
-        <header><button class="sc-btn" data-chat-volver style="padding:6px 9px">‹</button>${general ? `<span class="sc-gen" style="width:32px;height:32px">${IC_GEN}</span>Chat general` : `${fotoDe(otro || { usuario: chatCon, nombre: chatCon })}${nombreCon(otro || { nombre: chatCon })}`}</header>
-        <div class="sc-msgs">${chatMsgs.length ? chatMsgs.map((m) => `<div class="sc-msg ${m.mio ? 'mio' : ''}">${m.mio ? `<time>${horaMsg(m.ts)}</time>` : fotoDe(m)}<div>${!m.mio && general ? `<small>${nombreCon(m)}</small>` : ''}${conMenciones(esc(m.texto))}</div>${m.mio ? '' : `<time>${horaMsg(m.ts)}</time>`}</div>`).join('') : '<p class="sc-vacio" style="margin:auto">Todavía no hay mensajes. Escribí el primero.</p>'}</div>
+        <header><button class="sc-btn" data-chat-volver style="padding:6px 9px">‹</button>${general ? `<span class="sc-gen" style="width:32px;height:32px">${IC_GEN}</span>Chat general` : `<span class="sc-quien" ${dato(otro || { usuario: chatCon, nombre: chatCon })} title="Ver perfil">${fotoDe(otro || { usuario: chatCon, nombre: chatCon })}${nombreCon(otro || { nombre: chatCon })}</span>`}</header>
+        <div class="sc-msgs">${chatMsgs.length ? chatMsgs.map((m) => `<div class="sc-msg ${m.mio ? 'mio' : ''}">${m.mio ? `<time>${horaMsg(m.ts)}</time>` : `<span class="sc-quien" ${dato(m)}>${fotoDe(m)}</span>`}<div>${!m.mio && general ? `<small>${nombreCon(m)}</small>` : ''}${conMenciones(esc(m.texto))}</div>${m.mio ? '' : `<time>${horaMsg(m.ts)}</time>`}</div>`).join('') : '<p class="sc-vacio" style="margin:auto">Todavía no hay mensajes. Escribí el primero.</p>'}</div>
         <form class="sc-escribir" data-chat-form><textarea data-chat-texto rows="1" maxlength="500" placeholder="Escribí un mensaje…" autocomplete="off">${esc(borrador)}</textarea><button class="sc-btn lima">Enviar</button></form>
       </div></div>`;
   }
