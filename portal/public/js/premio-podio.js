@@ -124,7 +124,8 @@ const CSS = `
 @keyframes pz-sello{0%{transform:scale(0) rotate(-540deg)}70%{transform:scale(1.25) rotate(10deg)}100%{transform:scale(1) rotate(0)}}
 @keyframes pz-onda{0%{opacity:.9;transform:scale(.8)}100%{opacity:0;transform:scale(3.2)}}
 @keyframes pz-tiembla{10%,90%{transform:translate(-3px,1px)}20%,80%{transform:translate(6px,-3px)}30%,50%,70%{transform:translate(-10px,4px)}40%,60%{transform:translate(10px,-4px)}}
-@media (prefers-reduced-motion:reduce){.pz-rayos{animation:none}}
+/* con "reducir animaciones" el sitio apaga todas: igual se ve todo (sin movimiento) */
+@media (prefers-reduced-motion:reduce){.pz .ya,.pz-verif.ya *,.pz-gente>div.ya{opacity:1!important;transform:none!important}}
 `;
 function estilos() {
   if (document.getElementById('pz-estilos')) return;
