@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handle } from '../club-api.js';
 import { getStore } from '../store.js';
-import { anotarSemana, cerrarSemana, coronarLeyenda, verificarSalon, verPodio, premiosNuevos, semanaDe, inicioSemana, finSemana, PREMIOS_SEMANA } from '../podio.js';
+import { anotarSemana, sacarHorasInactivas, cerrarSemana, coronarLeyenda, verificarSalon, verPodio, premiosNuevos, semanaDe, inicioSemana, finSemana, PREMIOS_SEMANA } from '../podio.js';
 import { saldo, quien } from '../../games/casino/lib/fichas.js';
 
 function cliente(ip) {
@@ -109,4 +109,25 @@ test('horas de juego: una pestaña abierta sin nadie no suma (solo cuenta con ac
   assert.equal(cuentaTiempo({ ping: 1, act: '1' }, t - 4000, t), true, 'por GET llega como texto');
   assert.equal(cuentaTiempo({ ping: 1, act: 1 }, t - 60_000, t), false, 'un hueco largo no cuenta');
   assert.equal(cuentaTiempo({ ping: 1, act: 1 }, 0, t), false, 'la primera vez que aparece no cuenta');
+});
+
+test('podio: arreglo de una vez, a la cuenta con la pestaña abierta se le sacan las horas del casino', async () => {
+  const api = cliente('31.9.9.9');
+  const usuario = 'inact' + rnd();
+  await api('POST', '/registro', { usuario, nombre: 'Inact', clave: 'clave123' });
+  const id = (await api('GET', '/yo')).data.usuario.id;
+  const s = getStore();
+  await s.hset(`tiempo:${id}`, 'casino', '30000');
+  await s.hset(`tiempo:${id}`, 'picada', '120');
+  await s.hset(`tiempo:${id}`, 'haxball', '121');
+  await anotarSemana(id, 30241);
+  const marca = 'arreglo:prueba:' + rnd();
+  await sacarHorasInactivas([usuario], marca);
+  const t = await s.hgetall(`tiempo:${id}`);
+  assert.equal(Number(t.casino), 0);
+  assert.equal(Number(t.picada), 120, 'lo que jugó de verdad queda');
+  assert.equal(Number((await s.hgetall(`tsem:${semanaDe()}`))[id]), 241, 'la semana queda con lo de los otros juegos');
+  await s.hset(`tiempo:${id}`, 'casino', '50');
+  await sacarHorasInactivas([usuario], marca);
+  assert.equal(Number((await s.hgetall(`tiempo:${id}`)).casino), 50, 'corre una sola vez');
 });

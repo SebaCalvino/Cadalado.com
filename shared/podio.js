@@ -161,7 +161,33 @@ export async function cerrarSiToca(ahora = Date.now()) {
 // con la misma insignia y el mismo color de nombre que en el resto del club
 const persona = (x, i, extra = {}) => ({ puesto: i + 1, ...fichaChica(x.u), seg: x.seg, yo: false, ...extra });
 
+// Arreglo de una sola vez (3/12/2026): hasta ese día cualquier pestaña abierta en una sala sumaba horas, aunque
+// nadie la tocara. A estas cuentas se les sacan las horas del casino (pestaña abierta sin jugar): su total del casino
+// queda en 0 y la semana queda con lo que jugaron en los otros juegos.
+const INACTIVOS = ['toto.exe'];
+const arreglosListos = new Set();
+export async function sacarHorasInactivas(usuarios = INACTIVOS, marca = 'arreglo:inactivos:2026-12-03') {
+  if (arreglosListos.has(marca)) return;
+  const s = getStore();
+  if (!(await s.setNX(marca, String(Date.now()), 3650 * 86400 * 1000))) { arreglosListos.add(marca); return; }
+  try {
+    for (const usuario of usuarios) {
+      const uid = await s.get(`uname:${usuario}`);
+      if (!uid) continue;
+      const k = `tiempo:${uid}`, t = await s.hgetall(k);
+      if (!(Number(t.casino) > 0)) continue;
+      await s.hset(k, 'casino', '0', 400 * 86400);
+      const otros = Object.entries(t).filter(([j]) => j !== 'casino').reduce((a, [, v]) => a + (Number(v) || 0), 0);
+      const ks = kSemana(semanaDe()), ya = Number((await s.hgetall(ks))[uid]) || 0;
+      if (ya > otros) await s.hset(ks, uid, String(otros), 70 * 86400);
+    }
+    cacheHist = null;
+    arreglosListos.add(marca);
+  } catch (e) { await s.del(marca).catch(() => {}); throw e; }
+}
+
 export async function verPodio(uid, ahora = Date.now(), { cuantos = 10 } = {}) {
+  await sacarHorasInactivas().catch(() => {});
   await cerrarSiToca(ahora);
   const s = getStore();
   const sem = semanaDe(ahora);
