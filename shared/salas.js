@@ -322,15 +322,17 @@ export function crearJuego(def) {
         if (res.r) ({ r, pres } = res);
       }
     }
+    // Lo que sigue no puede tirar abajo la respuesta: si la acción (por ejemplo, entrar) ya se aplicó, un error
+    // acá se devolvía como 500 y el navegador avisaba "No se pudo enviar" aunque hubiera entrado igual.
     if (def.tick && now >= (def.proximo ? def.proximo(r, contexto(r, { pres })) : now)) {
-      const res = await mutar(code, (rm, ctx) => def.tick(rm, ctx));
+      const res = await mutar(code, (rm, ctx) => def.tick(rm, ctx)).catch(() => ({}));
       if (res.r) ({ r, pres } = res);
     } else if (pid && r.jugadores[pid] && azar() < 0.1) {
-      await actualizarLobby(r, pres);
+      await actualizarLobby(r, pres).catch(() => {});
     }
     const out = mensaje(r, pid, pres, { cursor, h: q.h || null, primera: msg?.t === 'join' });
     if (error) out.error = error;
-    if (def.extra) Object.assign(out, await def.extra(r, pid));
+    if (def.extra) Object.assign(out, await Promise.resolve().then(() => def.extra(r, pid)).catch(() => ({})));
     return json(out);
   }
 

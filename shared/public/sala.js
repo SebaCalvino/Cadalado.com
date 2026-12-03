@@ -113,9 +113,15 @@ export class Sala {
     return Date.now() + this.offset;
   }
 
+  // Entrar: si el primer intento falla (la sala tardó en despertarse), se reintenta callado; el aviso de error
+  // sale solo si no se pudo entrar después de varios intentos.
   async unirse() {
     const u = await cuenta();
-    await this.enviar({ t: 'join', nombre: u?.nombre || nombreGuardado() || 'Invitado', look: u?.look || lookGuardado() });
+    const msg = { t: 'join', nombre: u?.nombre || nombreGuardado() || 'Invitado', look: u?.look || lookGuardado() };
+    for (let i = 0; i < 4 && !this.cerrada; i++) {
+      if (await this.enviar(msg, { callado: i < 3 })) break;
+      await new Promise((ok) => setTimeout(ok, 800 * (i + 1)));
+    }
     this.programar(this.intervalo());
   }
 
@@ -228,7 +234,7 @@ export class Sala {
   }
 
   // Manda una acción. Devuelve la respuesta (con el estado nuevo ya aplicado).
-  async enviar(msg) {
+  async enviar(msg, { callado = false } = {}) {
     if (this.cerrada) return null;
     this.pendientes++;
     try {
@@ -236,7 +242,7 @@ export class Sala {
       if (data) this.aplicar(data, data._n);
       return data;
     } catch (e) {
-      this.o.onError?.('No se pudo enviar. Probá de nuevo.');
+      if (!callado && !this.cerrada) this.o.onError?.('No se pudo enviar. Probá de nuevo.');
       return null;
     } finally {
       this.pendientes--;
