@@ -1,4 +1,4 @@
-// Motor de Piña Final: la pelea en 2D (x de izquierda a derecha, y es la altura; el 3D es solo el dibujo).
+// Motor de Cada Lado Kombat: la pelea en 2D (x de izquierda a derecha, y es la altura; el 3D es solo el dibujo).
 // Es puro (sin navegador): lo corre la compu en el modo local o el anfitrión en las salas online, 60 veces
 // por segundo, y lo usan los tests. Cada luchador tiene un elemento y un arma que se sortean en cada ronda.
 export const PASO = 1 / 60;

@@ -1,4 +1,4 @@
-// Sonidos de Piña Final, sintetizados (sin archivos), y el locutor con la voz del navegador.
+// Sonidos de Cada Lado Kombat, sintetizados (sin archivos), y el locutor con la voz del navegador.
 let ctx = null, master = null;
 const apagado = () => { try { return localStorage.getItem('cadalado.audio') === 'silencio'; } catch { return false; } };
 function audio() {

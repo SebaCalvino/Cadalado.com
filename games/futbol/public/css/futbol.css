@@ -1,4 +1,4 @@
-/* La Canchita: usa los estilos de Piña Final (menú, grilla, paneles) y suma el marcador, el gol, el radar y las barras. */
+/* La Canchita: usa los estilos de Cada Lado Kombat (menú, grilla, paneles) y suma el marcador, el gol, el radar y las barras. */
 :root { --pf: #5ae07a; }
 body.en-cancha { overflow: hidden; background: #000; }
 .fu-menu .menu-hero h1 { font: 900 italic clamp(48px, 8vw, 96px)/.9 'Barlow Condensed', sans-serif; text-transform: uppercase; }

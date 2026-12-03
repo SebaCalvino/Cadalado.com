@@ -1,4 +1,4 @@
-// Piña Final (pelea 2D): el servidor lleva la sala (equipos, luchador de cada uno, bots, configuración y
+// Cada Lado Kombat (pelea 2D): el servidor lleva la sala (equipos, luchador de cada uno, bots, configuración y
 // resultado). La pelea la simula el navegador del anfitrión y la manda a los demás por WebRTC (como el haxball).
 import { crearJuego, idPublico } from '../../../shared/salas.js';
 import { registrarPartida } from '../../../shared/cuenta.js';
@@ -167,7 +167,7 @@ export const pelea = crearJuego({
   },
   lobby(r) {
     const host = r.jugadores[r.host];
-    return { titulo: host ? `Ring de ${host.nombre}` : 'Piña Final', fase: r.fase, jugadores: Object.keys(r.jugadores).length, modo: r.modo };
+    return { titulo: host ? `Ring de ${host.nombre}` : 'Cada Lado Kombat', fase: r.fase, jugadores: Object.keys(r.jugadores).length, modo: r.modo };
   },
   async despues(r, antes, ctx) {
     if (r.fase !== 'fin' || antes.fase === 'fin') return;

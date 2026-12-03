@@ -1,4 +1,4 @@
-// Piña Final: juego de pelea 2D con los personajes 3D del club.
+// Cada Lado Kombat: juego de pelea 2D con los personajes 3D del club.
 // Modos: contra bots (1v1 o 2v2 con un bot de compañero), 2 jugadores en la misma compu y salas online
 // (1v1 o 2v2; los bots completan los lugares vacíos). En cada ronda a cada luchador le toca un elemento
 // y un arma al azar. Online: el anfitrión simula la pelea y la manda por WebRTC; cada uno manda sus teclas.
@@ -15,7 +15,7 @@ import { sfx, locutor } from './sonido.js';
 
 const app = document.querySelector('#app');
 const COLOR_JUEGO = '#ff4a3a';
-const cuenta = await marco({ juego: 'Piña Final', color: COLOR_JUEGO, volver: '/pelea/' });
+const cuenta = await marco({ juego: 'Cada Lado Kombat', color: COLOR_JUEGO, volver: '/pelea/' });
 const ROSTER = NPCS.filter((n) => n.look?.modelo).map((n) => n.id);
 const foto = (id) => `/img/tienda/${id}.webp`;
 // Los luchadores salen solos de los personajes del club que tienen modelo 3D: si se suma uno nuevo, aparece acá.
@@ -117,10 +117,10 @@ const AYUDA_SOLO = '<kbd>A</kbd><kbd>D</kbd> moverse · <kbd>W</kbd> saltar · <
 
 // ---------------------------------------------------------------- menú
 function menu() {
-  document.title = 'Piña Final · cadalado';
+  document.title = 'Cada Lado Kombat · cadalado';
   app.innerHTML = `
   <div class="menu pf-menu">
-    <div class="menu-hero"><div><span class="etq">Pelea 2D con los personajes del club</span><h1>Piña <em>Final.</em></h1>
+    <div class="menu-hero"><div><span class="etq">Pelea 2D con los personajes del club</span><h1>Cada Lado <em>Kombat.</em></h1>
       <p>Piñas, patadas, combos, katanas, shurikens y bolas de fuego. En cada ronda te toca un elemento y un arma al azar. Al final, rematalo.</p>
       <div class="pf-chips"><span>1 contra 1</span><span>2 contra 2</span><span>Bots del club</span><span>Online con amigos</span></div></div></div>
     <section class="panel">
@@ -191,7 +191,7 @@ function menu() {
 // ---------------------------------------------------------------- selección de luchador (local)
 const seg = (nombre, op, valor, opciones) => `<div class="pf-grupo"><span>${nombre}</span><div class="pf-seg" data-op="${op}">${opciones.map(([v, t]) => `<button type="button" data-v="${v}" class="${String(v) === String(valor) ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
 function seleccion({ dos }) {
-  document.title = (dos ? '2 jugadores' : 'Contra bots') + ' · Piña Final';
+  document.title = (dos ? '2 jugadores' : 'Contra bots') + ' · Cada Lado Kombat';
   const conf = {
     modo: leer('pelea.modo', '1v1'), dif: Number(leer('pelea.dif', 1)), rondas: Number(leer('pelea.rondas', 3)), escenario: leer('pelea.escenario', 'azar'), tiempo: Number(leer('pelea.tiempo', 90)),
   };
@@ -359,7 +359,7 @@ async function pelearLocal({ luch, conf, dos, alVolver }) {
       <button data-a="sonido"><b>♪ Sonido</b><small>${leer('cadalado.audio', '') === 'silencio' ? 'Apagado' : 'Prendido'}</small></button>
       <button data-a="locutor"><b>🎙 Locutor</b><small>${leer('pelea.locutor', 'si') === 'no' ? 'Callado' : 'Habla'}</small></button>
       <button data-a="sangre"><b>🩸 Sangre</b><small>${leer('pelea.sangre', 'si') === 'no' ? 'Sin sangre' : 'Con sangre'}</small></button>
-      <a href="/pelea/" data-ir><b>↩ Salir</b><small>Volver al menú de Piña Final.</small></a></div></div>`;
+      <a href="/pelea/" data-ir><b>↩ Salir</b><small>Volver al menú de Cada Lado Kombat.</small></a></div></div>`;
     capa.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
       const a = b.dataset.a;
       if (a === 'seguir') { capa.classList.add('hidden'); pausa = false; }
@@ -381,7 +381,7 @@ async function pelearLocal({ luch, conf, dos, alVolver }) {
     capa.innerHTML = `<div class="pf-caja"><div class="pf-festejo"><b>${gana === null ? '¡Empate!' : dos ? `¡Ganó ${gana === 0 ? 'el Jugador 1' : 'el Jugador 2'}!` : yoGane ? '¡Ganaste!' : 'Perdiste…'}</b><span>${c.victorias[0]} a ${c.victorias[1]} en rondas</span></div>
       <div class="pf-opc"><button data-a="otra"><b>↻ Revancha</b><small>Los mismos luchadores, elementos nuevos.</small></button>
       <button data-a="elegir"><b>☰ Opciones</b><small>Volver a elegir modo, rondas y escenario.</small></button>
-      <a href="/pelea/" data-ir><b>↩ Menú</b><small>Volver al menú de Piña Final.</small></a></div></div>`;
+      <a href="/pelea/" data-ir><b>↩ Menú</b><small>Volver al menú de Cada Lado Kombat.</small></a></div></div>`;
     capa.querySelector('[data-a="otra"]').onclick = () => { capa.classList.add('hidden'); nueva(); };
     capa.querySelector('[data-a="elegir"]').onclick = alVolver;
   };
@@ -416,7 +416,7 @@ async function pelearLocal({ luch, conf, dos, alVolver }) {
 // ---------------------------------------------------------------- online
 function abrirSala(code) {
   let skinMandada = false;
-  document.title = `Piña Final ${code} · cadalado`;
+  document.title = `Cada Lado Kombat ${code} · cadalado`;
   document.body.classList.add('en-pelea');
   app.innerHTML = htmlPelea();
   const $ = (s) => app.querySelector(s);
@@ -471,7 +471,7 @@ function abrirSala(code) {
     onError: (m) => toast(m, true),
     onNoExiste: () => { toast('Esa sala no existe.', true); ir('/pelea/'); },
   });
-  recordar('pelea', `/pelea/sala/${code}`, `Piña Final ${code}`);
+  recordar('pelea', `/pelea/sala/${code}`, `Cada Lado Kombat ${code}`);
   $('[data-chat]').onsubmit = (e) => { e.preventDefault(); const i = e.target.querySelector('input'); if (i.value.trim()) sala.enviar({ t: 'chat', texto: i.value }); i.value = ''; i.blur(); };
   const abrirChat = (e) => { if (e.code === 'Enter' && !e.target.closest?.('input, select, textarea') && est?.fase !== 'pelea') { e.preventDefault(); $('[data-chat] input').focus(); } };
   addEventListener('keydown', abrirChat);

@@ -5,7 +5,7 @@ export const AFICHES = [
   ['Haxball','haxball-poster-chico.webp','ACÁ NO VALE ESTACIONAR EL ARCO'],
   ['Casino de Dobro','casino-poster-chico.webp','DOBRO DICE: UNA MÁS Y ME VOY'],
   ['Make it Meme','memes-poster-chico.webp','ESTE CARTEL TAMBIÉN ES UNA PLANTILLA'],
-  ['Piña Final','pelea-poster-chico.jpg','LAS PIÑAS SE REPARTEN EN LA ARENA'],
+  ['Cada Lado Kombat','pelea-poster-chico.jpg','LAS PIÑAS SE REPARTEN EN LA ARENA'],
   ['La Picada','picada-poster-chico.jpg','EL SEMÁFORO NO ES LA LARGADA'],
   ['El basket del club','basket-poster-chico.jpg','BUSCAMOS TRIPLES. NO MULTAS.'],
   ['La Canchita','futbol-poster-chico.jpg','EL PARTIDO SIGUE EN EL CLUB'],

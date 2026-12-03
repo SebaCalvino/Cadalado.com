@@ -1,4 +1,4 @@
-// Una pelea completa de Piña Final: rondas (al mejor de N), presentación, remate y festejo.
+// Una pelea completa de Cada Lado Kombat: rondas (al mejor de N), presentación, remate y festejo.
 // Puro (sin navegador). Lo corre la compu en el modo local o el anfitrión online; los demás reciben
 // `codificar(c)` unas 20 veces por segundo y lo dibujan.
 import { PASO, nuevoMundo, paso, sortearPoderes, ELEMENTOS, LISTA_ELEMENTOS, LISTA_ARMAS, LISTA_ATAQUES, ESTADOS } from './motor.js';

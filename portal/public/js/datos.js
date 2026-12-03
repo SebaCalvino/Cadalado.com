@@ -126,15 +126,15 @@ const TODOS_LOS_JUEGOS = [
   {
     id: 'pelea',
     rendimiento: 'pesado',
-    nombre: 'Piña Final',
+    nombre: 'Cada Lado Kombat',
     estado: 'disponible',
 
     url: '/pelea/',
     linea: 'Pelea 2D con los personajes del club: combos, katanas, shurikens y poderes. En cada ronda te toca un elemento al azar.',
     datos: [['Jugadores', '1v1 o 2v2'], ['Rivales', 'Bots o amigos'], ['Pelea', 'Al mejor de 3']],
     color: '#ff4a3a',
-    captura: '/img/pelea-poster-chico.jpg?v=4',
-    poster: '/img/pelea-poster.jpg?v=4',
+    captura: '/img/pelea-poster-chico.jpg?v=5',
+    poster: '/img/pelea-poster.jpg?v=5',
     lobby: '/api/pelea/lobby',
     formato: 'salas',
   },

@@ -1,4 +1,4 @@
-// Tests de Piña Final: el motor de pelea, las rondas, la red y la sala del servidor.
+// Tests de Cada Lado Kombat: el motor de pelea, las rondas, la red y la sala del servidor.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { nuevoMundo, paso, pensarBot, sortearPoderes, ELEMENTOS, ARMAS, PASO } from '../public/js/motor.js';

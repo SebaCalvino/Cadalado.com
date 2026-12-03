@@ -1,5 +1,5 @@
 // La Canchita (fútbol 5 a 8): el servidor lleva la sala (equipos, personaje de cada uno, bots, formato y resultado).
-// El partido lo simula el navegador del anfitrión y lo manda por WebRTC (como el haxball y Piña Final).
+// El partido lo simula el navegador del anfitrión y lo manda por WebRTC (como el haxball y Cada Lado Kombat).
 import { crearJuego, idPublico } from '../../../shared/salas.js';
 import { registrarPartida } from '../../../shared/cuenta.js';
 import { premiar, avisoPremios } from '../../../shared/premios.js';
