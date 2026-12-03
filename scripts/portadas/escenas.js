@@ -1,6 +1,7 @@
 // Las portadas de cada juego: qué personajes salen, en qué pose, con qué luces y con qué título.
 // Coordenadas "de pantalla" (ver herramientas.js): x a la derecha, y arriba, z negativo hacia la cámara.
 import * as H from '/__portada/herramientas.js';
+import { modeloArma } from '/royale/js/modelos.js';
 
 // ---------------------------------------------------------------- dibujo 2D de fondo (helpers)
 const rnd = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -185,48 +186,152 @@ export const ESCENAS = {
   },
 
   // ================================================================ BATTLE SHMITZ
+  // Una partida en su punto más caliente: la tormenta violeta se cierra, uno apunta a cámara con el rifle,
+  // otra cruza corriendo con la escopeta, atrás una pared de madera recién construida, un cofre dorado
+  // abierto, gente cayendo en paracaídas y el colectivo cruzando el cielo.
   royale: {
-    fondo: 'linear-gradient(180deg,#1d6fd6 0%,#4aa6ff 38%,#a8dcff 68%,#eaf7ff 100%)',
-    grade: 'linear-gradient(180deg, rgba(255,220,120,.18), rgba(120,40,200,.10))',
-    exposicion: 1.2,
-    camara: { pos: [0, 0.6, -9.8], mira: [0, 2.0, 0], fov: 40 },
+    fondo: 'linear-gradient(180deg,#1b5fc9 0%,#3f97f0 34%,#8fd0ff 60%,#ffe2a8 78%,#ffb46b 100%)',
+    grade: 'linear-gradient(180deg, rgba(255,210,120,.16), rgba(140,40,220,.12))',
+    exposicion: 1.15,
+    camara: { pos: [0, 0.9, -8.4], mira: [0, 2.05, 0], fov: 44 },
     decor(c, W, Hh) {
-      brillo(c, 1300, 110, 520, 'rgba(255,245,200,.95)');
-      // isla abajo y tormenta violeta en los costados
-      const g = c.createLinearGradient(0, 650, 0, 900); g.addColorStop(0, 'rgba(60,150,80,0)'); g.addColorStop(0.35, '#3c9a52'); g.addColorStop(1, '#1d5a34'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 900); c.lineTo(0, 760); c.quadraticCurveTo(400, 640, 800, 700); c.quadraticCurveTo(1200, 650, 1600, 740); c.lineTo(1600, 900); c.fill();
-      const r = rnd(8); for (let i = 0; i < 70; i++) { const x = r() * 1600, y = 730 + r() * 150; c.fillStyle = ['#d9d2c0', '#b9b2a2', '#e8dfc8'][i % 3]; c.fillRect(x, y, 14 + r() * 26, 10 + r() * 18); }
-      for (const [x0, sg] of [[0, 1], [1600, -1]]) { const t = c.createLinearGradient(x0, 0, x0 + sg * 420, 0); t.addColorStop(0, 'rgba(120,30,190,.85)'); t.addColorStop(1, 'rgba(120,30,190,0)'); c.fillStyle = t; c.fillRect(Math.min(x0, x0 + sg * 420), 0, 420, 900); }
-      lineasVelocidad(c, 800, 380, 120, 120, 1000, '#ffffff', 0.35, 2, 6);
+      brillo(c, 1240, 170, 560, 'rgba(255,240,190,.95)');
+      rayos(c, 1240, 170, 22, 1500, 'rgba(255,245,210,1)', 0.08, 0.06, 0.2);
+      // la tormenta: una pared violeta con rayos del lado derecho
+      const t = c.createLinearGradient(1600, 0, 1060, 0); t.addColorStop(0, 'rgba(110,20,190,.95)'); t.addColorStop(0.55, 'rgba(150,50,230,.55)'); t.addColorStop(1, 'rgba(150,50,230,0)');
+      c.fillStyle = t; c.fillRect(1060, 0, 540, 900);
+      c.strokeStyle = '#f2d6ff'; c.lineWidth = 3; c.shadowColor = '#d58bff'; c.shadowBlur = 18;
+      for (const [x0, y0] of [[1470, 40], [1390, 120]]) { c.beginPath(); let x = x0, y = y0; c.moveTo(x, y); for (let k = 0; k < 7; k++) { x += (k % 2 ? 22 : -30); y += 52; c.lineTo(x, y); } c.stroke(); }
+      c.shadowBlur = 0;
+      // cerros lejanos y el pueblo de la isla
+      c.fillStyle = '#7fb6d8'; c.beginPath(); c.moveTo(0, 600); c.quadraticCurveTo(260, 470, 520, 560); c.quadraticCurveTo(760, 500, 980, 580); c.quadraticCurveTo(1240, 500, 1600, 590); c.lineTo(1600, 900); c.lineTo(0, 900); c.fill();
+      c.fillStyle = '#5f9a6f'; c.beginPath(); c.moveTo(0, 650); c.quadraticCurveTo(320, 570, 640, 630); c.quadraticCurveTo(980, 580, 1600, 650); c.lineTo(1600, 900); c.lineTo(0, 900); c.fill();
+      const r = rnd(4); for (let i = 0; i < 16; i++) { const x = 560 + i * 34 + r() * 10, h = 22 + r() * 46; c.fillStyle = ['#c7b79c', '#b39a7a', '#d8cbb0'][i % 3]; c.fillRect(x, 640 - h, 26 + r() * 10, h); c.fillStyle = '#8c4b3a'; c.beginPath(); c.moveTo(x - 4, 640 - h); c.lineTo(x + 16, 626 - h); c.lineTo(x + 38, 640 - h); c.fill(); }
+      // humo de una explosión a la izquierda
+      brillo(c, 250, 560, 260, 'rgba(255,150,40,.85)'); brillo(c, 250, 560, 120, 'rgba(255,240,180,1)');
+      for (let i = 0; i < 7; i++) brillo(c, 240 + i * 22, 470 - i * 55, 120 + i * 18, 'rgba(70,60,80,.55)', 0.6 - i * 0.06);
     },
     luces(L, e) {
-      L.luz(e, 'hemi', '#ffffff', 1.25, 0, 6, 0, { suelo: '#7aa8d8' });
-      L.luz(e, 'dir', '#fff1c8', 3.0, 5, 8, -6);
-      L.luz(e, 'dir', '#9ad0ff', 1.2, -6, 2, -4);
+      L.luz(e, 'hemi', '#ffffff', 1.3, 0, 6, 0, { suelo: '#5e8f4e' });
+      L.luz(e, 'dir', '#fff0c8', 3.2, 6, 8, -6);
+      L.luz(e, 'dir', '#c98bff', 1.6, 8, 3, 2);
+      L.luz(e, 'punto', '#ff9a3a', 30, -7, 2, 4, { dist: 14 });
     },
     props(L, e) {
-      L.nube(e, -7.4, -3.4, 9, 3.2); L.nube(e, 7.8, -3.6, 11, 3.6); L.nube(e, 0.5, -6.2, 8, 4.4); L.nube(e, -3, 7.0, 24, 4); L.nube(e, 8, 5.4, 26, 3.4);
-      L.colectivo(e, -7.0, 4.6, 12, 0.8, 0.85);
-      L.paracaidas(e, '#e53935', 1.6, 0.0, -0.4, 1.35, 0);
-      L.paracaidas(e, '#1e88e5', -3.6, 0.9, 3.2, 1.05, 0.2);
-      L.paracaidas(e, '#fdd835', 4.2, 1.2, 4.0, 1.0, -0.2);
-      L.paracaidas(e, '#43a047', -7.0, -0.6, 6.6, 0.9, 0.3);
-      L.chispas(e, 120, '#ffffff', [-7, 7], [-3, 7], [-6, 14], 0.1, 0.8, 21);
+      const T = L.THREE;
+      // pasto
+      const pasto = L.tex(512, 512, (c, w, h) => { c.fillStyle = '#3f9a3f'; c.fillRect(0, 0, w, h); const r = rnd(12); for (let i = 0; i < 9000; i++) { c.fillStyle = `hsl(${92 + r() * 30},${45 + r() * 20}%,${30 + r() * 22}%)`; c.fillRect(r() * w, r() * h, 2, 3 + r() * 6); } });
+      pasto.wrapS = pasto.wrapT = T.RepeatWrapping; pasto.repeat.set(10, 10);
+      L.plano(e, 80, 60, new T.MeshStandardMaterial({ map: pasto, roughness: 0.95 }), 0, 0, 18, -Math.PI / 2);
+      // matas de pasto alto adelante
+      const r = rnd(31);
+      for (let i = 0; i < 260; i++) { const x = -9 + r() * 18, z = -4 + r() * 7, h = 0.25 + r() * 0.45; L.plano(e, 0.07, h, L.mat(`hsl(${95 + r() * 25},55%,${32 + r() * 18}%)`, { side: T.DoubleSide }), x, h / 2, z, 0, r() * 3, (r() - 0.5) * 0.5); }
+      // pared de madera recién construida (tablones) detrás del héroe
+      const madera = L.tex(256, 256, (c, w, h) => { for (let k = 0; k < 8; k++) { c.fillStyle = ['#a8743f', '#94632f', '#b9834a', '#8a5a2a'][k % 4]; c.fillRect(0, k * 32, w, 31); c.fillStyle = 'rgba(60,35,15,.5)'; c.fillRect(0, k * 32 + 30, w, 2); for (let n = 0; n < 3; n++) c.fillRect(30 + n * 90 + (k % 2) * 40, k * 32 + 14, 4, 4); } c.strokeStyle = '#5a3a18'; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10); c.beginPath(); c.moveTo(10, 10); c.lineTo(w - 10, h - 10); c.stroke(); });
+      const pm = new T.MeshStandardMaterial({ map: madera, roughness: 0.8 });
+      for (const [x, y, z, ry] of [[5.0, 1.25, 7.0, -0.45], [7.2, 1.25, 8.2, -0.45], [9.6, 1.25, 9.4, -0.3]]) L.caja(e, 2.5, 2.5, 0.2, pm, x, y, z, ry);
+      L.caja(e, 2.7, 0.2, 2.7, pm, 8.0, 2.55, 8.8, -0.45);
+      // cofre dorado abierto con su brillo
+      L.glow(e, '#ffcf4a', 4.5, -3.4, 0.9, 7.2, 0.9); L.haz(e, '#ffd76a', 1.4, 7, -3.4, 3.4, 7.4, 0, 0.45);
+      const oro = L.mat('#e8b33b', { emissive: '#ffb020', emissiveIntensity: 0.5, metalness: 0.6, roughness: 0.3 }), mad = L.mat('#7a4a26');
+      L.caja(e, 1.3, 0.7, 0.9, mad, -3.4, 0.35, 7.2, 0.3); L.caja(e, 1.36, 0.1, 0.94, oro, -3.4, 0.72, 7.2, 0.3);
+      const tapa = L.caja(e, 1.3, 0.32, 0.9, mad, -3.4, 1.1, 7.55, 0.3); tapa.rotation.x = -1.1;
+      L.chispas(e, 60, '#ffe08a', [-4.4, -2.4], [0.6, 3.5], [6.6, 8], 0.12, 0.9, 13);
+      // explosión a la izquierda, atrás
+      L.glow(e, '#ff8a2a', 9, -8.5, 2.2, 14, 0.9); L.glow(e, '#fff2c0', 4, -8.5, 2.0, 13.6, 1);
+      L.chispas(e, 90, '#ffb347', [-11, -6], [0.5, 6], [12, 15], 0.18, 0.9, 17);
+      // cielo: nubes, colectivo y paracaídas
+      L.nube(e, -14, 15, 60, 3.2); L.nube(e, 6, 19, 70, 3.8); L.nube(e, -2, 12.5, 64, 2.4);
+      L.colectivo(e, -2.5, 24, 44, 1.15, 1.2);
+      L.paracaidas(e, '#ff6b5b', -1.4, 4.6, 12, 1.0, 0.3);
+      L.paracaidas(e, '#7aa2ff', 2.6, 7.2, 18, 1.0, -0.2);
+      L.paracaidas(e, '#c5f04a', -5.6, 8.4, 22, 0.9, 0.2);
+      L.chispas(e, 120, '#ffffff', [-9, 9], [0.5, 8], [-2, 16], 0.06, 0.6, 21);
     },
     personajes: [
-      { id: 'brunorot', x: 1.6, y: 0.0, z: -0.4, esc: 1.35, anim: 'g-salto', t: 0.35, rot: -0.15 },
-      { id: 'ferchus', x: -3.6, y: 0.9, z: 3.2, esc: 1.05, anim: 'g-salto', t: 0.4, rot: 0.3 },
-      { id: 'maica', x: 4.2, y: 1.2, z: 4.0, esc: 1.0, anim: 'g-salto', t: 0.45, rot: -0.3 },
-      { id: 'alfred', x: -7.0, y: -0.6, z: 6.6, esc: 0.9, anim: 'g-salto', t: 0.3, rot: 0.2 },
-      { id: 'paloma', x: 6.4, y: 2.4, z: 8, esc: 2.1, anim: 'g-salto', t: 0.4, rot: -0.3 },
+      { id: 'brunorot', x: 2.3, y: 0, z: -2.6, esc: 1.55, anim: 'apunta', t: 0.6, rot: -0.55, arma: 'rifle', rareza: '#ffb020' },
+      { id: 'maica', x: -0.9, y: 0, z: 1.2, esc: 1.15, anim: 'corre', t: 0.18, rot: -0.35, arma: 'escopeta', rareza: '#b45cff' },
+      { id: 'ferchus', x: 8.0, y: 2.65, z: 8.8, esc: 1.05, anim: 'dispara', t: 0.3, rot: 0.9, arma: 'subfusil', rareza: '#3fa9ff' },
+      { id: 'dobro', x: -4.4, y: 0, z: 7.6, esc: 1.0, anim: 'festeja', t: 0.5, rot: -0.3 },
+      { id: 'teo', x: -1.4, y: 4.6, z: 12, esc: 1.0, anim: 'g-salto', t: 0.4, rot: 0.3 },
+      { id: 'vicky', x: 2.6, y: 7.2, z: 18, esc: 1.0, anim: 'g-salto', t: 0.45, rot: -0.2 },
+      { id: 'paloma', x: -5.6, y: 8.4, z: 22, esc: 0.9, anim: 'g-salto', t: 0.35, rot: 0.2 },
     ],
+    despues(L, e, personas) {
+      for (const { q, p } of personas) {
+        if (!q.arma) continue;
+        const mano = new L.THREE.Group(); mano.position.set(0.27, 1.02, -0.36); p.grupo.add(mano);
+        const m = modeloArma(q.arma, q.rareza); m.scale.setScalar(0.055); m.position.set(0, 0, -0.05); mano.add(m);
+        if (q.anim === 'dispara') L.glow(mano, '#ffd27a', 0.9, 0, 0.05, -0.8, 1);
+      }
+    },
     titulo: { x: 70, abajo: 58, lineas: [
-      { txt: 'Battle', tam: 100, grad: 'to bottom,#ffffff,#ffe58a', ext: '#082a6a', prof: 9 },
-      { txt: 'Shmitz', tam: 205, grad: 'to bottom,#fff7b0,#ffc400 55%,#ff8a00', ext: '#06235e', prof: 14 },
+      { txt: 'Battle', tam: 100, grad: 'to bottom,#ffffff,#ffe58a', ext: '#3a0f6a', prof: 9 },
+      { txt: 'Shmitz', tam: 205, grad: 'to bottom,#fff7b0,#ffc400 55%,#ff8a00', ext: '#2a0a52', prof: 14 },
     ] },
     textos: [
       { clase: 'peque', html: 'cadalado presenta', x: 74, y: 44, estilo: 'color:#ffffff' },
-      { clase: 'lema', html: 'Saltá del colectivo. Que gane el último en pie.', x: 76, y: 516, estilo: 'color:#ffffff' },
-      { clase: 'sello', html: '1 de 100 · la tormenta se cierra', x: 960, y: 838, estilo: 'color:#ffe58a;font-size:20px' },
+      { clase: 'lema', html: 'Saltá del colectivo.<br>Que gane el último en pie.', x: 76, y: 82, estilo: 'color:#ffffff' },
+      { clase: 'sello', html: 'la tormenta se cierra', x: 1180, y: 838, estilo: 'color:#f2d6ff;font-size:20px' },
+    ],
+  },
+  // ================================================================ CADADASH
+  // Neón y ritmo: el cubo con la cara de Bruno sale volando sobre los pinches, deja una estela de
+  // cuadraditos y atrás pulsan las barras de la música. Abajo, otras caras del club esperando su turno.
+  cadadash: {
+    fondo: 'linear-gradient(180deg,#0a0626 0%,#1a0c52 38%,#3a1272 62%,#0d5560 100%)',
+    grade: 'linear-gradient(180deg, rgba(57,228,212,.10), rgba(255,60,170,.14))',
+    decor(c, W, Hh) {
+      const piso = 690;
+      estrellas(c, W, Hh, 160, 420, 9);
+      // sol de neón con franjas
+      const sx = 1130, sy = 330, sr = 250;
+      c.save(); c.beginPath(); c.arc(sx, sy, sr, 0, 7); c.clip();
+      const gs = c.createLinearGradient(0, sy - sr, 0, sy + sr); gs.addColorStop(0, '#ffe66b'); gs.addColorStop(0.5, '#ff6ab0'); gs.addColorStop(1, '#7a2cff'); c.fillStyle = gs; c.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);
+      c.fillStyle = '#1a0c52'; for (let k = 0; k < 9; k++) { const y = sy + 20 + k * 26; c.fillRect(sx - sr, y, sr * 2, 4 + k * 2.2); }
+      c.restore(); brillo(c, sx, sy, 420, 'rgba(255,90,180,.35)');
+      // barras de la música (ecualizador) detrás de la ciudad
+      const r = rnd(17);
+      for (let i = 0; i < 64; i++) { const x = i * 25 + 2, h = 40 + Math.pow(r(), 1.6) * 260; const g = c.createLinearGradient(0, piso - h, 0, piso); g.addColorStop(0, 'rgba(57,228,212,.85)'); g.addColorStop(1, 'rgba(57,228,212,.05)'); c.fillStyle = g; c.globalAlpha = 0.35; c.fillRect(x, piso - 40 - h, 16, h); }
+      c.globalAlpha = 1;
+      // edificios en silueta
+      for (const [capa, color, alto] of [[0, '#1d1450', 180], [1, '#130d3a', 120]]) {
+        const q = rnd(30 + capa); let x = 0;
+        while (x < W) { const w = 60 + q() * 90, h = alto * (0.4 + q()); c.fillStyle = color; c.fillRect(x, piso - h, w, h); c.fillStyle = capa ? 'rgba(57,228,212,.35)' : 'rgba(255,106,176,.3)'; for (let y = piso - h + 14; y < piso - 10; y += 22) for (let wx = x + 10; wx < x + w - 14; wx += 20) if (q() < 0.45) c.fillRect(wx, y, 8, 5); x += w + 4; }
+      }
+      // piso: línea de neón y grilla en perspectiva
+      c.fillStyle = '#0b0a24'; c.fillRect(0, piso, W, Hh - piso);
+      c.strokeStyle = 'rgba(57,228,212,.45)'; c.lineWidth = 2;
+      for (let i = -24; i <= 24; i++) { c.beginPath(); c.moveTo(W / 2 + i * 40, piso); c.lineTo(W / 2 + i * 190, Hh); c.stroke(); }
+      for (let k = 1; k < 8; k++) { const y = piso + Math.pow(k / 7, 1.8) * (Hh - piso); c.globalAlpha = 0.25 + k * 0.08; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+      c.globalAlpha = 1;
+      c.shadowColor = '#39e4d4'; c.shadowBlur = 24; c.fillStyle = '#39e4d4'; c.fillRect(0, piso - 3, W, 6); c.shadowBlur = 0;
+      // pinches, bloques y un resorte
+      const pinche = (x, tam = 70) => { c.save(); c.shadowColor = '#ff3fa4'; c.shadowBlur = 22; c.fillStyle = '#1a0830'; c.strokeStyle = '#ff6ab0'; c.lineWidth = 5; c.beginPath(); c.moveTo(x, piso - 3); c.lineTo(x + tam / 2, piso - 3 - tam); c.lineTo(x + tam, piso - 3); c.closePath(); c.fill(); c.stroke(); c.restore(); };
+      const bloque = (x, y, w, h) => { c.save(); c.shadowColor = '#39e4d4'; c.shadowBlur = 20; c.fillStyle = '#10264a'; c.strokeStyle = '#39e4d4'; c.lineWidth = 5; c.fillRect(x, y, w, h); c.strokeRect(x, y, w, h); c.globalAlpha = 0.35; c.strokeStyle = '#8ffcf0'; c.lineWidth = 2; for (let k = 18; k < w; k += 36) { c.strokeRect(x + k - 10, y + 12, 20, 20); } c.restore(); };
+      pinche(620); pinche(692); pinche(764);
+      bloque(1180, piso - 90, 110, 90); bloque(1290, piso - 180, 110, 180); bloque(1400, piso - 270, 230, 270);
+      pinche(1000, 60); pinche(1062, 60);
+      c.save(); c.shadowColor = '#ffe66b'; c.shadowBlur = 26; c.fillStyle = '#ffe66b'; c.beginPath(); c.ellipse(530, piso - 3, 44, 22, 0, Math.PI, 0); c.fill(); c.restore();
+      // aros para saltar en el aire
+      for (const [x, y, col] of [[870, 250, '#ffe66b'], [1290, 380, '#ff6ab0']]) { c.save(); c.shadowColor = col; c.shadowBlur = 30; c.strokeStyle = col; c.lineWidth = 8; c.beginPath(); c.arc(x, y, 34, 0, 7); c.stroke(); c.globalAlpha = 0.35; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 54, 0, 7); c.stroke(); c.restore(); }
+      // estela: el salto del cubo, desde el resorte
+      c.save(); for (let k = 0; k < 22; k++) { const t = k / 21, x = 530 + t * 440, y = piso - 20 - t * 330 - Math.sin(t * Math.PI) * 150; c.globalAlpha = 0.15 + t * 0.6; c.fillStyle = k % 2 ? '#39e4d4' : '#8ffcf0'; c.shadowColor = '#39e4d4'; c.shadowBlur = 14; const s = 10 + t * 18; c.fillRect(x - s / 2, y - s / 2, s, s); } c.restore();
+      lineasVelocidad(c, 1000, 330, 70, 260, 900, '#8ffcf0', 0.25, 2, 4);
+    },
+    personajes: [],
+    html: [
+      '<div style="left:905px;top:190px;width:250px;height:250px;transform:rotate(18deg);z-index:4;border:8px solid #fff;box-shadow:0 0 0 6px #39e4d4,0 0 60px 12px rgba(57,228,212,.75),0 30px 60px rgba(0,0,0,.6);background:#39e4d4 url(/img/personajes/brunorot.webp) center 18%/128% no-repeat"></div>',
+      ...[['maica', '#ff6ab0'], ['dobro', '#ffe66b'], ['ferchus', '#7aa2ff'], ['vicky', '#c5f04a']].map(([id, col], k) => `<div style="left:${1010 + k * 132}px;top:752px;width:104px;height:104px;z-index:4;border:5px solid #fff;box-shadow:0 0 0 4px ${col},0 0 30px ${col};background:${col} url(/img/personajes/${id}.webp) center 18%/128% no-repeat"></div>`),
+    ],
+    titulo: { x: 70, abajo: 70, lineas: [
+      { txt: 'Cada', tam: 150, grad: 'to bottom,#ffffff,#bffcf4', ext: '#0b5a63', prof: 10 },
+      { txt: 'Dash', tam: 210, grad: 'to bottom,#8ffcf0,#39e4d4 50%,#ff6ab0', ext: '#3a0f5a', prof: 14, margen: -8 },
+    ] },
+    textos: [
+      { clase: 'peque', html: 'cadalado presenta', x: 74, y: 44, estilo: 'color:#bffcf4' },
+      { clase: 'lema', html: 'Saltá al ritmo.<br>Un toque, un salto.', x: 76, y: 82, estilo: 'color:#ffffff' },
+      { clase: 'sello', html: '3 pistas · las caras del club', x: 1010, y: 718, estilo: 'color:#bffcf4;font-size:18px' },
     ],
   },
 
