@@ -1,5 +1,29 @@
-<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#141413"><title>CadaDash · cadalado</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="./dash.css"></head>
-<body><header><a href="/" class="brand"><img src="/marca.svg" alt="">cadalado</a><span class="sep"></span><b>CadaDash</b><button id="sound" aria-pressed="true">Sonido activo</button></header>
-<main><section id="stage" aria-label="Pista de CadaDash"><canvas aria-label="Pista de obstáculos. Saltá con espacio o tocando la pista."></canvas><div id="hud"><span id="attempt"></span><progress id="bar" max="100" value="0"></progress><b id="pct">0%</b><button id="pause" aria-label="Pausar partida">Ⅱ</button></div>
-<section id="panel"><h1>Cada<span>Dash</span></h1><p id="message">Saltá al ritmo. Mantené pulsado para encadenar saltos.</p><div id="choices"><label>Pista<select id="track"></select></label><label>Personaje<select id="skin"></select></label></div><p id="record"></p><div class="buttons"><button id="play">Jugar</button><button id="menu" hidden>Elegir pista</button></div></section></section>
-<footer><span><kbd>Espacio</kbd> / <kbd>↑</kbd> / tocar para saltar</span><span>Nave · mantené para subir, soltá para bajar</span><span><kbd>Esc</kbd> Pausa</span></footer></main><script type="module" src="./dash.js"></script></body></html>
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#131522"><title>CadaDash · cadalado</title>
+  <link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="./dash.css">
+</head>
+<body>
+<header><a href="/" class="brand"><img src="/marca.svg" alt="">cadalado</a><b>CadaDash</b><button id="sound" aria-pressed="true">Sonido activo</button></header>
+<main>
+  <section id="stage" aria-label="Pista de CadaDash">
+    <canvas id="game" tabindex="-1" aria-label="Pista. Usá espacio, flecha arriba o tocá para jugar."></canvas>
+    <div id="hud" hidden><span id="attempt"></span><progress id="bar" aria-label="Pista completada" max="100" value="0"></progress><span id="coins" title="Monedas de este intento"></span><b id="pct">0%</b><button id="pause" aria-label="Pausar partida">Ⅱ</button></div>
+    <div id="guide" hidden></div>
+    <div id="tools" hidden><button id="mark">Guardar punto</button><button id="back">Quitar punto</button><span id="points"></span></div>
+    <section id="panel">
+      <h1>Cada<span>Dash</span></h1><p id="message"></p>
+      <div id="choices">
+        <label>Pista<select id="track"></select></label>
+        <label class="character"><canvas id="head" width="72" height="72" aria-hidden="true"></canvas><span>Cara del club<select id="skin"></select></span></label>
+      </div>
+      <p id="record"></p>
+      <div class="buttons"><button id="play">Jugar</button><button id="practice">Practicar</button><button id="menu" hidden>Elegir pista</button></div>
+    </section>
+  </section>
+  <footer><span><kbd>Espacio</kbd> / <kbd>↑</kbd> / tocar para jugar</span><span>Orbe amarillo · volvé a tocar en el aire</span><span><kbd>Esc</kbd> Pausa</span></footer>
+</main>
+<script type="module" src="./dash.js"></script>
+</body></html>
