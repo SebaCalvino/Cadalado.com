@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handle } from '../club-api.js';
 import { getStore } from '../store.js';
-import { anotarSemana, sacarHorasInactivas, cerrarSemana, coronarLeyenda, verificarSalon, verPodio, premiosNuevos, semanaDe, inicioSemana, finSemana, PREMIOS_SEMANA } from '../podio.js';
+import { anotarSemana, sacarHorasInactivas, tiempoRespaldado, DESDE_TIEMPO, ESPERA_SEG, TOPE_PARTIDA, cerrarSemana, coronarLeyenda, verificarSalon, verPodio, premiosNuevos, semanaDe, inicioSemana, finSemana, PREMIOS_SEMANA } from '../podio.js';
 import { saldo, quien } from '../../games/casino/lib/fichas.js';
 
 function cliente(ip) {
@@ -111,23 +111,40 @@ test('horas de juego: una pestaña abierta sin nadie no suma (solo cuenta con ac
   assert.equal(cuentaTiempo({ ping: 1, act: 1 }, 0, t), false, 'la primera vez que aparece no cuenta');
 });
 
-test('podio: arreglo de una vez, a la cuenta con la pestaña abierta se le sacan las horas del casino', async () => {
+test('podio: arreglo de una vez, se saca el casino y el tiempo de pestaña abierta que no respaldan las partidas', async () => {
+  const desde = DESDE_TIEMPO;
+  const hist = [
+    ...Array.from({ length: 24 }, () => ({ juego: 'haxball', resultado: 'victoria', fecha: desde + 3600_000 })),
+    ...Array.from({ length: 4 }, () => ({ juego: 'picada', resultado: 'derrota', fecha: desde + 3600_000 })),
+    { juego: 'picada', resultado: 'victoria', fecha: desde - 86400_000 },
+  ];
+  const n = tiempoRespaldado({ haxball: '10286', picada: '1409', casino: '252', memes: '100' }, hist, desde);
+  assert.equal(n.casino, 0, 'el casino no se puede comprobar');
+  assert.equal(n.haxball, ESPERA_SEG + 24 * TOPE_PARTIDA.haxball, 'se recorta a lo que respaldan las partidas');
+  assert.equal(n.picada, ESPERA_SEG + 4 * TOPE_PARTIDA.picada, 'las partidas de antes de medir no cuentan');
+  assert.equal(n.memes, 100, 'un rato corto esperando en una sala queda');
+  const honesto = tiempoRespaldado({ haxball: '2942' }, Array.from({ length: 29 }, () => ({ juego: 'haxball', resultado: 'victoria', fecha: desde + 1 })), desde);
+  assert.equal(honesto.haxball, 2942, 'el que juega de verdad no pierde nada');
+  const lleno = tiempoRespaldado({ haxball: '9000', casino: '50' }, Array.from({ length: 100 }, () => ({ juego: 'truco', resultado: 'victoria', fecha: desde + 1 })), desde);
+  assert.deepEqual(lleno, { haxball: 9000, casino: 0 }, 'con el historial lleno no se recorta (faltan partidas viejas)');
+});
+
+test('podio: el arreglo corre una sola vez y baja la semana lo que se sacó', async () => {
   const api = cliente('31.9.9.9');
   const usuario = 'inact' + rnd();
   await api('POST', '/registro', { usuario, nombre: 'Inact', clave: 'clave123' });
   const id = (await api('GET', '/yo')).data.usuario.id;
   const s = getStore();
   await s.hset(`tiempo:${id}`, 'casino', '30000');
-  await s.hset(`tiempo:${id}`, 'picada', '120');
   await s.hset(`tiempo:${id}`, 'haxball', '121');
-  await anotarSemana(id, 30241);
+  await anotarSemana(id, 30121);
   const marca = 'arreglo:prueba:' + rnd();
-  await sacarHorasInactivas([usuario], marca);
+  await sacarHorasInactivas(marca);
   const t = await s.hgetall(`tiempo:${id}`);
   assert.equal(Number(t.casino), 0);
-  assert.equal(Number(t.picada), 120, 'lo que jugó de verdad queda');
-  assert.equal(Number((await s.hgetall(`tsem:${semanaDe()}`))[id]), 241, 'la semana queda con lo de los otros juegos');
+  assert.equal(Number(t.haxball), 121, 'lo corto queda');
+  assert.equal(Number((await s.hgetall(`tsem:${semanaDe()}`))[id]), 121, 'la semana baja lo mismo');
   await s.hset(`tiempo:${id}`, 'casino', '50');
-  await sacarHorasInactivas([usuario], marca);
+  await sacarHorasInactivas(marca);
   assert.equal(Number((await s.hgetall(`tiempo:${id}`)).casino), 50, 'corre una sola vez');
 });

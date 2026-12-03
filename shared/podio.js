@@ -8,7 +8,7 @@
 // Los verificados (verde o azul) pueden elegir el color de su nombre desde el perfil.
 // No hay reloj que cierre la semana: la primera consulta después del cierre paga una sola vez (setNX).
 import { getStore } from './store.js';
-import { fichaChica } from './cuenta.js';
+import { fichaChica, historial } from './cuenta.js';
 
 const ARG = 3 * 3_600_000; // Argentina: UTC-3
 const DIA = 86_400_000;
@@ -162,24 +162,49 @@ export async function cerrarSiToca(ahora = Date.now()) {
 const persona = (x, i, extra = {}) => ({ puesto: i + 1, ...fichaChica(x.u), seg: x.seg, yo: false, ...extra });
 
 // Arreglo de una sola vez (3/12/2026): hasta ese día cualquier pestaña abierta en una sala sumaba horas, aunque
-// nadie la tocara. A estas cuentas se les sacan las horas del casino (pestaña abierta sin jugar): su total del casino
-// queda en 0 y la semana queda con lo que jugaron en los otros juegos.
-const INACTIVOS = ['toto.exe'];
+// nadie la tocara. Se recorta el tiempo de todas las cuentas a lo que se puede respaldar con partidas:
+// - el casino no anota partidas, así que su tiempo no se puede comprobar: queda en 0 para todos;
+// - en el resto, como mucho 5 minutos de espera por juego más un tope por cada partida jugada desde que se
+//   empezó a medir el tiempo (los que juegan de verdad andan entre medio minuto y dos por partida).
+// La semana baja lo mismo que se sacó. Si el historial está lleno y no llega hasta el inicio, no se recorta ese
+// juego (faltan partidas viejas), salvo el casino.
+export const DESDE_TIEMPO = Date.parse('2026-12-01T22:00:00Z');
+export const ESPERA_SEG = 5 * 60;
+export const TOPE_PARTIDA = { haxball: 240, picada: 240, carrera: 240, futbol: 300, royale: 360, memes: 480, basket: 480, pelea: 300, truco: 900, ajedrez: 1800, chessort: 1800 };
+const TOPE_OTRO = 600;
+export function tiempoRespaldado(tiempo, hist, desde = DESDE_TIEMPO) {
+  const completo = hist.length < 100 || hist.some((h) => (h.fecha || 0) < desde);
+  const partidas = {};
+  for (const h of hist) if ((h.fecha || 0) >= desde && h.resultado !== 'abortada') partidas[h.juego] = (partidas[h.juego] || 0) + 1;
+  const nuevo = {};
+  for (const [juego, v] of Object.entries(tiempo)) {
+    const seg = Number(v) || 0;
+    if (juego === 'casino') nuevo[juego] = 0;
+    else if (!completo) nuevo[juego] = seg;
+    else nuevo[juego] = Math.min(seg, ESPERA_SEG + (partidas[juego] || 0) * (TOPE_PARTIDA[juego] ?? TOPE_OTRO));
+  }
+  return nuevo;
+}
+
 const arreglosListos = new Set();
-export async function sacarHorasInactivas(usuarios = INACTIVOS, marca = 'arreglo:inactivos:2026-12-03') {
+export async function sacarHorasInactivas(marca = 'arreglo:inactivos-todos:2026-12-03') {
   if (arreglosListos.has(marca)) return;
   const s = getStore();
   if (!(await s.setNX(marca, String(Date.now()), 3650 * 86400 * 1000))) { arreglosListos.add(marca); return; }
   try {
-    for (const usuario of usuarios) {
-      const uid = await s.get(`uname:${usuario}`);
-      if (!uid) continue;
-      const k = `tiempo:${uid}`, t = await s.hgetall(k);
-      if (!(Number(t.casino) > 0)) continue;
-      await s.hset(k, 'casino', '0', 400 * 86400);
-      const otros = Object.entries(t).filter(([j]) => j !== 'casino').reduce((a, [, v]) => a + (Number(v) || 0), 0);
-      const ks = kSemana(semanaDe()), ya = Number((await s.hgetall(ks))[uid]) || 0;
-      if (ya > otros) await s.hset(ks, uid, String(otros), 70 * 86400);
+    const ks = kSemana(semanaDe()), semana = await s.hgetall(ks);
+    for (const k of await s.claves('tiempo:')) {
+      const uid = k.slice(7);
+      if (!uid || uid.includes(':')) continue;
+      const t = await s.hgetall(k), nuevo = tiempoRespaldado(t, await historial(uid, 100));
+      let quitado = 0, total = 0;
+      for (const [juego, seg] of Object.entries(nuevo)) {
+        const antes = Number(t[juego]) || 0;
+        total += seg;
+        if (seg < antes) { quitado += antes - seg; await s.hset(k, juego, String(seg), 400 * 86400); }
+      }
+      const ya = Number(semana[uid]) || 0;
+      if (quitado > 0 && ya > 0) await s.hset(ks, uid, String(Math.max(0, Math.min(ya - quitado, total))), 70 * 86400);
     }
     cacheHist = null;
     arreglosListos.add(marca);
