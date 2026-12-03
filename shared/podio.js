@@ -2,7 +2,7 @@
 //  · Semanal (de lunes a domingo, hora argentina): el top 5 cobra fichas al cerrar la semana (100k, 75k, 50k,
 //    35k y 35k) y los tres primeros llevan el verificado verde una semana.
 //  · Salón de la fama: los tres primeros de la historia llevan el verificado verde hasta el lunes siguiente
-//    (se revisa cada semana: aunque pierdan el puesto en el medio, lo conservan hasta el lunes).
+//    (el que entra al top 3 lo recibe en el momento; aunque pierda el puesto en el medio, lo conserva hasta el lunes).
 //  · Histórico: el que más horas jugó desde siempre es "la leyenda del club": cada mes se le da el verificado
 //    verde por un mes (y 50.000 fichas).
 // Los verificados (verde o azul) pueden elegir el color de su nombre desde el perfil.
@@ -129,20 +129,23 @@ export async function coronarLeyenda(ahora = Date.now()) {
   return dato;
 }
 
-// Los tres primeros de la historia: verificado verde hasta el próximo lunes (una vez por semana).
+// Los tres primeros de la historia: verificado verde hasta el próximo lunes. Se revisa en cada chequeo (no solo
+// el lunes): el que entra al top 3 en el medio de la semana lo recibe en el momento, y el que sale lo conserva
+// hasta el lunes. El aviso sale una sola vez por cuenta y por semana (setNX).
 export async function verificarSalon(ahora = Date.now()) {
   const s = getStore();
-  const sem = semanaDe(ahora);
-  if (await s.get(`podio:salon:${sem}`)) return null;
+  const sem = semanaDe(ahora), hasta = finSemana(sem);
   const top = (await tablaHistorica(ahora)).slice(0, 3);
-  if (!top.length) return null;
-  if (!(await s.setNX(`podio:salon:${sem}`, String(ahora), 400 * 86400 * 1000))) return null;
+  const nuevos = [];
   for (const [i, x] of top.entries()) {
-    const yaTenia = verdeActivo(x.u, ahora) && Number(x.u.verde.hasta) >= finSemana(sem);
-    await darVerde(x.uid, finSemana(sem), 'salon');
-    if (!yaTenia) await avisarPremio(x.uid, { tipo: 'salon', sem, puesto: i + 1, fichas: 0, verde: true, seg: x.seg, ts: ahora, texto: `Verificado por estar ${i + 1}º en el salón de la fama` });
+    if (verdeActivo(x.u, ahora) && Number(x.u.verde.hasta) >= hasta) continue;
+    if (!(await s.setNX(`podio:salon:${sem}:${x.uid}`, String(ahora), 400 * 86400 * 1000))) continue;
+    await darVerde(x.uid, hasta, 'salon');
+    x.u.verde = { hasta, motivo: 'salon', desde: ahora }; // la tabla histórica queda en memoria un minuto
+    await avisarPremio(x.uid, { tipo: 'salon', sem, puesto: i + 1, fichas: 0, verde: true, seg: x.seg, ts: ahora, texto: `Verificado por estar ${i + 1}º en el salón de la fama` });
+    nuevos.push(x.uid);
   }
-  return top.map((x) => x.uid);
+  return nuevos.length ? nuevos : null;
 }
 
 let ultimoChequeo = 0;
