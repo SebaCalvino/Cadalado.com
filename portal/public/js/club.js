@@ -53,6 +53,16 @@ $('[data-mail]')?.addEventListener('click', async () => {
     toast(r.usuario.email ? `Listo: ${r.usuario.email}` : 'Sacamos el mail de tu cuenta');
   } catch (e) { toast(e.message, true); }
 });
+// Google: atar la cuenta para poder entrar con un toque (solo si el sitio tiene Google configurado)
+(async () => {
+  const b = $('[data-google]');
+  if (!b) return;
+  const [{ habilitado } = {}, { usuario } = {}] = await Promise.all([api('/api/club/google/estado').catch(() => ({})), api('/api/club/yo').catch(() => ({}))]);
+  if (!habilitado || !usuario) return;
+  b.classList.remove('hidden');
+  if (usuario.google) { b.textContent = 'Google vinculado ✓'; b.disabled = true; return; }
+  b.onclick = () => { location.href = '/api/club/google?vincular=1&volver=' + encodeURIComponent(location.pathname + location.hash); };
+})();
 // código para recuperar la contraseña (se muestra solo cuando lo pedís)
 $('[data-recup-ver]')?.addEventListener('click', async () => {
   const caja = $('[data-recup]');

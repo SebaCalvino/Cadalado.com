@@ -38,6 +38,10 @@ export async function handle(request) {
       const u = await necesitaCuenta(request);
       return json({ codigo: await c.codigoRecuperacion(u, metodo === 'POST' && body.nuevo === true) });
     }
+    // entrar con Google (ver shared/google.js)
+    if (ruta === '/google' && metodo === 'GET') return (await import('./google.js')).inicio(request);
+    if (ruta === '/google/vuelta' && metodo === 'GET') return (await import('./google.js')).vuelta(request);
+    if (ruta === '/google/estado' && metodo === 'GET') return json({ habilitado: (await import('./google.js')).habilitado() });
     if (ruta === '/salir' && metodo === 'POST') {
       await c.salir(request);
       return json({ ok: true }, 200, { 'set-cookie': c.cookieSesion(request, null) });
@@ -45,7 +49,7 @@ export async function handle(request) {
     if (ruta === '/yo' && metodo === 'GET') {
       const u = await c.usuarioActual(request);
       // el mail es solo para vos: no va en lo público (lo que ven los demás)
-      return json({ usuario: u ? { ...c.publico(u), email: u.email || '' } : null });
+      return json({ usuario: u ? { ...c.publico(u), email: u.email || '', google: !!u.google, sinClave: !u.hash } : null });
     }
     if (ruta === '/yo' && metodo === 'POST') {
       const u = await necesitaCuenta(request);

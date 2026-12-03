@@ -183,11 +183,69 @@ export async function entrar(request, { usuario, clave }) {
   await limitar(request, 'entrar');
   const u = await buscarCuenta(usuario);
   const malo = new ErrorCuenta('Usuario (o mail) o contraseña incorrectos.', 401);
-  if (!u) throw malo;
+  if (!u || !u.hash) throw malo; // las cuentas creadas con Google no tienen contraseña (hasta que se pongan una)
   const hash = await scryptAsync(String(clave ?? ''), u.sal);
   const guardado = Buffer.from(u.hash, 'base64url');
   if (guardado.length !== hash.length || !timingSafeEqual(guardado, hash)) throw malo;
   return { usuario: publico(u), token: await abrirSesion(u.id) };
+}
+
+// ---------------------------------------------------------------- entrar con Google
+// La cuenta de Google (su "sub", que no cambia nunca) queda atada a una cuenta de cadalado:
+//  - si ya estaba atada, entrás a esa;
+//  - si entraste con tu usuario y tocás "Vincular con Google", se ata a la tuya;
+//  - si no, se crea una cuenta nueva (sin contraseña; se puede poner una con el código de recuperación).
+// No se ata sola a una cuenta que tenga el mismo mail: los mails de cadalado no están verificados.
+async function usuarioLibre(base) {
+  const store = getStore();
+  let raiz = limpiarUsuario(base).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_.]/g, '').slice(0, 16);
+  if (raiz.length < 3) raiz = ('jugador' + raiz).slice(0, 16);
+  for (let i = 0; i < 30; i++) {
+    const usuario = i === 0 ? raiz : `${raiz}${Math.floor(Math.random() * (i < 10 ? 100 : 10000))}`;
+    if (usuarioValido(usuario) && !(await store.get(`uname:${usuario}`))) return usuario;
+  }
+  return 'jugador' + randomBytes(5).toString('hex').slice(0, 9);
+}
+export async function cuentaGoogle(request, { sub, email, nombre }, uidVincular = null) {
+  await limitar(request, 'google', 20);
+  const store = getStore();
+  const sid = String(sub || '');
+  if (!/^[0-9A-Za-z_-]{5,64}$/.test(sid)) throw new ErrorCuenta('Google no devolvió una cuenta válida.', 400);
+  const atada = await store.get(`google:${sid}`);
+  if (atada) {
+    if (uidVincular && atada !== uidVincular) throw new ErrorCuenta('Esa cuenta de Google ya está en otra cuenta de cadalado.', 409);
+    const u = await usuarioPorId(atada);
+    if (u) return { usuario: publico(u), token: await abrirSesion(u.id), nuevo: false };
+  }
+  if (uidVincular) {
+    const u = await usuarioPorId(uidVincular);
+    if (!u) throw new ErrorCuenta('Tenés que entrar con tu cuenta.', 401);
+    if (u.google?.sub && u.google.sub !== sid) await store.del(`google:${u.google.sub}`);
+    await store.set(`google:${sid}`, u.id);
+    u.google = { sub: sid, email: limpiarMail(email) || undefined };
+    await store.set(`u:${u.id}`, JSON.stringify(u));
+    return { usuario: publico(u), token: await abrirSesion(u.id), nuevo: false, vinculada: true };
+  }
+  // cuenta nueva
+  const id = randomId();
+  let usuario = '';
+  for (let i = 0; i < 5 && !usuario; i++) {
+    const quiero = await usuarioLibre(i === 0 ? String(email || '').split('@')[0] || nombre : nombre || 'jugador');
+    if (await store.setNX(`uname:${quiero}`, id, 10 * 365 * 86400 * 1000)) usuario = quiero;
+  }
+  if (!usuario) throw new ErrorCuenta('No se pudo crear la cuenta. Probá de nuevo.', 500);
+  if (!(await store.setNX(`google:${sid}`, id, 10 * 365 * 86400 * 1000))) {
+    // dos pestañas a la vez: ganó la otra, se entra a esa
+    await store.del(`uname:${usuario}`);
+    const u = await usuarioPorId(await store.get(`google:${sid}`));
+    if (!u) throw new ErrorCuenta('No se pudo entrar. Probá de nuevo.', 500);
+    return { usuario: publico(u), token: await abrirSesion(u.id), nuevo: false };
+  }
+  const u = { id, usuario, nombre: limpiarNombre(nombre) || usuario, creado: Date.now(), google: { sub: sid, email: limpiarMail(email) || undefined } };
+  await store.set(`u:${id}`, JSON.stringify(u));
+  // el mail de Google sí está verificado: si nadie lo usa, queda como mail de la cuenta (para entrar y recuperar)
+  if (email) await cambiarMail(u, email).catch(() => {});
+  return { usuario: publico(u), token: await abrirSesion(id), nuevo: true };
 }
 
 // ---------------------------------------------------------------- recuperar la contraseña (simple, sin mail)

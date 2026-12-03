@@ -30,6 +30,17 @@ pintar();
 
 yo().then((u) => u && location.replace(volver));
 
+// Entrar con Google: el botón se muestra solo si el sitio lo tiene configurado. Si algo falló, Google vuelve con ?error=
+api('/api/club/google/estado').then(({ habilitado }) => {
+  if (!habilitado) return;
+  const g = $('[data-google]');
+  g.href = '/api/club/google?volver=' + encodeURIComponent(volver);
+  g.classList.remove('hidden');
+  $('[data-google-o]').classList.remove('hidden');
+}).catch(() => {});
+const errorGoogle = new URLSearchParams(location.search).get('error');
+if (errorGoogle) $('[data-error]').textContent = errorGoogle.slice(0, 160);
+
 $('[data-form]').addEventListener('submit', async (e) => {
   e.preventDefault();
   const boton = $('[data-enviar]');
