@@ -211,8 +211,40 @@ export async function sacarHorasInactivas(marca = 'arreglo:inactivos-todos:2026-
   } catch (e) { await s.del(marca).catch(() => {}); throw e; }
 }
 
+// Arreglo de una sola vez (3/12/2026): la leyenda de diciembre se coronó con horas de pestaña abierta, antes de la
+// limpieza. Pasa al que de verdad es primero en la historia (fichas, verde por 30 días y aviso). El anterior se queda
+// con las fichas, pero su verde de leyenda baja al del salón (hasta el lunes, si sigue entre los tres primeros).
+export const LIMPIEZA = Date.parse('2026-12-03T21:40:00Z');
+export async function recoronarLeyenda(marca = 'arreglo:leyenda:2026-12', ahora = Date.now()) {
+  if (arreglosListos.has(marca)) return null;
+  const s = getStore();
+  const dato = JSON.parse((await s.get('podio:leyenda')) || 'null');
+  const top = (await tablaHistorica(ahora))[0];
+  if (!dato || !top || dato.mes !== mesDe(ahora) || !(dato.t < LIMPIEZA) || dato.uid === top.uid) { arreglosListos.add(marca); return null; }
+  if (!(await s.setNX(marca, String(ahora), 3650 * 86400 * 1000))) { arreglosListos.add(marca); return null; }
+  try {
+    const viejo = await cuenta(dato.uid);
+    if (viejo?.verde?.motivo === 'leyenda') {
+      const enSalon = (await tablaHistorica(ahora)).slice(0, 3).some((x) => x.uid === dato.uid);
+      viejo.verde = { ...viejo.verde, hasta: enSalon ? finSemana(semanaDe(ahora)) : ahora, motivo: 'salon' };
+      await s.set(`u:${dato.uid}`, JSON.stringify(viejo));
+      (await import('./cuenta.js')).olvidarCuenta(dato.uid);
+    }
+    const { mover, quien } = await import('../games/casino/lib/fichas.js');
+    await mover(quien(null, top.uid), LEYENDA.fichas).catch(() => {});
+    await darVerde(top.uid, ahora + LEYENDA.ms, 'leyenda');
+    const nuevo = { uid: top.uid, nombre: top.u.nombre, usuario: top.u.usuario, seg: top.seg, mes: dato.mes, hasta: ahora + LEYENDA.ms, t: ahora };
+    await s.set('podio:leyenda', JSON.stringify(nuevo), 400 * 86400);
+    await avisarPremio(top.uid, { tipo: 'leyenda', mes: dato.mes, puesto: 1, fichas: LEYENDA.fichas, verde: true, seg: top.seg, ts: ahora, texto: `${LEYENDA.fichas.toLocaleString('es-AR')} fichas por ser la leyenda del club (el que más jugó en la historia)` });
+    cacheHist = null;
+    arreglosListos.add(marca);
+    return nuevo;
+  } catch (e) { await s.del(marca).catch(() => {}); throw e; }
+}
+
 export async function verPodio(uid, ahora = Date.now(), { cuantos = 10 } = {}) {
   await sacarHorasInactivas().catch(() => {});
+  await recoronarLeyenda().catch(() => {});
   await cerrarSiToca(ahora);
   const s = getStore();
   const sem = semanaDe(ahora);

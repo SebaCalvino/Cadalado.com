@@ -34,7 +34,7 @@ function pintar(d) {
   // salón de la fama
   const h = d.historico.lista;
   const ley = d.leyenda && h[0] && d.leyenda.usuario === h[0].usuario;
-  $('.po-lugar.p1').innerHTML = lugar(h[0], 1, ley || !!h[0]);
+  $('.po-lugar.p1').innerHTML = lugar(h[0], 1, ley);
   $('.po-lugar.p2').innerHTML = lugar(h[1], 2);
   $('.po-lugar.p3').innerHTML = lugar(h[2], 3);
   document.querySelectorAll('[data-horas]').forEach((el) => contarHoras(el, Number(el.dataset.horas)));

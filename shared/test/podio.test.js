@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handle } from '../club-api.js';
 import { getStore } from '../store.js';
-import { anotarSemana, sacarHorasInactivas, tiempoRespaldado, DESDE_TIEMPO, ESPERA_SEG, TOPE_PARTIDA, cerrarSemana, coronarLeyenda, verificarSalon, verPodio, premiosNuevos, semanaDe, inicioSemana, finSemana, PREMIOS_SEMANA } from '../podio.js';
+import { anotarSemana, recoronarLeyenda, LIMPIEZA, tablaHistorica, sacarHorasInactivas, tiempoRespaldado, DESDE_TIEMPO, ESPERA_SEG, TOPE_PARTIDA, cerrarSemana, coronarLeyenda, verificarSalon, verPodio, premiosNuevos, semanaDe, inicioSemana, finSemana, PREMIOS_SEMANA } from '../podio.js';
 import { saldo, quien } from '../../games/casino/lib/fichas.js';
 
 function cliente(ip) {
@@ -147,4 +147,24 @@ test('podio: el arreglo corre una sola vez y baja la semana lo que se sacó', as
   await s.hset(`tiempo:${id}`, 'casino', '50');
   await sacarHorasInactivas(marca);
   assert.equal(Number((await s.hgetall(`tiempo:${id}`)).casino), 50, 'corre una sola vez');
+});
+
+test('podio: la leyenda coronada con horas infladas pasa al que de verdad es primero', async () => {
+  const s = getStore();
+  const crear = async (ip) => { const api = cliente(ip); const usuario = 'ley' + rnd(); await api('POST', '/registro', { usuario, nombre: usuario, clave: 'clave123' }); return (await api('GET', '/yo')).data.usuario; };
+  const viejo = await crear('31.8.8.1'), nuevo = await crear('31.8.8.2');
+  await s.hset(`tiempo:${nuevo.id}`, 'haxball', String(9e8)); // el primero de la historia
+  const ahora = Date.now() + 120_000; // sin el caché de la tabla
+  const u = JSON.parse(await s.get(`u:${viejo.id}`)); u.verde = { hasta: ahora + 30 * 86400_000, motivo: 'leyenda', desde: LIMPIEZA - 5000 };
+  await s.set(`u:${viejo.id}`, JSON.stringify(u));
+  const { mesDe } = await import('../podio.js');
+  await s.set('podio:leyenda', JSON.stringify({ uid: viejo.id, nombre: viejo.nombre, usuario: viejo.usuario, seg: 100, mes: mesDe(ahora), hasta: ahora + 30 * 86400_000, t: LIMPIEZA - 5000 }));
+  const r = await recoronarLeyenda('arreglo:prueba:' + rnd(), ahora);
+  assert.equal(r?.uid, (await tablaHistorica(ahora))[0].uid);
+  assert.equal(r.uid, nuevo.id);
+  assert.equal(JSON.parse(await s.get('podio:leyenda')).uid, nuevo.id);
+  assert.equal(JSON.parse(await s.get(`u:${nuevo.id}`)).verde.motivo, 'leyenda');
+  const v = JSON.parse(await s.get(`u:${viejo.id}`)).verde;
+  assert.equal(v.motivo, 'salon'); assert.ok(v.hasta <= ahora + 7 * 86400_000, 'el verde de leyenda del anterior baja');
+  await s.hset(`tiempo:${nuevo.id}`, 'haxball', '0');
 });
