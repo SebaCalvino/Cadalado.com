@@ -13,53 +13,54 @@ export const RAREZAS = {
   mitica: { nombre: 'Mítica', color: '#ff3b8a' },
   secreta: { nombre: 'Secreta', color: '#c23b3b' },
 };
-// Por ahora todas salen 500 fichas (la rareza queda para el color y lo exclusivo).
+// El precio va según la rareza (las míticas fijas, aparte, son más caras).
+export const PRECIO_RAREZA = { comun: 800, rara: 1000, epica: 1300, legendaria: 1800, mitica: 2500 };
 // Cada una con su frase célebre, que sale en la portada.
 export const SKINS = [
   // Míticas fijas (siempre a la venta, aparte de la rotación) y bastante caras. El Guardián además es el premio
   // del 1º puesto del torneo de truco (ver shared/ranking-truco.js).
   { id: 'guardian', rareza: 'mitica', precio: 25_000, frase: 'Yo… defenderé… el labo.', nuevo: true, fija: true },
   { id: 'pedro', rareza: 'mitica', precio: 15_000, frase: '¡La paloma es la palabra!', nuevo: true, fija: true },
-  { id: 'brunorot', rareza: 'mitica', precio: 500, frase: 'Le debo un palo a Dobro. Ya se lo pago.', nuevo: true },
-  { id: 'bigjeff', rareza: 'legendaria', precio: 500, frase: 'Toto dibujó el mapa del tesoro de la isla.', nuevo: true },
-  { id: 'charliekirk', rareza: 'legendaria', precio: 500, frase: 'Traje un cronómetro para el debate.', nuevo: true },
-  { id: 'netanyahu', rareza: 'legendaria', precio: 500, frase: 'Israel es el mejor país del mundo. Esto no es una opinión.', nuevo: true },
-  { id: 'trump', rareza: 'epica', precio: 500, frase: "You're a loser. A tremendous loser. Everybody says so.", nuevo: true },
-  { id: 'milei', rareza: 'epica', precio: 500, frase: '¡Viva la libertad, carajo!', nuevo: true },
-  { id: 'alfred', rareza: 'epica', precio: 500, frase: '¿Y cómo me vas a transferir, pana?' },
-  { id: 'teo', rareza: 'mitica', precio: 500, frase: 'T-t-todo bien, Ma-Maica?' },
-  { id: 'ferchus', rareza: 'legendaria', precio: 500, frase: '¿Querés panini, medialunas, café?' },
-  { id: 'vicky', rareza: 'epica', precio: 500, frase: 'Solo tarjeta o efectivo.' },
-  { id: 'dorin', rareza: 'rara', precio: 500, frase: 'No me estoy quedando pelado. Es la luz.' },
-  { id: 'suti', rareza: 'epica', precio: 500, frase: 'La Torá dice que hay que estar alegre. Jajajaja.' },
-  { id: 'maica', rareza: 'rara', precio: 500, frase: '¿Alguien tiene el resumen de química?' },
-  { id: 'trosman', rareza: 'rara', precio: 500, frase: 'YA ESTÁ, Shmitz y Jávila.' },
-  { id: 'batata', rareza: 'mitica', precio: 500, frase: '¡Fe, gloria y aguante el Gasolero!' },
-  { id: 'angie', rareza: 'rara', precio: 500, frase: '¿Vieron a Nacho? Qué lindo que es Nacho.' },
-  { id: 'olcho', rareza: 'rara', precio: 500, frase: 'Hola, soy la rata. Jaja.' },
-  { id: 'franba', rareza: 'epica', precio: 500, frase: 'No me estoy quedando pelado. Es la luz.' },
-  { id: 'elidiprimio', rareza: 'epica', precio: 500, frase: '¿Qué hacen, manga de wops?' },
-  { id: 'volcho', rareza: 'rara', precio: 500, frase: '¿Quién? El volcho.' },
-  { id: 'dobro', rareza: 'mitica', precio: 500, frase: 'La casa siempre gana. La casa soy yo.' },
-  { id: 'mati', rareza: 'legendaria', precio: 500, frase: 'Queque.' },
+  { id: 'brunorot', rareza: 'mitica', precio: 2_500, frase: 'Le debo un palo a Dobro. Ya se lo pago.', nuevo: true },
+  { id: 'bigjeff', rareza: 'legendaria', precio: 1_800, frase: 'Toto dibujó el mapa del tesoro de la isla.', nuevo: true },
+  { id: 'charliekirk', rareza: 'legendaria', precio: 1_800, frase: 'Traje un cronómetro para el debate.', nuevo: true },
+  { id: 'netanyahu', rareza: 'legendaria', precio: 1_800, frase: 'Israel es el mejor país del mundo. Esto no es una opinión.', nuevo: true },
+  { id: 'trump', rareza: 'epica', precio: 1_300, frase: "You're a loser. A tremendous loser. Everybody says so.", nuevo: true },
+  { id: 'milei', rareza: 'epica', precio: 1_300, frase: '¡Viva la libertad, carajo!', nuevo: true },
+  { id: 'alfred', rareza: 'epica', precio: 1_300, frase: '¿Y cómo me vas a transferir, pana?' },
+  { id: 'teo', rareza: 'mitica', precio: 2_500, frase: 'T-t-todo bien, Ma-Maica?' },
+  { id: 'ferchus', rareza: 'legendaria', precio: 1_800, frase: '¿Querés panini, medialunas, café?' },
+  { id: 'vicky', rareza: 'epica', precio: 1_300, frase: 'Solo tarjeta o efectivo.' },
+  { id: 'dorin', rareza: 'rara', precio: 1_000, frase: 'No me estoy quedando pelado. Es la luz.' },
+  { id: 'suti', rareza: 'epica', precio: 1_300, frase: 'La Torá dice que hay que estar alegre. Jajajaja.' },
+  { id: 'maica', rareza: 'rara', precio: 1_000, frase: '¿Alguien tiene el resumen de química?' },
+  { id: 'trosman', rareza: 'rara', precio: 1_000, frase: 'YA ESTÁ, Shmitz y Jávila.' },
+  { id: 'batata', rareza: 'mitica', precio: 2_500, frase: '¡Fe, gloria y aguante el Gasolero!' },
+  { id: 'angie', rareza: 'rara', precio: 1_000, frase: '¿Vieron a Nacho? Qué lindo que es Nacho.' },
+  { id: 'olcho', rareza: 'rara', precio: 1_000, frase: 'Hola, soy la rata. Jaja.' },
+  { id: 'franba', rareza: 'epica', precio: 1_300, frase: 'No me estoy quedando pelado. Es la luz.' },
+  { id: 'elidiprimio', rareza: 'epica', precio: 1_300, frase: '¿Qué hacen, manga de wops?' },
+  { id: 'volcho', rareza: 'rara', precio: 1_000, frase: '¿Quién? El volcho.' },
+  { id: 'dobro', rareza: 'mitica', precio: 2_500, frase: 'La casa siempre gana. La casa soy yo.' },
+  { id: 'mati', rareza: 'legendaria', precio: 1_800, frase: 'Queque.' },
 ];
 
 // Skins ESCONDIDAS: personajes que se sacaron del juego (ver shared/public/npcs-retirados.js). No se venden, no salen
 // en el cofre ni en el casillero. Quien las compró las sigue teniendo guardadas. Para volver a ponerlas: pasar la fila a SKINS.
 export const ESCONDIDAS = [
-  { id: 'marti', rareza: 'epica', precio: 500, frase: 'Una vez Asman entró a mi clase. Le enseñé quién manda.' },
-  { id: 'sandra', rareza: 'rara', precio: 500, frase: 'Desde el caso Bernstein no volví a ser la misma.' },
-  { id: 'julo', rareza: 'epica', precio: 500, frase: 'Hice un deploy en la heladera. Anda.' },
-  { id: 'faur', rareza: 'epica', precio: 500, frase: 'Uno más y me voy. Mentira, me quedo.' },
-  { id: 'glinsky', rareza: 'epica', precio: 500, frase: 'Esto es una tecnología exponencial, ¿se dan cuenta?' },
-  { id: 'angeles', rareza: 'legendaria', precio: 500, frase: 'Mi stack: HTML, CSS y danza contemporánea.' },
+  { id: 'marti', rareza: 'epica', precio: 1_300, frase: 'Una vez Asman entró a mi clase. Le enseñé quién manda.' },
+  { id: 'sandra', rareza: 'rara', precio: 1_000, frase: 'Desde el caso Bernstein no volví a ser la misma.' },
+  { id: 'julo', rareza: 'epica', precio: 1_300, frase: 'Hice un deploy en la heladera. Anda.' },
+  { id: 'faur', rareza: 'epica', precio: 1_300, frase: 'Uno más y me voy. Mentira, me quedo.' },
+  { id: 'glinsky', rareza: 'epica', precio: 1_300, frase: 'Esto es una tecnología exponencial, ¿se dan cuenta?' },
+  { id: 'angeles', rareza: 'legendaria', precio: 1_800, frase: 'Mi stack: HTML, CSS y danza contemporánea.' },
 ];
 
 // Skins que ya no se venden (las comunes de antes): el que la tenía la sigue teniendo, nadie más la consigue.
 export const RETIRADAS = [
-  { id: 'capitan', rareza: 'comun', precio: 500, frase: '¡Ningún pibe se queda sin mate!' },
-  { id: 'chapa', rareza: 'comun', precio: 500, frase: 'Mi batería está al 3%. Igual corro.' },
-  { id: 'claude', rareza: 'comun', precio: 500, frase: 'Si encuentran un bug, era una función.' },
+  { id: 'capitan', rareza: 'comun', precio: 800, frase: '¡Ningún pibe se queda sin mate!' },
+  { id: 'chapa', rareza: 'comun', precio: 800, frase: 'Mi batería está al 3%. Igual corro.' },
+  { id: 'claude', rareza: 'comun', precio: 800, frase: 'Si encuentran un bug, era una función.' },
 ];
 
 // La skin de todos: Chapa Max (la que tenés si no elegiste otra).
@@ -75,7 +76,7 @@ export const EXCLUSIVAS = { cyborg: ['elcreador'] };
 // Las que tienen `siempre` se ven en el casillero aunque no sean tuyas (con lo que hay que hacer en `mision`).
 export const DE_EVENTO = [
   { id: 'paloma', rareza: 'mitica', precio: 0, frase: 'Currucucú.', evento: 'Operativo Paloma Grinfeld' },
-  { id: 'esteban', rareza: 'rara', precio: 0, frase: '¿Por qué todo es cuadrado?', evento: 'Misión Steve', mision: 'Misión Steve: ganale a Poppy en Normal o más, meté 15 triples en El basket de Poppy, ganá 5 partidas online y contalo en el muro.', siempre: true },
+  { id: 'esteban', rareza: 'rara', precio: 0, frase: '¿Por qué todo es cuadrado?', evento: 'Misión Steve', mision: 'Misión Steve: meté 15 triples en El basket de Poppy, ganá 5 partidas online y contalo en el muro.', siempre: true },
   { id: 'poppy', rareza: 'mitica', precio: 0, frase: '¿Querés jugar?', evento: 'La leyenda del inframundo', mision: 'Ganale a Poppy en Imposible, en El basket de Poppy.' },
 ];
 // Skins que alguna cuenta tiene de regalo (las demás las compran)

@@ -124,7 +124,8 @@ const CSS = `
 @keyframes pz-sello{0%{transform:scale(0) rotate(-540deg)}70%{transform:scale(1.25) rotate(10deg)}100%{transform:scale(1) rotate(0)}}
 @keyframes pz-onda{0%{opacity:.9;transform:scale(.8)}100%{opacity:0;transform:scale(3.2)}}
 @keyframes pz-tiembla{10%,90%{transform:translate(-3px,1px)}20%,80%{transform:translate(6px,-3px)}30%,50%,70%{transform:translate(-10px,4px)}40%,60%{transform:translate(10px,-4px)}}
-@media (prefers-reduced-motion:reduce){.pz-rayos{animation:none}}
+/* con "reducir animaciones" el sitio apaga todas: igual se ve todo (sin movimiento) */
+@media (prefers-reduced-motion:reduce){.pz .ya,.pz-verif.ya *,.pz-gente>div.ya{opacity:1!important;transform:none!important}}
 `;
 function estilos() {
   if (document.getElementById('pz-estilos')) return;
@@ -154,16 +155,16 @@ function sonido(tipo) {
 export function festejo(premio, u) {
   estilos();
   return new Promise((listo) => {
-    const leyenda = premio.tipo === 'leyenda';
+    const leyenda = premio.tipo === 'leyenda', salon = premio.tipo === 'salon';
     const capa = document.createElement('div');
     capa.className = 'pz' + (premio.verde ? ' verde' : '');
     capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-modal', 'true'); capa.setAttribute('aria-label', 'Ganaste un premio del podio');
     const titulo = leyenda ? 'Leyenda' : PUESTO[premio.puesto - 1] || `${premio.puesto}º`;
-    const sub = leyenda ? 'Sos el que más jugó en la historia del club' : `Saliste ${titulo} de la semana · ${horas(premio.seg)} jugadas`;
-    const dura = leyenda ? 'por un mes' : 'por una semana';
+    const sub = leyenda ? 'Sos el que más jugó en la historia del club' : salon ? `Estás ${titulo} en el salón de la fama · ${horas(premio.seg)} jugadas` : `Saliste ${titulo} de la semana · ${horas(premio.seg)} jugadas`;
+    const dura = leyenda ? 'por un mes' : salon ? 'hasta el lunes (aunque pierdas el puesto)' : 'por una semana';
     capa.innerHTML = `<i class="pz-rayos"></i><canvas></canvas><i class="pz-flash"></i>
       <div class="pz-caja">
-        <span class="pz-tag">${leyenda ? 'Salón de la fama · cadalado' : 'Podio semanal · cadalado'}</span>
+        <span class="pz-tag">${leyenda || salon ? 'Salón de la fama · cadalado' : 'Podio semanal · cadalado'}</span>
         <div class="pz-puesto">${esc(titulo)}</div>
         <div class="pz-sub">${esc(sub)}</div>
         ${premio.fichas ? `<div class="pz-fichas"><i></i><span data-monto>+0</span> fichas</div>` : ''}

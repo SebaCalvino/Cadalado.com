@@ -161,19 +161,19 @@ async function darSkin(uid, id) {
 const darPremio = (uid) => darSkin(uid, EVENTO.premio);
 
 // ---------------------------------------------------------------- Misión Steve
-// Siempre activa y más difícil que el operativo: cuatro misiones en orden. Al terminarlas, Steve es tuyo.
+// Siempre activa y más difícil que el operativo: tres misiones en orden. Al terminarlas, Steve es tuyo.
+// (Antes había un primer paso, ganarle a Poppy en el inframundo: se sacó. Ver leerSteve.)
 // (Quien ya lo tenía, porque antes alcanzaba con un mensaje en el muro, lo conserva.)
 export const STEVE = {
   id: 'steve', nombre: 'Misión Steve', premio: 'esteban',
   pasos: [
-    { id: 'poppy', texto: 'Ganale a Poppy en el inframundo, en Normal o más difícil', meta: 1, ir: '/basket/jugar?modo=inframundo' },
     { id: 'triples', texto: 'Meté 15 triples en El basket de Poppy', meta: 15, ir: '/basket/' },
     { id: 'victorias', texto: 'Ganá 5 partidas online, de cualquier juego', meta: 5, ir: '/' },
     { id: 'muro', texto: 'Contalo en el muro: publicá un mensaje', meta: 1, ir: '/#muro' },
   ],
 };
 // compatibilidad con lo de antes (el muro y la lista de skins usan este nombre)
-export const MISION_ESTEBAN = { id: 'esteban', nombre: STEVE.nombre, premio: STEVE.premio, texto: 'Cuatro misiones: ganale a Poppy, 15 triples, 5 victorias online y contalo en el muro' };
+export const MISION_ESTEBAN = { id: 'esteban', nombre: STEVE.nombre, premio: STEVE.premio, texto: 'Tres misiones: 15 triples, 5 victorias online y contalo en el muro' };
 const claveSteve = (uid) => `mision:steve:${uid}`;
 async function tieneSkin(uid, id) {
   try { return JSON.parse((await getStore().get(`skins:u:${uid}`)) || '[]').includes(id); } catch { return false; }
@@ -181,7 +181,10 @@ async function tieneSkin(uid, id) {
 async function leerSteve(uid) {
   let e;
   try { e = JSON.parse(await getStore().get(claveSteve(uid))); } catch {}
-  return e || { paso: 0, progreso: 0, hecha: false };
+  if (e && !e.v) { // guardado con el paso de Poppy adelante: se corre un lugar (el que estaba en Poppy arranca de cero)
+    e = { ...e, paso: Math.max(0, (e.paso || 0) - 1), progreso: (e.paso || 0) >= 1 ? e.progreso || 0 : 0, v: 2 };
+  }
+  return e || { paso: 0, progreso: 0, hecha: false, v: 2 };
 }
 // Suma avance a la Misión Steve (solo cuenta el paso en el que estás). Devuelve true si con esto ganó la skin.
 export async function sumarSteve(uid, tipo, n = 1) {

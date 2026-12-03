@@ -66,7 +66,8 @@ test('tienda: se compra una skin en venta con las fichas del casino y no se pued
   const pid = 'pidtienda' + rnd();
   let r = await a('GET', `/tienda?pid=${pid}`);
   assert.equal(r.data.saldo, 8_000);
-  assert.ok(r.data.skins.filter((s) => !s.mision && !s.fija).every((s) => s.precio === 500), 'todas a 500');
+  const { PRECIO_RAREZA } = await import('../tienda.js');
+  assert.ok(r.data.skins.filter((s) => !s.mision && !s.fija && s.precio).every((s) => s.precio === PRECIO_RAREZA[s.rareza]), 'precio según la rareza');
   assert.ok(r.data.skins.some((s) => s.id === 'esteban' && s.mision), 'Esteban (misión del muro) se ve siempre');
   assert.equal(r.data.destacadas.length, 7);
   assert.deepEqual(r.data.fijas, ['guardian', 'pedro'], 'Warden y Peter Griffin, siempre a la venta en su fila');

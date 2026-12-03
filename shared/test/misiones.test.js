@@ -176,21 +176,31 @@ test('podio: las cuentas de muestra salen en el podio y no se puede entrar con e
 });
 
 // ---------------------------------------------------------------- Misión Steve y la leyenda del inframundo
-test('Misión Steve: cuatro pasos en orden (ganarle a Poppy, triples, victorias y el muro) y da la skin', async () => {
+test('Misión Steve: tres pasos en orden (triples, victorias y el muro) y da la skin; ganarle a Poppy ya no es parte', async () => {
   const { sumarSteve, partidoContraPoppy, estado } = await import('../misiones.js');
   const uid = 'steve' + Math.random().toString(36).slice(2);
   assert.equal(await sumarSteve(uid, 'muro'), false, 'el muro no cuenta antes de tiempo');
-  await partidoContraPoppy({ nivel: 0, gano: true, marcador: [30, 10], jugadores: [{ uid, nombre: 'X', pts: 9, triples: 3 }] });
-  assert.equal((await estado(uid)).esteban.pasos[0].estado, 'actual', 'en Fácil no cuenta');
-  await partidoContraPoppy({ nivel: 1, gano: true, marcador: [30, 10], jugadores: [{ uid, nombre: 'X', pts: 9, triples: 3 }] });
   let e = (await estado(uid)).esteban;
-  assert.equal(e.pasos[0].estado, 'hecho');
-  assert.equal(e.pasos[1].progreso, 3, 'los triples del mismo partido cuentan');
+  assert.equal(e.pasos.length, 3);
+  assert.ok(!e.pasos.some((p) => /Poppy en el inframundo/.test(p.texto)));
+  await partidoContraPoppy({ nivel: 1, gano: true, marcador: [30, 10], jugadores: [{ uid, nombre: 'X', pts: 9, triples: 3 }] });
+  e = (await estado(uid)).esteban;
+  assert.equal(e.pasos[0].progreso, 3, 'los triples cuentan');
   await sumarSteve(uid, 'triples', 12);
   for (let i = 0; i < 5; i++) await sumarSteve(uid, 'victorias');
   assert.equal(await sumarSteve(uid, 'muro'), true);
   e = (await estado(uid)).esteban;
   assert.ok(e.hecha);
+});
+
+test('Misión Steve: el avance guardado con el paso de Poppy se corre un lugar', async () => {
+  const { estado } = await import('../misiones.js');
+  const { getStore } = await import('../store.js');
+  const uid = 'stevev' + Math.random().toString(36).slice(2);
+  await getStore().set(`mision:steve:${uid}`, JSON.stringify({ paso: 2, progreso: 2, hecha: false })); // iba por las victorias
+  const e = (await estado(uid)).esteban;
+  assert.equal(e.pasos[1].estado, 'actual');
+  assert.equal(e.pasos[1].progreso, 2);
 });
 
 test('La leyenda: ganarle a Poppy en Imposible da 50.000 fichas y la skin una sola vez, y entra al altar y los rankings', async () => {

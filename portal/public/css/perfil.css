@@ -196,3 +196,16 @@ body:has(.pf) { min-height: 100dvh; height: auto; overflow-y: auto; }
 .pf-campo-nombre{padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,#2fd46a14,transparent);border:1px solid #2fd46a44}
 .pf-campo-nombre>span small{color:#7dff9f}
 .pf-color-nada{display:grid;place-items:center;background:#1d211b!important;color:#9aa08f;font:800 18px/1 sans-serif}
+
+/* secciones (Historial, Amigos, Chats, Cuenta) en pantalla completa, sin scroll de la página: la clase está en
+   <body>, así que el alto se arma desde ahí; lo que scrollea es solo cada lista por dentro */
+@media (min-width: 861px) {
+  body.pf-modo-seccion { height: 100dvh; overflow: hidden; }
+  body.pf-modo-seccion .pf { height: calc(100dvh - 64px); overflow: hidden; padding-top: 0; padding-bottom: 0; }
+  body.pf-modo-seccion .pf > .contenedor { height: 100%; display: flex; flex-direction: column; padding-top: 18px; padding-bottom: 18px; box-sizing: border-box; }
+  body.pf-modo-seccion [data-pf-contenido]:not(.hidden) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.pf-modo-seccion [data-stats] { display: none; }
+  body.pf-modo-seccion [data-panel="chats"] .dos-col { align-items: stretch; }
+  body.pf-modo-seccion [data-panel="chats"] .panel { display: flex; flex-direction: column; }
+  body.pf-modo-seccion [data-panel="chats"] .chat-lista { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+}

@@ -20,6 +20,7 @@ let amigosData = { amigos: [], recibidas: [], enviadas: [] };
 let conversacion = 'general';
 let chatTimer = null;
 let ultimoChat = '';
+let textosChat = new Map(), editandoChat = false; // id → texto (para editar en el lugar)
 
 const u = await yo();
 if (!u) {
@@ -260,7 +261,6 @@ function abrirChat(con) {
 // Los links a partidas se vuelven clickeables.
 const enlazar = (t) => esc(t).replace(/(\/(?:ajedrez\/game\/[a-z0-9]{4,16}|truco\/sala\/[A-Z0-9]{5}))/g, '<a href="$1">$1</a>');
 
-let textosChat = new Map(), editandoChat = false; // id → texto (para editar en el lugar)
 async function cargarChat() {
   const con = conversacion;
   if (editandoChat) return; // no se redibuja mientras editás un mensaje
