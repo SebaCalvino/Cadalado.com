@@ -1,28 +1,31 @@
-# Ciudad Cadalado
+# GTA Gays City
 
-Adaptación de https://github.com/pattssun/GTA-Times-Square, revisión `46247fd70c84b1059c1e2bbf3e3291f36e0c8fdb` (MIT). El código del cliente se conserva bajo `client/`; Vite genera `public/` durante `npm run build`. Para desarrollo de toda la página: construir primero y luego `npm run dev`.
+Ciudad multijugador de Cadalado con Ferchus y Vicky. La integración inicial partió de [GTA Times Square](https://github.com/pattssun/GTA-Times-Square), revisión `46247fd70c84b1059c1e2bbf3e3291f36e0c8fdb` (MIT). Su cliente original permanece en el repositorio como referencia; el punto de entrada actual importa `client/src/ligero.js` y **no carga ni distribuye** el escenario, los autos, el postprocesado ni los 85 MB de recursos del cliente original.
 
-## Qué comparte una sala
+## Rendimiento e identidad
 
-Hasta ocho personas, con el personaje equipado de su cuenta (o del navegador), en el mismo mapa y disposición de autos. El anfitrión abre la ciudad; se admite ingreso tardío y reconexión. Las salas funcionan con el sistema de grupos del club, HTTP y WebSocket de Cloudflare.
+Ciudad compacta de 32 edificios, geometría estática instanciada, ventanas planas, 18 karts inspirados en el clásico de La Picada, iluminación simple sin sombras dinámicas ni reflejos. Resolución inicial 85%, DPR limitado a 1 y reducción gradual hasta 60% si la tasa de cuadros cae. Esc permite elegir resolución y primera/tercera persona. No hay controlador remoto para celular.
 
-Las posiciones y animaciones se interpolan. Los 558 autos estacionados tienen una reserva exclusiva del servidor. Se sincronizan sus posiciones cuando alguien los usa; se libera la reserva al salir o perder presencia. El registro inicial queda en la sala, pero en las respuestas solo viajan los autos usados. Los PID privados nunca se exponen como identificadores públicos.
+Los modelos originales del club se convierten en copias específicas para GTA: geometría simplificada, texturas WebP de 256 px, compresión Meshopt y una sola biblioteca pequeña de movimiento. Los 34 modelos derivados ocupan aproximadamente 5,9 MB en total, pero se solicitan por proximidad; no se descargan todos al entrar. El resto usa representación procedural. Los originales del casillero y de otros juegos permanecen intactos. Los personajes a más de 85 metros no se dibujan; las animaciones de los invisibles no avanzan.
 
-Es exploración cooperativa: los peatones, la policía, el tránsito y los daños ambientales son simulaciones locales. No hay combate PvP, misiones cooperativas ni persistencia de la ciudad después de que vence la sala. No se incluye el controlador remoto de teléfono, su relay ni sus dependencias.
+La portada y dos ilustraciones originales de Ferchus/Vicky están en `/img/gta/`. La carga alterna imágenes cada 5,5 segundos con fundido y respeta movimiento reducido. No añade una espera artificial si la ciudad ya está lista. Once carteles reutilizan las portadas de los otros juegos y frases propias del club.
 
-## Identidad y recursos
+## Sala y combate
 
-Skins: `/comun/persona3d.js` y `/comun/look.js`. Catálogo y lobby: `portal/public/js/datos.js` y `shared/public/juegos-lobby.js`. Afiches: `client/src/world/billboards/club.js`, reutilizan imágenes del portal; se ubican en 91 pantallas del mapa actual con mensajes propios de once juegos.
+Hasta ocho jugadores. El anfitrión abre la ciudad. Cada miembro puede elegir Ferchus, Vicky o la skin de su cuenta desde la sala o Esc. Las posiciones se interpolan, los autos tienen una reserva exclusiva del servidor y se liberan al bajar o desconectarse. Una sala anterior al mapa `club-v2` ofrece crear otra en vez de mezclar posiciones incompatibles.
 
-Las imágenes originales excluidas de la licencia (Port Authority y título) se reemplazaron por cartelería propia. `CREDITS.md`, `LICENSE` y `/gta/creditos.html` conservan los créditos. Las texturas de entorno se redujeron a un máximo de 1024 píxeles y comparten fuentes de GPU aunque tengan repeticiones diferentes. Un import map mantiene una única versión de Three para la ciudad y los cargadores de skins, sin cambiar la versión de los otros juegos. Los peatones usan los modelos ligeros originales; los jugadores usan las skins del club.
+Doce peatones activos rotan entre los **39 personajes actuales, secretos, retirados y recuperados del historial**. Se reemplazan lejos de los jugadores o al reaparecer. Hay cuatro en la plaza y ocho en las veredas. Caminan, evitan edificios y se separan entre sí. Puños, pistola, rifle y atropellos causan daño. Solo el agredido persigue al atacante; tiene alcance, cadencia y salud. El servidor controla sus posiciones, represalias, muerte y reaparición para que todos vean el mismo estado. No hay combate PvP, misiones ni persistencia de la ciudad entre salas.
 
-## Controles y validación
+WASD mover/manejar, Shift correr, Espacio saltar/frenar, F subir/bajar, 1/2/3 armas, click atacar, arrastrar con botón derecho mirar, V cambiar cámara, T chat, Esc ajustes. Los mensajes se ven sin tomar el foco del juego. El minimapa identifica jugadores, peatones y autos.
 
-WASD, Shift para correr, Espacio para saltar/freno de mano, F para subir/bajar, V para primera/tercera persona, Esc para mapa/ajustes/controles. La calidad gráfica puede cambiarse desde Esc; recarga la misma sala.
+## Desarrollo y validación
 
-- `node --test --test-force-exit games/gta/test/*.test.js`: identidad, anfitrión, aforo, reserva concurrente, movimiento, reconexión y desconexión.
-- `npm test`: suite del repositorio.
-- `npm run build`: cliente Vite y portal completo.
-- `npx wrangler deploy --dry-run`: rutas/API y bundle del Worker.
+- `npm run build`: genera el cliente y el portal; luego `npm run dev`.
+- `node --test games/gta/test/*.test.js`: salas, concurrencia de autos, colisiones, elenco, combate, daño, reaparición y protagonistas.
+- `npm test`: suite completa.
+- `npx wrangler deploy --dry-run`: comprueba el bundle del Worker sin publicar.
+- `window.__gta.stats`: FPS, draw calls, triángulos, geometrías, texturas y población. Las mediciones con Chromium/SwiftShader no predicen los FPS de una PC con GPU.
 
-La escena es exigente. Las capturas de pruebas con Chromium/SwiftShader no permiten certificar FPS de una PC real.
+Para regenerar los modelos, instalar temporalmente `@gltf-transform/core@4`, `@gltf-transform/extensions@4`, `@gltf-transform/functions@4`, `meshoptimizer` y `sharp` (`npm install --no-save --package-lock=false ...`) y ejecutar `node scripts/optimizar-gta.mjs`. Es una tarea offline opcional; el build normal usa los archivos ya generados. Revisar visualmente modelos y animaciones después de regenerar.
+
+`LICENSE`, `CREDITS.md` y `/gta/creditos.html` conservan las atribuciones del proyecto de origen y sus recursos. Las fotografías de Port Authority y el arte original de título no se distribuyen.
