@@ -90,4 +90,13 @@ test('podio: cierre semanal, premios, verificado verde, color de nombre y la ley
   assert.equal(await verificarSalon(dentro + 60_000), null, 'una vez por semana');
   const u4 = JSON.parse(await getStore().get(`u:${jugadores[4].id}`));
   assert.equal(u4.verde.hasta, finSemana(semanaDe(dentro)), 'hasta el lunes que viene');
+
+  // el que entra al top 3 en el medio de la semana lo recibe en el momento (no espera al lunes)
+  await getStore().hset(`tiempo:${jugadores[3].id}`, 'truco', String(10 ** 9 + 5));
+  const masTarde = dentro + 2 * 86_400_000;
+  const nuevos = await verificarSalon(masTarde);
+  assert.deepEqual(nuevos, [jugadores[3].id], 'solo el que entró');
+  const u3 = JSON.parse(await getStore().get(`u:${jugadores[3].id}`));
+  assert.equal(u3.verde.hasta, finSemana(semanaDe(masTarde)));
+  assert.equal(await verificarSalon(masTarde + 120_000), null, 'una vez por cuenta y por semana');
 });
