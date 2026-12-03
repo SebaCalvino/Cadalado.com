@@ -15,6 +15,12 @@ const TODOS_LOS_JUEGOS = [
     lobby: '/api/gta/lobby', formato: 'salas',
   },
   {
+    id: 'cadadash', nombre: 'CadaDash', rendimiento: 'liviano', estado: 'disponible',
+    url: '/cadadash/', linea: 'Saltá al ritmo, cruzá los portales y volá con las caras del club.',
+    datos: [['Jugadores', '1'], ['Modalidad', 'Plataformas rítmicas'], ['Pistas', '3']],
+    color: '#39e4d4', captura: '/img/cadadash.webp', poster: '/img/cadadash.webp',
+  },
+  {
     id: 'despacho',
     rendimiento: 'liviano',
     nombre: 'El escape de Jeffrey',

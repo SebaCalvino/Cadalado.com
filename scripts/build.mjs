@@ -20,6 +20,7 @@ export const JUEGOS = [
   { carpeta: 'games/casino', ruta: 'casino' },
   { carpeta: 'games/carrera', ruta: 'carrera' },
   { carpeta: 'games/royale', ruta: 'royale' },
+  { carpeta: 'games/cadadash', ruta: 'cadadash' },
   { carpeta: 'games/despacho', ruta: 'despacho' },
 ];
 
