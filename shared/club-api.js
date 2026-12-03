@@ -115,6 +115,23 @@ export async function handle(request) {
       try { return json(await tienda.regalarFichas(pid, await c.usuarioActual(request), String(body.para || ''), body.monto)); }
       catch (e) { return json({ error: e.message }, e.status || 400); }
     }
+    // comprar fichas con plata (Mercado Pago), ver shared/pagos.js
+    if (ruta.startsWith('/pagos/')) {
+      const pagos = await import('./pagos.js');
+      try {
+        if (ruta === '/pagos/packs' && metodo === 'GET') {
+          const u = await c.usuarioActual(request);
+          return json({ ...pagos.packs(), cuenta: !!u, compras: await pagos.compras(u) });
+        }
+        if (ruta === '/pagos/crear' && metodo === 'POST') return json(await pagos.crear(request, await c.usuarioActual(request), String(body.pack || '')));
+        if (ruta === '/pagos/confirmar' && metodo === 'POST') return json(await pagos.acreditar(body.pago));
+        if (ruta === '/pagos/aviso') {
+          // a Mercado Pago se le contesta 200 salvo que convenga que reintente (si falló al consultarlo a él)
+          try { return json(await pagos.aviso(request, body)); }
+          catch (e) { return json({ ok: false, error: e.message }, e.status >= 500 ? 500 : 200); }
+        }
+      } catch (e) { return json({ error: e.message }, e.status || 400); }
+    }
     if (ruta === '/tienda/regalar' && metodo === 'POST') {
       const pid = String(body.pid || '');
       if (!/^[A-Za-z0-9_-]{8,64}$/.test(pid)) return json({ error: 'Identificador inválido' }, 400);
