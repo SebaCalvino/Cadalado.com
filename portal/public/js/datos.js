@@ -8,11 +8,10 @@ import { fetchConTiempo } from '/comun/pedir.js';
 // lobby: dirección de su lista de salas. formato: cómo leerla (ver LECTORES en inicio.js).
 const TODOS_LOS_JUEGOS = [
   {
-    // oculto: en obras (no aparece en ningún lado ni se puede abrir). Para mostrarlo, sacá `oculto` y OCULTOS en worker/index.js
-    id: 'gta', nombre: 'Ciudad Cadalado', rendimiento: 'pesado', estado: 'disponible', oculto: true,
-    url: '/gta/', linea: 'La ciudad es del club. Explorá Times Square con tu skin, encontrate con tus amigos y manejá autos compartidos.',
+    id: 'gta', nombre: 'GTA Gays City', rendimiento: 'medio', estado: 'disponible',
+    url: '/gta/', linea: 'Ferchus y Vicky toman la ciudad: autos livianos, personajes del club y caos multijugador.',
     datos: [['Jugadores', '1–8'], ['Modalidad', 'Exploración cooperativa'], ['Controles', 'Teclado y mouse']],
-    color: '#c8f449', captura: '/img/ciudad-cadalado.svg', poster: '/img/ciudad-cadalado.svg',
+    color: '#c8f449', captura: '/img/gta/portada-chica.webp', poster: '/img/gta/portada-chica.webp',
     lobby: '/api/gta/lobby', formato: 'salas',
   },
   {
@@ -237,6 +236,7 @@ export function salasAbiertas() {
 // Dónde anda bien cada juego (medido con la compu frenada, como una notebook común):
 // "liviano" anda en las notebooks del colegio (i5); "pesado" pide una PC potente como las del labo (i9).
 export const RENDIMIENTO = {
+  medio: { texto: 'Gráficos adaptables', titulo: 'Ciudad simplificada con resolución ajustable desde Esc.' },
   liviano: { texto: 'Anda en notebook', titulo: 'Anda bien en las notebooks del colegio (i5) y en las PC del labo.' },
   pesado: { texto: 'Para PC del labo', titulo: 'En las notebooks del colegio (i5) puede ir trabado. En las PC del labo (i9) anda perfecto.' },
 };
