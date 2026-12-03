@@ -1,4 +1,4 @@
-// Escenarios callejeros de Piña Final: el Barrio Chino (sakura y faroles), el Callejón (lluvia y grafitis)
+// Escenarios callejeros de Cada Lado Kombat: el Barrio Chino (sakura y faroles), el Callejón (lluvia y grafitis)
 // y la Avenida (pantallas gigantes, autos y una ronda de gente). Todo con geometría y texturas dibujadas acá.
 // Cada uno devuelve { anim: [fn(dt, t)], vitorear(fuerza), ...luces } para la escena.
 import * as THREE from '/comun/vendor/three.module.min.js';
@@ -602,7 +602,7 @@ export function callejon(escena, part) {
       for (let i = 0; i < 6; i++) { const dx = (r() - .5) * tam * texto.length * .45; g.fillRect(dx, tam * .3, 3, 10 + r() * tam * .5); }
       g.restore();
     };
-    grafiti('PIÑA FINAL', 420, 260, 150, '#ffe14a', '#ff4a1a', -.06);
+    grafiti('CADA LADO KOMBAT', 420, 260, 150, '#ffe14a', '#ff4a1a', -.06);
     grafiti('cadalado', 1180, 200, 120, '#c5f04a', '#2ab86a', .05);
     grafiti('QUEQUE', 1680, 300, 110, '#ff8ad8', '#a83af0', -.08);
     grafiti('MXD', 900, 400, 80, '#6ad8ff', '#2a5af0', .1);
@@ -681,7 +681,7 @@ export function avenida(escena, part) {
     edificio(raiz, { x: x + w / 2, z: -14, w, h, d: 5, color: colores[k % 4], r, local: true, toldo: null, letrero: ['KIOSCO', 'PIZZA', 'FARMACIA', 'BAR', 'ROTISERÍA', 'CAFÉ'][k % 6], letreroColor: ['#3ae0ff', '#ffcf4a', '#7affc8', '#ff3b8b'][k % 4] });
     x += w + .3; k++;
   }
-  pantalla(raiz, anim, { x: -7, y: 9, z: -13.8, w: 7, h: 3.6, textos: ['PIÑA FINAL', '¡HOY PELEA!', 'cadalado.com', '¡DALE MXD!'], colores: ['#ff3b5c', '#3ae0ff', '#c5f04a', '#ff8ad8'] });
+  pantalla(raiz, anim, { x: -7, y: 9, z: -13.8, w: 7, h: 3.6, textos: ['CADA LADO KOMBAT', '¡HOY PELEA!', 'cadalado.com', '¡DALE MXD!'], colores: ['#ff3b5c', '#3ae0ff', '#c5f04a', '#ff8ad8'] });
   pantalla(raiz, anim, { x: 8, y: 11, z: -13.8, w: 5, h: 6, textos: ['QUEQUE', 'K.O.', 'VOLCHO\nY OLCHO', 'COMBOS'], colores: ['#ffcf4a', '#ff3b5c', '#7affc8', '#c084fc'] });
   neonTexto(raiz, anim, { x: 0, y: 6.4, z: -13.7, texto: 'cadalado', color: '#c5f04a', ancho: 5, alto: 1.3 });
   // semáforos

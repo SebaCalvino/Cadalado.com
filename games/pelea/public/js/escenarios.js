@@ -1,4 +1,4 @@
-// Escenarios de Piña Final, armados con geometría y texturas dibujadas en el momento.
+// Escenarios de Cada Lado Kombat, armados con geometría y texturas dibujadas en el momento.
 // Cada uno devuelve una función que se llama en cada cuadro (antorchas, neones, niebla).
 import * as THREE from '/comun/vendor/three.module.min.js';
 import { halo } from './objetos3d.js';

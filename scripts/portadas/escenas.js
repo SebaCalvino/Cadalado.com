@@ -429,7 +429,7 @@ export const ESCENAS = {
     ],
   },
 
-  // ================================================================ PIÑA FINAL
+  // ================================================================ CADA LADO KOMBAT (antes Piña Final)
   pelea: {
     fondo: 'radial-gradient(ellipse at 50% 46%, #ffb21a 0%, #e8431b 28%, #5a0f1a 62%, #12040a 100%)',
     grade: 'linear-gradient(180deg, rgba(255,60,20,.14), rgba(40,0,80,.20))',
@@ -466,7 +466,8 @@ export const ESCENAS = {
       { id: 'suti', x: 7.6, y: 0, z: 8, esc: 1.3, anim: 'g-saluda', t: 0.9, rot: -0.3 },
     ],
     titulo: { x: 800, abajo: 40, alinear: 'center', estilo: 'transform:translateX(-50%);', lineas: [
-      { txt: 'Piña Final', tam: 215, grad: 'to bottom,#fffbd0 0%,#ffd21a 40%,#ff5a1a 100%', ext: '#2a0000', prof: 15 },
+      { txt: 'Cada Lado', tam: 120, grad: 'to bottom,#fffbd0 0%,#ffd21a 50%,#ff8a1a 100%', ext: '#2a0000', prof: 10 },
+      { txt: 'Kombat', tam: 200, grad: 'to bottom,#fffbd0 0%,#ffd21a 40%,#ff5a1a 100%', ext: '#2a0000', prof: 15 },
     ] },
     textos: [
       { clase: 'globo', html: '¡PIÑA!', x: 80, y: 90, estilo: 'font-size:130px;color:#fff;-webkit-text-stroke:7px #1a0000;text-shadow:0 8px 0 #c01010;letter-spacing:.04em', rot: -10 },

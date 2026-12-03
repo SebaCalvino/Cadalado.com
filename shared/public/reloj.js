@@ -1,4 +1,4 @@
-// Reloj para la simulación del anfitrión (Haxball, La Canchita, Piña Final).
+// Reloj para la simulación del anfitrión (Haxball, La Canchita, Cada Lado Kombat).
 // Con setInterval, si el anfitrión cambia de pestaña o minimiza, el navegador lo frena a una vuelta por
 // segundo (o menos) y la partida se congela para todos. Los temporizadores de un Worker no se frenan así.
 // Uso: const parar = cadaTanto(fn, 1000 / 60);  …  parar();

@@ -19,7 +19,7 @@ export const CANCHAS = [
   { id: 'playa', nombre: 'La Playa', desc: 'Arena, mar y atardecer.' },
   { id: 'potrero', nombre: 'El Potrero', desc: 'Tierra, ladrillos y lamparitas.' },
 ];
-const PUBLICIDAD = ['cadalado', 'KIOSCO QUEQUE', 'BAR EL OLCHO', 'PIÑA FINAL', 'ROTISERÍA BATATA', '¡DALE MXD!', 'CASINO DE DOBRO', 'TESINA EXPONENCIAL', 'LA CANCHITA'];
+const PUBLICIDAD = ['cadalado', 'KIOSCO QUEQUE', 'BAR EL OLCHO', 'CADA LADO KOMBAT', 'ROTISERÍA BATATA', '¡DALE MXD!', 'CASINO DE DOBRO', 'TESINA EXPONENCIAL', 'LA CANCHITA'];
 
 // ---------------------------------------------------------------- la cancha
 function cesped(L, A, oscuro = false, sup = 'pasto') {

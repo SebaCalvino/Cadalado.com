@@ -125,7 +125,7 @@ function clipsEsteban(THREE, raiz) {
     armar('EstebanPatada', .6, { ...quieto, piernaD: (k) => [['x', arco(k) * 1.3]], brazoI: (k) => [['x', arco(k) * .6]] }),
     armar('EstebanGolpe', .5, { ...quieto, torso: (k) => [['x', arco(k) * .35]], cabeza: (k) => [['x', arco(k) * .3]] }),
     armar('EstebanCae', 1, { raiz: (k) => [['x', cae(k) * 1.5]], brazoI: (k) => [['z', -cae(k) * 1.2]], brazoD: (k) => [['z', cae(k) * 1.2]] }),
-    // para Piña Final y La Canchita: guardia con gancho de izquierda, agacharse, mareado, levantarse y cabezazo
+    // para Cada Lado Kombat y La Canchita: guardia con gancho de izquierda, agacharse, mareado, levantarse y cabezazo
     armar('EstebanGancho', .9, { brazoD: () => [['x', 1.1]], brazoI: (k) => [['x', 1.1 + (k > .15 && k < .7 ? Math.sin(((k - .15) / .55) * Math.PI) * .6 : 0)], ['z', k > .15 && k < .7 ? -Math.sin(((k - .15) / .55) * Math.PI) * .5 : 0]], torso: (k) => [['y', k > .15 && k < .7 ? Math.sin(((k - .15) / .55) * Math.PI) * .3 : 0]], piernaI: () => [['x', .15]], piernaD: () => [['x', -.15]] }),
     armar('EstebanAgacha', 1, { brazoI: () => [['x', 1.0]], brazoD: () => [['x', 1.0]], torso: () => [['x', .35]], piernaI: () => [['x', .6]], piernaD: () => [['x', -.2]] }, { pos: () => -1.1 }),
     armar('EstebanMareado', 2.4, { brazoI: (k) => [['z', -.3 - S(k) * .2]], brazoD: (k) => [['z', .3 + S(k) * .2]], cabeza: (k) => [['z', S(k, 2) * .35], ['x', .15]], torso: (k) => [['z', S(k) * .12]], piernaI: () => [], piernaD: () => [] }),

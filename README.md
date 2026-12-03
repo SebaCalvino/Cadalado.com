@@ -18,7 +18,7 @@ Todo es **un solo sitio en Vercel**, con cada juego en su ruta:
 | Make it Meme | [`games/memes`](games/memes) | `cadalado.com/memes` |
 | Battle Shmitz (battle royale 3D) | [`games/royale`](games/royale) | `cadalado.com/royale` |
 | Haxball (fútbol 2D por equipos) | [`games/haxball`](games/haxball) | `cadalado.com/haxball` |
-| Piña Final (pelea 2D, 1v1 y 2v2) | [`games/pelea`](games/pelea) | `cadalado.com/pelea` |
+| Cada Lado Kombat (pelea 2D, 1v1 y 2v2) | [`games/pelea`](games/pelea) | `cadalado.com/pelea` |
 | La Canchita (fútbol 5 a 8 en 3D) | [`games/futbol`](games/futbol) | `cadalado.com/futbol` |
 | La Carrera de Elidiprimio (karts 3D, hasta 12) | [`games/picada`](games/picada) | `cadalado.com/picada` |
 | Cuentas, historial, amigos y chats | [`shared`](shared) | `cadalado.com/club` |
@@ -85,7 +85,7 @@ mirá `games/memes/lib/memes.js`: es el ejemplo más corto.
 - **Carrera:** las posiciones viajan **directo entre navegadores** (WebRTC, ~15 por segundo); el servidor solo
   los presenta y ordena las llegadas con su reloj. Si una red bloquea la conexión directa, se usa el servidor
   como plan B. Los bots y los obstáculos salen de una "semilla", así que todos ven lo mismo sin mandarse nada.
-- **Piña Final:** pelea 2D con los modelos 3D del club (todos los del elenco con modelo de Meshy). Contra bots
+- **Cada Lado Kombat:** pelea 2D con los modelos 3D del club (todos los del elenco con modelo de Meshy). Contra bots
   (1v1 o 2v2), 2 jugadores en la misma compu (teclado o joysticks) y salas online 1v1 o 2v2 con bots que completan.
   En cada ronda a cada luchador le toca un **elemento** (fuego, hielo, rayo, veneno, ninja, tierra, viento) y un
   **arma** (katana, hacha, nunchaku, martillo) al azar; el elemento define su poder, su súper y el remate final.
@@ -95,7 +95,7 @@ mirá `games/memes/lib/memes.js`: es el ejemplo más corto.
   paredes), pase al compañero según para dónde apretás, remate con carga, barrida, volea y cabezazo, arqueros que se
   estiran y cambio de jugador. Cámara de transmisión o en tercera persona (C). Contra bots, 2 jugadores en la misma
   compu y salas online rojo contra azul (cada persona maneja un jugador; el arquero y los que faltan son bots).
-  Reutiliza de Piña Final las partículas y el barrio (`/pelea/js/calles.js`, `/pelea/js/objetos3d.js`).
+  Reutiliza de Cada Lado Kombat las partículas y el barrio (`/pelea/js/calles.js`, `/pelea/js/objetos3d.js`).
   Trucos con las teclas 1 a 8 (bicicleta, amague, caño, sombrero, ruleta, taco, elástica y pared; con joystick, LT +
   botones). Cada persona elige su puesto (arquero, defensa, medio, delantero o aleatorio): `armarEquipo` en el motor
   reparte los lugares, y online usa una semilla común para que todas las compus armen lo mismo. Seis canchas:
@@ -110,7 +110,7 @@ mirá `games/memes/lib/memes.js`: es el ejemplo más corto.
   Volcho (cinco segundos imparable). Los bots son los NPC: los maneja un solo navegador (el anfitrión) y se los
   pasa a los demás junto con su posición; van hablando todo el tiempo (cuando pasan, cuando les pegan, cuando
   tiran algo). Hecho para las notebooks: sin sombras de verdad, árboles y público repetidos, y resolución automática.
-- **Bots que aprenden (Piña Final y La Canchita):** durante el partido anotan cómo jugás (en la pelea: qué hacés a
+- **Bots que aprenden (Cada Lado Kombat y La Canchita):** durante el partido anotan cómo jugás (en la pelea: qué hacés a
   cada distancia, cuánto saltás o te cubrís; en el fútbol: a qué palo pateás, para qué lado gambeteás, qué trucos
   repetís) y se acomodan: gancho al que salta, barrida al que se cubre, el arquero se tira a tu palo, te cortan la
   gambeta y se comen menos el truco que repetís. Cuando te leen, aparece un aviso.

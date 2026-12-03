@@ -1,4 +1,4 @@
-/* Piña Final: menú, selección de luchador (grilla), pelea a pantalla completa con barras de vida y sala online. */
+/* Cada Lado Kombat: menú, selección de luchador (grilla), pelea a pantalla completa con barras de vida y sala online. */
 :root { --pf: #ff4a3a; --pf-2: #ffb02a; --rojo-eq: #ff5a4a; --azul-eq: #4aa8ff; }
 body.en-pelea { overflow: hidden; background: #000; }
 

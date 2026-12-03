@@ -1,4 +1,4 @@
-// Objetos 3D de Piña Final, todos armados con geometría (sin archivos): armas, poderes de cada
+// Objetos 3D de Cada Lado Kombat, todos armados con geometría (sin archivos): armas, poderes de cada
 // elemento y un sistema de partículas para chispas, fuego, humo, sangre y polvo.
 import * as THREE from '/comun/vendor/three.module.min.js';
 import { ELEMENTOS } from './motor.js';

@@ -1,4 +1,4 @@
-// Dibujo de Piña Final: los personajes 3D del club peleando de costado (2D), con cámara que sigue la pelea,
+// Dibujo de Cada Lado Kombat: los personajes 3D del club peleando de costado (2D), con cámara que sigue la pelea,
 // armas en la mano, poderes, chispas y los remates. Recibe una "vista" (ver combate.js) en cada cuadro.
 import * as THREE from '/comun/vendor/three.module.min.js';
 import { crearPersona } from '/comun/persona3d.js';
