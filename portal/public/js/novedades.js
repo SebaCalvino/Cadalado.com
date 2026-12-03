@@ -7,9 +7,33 @@ import { fotoDe } from '/comun/foto.js';
 
 // La primera es la más nueva. Cambiar VERSION cuando se agreguen novedades (así se vuelve a mostrar).
 // El creador puede borrar cualquiera desde la pantalla de novedades (queda oculta para todos).
-const VERSION = '2026-12-02b';
+const VERSION = '2026-12-03';
 const CLAVE = 'cadalado.novedades.vistas';
 let NOVEDADES = [
+  {
+    id: 'gta-gays-city', etiqueta: 'Juego nuevo', color: '#c8f449',
+    titulo: 'GTA Gays City',
+    puntos: ['Ferchus y Vicky toman la ciudad', 'Misiones, armas, autos y locales atendidos por el club', 'Peatones que se asustan, huyen y se defienden', 'Liviano: anda en compus modestas'],
+    imagenes: ['/img/gta/portada.webp'], accion: { texto: 'Jugar', href: '/gta/' },
+  },
+  {
+    id: 'basket-del-club', etiqueta: 'Juego renovado', color: '#ff8a3d',
+    titulo: 'El basket del club',
+    puntos: ['Ahora es basket normal, sin modos raros', 'Contra bots o online con amigos', 'Cancha nueva con el logo del club'],
+    imagenes: ['/img/basket-poster.jpg?v=2'], accion: { texto: 'Jugar', href: '/basket/' },
+  },
+  {
+    id: 'vuelven-legendarias', etiqueta: 'Tienda', color: '#ffc43a',
+    titulo: 'Vuelven seis personajes',
+    puntos: ['Marti, Sandra, Julo, Faur, Glinsky y Ángeles', 'Vuelven a todos los juegos y a la tienda', 'Ahora son skins legendarias'],
+    imagenes: ['/img/tienda/marti.webp', '/img/tienda/sandra.webp', '/img/tienda/julo.webp', '/img/tienda/glinsky.webp'], accion: { texto: 'Ir a la tienda', href: '/tienda' },
+  },
+  {
+    id: 'podio-justo', etiqueta: 'Podio', color: '#ffd75e',
+    titulo: 'Un podio más justo',
+    puntos: ['Las horas cuentan solo mientras jugás', 'Una pestaña abierta, escondida o sin tocar no suma', 'Se sacaron las horas infladas de pestañas abiertas'],
+    podio: true, imagenes: [], accion: { texto: 'Ver el podio', href: '/podio' },
+  },
   {
     id: 'podio', etiqueta: 'Nuevo en el club', color: '#ffd75e',
     titulo: 'El podio de horas',
