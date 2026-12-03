@@ -27,6 +27,8 @@ const CSS = `
 .nb-chip:hover{border-color:#c5f04a;transform:translateY(-1px)}
 .nb-chip svg{width:20px;height:20px;flex:none}
 .nb-chip.fichas{color:#f2c94c}
+.nb-menu-esc span{font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase}
+@media (max-width:720px){.nb-menu-esc{display:none}} /* en el celu ya está el botón de amigos, que abre el mismo panel */
 .nb-chip.social.con-gente{border-color:#c5f04a;background:#263018}
 .nb-badge{position:absolute;top:-7px;right:-7px;min-width:21px;height:21px;padding:0 6px;border-radius:11px;display:grid;place-items:center;background:#ff3b5c;color:#fff;font:800 12px/1 'JetBrains Mono',monospace;box-shadow:0 0 0 3px #161914;animation:nb-pulso 1.1s infinite}
 .nb-badge[hidden]{display:none}
@@ -100,6 +102,7 @@ export function montarBarra({ activo = null, fija = true } = {}) {
       <button class="nb-salas" hidden data-salas-todas title="Ver todas las salas abiertas"><i></i><span data-salas>…</span></button>
       <a class="nb-chip fichas" href="/fichas" title="Tus fichas (comprar más)" hidden data-nb-fichas>${ICONO.fichas}<span>…</span></a>
       <button class="nb-chip social" data-social-abrir data-lobbys title="Amigos, lobbys y notificaciones">${ICONO.social}<b data-social-n>0</b><i class="nb-badge" data-social-badge hidden></i></button>
+      <button class="nb-chip nb-menu-esc" data-social-abrir data-menu-esc title="Menú (Esc)" aria-label="Abrir el menú (Esc)">${ICONO.menu}<span>Menú</span></button>
       <span data-nb-cuenta></span>
     </div>
     <div class="nb-menu" data-nb-menu hidden></div>`;
