@@ -82,14 +82,14 @@ export async function api(ruta, body) {
 }
 
 // Horas de juego: solo cuentan si la persona está jugando de verdad (tocó una tecla, el mouse o la pantalla
-// hace poco y la pestaña está a la vista). Una pestaña abierta sin nadie no suma horas.
+// hace poco, la pestaña está a la vista y la ventana es la que está usando). Una pestaña abierta sin nadie no suma horas.
 const ACTIVO_MS = 2 * 60_000;
 let ultimaActividad = Date.now();
 if (typeof window !== 'undefined') {
   const marcar = () => { ultimaActividad = Date.now(); };
   for (const ev of ['keydown', 'pointerdown', 'pointermove', 'touchstart', 'wheel']) window.addEventListener(ev, marcar, { passive: true, capture: true });
 }
-export const activo = () => typeof document !== 'undefined' && !document.hidden && Date.now() - ultimaActividad < ACTIVO_MS;
+export const activo = () => typeof document !== 'undefined' && !document.hidden && document.hasFocus() && Date.now() - ultimaActividad < ACTIVO_MS;
 
 export class Sala {
   // base: '/api/memes'  ·  opts: { onEstado, onEvento, onError, onNoExiste, onConexion, intervalo(estado) }
