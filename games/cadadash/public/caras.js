@@ -1,0 +1,2 @@
+// Order of the 96 px portraits in caras.webp, six per row.
+export const faces = ['alfred', 'angeles', 'angie', 'batata', 'bigjeff', 'brunorot', 'capitan', 'chapa', 'charliekirk', 'claude', 'cyborg', 'dobro', 'dorin', 'elidiprimio', 'esteban', 'faur', 'ferchus', 'franba', 'glinsky', 'guardian', 'julo', 'maica', 'marti', 'mati', 'milei', 'netanyahu', 'olcho', 'paloma', 'pedro', 'sandra', 'suti', 'teo', 'trosman', 'trump', 'vicky', 'volcho'];
