@@ -619,6 +619,7 @@ export function montarGrupo(opciones = {}) {
       if (que === 'escondida') {
         cerrarMenu();
         const { RETIRADOS } = await import('/comun/npcs-retirados.js');
+        if (!RETIRADOS.length) return toast('No hay skins escondidas: están todas de vuelta en la tienda.');
         const { avatarSvg } = await import('/comun/avatar.js');
         const capa = document.createElement('div');
         capa.className = 'sc-escondidas';

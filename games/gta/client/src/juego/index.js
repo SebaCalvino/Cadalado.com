@@ -1040,4 +1040,4 @@ function cuadro() {
     else lentos = 0;
   }
 }
-window.__gta = { p, camara, get cam() { return { camYaw, camPitch, apunta, clic }; }, mirar(y, pi = camPitch) { camYaw = y; camPitch = pi; }, get e() { return e; }, npcs, autos, transito, g, hud, paneles, get manejo() { return manejo; } };
+window.__gta = { p, camara, get cam() { return { camYaw, camPitch, apunta, clic }; }, mirar(y, pi = camPitch) { camYaw = y; camPitch = pi; }, get e() { return e; }, npcs, autos, transito, g, hud, paneles, get manejo() { return manejo; }, escena, Cuerpo };

@@ -6,6 +6,7 @@ import { GLTFLoader } from '/comun/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/comun/vendor/meshopt_decoder.js';
 import { clone as clonarEsqueleto } from '/comun/vendor/SkeletonUtils.js';
 import { MODELOS } from '../modelos-ligeros.js';
+import { ESPECIALES, huesosEspeciales, clipsEspeciales } from './especiales.js';
 
 export const ALTO = 1.8;
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -13,10 +14,11 @@ const cache = new Map();
 const cargarGLB = (url) => { if (!cache.has(url)) cache.set(url, loader.loadAsync(url)); return cache.get(url); };
 let paquete = null;
 export const cargarMovimientos = () => (paquete ||= cargarGLB('/gta/ligero/modelos/movimientos.glb'));
-export const precargar = (id) => (tieneModelo(id) ? cargarGLB('/gta/ligero/modelos/' + MODELOS[id] + '.glb').catch(() => null) : Promise.resolve(null));
-// estos modelos no tienen esqueleto Mixamo: se dibujan como figura simple
-const SIN_RIG = new Set(['esteban', 'guardian', 'pedro', 'poppy']);
-export const tieneModelo = (id) => !!MODELOS[id] && !SIN_RIG.has(id);
+// Personajes con esqueleto propio (no Mixamo): se usan sus modelos originales del club, que traen sus animaciones
+// (o se arman, como en los otros juegos), y cada estado del GTA se traduce a una de ellas. Ver especiales.js.
+export const tieneModelo = (id) => !!MODELOS[id] || !!ESPECIALES[id];
+const urlModelo = (id) => (ESPECIALES[id] ? `/comun/modelos/${id}.glb` : '/gta/ligero/modelos/' + MODELOS[id] + '.glb');
+export const precargar = (id) => (tieneModelo(id) ? cargarGLB(urlModelo(id)).catch(() => null) : Promise.resolve(null));
 
 const base = (n) => n.replace(/^mixamorig\d*:?/, '').replace(/_\d+$/, '');
 const UNA_VEZ = new Set(['salto', 'pina', 'pina2', 'patada', 'batazo', 'golpe', 'tumba', 'levanta', 'muerto', 'muerto2', 'vuela', 'granada', 'cae']);
@@ -109,11 +111,22 @@ export class Cuerpo {
     const id = tieneModelo(this.personaje.id) ? this.personaje.id : tieneModelo(this.personaje.look?.npc) ? this.personaje.look.npc : null;
     if (!id) return false;
     try {
-      const [g, mov] = await Promise.all([cargarGLB('/gta/ligero/modelos/' + MODELOS[id] + '.glb'), cargarMovimientos()]);
+      const esp = ESPECIALES[id];
+      const [g, mov] = await Promise.all([cargarGLB(urlModelo(id)), cargarMovimientos()]);
       if (this.borrado) return false;
       const m = clonarEsqueleto(g.scene);
-      if (this.personaje.look?.girar) m.rotation.y = this.personaje.look.girar;
-      const caja = new T.Box3().setFromObject(m), alto = caja.max.y - caja.min.y, k = ALTO / Math.max(.1, alto);
+      const girar = esp ? esp.girar : this.personaje.look?.girar;
+      if (girar) m.rotation.y = girar;
+      if (esp?.ocultar) m.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) o.visible = false; });
+      const caja = new T.Box3().setFromObject(m);
+      // modelos cuya malla viene en otra escala que el esqueleto: se miden como se ven armados
+      if (esp?.medirPose) {
+        m.updateMatrixWorld(true);
+        const posada = new T.Box3();
+        m.traverse((o) => { if (o.isSkinnedMesh) { o.computeBoundingBox(); posada.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
+        if (!posada.isEmpty()) caja.copy(posada);
+      }
+      const alto = caja.max.y - caja.min.y, k = ALTO / Math.max(.1, alto);
       m.scale.multiplyScalar(k); m.position.y -= caja.min.y * k;
       const mats = new Map();
       m.traverse((o) => {
@@ -125,7 +138,12 @@ export class Cuerpo {
       this.modelo = m; this.alturaBase = m.position.y;
       this.huesos = {}; m.traverse((o) => { if (o.isBone) this.huesos[base(o.name)] = o; });
       this.mixer = new T.AnimationMixer(m);
-      this.clips = clipsPara(m, mov.animations);
+      if (esp) {
+        Object.assign(this.huesos, huesosEspeciales(id, m));
+        this.clips = await clipsEspeciales(id, m, g.animations, mov.animations, { cargarGLB, clipsPara });
+        if (this.borrado) return false;
+        this.acostar = !!esp.acostar;
+      } else this.clips = clipsPara(m, mov.animations);
       this.acciones = {};
       this.interior.remove(this.figura); this.interior.add(m);
       this.figura = null;
@@ -167,7 +185,12 @@ export class Cuerpo {
     this.modelo.updateMatrixWorld(true);
     if (this.pose.auto) this.sentar();
     if (this.pose.apunta && !this.pose.auto) this.apuntar(this.pose.apunta, this.pose.rifle);
-    if (TIRADO.has(this.estado)) this.apoyarEnElPiso();
+    if (TIRADO.has(this.estado) && !this.acostar) this.apoyarEnElPiso();
+    if (this.acostar) {
+      const tirado = TIRADO.has(this.estado) && this.estado !== 'levanta';
+      this.interior.rotation.x = tirado ? -Math.PI / 2 : 0;
+      this.interior.position.y = tirado ? .25 : 0;
+    }
     void h;
   }
   sentar() {
@@ -191,9 +214,10 @@ export class Cuerpo {
   }
   apuntar(dir, rifle) {
     const h = this.huesos;
+    if (!h.RightArm || !h.RightForeArm) return;
     apuntarHueso(h.RightArm, h.RightForeArm, dir, .95);
     apuntarHueso(h.RightForeArm, h.RightHand, dir, .95);
-    if (rifle) {
+    if (rifle && h.RightHand && h.LeftArm && h.LeftForeArm) {
       h.RightHand.getWorldPosition(v1);
       const meta = v1.clone().addScaledVector(dir, .38);
       h.LeftArm.getWorldPosition(v2);
