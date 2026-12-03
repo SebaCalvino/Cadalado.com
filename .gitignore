@@ -11,3 +11,4 @@ worker/assets.generated.js
 
 games/gta/public/
 games/gta/client/public/vendor/
+dump.rdb
