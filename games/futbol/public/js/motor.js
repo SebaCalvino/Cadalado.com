@@ -482,7 +482,9 @@ function controlar(m, j, inp) {
   let dx = inp.x || 0, dz = inp.z || 0;
   const l = Math.hypot(dx, dz);
   if (l > 1) { dx /= l; dz /= l; }
-  integrar(m, j, dx, dz, !!inp.sprint);
+  // las personas corren solas (sin botón): mientras tienen aire; cuando se cansan caminan hasta recuperarse
+  if (j.humano) { if (j.energia < .3) j.descansa = true; else if (j.energia > .55) j.descansa = false; }
+  integrar(m, j, dx, dz, !!inp.sprint || (j.humano && !j.descansa));
 
   // trucos (teclas 1 a 8)
   if (inp.truco && inp.truco !== prev.truco && tengo && j.cdTruco <= 0 && !j.cargando) { truco(m, j, inp.truco, dx, dz); return; }

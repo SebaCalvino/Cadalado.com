@@ -47,13 +47,13 @@ function ruteo() {
 
 // ---------------------------------------------------------------- controles
 const TECLAS = {
-  solo: { izq: ['KeyA', 'ArrowLeft'], der: ['KeyD', 'ArrowRight'], arriba: ['KeyW', 'ArrowUp'], abajo: ['KeyS', 'ArrowDown'], pase: ['KeyJ', 'KeyZ'], tiro: ['KeyK', 'KeyX'], barrida: ['KeyL', 'KeyC'], cambiar: ['Space', 'KeyQ'], sprint: ['ShiftLeft', 'ShiftRight'], potente: ['KeyO'], trucos: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`Digit${n}`, `Numpad${n}`]) },
-  j1: { izq: ['KeyA'], der: ['KeyD'], arriba: ['KeyW'], abajo: ['KeyS'], pase: ['KeyF'], tiro: ['KeyG'], barrida: ['KeyH'], cambiar: ['KeyR'], sprint: ['ShiftLeft'], potente: ['KeyT'], trucos: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`Digit${n}`]) },
-  j2: { izq: ['ArrowLeft'], der: ['ArrowRight'], arriba: ['ArrowUp'], abajo: ['ArrowDown'], pase: ['KeyJ', 'Numpad1'], tiro: ['KeyK', 'Numpad2'], barrida: ['KeyL', 'Numpad3'], cambiar: ['KeyU', 'Numpad0'], sprint: ['ShiftRight', 'NumpadEnter'], potente: ['KeyI'], trucos: ['Numpad4', 'Numpad5', 'Numpad6', 'Numpad7', 'Numpad8', 'Numpad9', 'NumpadDivide', 'NumpadMultiply'].map((k) => [k]) },
+  solo: { izq: ['KeyA', 'ArrowLeft'], der: ['KeyD', 'ArrowRight'], arriba: ['KeyW', 'ArrowUp'], abajo: ['KeyS', 'ArrowDown'], pase: ['KeyJ', 'KeyZ'], tiro: ['KeyK', 'KeyX'], cambiar: ['Space', 'KeyQ'] },
+  j1: { izq: ['KeyA'], der: ['KeyD'], arriba: ['KeyW'], abajo: ['KeyS'], pase: ['KeyF'], tiro: ['KeyG'], cambiar: ['KeyR'] },
+  j2: { izq: ['ArrowLeft'], der: ['ArrowRight'], arriba: ['ArrowUp'], abajo: ['ArrowDown'], pase: ['KeyJ', 'Numpad1'], tiro: ['KeyK', 'Numpad2'], cambiar: ['KeyU', 'Numpad0'] },
 };
-// en la ayuda: qué tecla es cada truco según el perfil
-const teclaTruco = (perfil, i) => ({ solo: String(i + 1), j1: String(i + 1), j2: ['Num4', 'Num5', 'Num6', 'Num7', 'Num8', 'Num9', 'Num/', 'Num*'][i] })[perfil];
-const ACCIONES = ['pase', 'tiro', 'barrida', 'cambiar', 'sprint', 'potente'];
+// Solo tres botones: pase, tiro y cambiar de jugador. Correr es automático (mientras tengas aire) y no hay trucos,
+// barrida ni tiro potente: era demasiado para jugar.
+const ACCIONES = ['pase', 'tiro', 'cambiar'];
 function teclado() {
   const t = new Set();
   const abajo = (e) => {
@@ -70,21 +70,12 @@ function teclado() {
       const k = TECLAS[perfil];
       const e = { x: (algun(k.der) ? 1 : 0) - (algun(k.izq) ? 1 : 0), y: (algun(k.abajo) ? 1 : 0) - (algun(k.arriba) ? 1 : 0) };
       for (const b of ACCIONES) e[b] = algun(k[b]);
-      const nt = k.trucos.findIndex((teclas) => algun(teclas));
-      if (nt >= 0) e.truco = nt + 1;
       const g = mando !== null ? navigator.getGamepads?.()[mando] : null;
       if (g) {
         const b = (n) => !!g.buttons[n]?.pressed;
-        // joystick: con LT apretado, los botones y la cruz hacen los trucos
-        if (b(6)) {
-          const t = [0, 1, 2, 3].findIndex(b) >= 0 ? [0, 1, 2, 3].findIndex(b) + 1 : [12, 15, 13, 14].findIndex(b) >= 0 ? [12, 15, 13, 14].findIndex(b) + 5 : 0;
-          if (t) e.truco = t;
-          if (Math.abs(g.axes[0]) > .25) e.x = g.axes[0]; if (Math.abs(g.axes[1]) > .25) e.y = g.axes[1];
-          return e;
-        }
         if (Math.abs(g.axes[0]) > .25) e.x = g.axes[0]; if (Math.abs(g.axes[1]) > .25) e.y = g.axes[1];
         e.x += (b(15) ? 1 : 0) - (b(14) ? 1 : 0); e.y += (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
-        e.pase ||= b(0); e.tiro ||= b(2); e.barrida ||= b(1); e.cambiar ||= b(4); e.sprint ||= b(7); e.potente ||= b(5); e.camara = b(3);
+        e.pase ||= b(0); e.tiro ||= b(2) || b(1); e.cambiar ||= b(4) || b(5); e.camara = b(3);
       }
       return e;
     },
@@ -94,8 +85,7 @@ function teclado() {
 function tactil(raiz) {
   const e = { x: 0, y: 0 };
   raiz.insertAdjacentHTML('beforeend', `<div class="fu-tactil"><div class="fu-joy"><i></i></div><div class="fu-btns">
-    <button data-b="cambiar">Cambio</button><button data-b="barrida">Barrida</button><button data-b="sprint">Correr</button>
-    <button data-b="pase">Pase</button><button data-b="tiro">Tiro</button><button data-truco>Truco</button><button data-b="potente">Potente</button></div></div>`);
+    <button data-b="cambiar">Cambio</button><button data-b="pase">Pase</button><button data-b="tiro">Tiro</button></div></div>`);
   const joy = raiz.querySelector('.fu-joy');
   const mover = (ev) => {
     const r = joy.getBoundingClientRect();
@@ -106,31 +96,22 @@ function tactil(raiz) {
   joy.addEventListener('pointerdown', (ev) => { joy.setPointerCapture(ev.pointerId); mover(ev); });
   joy.addEventListener('pointermove', (ev) => ev.buttons && mover(ev));
   joy.addEventListener('pointerup', () => { e.x = e.y = 0; joy.querySelector('i').style.transform = ''; });
-  let cual = 0;
-  const bt = raiz.querySelector('[data-truco]');
-  bt.addEventListener('pointerdown', (ev) => { ev.preventDefault(); e.truco = [1, 3, 5, 7][cual++ % 4]; bt.classList.add('on'); });
-  for (const n of ['pointerup', 'pointerleave', 'pointercancel']) bt.addEventListener(n, () => { e.truco = 0; bt.classList.remove('on'); });
   raiz.querySelectorAll('[data-b]').forEach((b) => {
     b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); e[b.dataset.b] = true; b.classList.add('on'); });
     for (const n of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(n, () => { e[b.dataset.b] = false; b.classList.remove('on'); });
   });
   return e;
 }
-const sumar = (a, b) => { const s = { x: Math.max(-1, Math.min(1, a.x + b.x)), y: Math.max(-1, Math.min(1, a.y + b.y)) }; for (const k of ACCIONES) s[k] = !!(a[k] || b[k]); s.camara = a.camara; s.truco = a.truco || b.truco; return s; };
+const sumar = (a, b) => { const s = { x: Math.max(-1, Math.min(1, a.x + b.x)), y: Math.max(-1, Math.min(1, a.y + b.y)) }; for (const k of ACCIONES) s[k] = !!(a[k] || b[k]); s.camara = a.camara; return s; };
 // las teclas son de la pantalla: se pasan a la cancha según la cámara
 function aCancha(inp, escena, eq) {
   let x = inp.x, z = inp.y;
   if (escena.desdeAtras) { const s = eq ? -1 : 1; x = -inp.y * s; z = inp.x * s; }
   const out = { x, z };
   for (const k of ACCIONES) if (inp[k]) out[k] = true;
-  if (inp.truco) out.truco = inp.truco;
   return out;
 }
-const AYUDA = '<kbd>WASD</kbd> moverse · <kbd>Shift</kbd> correr · <kbd>J</kbd> pase (sin pelota: quitar) · <kbd>K</kbd> tiro (mantené para cargar) · <b class="fu-potente"><kbd>O</kbd>+<kbd>K</kbd> tiro potente</b> · <kbd>L</kbd> barrida / pase largo · <kbd>Espacio</kbd> cambiar · <kbd>1</kbd>-<kbd>8</kbd> trucos · <kbd>H</kbd> lista de trucos · <kbd>C</kbd> cámara · <kbd>Esc</kbd> pausa';
-const listaTrucos = (perfil = 'solo') => TRUCOS.map((t, i) => `<span><kbd>${teclaTruco(perfil, i)}</kbd> <b>${t.nombre}</b><small>${t.desc} · gasta ${Math.round(t.aire * 100)}% de aire</small></span>`).join('');
-// tira chiquita abajo: aparece solo cuando tenés la pelota
-const CORTO = ['Bici', 'Amague', 'Caño', 'Sombrero', 'Ruleta', 'Taco', 'Elástica', 'Pared'];
-const tiraTrucos = (perfil = 'solo') => CORTO.map((n, i) => `<span><kbd>${teclaTruco(perfil, i)}</kbd>${n}</span>`).join('');
+const AYUDA = '<kbd>WASD</kbd> moverse (corrés solo) · <kbd>J</kbd> pase (sin pelota: quitar) · <kbd>K</kbd> tiro (mantené para cargar) · <kbd>Espacio</kbd> cambiar de jugador · <kbd>C</kbd> cámara · <kbd>Esc</kbd> pausa';
 
 // ---------------------------------------------------------------- menú
 function menu() {
@@ -159,19 +140,15 @@ function menu() {
       <div class="salas" data-salas><div class="vacio">Buscando…</div></div>
       <h2 style="margin-top:22px">Cómo se juega</h2>
       <div class="pf-teclas">
-        <span><kbd>WASD</kbd></span><span>Moverse (con <kbd>Shift</kbd> corrés, gasta aire)</span>
+        <span><kbd>WASD</kbd></span><span>Moverse (corrés solo mientras tengas aire)</span>
         <span><kbd>J</kbd></span><span>Pase al compañero que tengas para ese lado · sin la pelota, quitarla</span>
         <span><kbd>K</kbd></span><span>Tiro: mantené para cargar y soltá. Apretá para un costado y va a ese palo · sin pelota: volea o cabezazo</span>
-        <span><kbd>O</kbd>+<kbd>K</kbd></span><span>Tiro potente: mantené <kbd>O</kbd> mientras pateás. Sale un cañonazo, un poco menos preciso, y gasta más aire</span>
-        <span><kbd>L</kbd></span><span>Barrida · con la pelota, pase largo por arriba</span>
         <span><kbd>Espacio</kbd></span><span>Cambiar al compañero más cerca de la pelota</span>
         <span><kbd>C</kbd></span><span>Cámara: transmisión o tercera persona</span>
-        <span><kbd>1</kbd>-<kbd>8</kbd></span><span>Trucos con la pelota (abajo la lista). Con joystick: LT + botones</span>
       </div>
-      <h2 style="margin-top:22px">Trucos</h2>
-      <div class="fu-lista">${listaTrucos()}</div>
+      <p class="pf-ayuda" style="text-align:left">Con el celu: el joystick y tres botones (Pase, Tiro y Cambio). Con joystick: A pase, X tiro, LB cambio.</p>
       <p class="pf-ayuda" style="text-align:left">Los rivales aprenden cómo jugás en el partido: si siempre pateás al mismo palo o repetís el mismo truco, se lo terminan comiendo menos.</p>
-      <p class="pf-ayuda" style="text-align:left"><b>El aire:</b> correr con <kbd>Shift</kbd>, los trucos, las barridas y los remates fuertes gastan; caminando o quieto lo recuperás. Sin aire los trucos no salen y cansado corrés y le pegás más flojo. Lo que gastás en el partido te cansa: el tope de la barra baja de a poco (la parte rayada).</p>
+      <p class="pf-ayuda" style="text-align:left"><b>El aire:</b> correr y rematar gastan; cuando se te acaba caminás un rato y lo recuperás. Cansado le pegás más flojo. Lo que gastás en el partido te cansa: el tope de la barra baja de a poco (la parte rayada).</p>
     </section>
   </div>`;
   const nombre = () => app.querySelector('[data-nombre]')?.value.trim();
@@ -479,10 +456,8 @@ async function jugar({ conf, jugadores, humanos, dos, alVolver }) {
   escena.camaraArquero = !dos && leer('futbol.camArquero', 'si') !== 'no'; // con dos en la misma compu, la de la tele para los dos
   const tec = teclado(), toque = tactil($('.pf'));
   limpiar.push(botonPantalla(app));
-  const trucos = $('[data-trucos]');
-  trucos.innerHTML = tiraTrucos(dos ? 'j1' : 'solo');
-  trucos.classList.toggle('hidden', leer('futbol.verTrucos', 'si') === 'no');
-  $('[data-pie]').innerHTML = dos ? 'J1 (Rojo): <kbd>WASD</kbd> <kbd>F</kbd> pase <kbd>G</kbd> tiro <b class="fu-potente"><kbd>T</kbd>+<kbd>G</kbd> potente</b> <kbd>H</kbd> barrida <kbd>R</kbd> cambio <kbd>Shift izq</kbd> correr &nbsp;|&nbsp; J2 (Azul): flechas <kbd>J</kbd> <kbd>K</kbd> <b class="fu-potente"><kbd>I</kbd>+<kbd>K</kbd> potente</b> <kbd>L</kbd> <kbd>U</kbd> <kbd>Shift der</kbd>' : AYUDA;
+  $('[data-trucos]').classList.add('hidden');
+  $('[data-pie]').innerHTML = dos ? 'J1 (Rojo): <kbd>WASD</kbd> <kbd>F</kbd> pase <kbd>G</kbd> tiro <kbd>R</kbd> cambio &nbsp;|&nbsp; J2 (Azul): flechas <kbd>J</kbd> pase <kbd>K</kbd> tiro <kbd>U</kbd> cambio' : AYUDA;
   let m = null, pausa = false, raf = 0, viva = true, finMostrado = false;
   const nuevo = () => { m = nuevoPartido({ formato: conf.formato, jugadores, humanos, minutos: conf.minutos, dificultad: conf.dif ?? 1, penales: conf.penales !== 'no' }); finMostrado = false; };
   nuevo();
@@ -515,7 +490,6 @@ async function jugar({ conf, jugadores, humanos, dos, alVolver }) {
   const tecla = (e) => {
     if (e.code === 'Escape' && !document.querySelector('.cj-capa, .en-capa')) { e.preventDefault(); e.stopPropagation(); pausa ? (capa.classList.add('hidden'), (pausa = false)) : menuPausa(); }
     if (e.code === 'KeyC' && !dos && !pausa) guardar('futbol.camara', escena.cambiarCamara());
-    if (e.code === 'KeyH' && !dos) { const v = trucos.classList.toggle('hidden'); guardar('futbol.verTrucos', v ? 'no' : 'si'); }
   };
   addEventListener('keydown', tecla, true);
   limpiar.push(() => removeEventListener('keydown', tecla, true));
@@ -643,8 +617,7 @@ function abrirSala(code) {
     await escena.armar(m, lista).catch(() => {});
     $('[data-cargando]').classList.add('hidden');
     hud = crearHud(app, lista, Object.fromEntries(humanos.map((h) => [h.hid, nombreDe(h.hid)])));
-    $('[data-trucos]').innerHTML = tiraTrucos('solo');
-    $('[data-trucos]').classList.toggle('hidden', leer('futbol.verTrucos', 'si') === 'no');
+    $('[data-trucos]').classList.add('hidden');
     tribuna(true);
   }
 
@@ -810,7 +783,6 @@ function abrirSala(code) {
   raf = requestAnimationFrame(cuadro);
   const tecla = (e) => {
     if (e.code === 'KeyC' && est?.fase === 'partido' && escena && !e.target.closest?.('input')) guardar('futbol.camara', escena.cambiarCamara());
-    if (e.code === 'KeyH' && est?.fase === 'partido' && !e.target.closest?.('input')) { const v = $('[data-trucos]').classList.toggle('hidden'); guardar('futbol.verTrucos', v ? 'no' : 'si'); }
     if (e.code === 'Escape' && est?.fase === 'partido' && !document.querySelector('.cj-capa, .en-capa')) {
       e.preventDefault(); e.stopPropagation();
       const cp = $('[data-capa]');
