@@ -33,9 +33,10 @@ body.en-cancha { overflow: hidden; background: #000; }
   .fu-tactil { display: block; position: absolute; inset: 0; z-index: 4; pointer-events: none; }
   .fu-joy { position: absolute; left: 20px; bottom: 24px; width: 120px; height: 120px; border-radius: 50%; background: #ffffff14; border: 2px solid #ffffff33; pointer-events: auto; touch-action: none; }
   .fu-joy i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: #ffffff55; }
-  .fu-btns { position: absolute; right: 14px; bottom: 18px; display: grid; grid-template-columns: repeat(3, 58px); gap: 8px; pointer-events: auto; }
-  .fu-btns button { width: 58px; height: 58px; border-radius: 50%; border: 2px solid #ffffff44; background: #0007; color: #fff; font: 800 11px 'Barlow Condensed', sans-serif; text-transform: uppercase; touch-action: none; }
+  .fu-btns { position: absolute; right: 100px; bottom: 18px; display: grid; grid-template-columns: 72px 72px 86px; gap: 12px; align-items: end; pointer-events: auto; }
+  .fu-btns button { width: 72px; height: 72px; border-radius: 50%; border: 2px solid #ffffff44; background: #0007; color: #fff; font: 800 14px 'Barlow Condensed', sans-serif; text-transform: uppercase; touch-action: none; }
   .fu-btns button.on { background: #5ae07a; color: #10200a; }
+  .fu-btns button[data-b="tiro"] { width: 86px; height: 86px; background: #c0301ccc; border-color: #ffd0c0aa; }
   .fu-yo { bottom: 160px; } .fu-radar { display: none; }
 }
 @media (max-width: 760px) { .fu-radar { width: 140px; height: 78px; } .fu-yo { width: 150px; } .fu-marcador { font-size: 20px; } .fu-marcador b { font-size: 26px; } }
