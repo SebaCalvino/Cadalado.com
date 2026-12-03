@@ -7,7 +7,7 @@ export const AFICHES = [
   ['Make it Meme','memes-poster-chico.webp','ESTE CARTEL TAMBIÉN ES UNA PLANTILLA'],
   ['Piña Final','pelea-poster-chico.jpg','LAS PIÑAS SE REPARTEN EN LA ARENA'],
   ['La Picada','picada-poster-chico.jpg','EL SEMÁFORO NO ES LA LARGADA'],
-  ['El basket de Poppy','basket-poster-chico.jpg','BUSCAMOS TRIPLES. NO MULTAS.'],
+  ['El basket del club','basket-poster-chico.jpg','BUSCAMOS TRIPLES. NO MULTAS.'],
   ['La Canchita','futbol-poster-chico.jpg','EL PARTIDO SIGUE EN EL CLUB'],
   ['Truco','truco-poster-chico.webp','QUIERO RETRUCO. Y ESTACIONAMIENTO.'],
   ['Ajedrez','ajedrez-poster-chico.webp','EL REY TAMBIÉN CRUZA POR LA SENDA'],

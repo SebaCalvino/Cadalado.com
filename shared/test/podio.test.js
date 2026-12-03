@@ -100,3 +100,13 @@ test('podio: cierre semanal, premios, verificado verde, color de nombre y la ley
   assert.equal(u3.verde.hasta, finSemana(semanaDe(masTarde)));
   assert.equal(await verificarSalon(masTarde + 120_000), null, 'una vez por cuenta y por semana');
 });
+
+test('horas de juego: una pestaña abierta sin nadie no suma (solo cuenta con actividad)', async () => {
+  const { cuentaTiempo } = await import('../salas.js');
+  const t = 1_800_000_000_000;
+  assert.equal(cuentaTiempo({ ping: 1, act: 1 }, t - 4000, t), true, 'jugando: suma');
+  assert.equal(cuentaTiempo({ ping: 1 }, t - 4000, t), false, 'sin tocar nada hace rato (o pestaña oculta): no suma');
+  assert.equal(cuentaTiempo({ ping: 1, act: '1' }, t - 4000, t), true, 'por GET llega como texto');
+  assert.equal(cuentaTiempo({ ping: 1, act: 1 }, t - 60_000, t), false, 'un hueco largo no cuenta');
+  assert.equal(cuentaTiempo({ ping: 1, act: 1 }, 0, t), false, 'la primera vez que aparece no cuenta');
+});

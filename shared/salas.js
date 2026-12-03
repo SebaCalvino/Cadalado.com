@@ -39,7 +39,9 @@ export async function sumarTiempo(uid, juego, ms) {
   await s.hset(k, juego, String(Math.round(ya + acum / 1000)), 400 * 86400);
   // y a la semana (para el podio de los que más jugaron)
   await (await import('./podio.js')).anotarSemana(uid, acum / 1000).catch(() => {});
-} // sin aparecer por la sala hace 3 min: se fue
+}
+// ¿Ese rato cuenta como jugado? Solo si el navegador avisó actividad y la consulta anterior fue hace poco.
+export const cuentaTiempo = (q, antes, ahora) => !!(q?.act && antes && ahora - antes > 0 && ahora - antes < 30_000);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const limpiarNombre = (n) => String(n ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20) || 'Invitado';
@@ -270,9 +272,11 @@ export function crearJuego(def) {
       const antes = pres[pid] || 0;
       await tocar(code, pid, !antes);
       pres[pid] = Date.now();
-      // horas de juego (para el perfil): el rato desde la última vez que se lo vio en la sala, si es poco
+      // horas de juego (para el perfil y el podio): el rato desde la última vez que se lo vio en la sala, si es poco,
+      // y solo si el navegador avisa que la persona está jugando (act: tocó algo hace poco y la pestaña se ve).
+      // Antes contaba cualquier pestaña abierta, y alguien que dejó el casino abierto sumó 9 horas.
       const uid = r.jugadores[pid]?.uid, dt = pres[pid] - antes;
-      if (uid && antes && dt > 0 && dt < 30_000) sumarTiempo(uid, id, dt).catch(() => {});
+      if (uid && cuentaTiempo(q, antes, pres[pid])) sumarTiempo(uid, id, dt).catch(() => {});
     }
     let error;
 
