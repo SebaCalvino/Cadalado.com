@@ -9,6 +9,7 @@ import { fetchConTiempo } from '/comun/pedir.js';
 const TODOS_LOS_JUEGOS = [
   {
     id: 'gta', nombre: 'GTA Gays City', rendimiento: 'medio', estado: 'disponible',
+    oculto: true, // escondido mientras se rehace (modelo que se rompe al pegar y al manejar, NPCs sin animaciones)
     url: '/gta/', linea: 'Ferchus y Vicky toman la ciudad: autos livianos, personajes del club y caos multijugador.',
     datos: [['Jugadores', '1–8'], ['Modalidad', 'Exploración cooperativa'], ['Controles', 'Teclado y mouse']],
     color: '#c8f449', captura: '/img/gta/portada-chica.webp', poster: '/img/gta/portada-chica.webp',
