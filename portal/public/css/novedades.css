@@ -85,16 +85,8 @@
 .lb-nov:hover{border-color:#c5f04a}
 .lb-nov.hay::after{content:'¡Nuevo!';margin-left:auto;padding:3px 8px;border-radius:6px;background:#ff4f6a;color:#fff;font-size:12px;letter-spacing:.06em;animation:nv-late 1.2s ease-in-out infinite}
 @keyframes nv-late{50%{transform:scale(1.1)}}
-.lb-evento{position:relative;display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;width:100%;padding:9px;border:0;border-radius:12px;background:linear-gradient(120deg,#1f3a18,#16241a);box-shadow:inset 0 0 0 2px #5ae07a99;color:#f4f1ea;text-align:left;cursor:pointer;overflow:hidden}
-.lb-evento:hover{box-shadow:inset 0 0 0 2px #5ae07a,0 0 26px #5ae07a44}
-.lb-evento img{width:64px;height:64px;border-radius:8px;object-fit:cover;object-position:center 20%}
-.lb-evento small{display:block;font:900 11px 'Barlow Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#5ae07a}
-.lb-evento b{display:block;font:italic 900 22px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}
-.lb-evento span{display:block;font-size:12px;color:#cfd8c8;margin-top:3px}
-.lb-evento i{display:block;height:4px;margin-top:6px;border-radius:9px;background:#ffffff1a;overflow:hidden}
-.lb-evento i i{margin:0;width:0;height:100%;background:#5ae07a}
 
-.lb-modo .lb-nov,.lb-modo .lb-evento{pointer-events:auto}
+.lb-modo .lb-nov{pointer-events:auto}
 
 /* la skin en 3D adentro del póster: fondo apagado y el personaje a la derecha, girable */
 .nv-arte .nv-fondo-img{filter:blur(3px) brightness(.55) saturate(1.2);transform:scale(1.06)}
@@ -148,44 +140,7 @@
 .mis-pod-resto small{font:500 11px Barlow,sans-serif}
 .mis-pod-nadie{margin:12px 0 0;text-align:center;color:#9aa08f;font-size:14px}
 
-/* Misión Steve y la leyenda del inframundo */
-.mis-steve{grid-column:1/-1;display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:start;padding:16px 18px;border-radius:12px;background:#2fb5b512;box-shadow:inset 0 0 0 1px #2fb5b555}
-.mis-steve img{width:110px;border-radius:50%;background:radial-gradient(#2f8f9a,#0b2e3a)}
-.mis-steve h3,.mis-leyenda h3{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 4px;font:italic 900 28px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}
-.mis-steve h3 span{font:700 13px 'JetBrains Mono',monospace;font-style:normal;text-transform:none;color:#7fe0e0}
-.mis-steve .mis-lista{margin:10px 0 0}
 .mis-cuenta a{color:#c5f04a}
-.mis-leyenda{grid-column:1/-1;display:grid;gap:16px;padding:18px;border-radius:14px;background:radial-gradient(120% 120% at 0 0,#3a0d05,#120302 70%);box-shadow:inset 0 0 0 2px #ff3a1a66,0 0 60px #ff2a0022}
-.ley-cabeza{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:center}
-.ley-cabeza img{width:150px;border-radius:12px;box-shadow:0 0 0 2px #6e1010,0 0 40px #ff2a1a55}
-.ley-cabeza h3{color:#ffd7c8;text-shadow:0 0 22px #ff2a00aa;font-size:38px;margin:8px 0}
-.ley-cabeza p{margin:0 0 12px;color:#ffcdbd}
-.ley-altar{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
-.ley-campeon{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:170px;padding:22px 16px 16px;border-radius:14px;text-align:center;background:linear-gradient(180deg,#ffcf4a26,#2a0a0444);box-shadow:inset 0 0 0 2px #ffcf4a88,0 0 40px #ffb00033}
-.ley-campeon.primero{min-width:220px;box-shadow:inset 0 0 0 3px #ffd34a,0 0 70px #ffb00066;animation:ley-brilla 2.4s ease-in-out infinite}
-.ley-campeon .mis-pod-av{--m:#ffd34a;width:74px;height:74px}
-.ley-campeon b{font:900 24px 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#fff2c8}
-.ley-campeon small{color:#ffcf6a;font-weight:700}
-.ley-campeon em{font-style:normal;color:#ffb48a;font-size:12px}
-.ley-corona{position:absolute;top:-16px;font-size:30px;color:#ffd34a;text-shadow:0 0 16px #ffb000}
-.ley-velas{position:absolute;bottom:10px;left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none}
-.ley-velas i{width:6px;height:18px;border-radius:2px;background:#f4e6c8;position:relative}
-.ley-velas i::before{content:'';position:absolute;left:-3px;top:-12px;width:12px;height:14px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(#fff6c4,#ffb000 60%,transparent 70%);animation:ley-llama .3s ease-in-out infinite alternate}
-@keyframes ley-llama{to{transform:scale(.85,1.12) translateY(-1px)}}
-@keyframes ley-brilla{50%{box-shadow:inset 0 0 0 3px #ffe58a,0 0 100px #ffb000aa}}
-.ley-gloria{margin:0;text-align:center;font:italic 800 18px 'Barlow Condensed',sans-serif;color:#ffcf6a;letter-spacing:.5px}
-.ley-vacio{display:grid;gap:4px;padding:18px;border-radius:12px;text-align:center;background:#00000044;box-shadow:inset 0 0 0 1px #ff3a1a44}
-.ley-vacio b{font:900 26px 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#ff6a4a}
-.ley-vacio span{color:#ffcdbd}
-.ley-rankings{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.ley-rankings h4{margin:0 0 8px;font:900 18px 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#ffb48a}
-.ley-rankings ol{margin:0;padding-left:20px;display:grid;gap:6px}
-.ley-rankings li{display:flex;align-items:center;gap:8px;color:#f3d6cc}
-.ley-rankings li .mis-pod-av{width:28px;height:28px;box-shadow:none}
-.ley-rankings li span{margin-left:auto;font:700 13px 'JetBrains Mono',monospace;color:#ffcf6a}
-.ley-rankings p{color:#ff9a7a;font-size:14px;margin:0}
-@media (max-width:700px){.ley-cabeza,.ley-rankings,.mis-steve{grid-template-columns:1fr}.ley-cabeza img,.mis-steve img{width:110px;justify-self:center}}
-.mis-leyenda .nv-seguir{background:#ff3a1a;color:#fff;box-shadow:0 5px 0 #7a0e06,0 0 30px #ff2a1a66}
 
 /* cartel grande para entrar a las novedades (en la lobby) */
 .lb-nov.lb-nov-grande{display:grid;grid-template-columns:118px 1fr;align-items:stretch;gap:0;padding:0;overflow:hidden;min-height:96px;border:2px solid color-mix(in srgb,var(--c) 70%,transparent);box-shadow:0 12px 30px #0008,0 0 0 1px #0006;text-transform:none;letter-spacing:0;text-align:left}

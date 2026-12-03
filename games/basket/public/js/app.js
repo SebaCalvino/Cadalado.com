@@ -123,7 +123,6 @@ function menu() {
           <label><input type="checkbox" name="publica" checked> Pública</label><button class="btn btn-lima">Crear sala</button></span></form>
       </div>
     </section>
-    <section class="panel bk-salon" data-salon hidden></section>
     <section class="panel">
       <h2>Unirse a una sala</h2>
       <form class="fila-form" data-unirse><input class="entrada" maxlength="16" placeholder="Código, ej: K7QX2" autocapitalize="characters" required><button class="btn">Unirme</button></form>
@@ -175,22 +174,7 @@ function menu() {
   cargar();
   const t = setInterval(cargar, 5000);
   limpiar.push(() => clearInterval(t));
-  salon(app.querySelector('[data-salon]'));
 }
-// El salón de la leyenda: los que le ganaron a Poppy en Imposible y los que más puntos le metieron
-async function salon(el) {
-  let d = null;
-  try { d = await api('/api/basket/leyenda'); } catch {}
-  if (!d || !el) return;
-  el.hidden = false;
-  const fecha = (t) => new Date(t).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
-  el.innerHTML = `<h2>La leyenda del inframundo</h2>
-    <p class="bk-leyenda-sub">Ganale a Poppy en <b>Imposible</b>: 50.000 fichas, su skin y tu nombre acá para siempre.</p>
-    ${d.campeones.length ? `<ol class="bk-campeones">${d.campeones.map((c) => `<li><span class="corona">♛</span><b>${esc(c.nombre)}</b><small>${c.marcador ? `${c.marcador[0]} a ${c.marcador[1]}` : ''} · ${c.pts} pts · ${fecha(c.cuando)}</small></li>`).join('')}</ol>` : '<p class="bk-nadie">Nadie le ganó todavía. Poppy espera.</p>'}
-    ${d.individual.length ? `<h3>Los que más le metieron</h3><ol class="bk-rank">${d.individual.map((c) => `<li><b>${esc(c.nombre)}</b><span>${c.pts} pts${c.gano ? ' · ganó' : ''}</span></li>`).join('')}</ol>` : ''}
-    ${d.equipos.length ? `<h3>Los equipos que más le metieron</h3><ol class="bk-rank">${d.equipos.slice(0, 5).map((e) => `<li><b>${e.nombres.map(esc).join(', ')}</b><span>${e.total} a ${e.poppy}${e.gano ? ' · ganaron' : ''}</span></li>`).join('')}</ol>` : ''}`;
-}
-
 // ---------------------------------------------------------------- armar el partido (contra bots)
 const seg = (nombre, op, valor, opciones, deshab = false) => `<div class="bk-grupo"><span>${nombre}</span><div class="bk-seg" data-op="${op}">${opciones.map(([v, t]) => `<button type="button" data-v="${v}" class="${String(v) === String(valor) ? 'on' : ''}" ${deshab ? 'disabled' : ''}>${t}</button>`).join('')}</div></div>`;
 function armado() {
@@ -477,15 +461,8 @@ async function jugar({ conf, jugadores, alVolver }) {
   const finPanel = async () => {
     capa.classList.remove('hidden');
     const gane = m.ganador === 0;
-    // contra Poppy, con tu cuenta: cuenta para la Misión Steve y la leyenda del inframundo
-    let premio = false;
-    if (inf && cuenta) {
-      try { premio = (await api('/api/basket/local', { modo: 'inframundo', nivel: conf.nivel, minutos: conf.minutos, marcador: m.marcador, pts: m.stats.yo?.pts || 0, triples: m.stats.yo?.tri || 0, bots: m.jug.filter((j) => j.eq === 0 && j.id !== 'yo').map((j) => nombreNpc(j.npc)) })).premio; } catch {}
-    }
     const titulo = inf ? (gane ? '¡Salieron del inframundo!' : 'Poppy se los quedó') : gane ? '¡Ganaste!' : 'Perdiste…';
     capa.innerHTML = `<div class="bk-caja ancha"><div class="bk-festejo ${inf && !gane ? 'poppy' : ''}"><b>${titulo}</b><span>${m.marcador[0]} a ${m.marcador[1]}${inf ? ` · Poppy en ${(NIVELES[conf.nivel] || NIVELES[2]).nombre}` : ''}</span></div>
-      ${premio ? '<div class="bk-leyenda-gano"><b>Sos leyenda</b><span>Le ganaste a Poppy en Imposible: +50.000 fichas, la skin de Poppy y tu nombre en el salón de la leyenda.</span></div>' : ''}
-      ${inf && !cuenta ? '<p class="bk-nota"><a href="/entrar">Entrá con tu cuenta</a> para que tus partidos contra Poppy cuenten para las misiones y la leyenda.</p>' : ''}
       <div class="bk-tablas">${tablaFinal(m, m.jug, personas)}</div>
       <div class="bk-opc"><button data-a="otra"><b>↻ Revancha</b></button><button data-a="elegir"><b>☰ Cambiar modo y equipo</b></button><a href="/basket/" data-ir><b>↩ Menú</b></a></div></div>`;
     capa.querySelector('[data-a="otra"]').onclick = () => { capa.classList.add('hidden'); nuevo(); };

@@ -6,7 +6,6 @@ instalarMenciones();
 // publicaciones largas: se ven recortadas con "Ver más"
 document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-ver-mas]'); if (!b) return; const t = b.previousElementSibling; const abierto = t.classList.toggle('abierto'); b.textContent = abierto ? 'Ver menos' : 'Ver más'; });
 // misión de Esteban: el primer mensaje en el muro (con cuenta) te da su skin
-const premioEsteban = (r) => { if (r?.premio === 'esteban') toast('¡Misión cumplida! Steve ya es tuyo: ponételo en el casillero. ¿Por qué todo es cuadrado?'); };
 import { fotoDe, INSIGNIA, insigniaDe, colorDe } from '/comun/foto.js';
 // confirmaciones con el estilo del sitio (no el cartel del navegador)
 const pregunta = async (texto) => (await import('/comun/confirmar.js')).confirmar({ titulo: texto, si: 'Sí', peligro: /borrar|eliminar|quitar|denunciar/i.test(texto) });
@@ -169,7 +168,6 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
       if (form.nombre) guardar(NOMBRE, nombre);
       if (fotoElegida) boton.textContent = 'Revisando la foto…';
       const r = await api('/api/club/muro', conZ({ nombre, texto: form.texto.value, foto: fotoElegida }));
-      premioEsteban(r);
       if (r.post.revision) aviso($('[data-aviso]'), 'Publicado. La foto queda en revisión hasta que un admin la apruebe (mientras, solo la ves vos).', false);
       claves[r.post.id] = r.clave;
       guardar('cadalado.muro.claves', claves);
@@ -288,7 +286,6 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
         if (form.nombre) guardar(NOMBRE, nombre);
         try {
           const r = await api('/api/club/muro/responder', conZ({ id, nombre, texto: form.texto.value, ...(form.dataset.a ? { aId: form.dataset.a } : {}) }));
-          premioEsteban(r);
           const p = posts.find((x) => x.id === id);
           if (p) p.respuestas = r.respuestas;
           art.querySelector('[data-resp] span').textContent = r.respuestas;

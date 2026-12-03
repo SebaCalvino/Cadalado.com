@@ -68,10 +68,12 @@ test('tienda: se compra una skin en venta con las fichas del casino y no se pued
   assert.equal(r.data.saldo, 8_000);
   const { PRECIO_RAREZA } = await import('../tienda.js');
   assert.ok(r.data.skins.filter((s) => !s.mision && !s.fija && s.precio).every((s) => s.precio === PRECIO_RAREZA[s.rareza]), 'precio según la rareza');
-  assert.ok(r.data.skins.some((s) => s.id === 'esteban' && s.mision), 'Esteban (misión del muro) se ve siempre');
+  assert.ok(!r.data.skins.some((s) => s.id === 'esteban' || s.id === 'poppy'), 'Steve (su misión se borró) solo lo ve quien lo tiene, y Poppy se borró');
   assert.equal(r.data.destacadas.length, 7);
   assert.deepEqual(r.data.fijas, ['guardian', 'pedro'], 'Warden y Peter Griffin, siempre a la venta en su fila');
-  assert.ok(r.data.skins.filter((s) => s.fija).every((s) => s.rareza === 'mitica' && s.precio >= 15_000), 'las fijas son míticas y caras');
+  assert.ok(r.data.skins.filter((s) => s.fija).every((s) => s.precio >= 15_000), 'las fijas son caras');
+  assert.equal(r.data.skins.find((s) => s.id === 'guardian')?.rareza, 'epica', 'el Warden es épico');
+  assert.ok(['glinsky', 'julo', 'faur', 'marti', 'sandra', 'angeles'].every((id) => r.data.skins.find((s) => s.id === id)?.rareza === 'legendaria'), 'los que volvieron son legendarios');
   assert.equal(r.data.diarias.length, 5);
   const rarezas = [...r.data.destacadas, ...r.data.diarias].filter((id) => !r.data.fijas.includes(id)).map((id) => r.data.skins.find((x) => x.id === id).rareza);
   assert.equal(rarezas.filter((x) => x === 'mitica').length, 1);

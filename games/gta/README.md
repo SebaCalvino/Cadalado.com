@@ -21,7 +21,7 @@ La pantalla de carga dura al menos nueve segundos y muestra los personajes del c
 
 - `lib/gta.js`: reglas de la sala (servidor), sobre `shared/salas.js`. `lib/mapa.js` (calles, edificios, tiendas, rampas, fichas), `lib/peatones.js`, `lib/misiones.js`, `lib/armas.js`, `lib/precios.js` (constantes que también usa el cliente).
 - `client/src/juego/`: `index.js` (bucle principal, controles, red), `ciudad.js`, `cielo.js`, `texturas.js`, `personajes.js` (modelos, animaciones y poses), `autos.js` (modelos, manejo y tránsito), `armas3d.js`, `fx.js`, `audio.js` (sonido sintetizado), `hud.js`, `paneles.js` (pausa, tiendas, misiones, minijuegos) y `graficos.js`.
-- Esteban, el Guardián, Pedro y Poppy tienen esqueleto propio: usan sus modelos originales del club con sus animaciones (`client/src/juego/especiales.js`). A Pedro se le pasan las del GTA desde un esqueleto de muestra.
+- Esteban, el Guardián y Pedro tienen esqueleto propio: usan sus modelos originales del club con sus animaciones (`client/src/juego/especiales.js`). A Pedro se le pasan las del GTA desde un esqueleto de muestra.
 
 ## Controles
 

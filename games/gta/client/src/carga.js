@@ -31,7 +31,6 @@ const ELENCO = [
   ['faur', 'Faur', 'Uno más y se va. Mentira, se queda.'],
   ['marti', 'Marti', 'Da clases en el colegio de la vuelta.'],
   ['angeles', 'Ángeles', 'Baila en la plaza cuando nadie mira.'],
-  ['poppy', 'Poppy', 'La leyenda del inframundo anda suelta.'],
 ];
 const TIPS = [
   'Atropellar gente sube la búsqueda. Pintar el auto en el taller la baja.',

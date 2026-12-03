@@ -4,7 +4,6 @@
 //   igual que en los otros juegos (shared/public/modelo3d.js), y corre con la animación que trae el modelo.
 // - Guardián: piezas sueltas con animaciones propias (sin esqueleto).
 // - Pedro: esqueleto "AdvancedSkeleton". Las animaciones del GTA se le pasan desde un esqueleto de Mixamo de muestra.
-// - Poppy: esqueleto propio con sus animaciones (quieto, camina, corre, susto).
 import * as T from 'three';
 import { clone as clonarEsqueleto } from '/comun/vendor/SkeletonUtils.js';
 
@@ -14,7 +13,6 @@ export const ESPECIALES = {
   esteban: { medirPose: true, ocultar: true },
   guardian: { girar: Math.PI },
   pedro: {},
-  poppy: { medirPose: true, acostar: true },
 };
 
 const ESTADOS = ['quieto', 'camina', 'corre', 'sprint', 'salto', 'cae', 'pina', 'pina2', 'patada', 'batazo', 'golpe', 'tumba', 'levanta', 'muerto', 'muerto2', 'vuela', 'enojado', 'habla', 'festeja', 'baila', 'baila2', 'baila3', 'rifle', 'granada', 'huye'];
@@ -30,14 +28,6 @@ const ALIAS = {
     'wardendespawn.new': ['cae', 'tumba', 'muerto', 'muerto2', 'vuela'],
     'wardenscream.new': ['enojado', 'festeja'],
     'wardenhopak.new': ['baila', 'baila2', 'baila3'],
-  }),
-  poppy: grupos({
-    quieto: ['quieto', 'habla', 'levanta'],
-    camina: ['camina', 'rifle'],
-    corre4: ['corre', 'sprint'],
-    corre2: ['huye'],
-    corre3: ['salto', 'baila', 'baila2', 'baila3'],
-    susto: ['festeja', 'enojado', 'pina', 'pina2', 'patada', 'batazo', 'golpe', 'granada', 'cae', 'tumba', 'muerto', 'muerto2', 'vuela'],
   }),
   esteban: grupos({
     EstebanQuieto: ['quieto'],
@@ -65,7 +55,6 @@ const MAPA_ADVANCED = {
 };
 const POR_NOMBRE = {
   esteban: { Hips: /^Principal/, Spine: /^Peito/, Head: /^Cabeca/ },
-  poppy: { Hips: /^pelvis/, Head: /^head_/ },
 };
 export function huesosEspeciales(id, raiz) {
   const h = {};
