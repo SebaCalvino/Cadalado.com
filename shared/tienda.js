@@ -43,11 +43,6 @@ export const SKINS = [
   { id: 'volcho', rareza: 'rara', precio: 1_000, frase: '¿Quién? El volcho.' },
   { id: 'dobro', rareza: 'mitica', precio: 2_500, frase: 'La casa siempre gana. La casa soy yo.' },
   { id: 'mati', rareza: 'legendaria', precio: 1_800, frase: 'Queque.' },
-];
-
-// Skins ESCONDIDAS: personajes que se sacaron del juego (ver shared/public/npcs-retirados.js). No se venden, no salen
-// en el cofre ni en el casillero. Quien las compró las sigue teniendo guardadas. Para volver a ponerlas: pasar la fila a SKINS.
-export const ESCONDIDAS = [
   { id: 'marti', rareza: 'epica', precio: 1_300, frase: 'Una vez Asman entró a mi clase. Le enseñé quién manda.' },
   { id: 'sandra', rareza: 'rara', precio: 1_000, frase: 'Desde el caso Bernstein no volví a ser la misma.' },
   { id: 'julo', rareza: 'epica', precio: 1_300, frase: 'Hice un deploy en la heladera. Anda.' },
@@ -55,6 +50,10 @@ export const ESCONDIDAS = [
   { id: 'glinsky', rareza: 'epica', precio: 1_300, frase: 'Esto es una tecnología exponencial, ¿se dan cuenta?' },
   { id: 'angeles', rareza: 'legendaria', precio: 1_800, frase: 'Mi stack: HTML, CSS y danza contemporánea.' },
 ];
+
+// Skins ESCONDIDAS: personajes que se sacaron del juego (ver shared/public/npcs-retirados.js). No se venden, no salen
+// en el cofre ni en el casillero. Quien las compró las sigue teniendo guardadas. Para volver a ponerlas: pasar la fila a SKINS.
+export const ESCONDIDAS = [];
 
 // Skins que ya no se venden (las comunes de antes): el que la tenía la sigue teniendo, nadie más la consigue.
 export const RETIRADAS = [

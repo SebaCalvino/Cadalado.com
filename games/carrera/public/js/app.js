@@ -45,7 +45,7 @@ function carreraDeFondo(canvas) {
   const esc3 = new Escena(canvas);
   esc3.construirMapa(1, 7);
   esc3.actualizarMoviles(4.2);
-  const corredores = ['trump', 'milei', 'olcho', 'netanyahu', 'mati', 'vicky', 'volcho', 'dobro'];
+  const corredores = ['angeles', 'julo', 'olcho', 'glinsky', 'mati', 'faur', 'sandra', 'marti'];
   corredores.forEach((n, i) => {
     const p = esc3.personaje('f' + n, { ...POR_ID[n]?.look }, POR_ID[n]?.nombre || '');
     p.listo?.then(() => { for (let k = 0; k < 18; k++) p.animar('corre', 0.033 + i * 0.002); pintar(); });

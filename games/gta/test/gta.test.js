@@ -82,7 +82,7 @@ test('el mapa: tiendas, misiones, autos, fichas y veredas en lugares transitable
   assert.ok(distanciaRayo(-40, -200, 0, 1, 300) > 250);
   const e = EDIFICIOS.find((x) => x.h > 20);
   assert.ok(distanciaRayo(e.x - e.w / 2 - 10, e.z, 1, 0, 50) < 11);
-  assert.ok(CAMINANTES.length > 20 && !CAMINANTES.includes('pedro'));
+  assert.ok(CAMINANTES.length > 20 && ['esteban', 'guardian', 'pedro', 'poppy', 'julo', 'faur', 'marti', 'angeles'].every((id) => CAMINANTES.includes(id)));
 });
 
 test('piñas y tiros: el peatón reacciona, gasta balas y sube la búsqueda', () => {
