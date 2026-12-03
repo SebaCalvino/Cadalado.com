@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fichas · cadalado</title>
+  <meta name="description" content="Comprá fichas de cadalado para el casino de Dobro y la tienda de skins.">
+  <meta name="theme-color" content="#0b3d91">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/fichas.css?v=1">
+</head>
+<body class="pagina-fichas">
+  <div id="cabecera"></div>
+  <main class="fi">
+    <div class="fi-fondo" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="contenedor">
+      <header class="fi-cab">
+        <div>
+          <small>Apoyá al club</small>
+          <h1>Fichas</h1>
+        </div>
+        <div class="fi-saldo"><i class="fi-moneda"></i><div><small>Tus fichas</small><b data-saldo>—</b></div></div>
+      </header>
+      <p class="fi-aviso" data-aviso hidden></p>
+      <div class="fi-packs" data-packs>
+        <div class="fi-pack cargando"></div><div class="fi-pack cargando"></div><div class="fi-pack cargando"></div><div class="fi-pack cargando"></div>
+      </div>
+      <p class="fi-letra">Las fichas sirven para el casino de Dobro y la tienda de skins. Son para jugar en cadalado: no se cambian por plata ni se devuelven. El pago lo procesa Mercado Pago y las fichas llegan a tu cuenta apenas se aprueba.</p>
+      <section class="fi-compras" data-compras hidden></section>
+    </div>
+  </main>
+  <div class="fi-modal" data-modal hidden></div>
+  <script type="module" src="/js/fichas.js?v=1"></script>
+</body>
+</html>

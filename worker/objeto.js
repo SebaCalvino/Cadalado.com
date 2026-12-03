@@ -61,7 +61,7 @@ export class Objeto extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     // las claves del panel de Cloudflare (secretos o variables) también quedan a mano para el código común
-    for (const k of ['ADMIN_CLAVE', 'CLUB_ADMINS']) if (env[k] && !process.env[k]) process.env[k] = String(env[k]);
+    for (const k of ['ADMIN_CLAVE', 'CLUB_ADMINS', 'MP_ACCESS_TOKEN']) if (env[k] && !process.env[k]) process.env[k] = String(env[k]);
     // revisor automático de imágenes (Workers AI), ver shared/moderacion.js
     if (env.AI && !hayRevisor()) ponerRevisor(revisorWorkersAI(env.AI));
     this.local = new AlmacenLocal(ctx.storage);

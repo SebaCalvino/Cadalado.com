@@ -98,7 +98,7 @@ export function montarBarra({ activo = null, fija = true } = {}) {
     <nav class="nb-tabs" aria-label="Principal">${TABS.map(([id, href, txt]) => `<a href="${href}" class="${id === activo ? 'on' : ''}"${id === activo ? ' aria-current="page"' : ''}><span>${txt}</span></a>`).join('')}</nav>
     <div class="nb-der">
       <button class="nb-salas" hidden data-salas-todas title="Ver todas las salas abiertas"><i></i><span data-salas>…</span></button>
-      <a class="nb-chip fichas" href="/tienda" title="Tus fichas" hidden data-nb-fichas>${ICONO.fichas}<span>…</span></a>
+      <a class="nb-chip fichas" href="/fichas" title="Tus fichas (comprar más)" hidden data-nb-fichas>${ICONO.fichas}<span>…</span></a>
       <button class="nb-chip social" data-social-abrir data-lobbys title="Amigos, lobbys y notificaciones">${ICONO.social}<b data-social-n>0</b><i class="nb-badge" data-social-badge hidden></i></button>
       <span data-nb-cuenta></span>
     </div>
