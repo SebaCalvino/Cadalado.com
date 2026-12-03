@@ -7,7 +7,6 @@ import { premiar, avisoPremios } from '../../../shared/premios.js';
 import { getStore } from '../../../shared/store.js';
 import { NPCS, POR_ID, elegirNpcs } from '../../../shared/public/npcs.js';
 import { dicho } from '../../../shared/public/dichos.js';
-import { partidoContraPoppy, leyenda } from '../../../shared/misiones.js';
 
 const FIN_MS = 25_000;
 const MINUTOS = [2, 4, 6, 8];
@@ -162,35 +161,9 @@ export const basket = crearJuego({
     }
     const aviso = avisoPremios(pagos);
     if (aviso) ctx?.sistema?.(aviso);
-    // el inframundo: misiones (Steve) y la leyenda de Poppy
-    if (r.modo === 'inframundo') {
-      const jugadores = [
-        ...r.participantes.filter((p) => r.jugadores[p]).map((p) => ({ uid: r.jugadores[p].uid || null, nombre: r.jugadores[p].nombre, pts: r.puntos[idPublico(p)] || 0, triples: (r.triples || {})[idPublico(p)] || 0 })),
-        ...(r.bots.rojo || []).map((id) => ({ nombre: POR_ID[id]?.nombre || 'Bot', pts: 0 })),
-      ];
-      const res = await partidoContraPoppy({ nivel: r.nivel, gano: r.ganador === 0, marcador: r.marcador, jugadores }).catch(() => null);
-      if (res?.premio) ctx?.sistema?.('¡LE GANARON A POPPY EN IMPOSIBLE! 50.000 fichas, la skin de Poppy y sus nombres en la leyenda del inframundo.');
-    }
   },
   // Plan B: si dos navegadores no se conectan directo, el partido pasa por el servidor.
   async rutas(ruta, request, { json, readJson, limpiarPid, usuarioActual }) {
-    // el salón de la leyenda (campeones y rankings contra Poppy en Imposible)
-    if (ruta === '/leyenda' && request.method === 'GET') return json(await leyenda());
-    // el partido contra bots, con tu cuenta: cuenta para las misiones y la leyenda
-    if (ruta === '/local' && request.method === 'POST') {
-      const u = await usuarioActual(request);
-      if (!u) return json({ ok: false, motivo: 'Sin cuenta no se guarda.' });
-      const b = await readJson(request);
-      const n = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
-      const marcador = [n(b.marcador?.[0], 400), n(b.marcador?.[1], 400)];
-      const nivel = n(b.nivel, 5), pts = Math.min(n(b.pts, 200), marcador[0]), triples = Math.min(n(b.triples, 60), Math.floor(pts / 3));
-      const minutos = [2, 4, 6, 8].includes(Number(b.minutos)) ? Number(b.minutos) : 0;
-      if (b.modo !== 'inframundo' || !minutos) return json({ ok: true });
-      // un partido por minuto como mucho (no se puede mandar el mismo muchas veces)
-      if (!(await getStore().setNX(`basket:local:${u.id}`, '1', 60_000))) return json({ ok: false, motivo: 'Muy seguido.' });
-      const res = await partidoContraPoppy({ nivel, gano: marcador[0] > marcador[1], marcador, jugadores: [{ uid: u.id, nombre: u.nombre, pts, triples }, ...(Array.isArray(b.bots) ? b.bots.slice(0, 4).map((x) => ({ nombre: String(x).slice(0, 24), pts: 0 })) : [])] });
-      return json({ ok: true, premio: !!res?.premio });
-    }
     if (ruta !== '/pos') return null;
     const url = new URL(request.url);
     if (request.method === 'POST') {

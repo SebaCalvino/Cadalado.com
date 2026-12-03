@@ -17,9 +17,9 @@ export const RAREZAS = {
 export const PRECIO_RAREZA = { comun: 800, rara: 1000, epica: 1300, legendaria: 1800, mitica: 2500 };
 // Cada una con su frase célebre, que sale en la portada.
 export const SKINS = [
-  // Míticas fijas (siempre a la venta, aparte de la rotación) y bastante caras. El Guardián además es el premio
+  // Fijas (siempre a la venta, aparte de la rotación) y bastante caras. El Guardián además es el premio
   // del 1º puesto del torneo de truco (ver shared/ranking-truco.js).
-  { id: 'guardian', rareza: 'mitica', precio: 25_000, frase: 'Yo… defenderé… el labo.', nuevo: true, fija: true },
+  { id: 'guardian', rareza: 'epica', precio: 25_000, frase: 'Yo… defenderé… el labo.', nuevo: true, fija: true },
   { id: 'pedro', rareza: 'mitica', precio: 15_000, frase: '¡La paloma es la palabra!', nuevo: true, fija: true },
   { id: 'brunorot', rareza: 'mitica', precio: 2_500, frase: 'Le debo un palo a Dobro. Ya se lo pago.', nuevo: true },
   { id: 'bigjeff', rareza: 'legendaria', precio: 1_800, frase: 'Toto dibujó el mapa del tesoro de la isla.', nuevo: true },
@@ -43,11 +43,11 @@ export const SKINS = [
   { id: 'volcho', rareza: 'rara', precio: 1_000, frase: '¿Quién? El volcho.' },
   { id: 'dobro', rareza: 'mitica', precio: 2_500, frase: 'La casa siempre gana. La casa soy yo.' },
   { id: 'mati', rareza: 'legendaria', precio: 1_800, frase: 'Queque.' },
-  { id: 'marti', rareza: 'epica', precio: 1_300, frase: 'Una vez Asman entró a mi clase. Le enseñé quién manda.' },
-  { id: 'sandra', rareza: 'rara', precio: 1_000, frase: 'Desde el caso Bernstein no volví a ser la misma.' },
-  { id: 'julo', rareza: 'epica', precio: 1_300, frase: 'Hice un deploy en la heladera. Anda.' },
-  { id: 'faur', rareza: 'epica', precio: 1_300, frase: 'Uno más y me voy. Mentira, me quedo.' },
-  { id: 'glinsky', rareza: 'epica', precio: 1_300, frase: 'Esto es una tecnología exponencial, ¿se dan cuenta?' },
+  { id: 'marti', rareza: 'legendaria', precio: 1_800, frase: 'Una vez Asman entró a mi clase. Le enseñé quién manda.' },
+  { id: 'sandra', rareza: 'legendaria', precio: 1_800, frase: 'Desde el caso Bernstein no volví a ser la misma.' },
+  { id: 'julo', rareza: 'legendaria', precio: 1_800, frase: 'Hice un deploy en la heladera. Anda.' },
+  { id: 'faur', rareza: 'legendaria', precio: 1_800, frase: 'Uno más y me voy. Mentira, me quedo.' },
+  { id: 'glinsky', rareza: 'legendaria', precio: 1_800, frase: 'Esto es una tecnología exponencial, ¿se dan cuenta?' },
   { id: 'angeles', rareza: 'legendaria', precio: 1_800, frase: 'Mi stack: HTML, CSS y danza contemporánea.' },
 ];
 
@@ -68,15 +68,15 @@ export const GRATIS = 'chapa';
 // Skins secretas: no se venden, no salen en el cofre ni en ningún listado (hoy, solo la del creador).
 export const SECRETAS = [{ id: 'cyborg', rareza: 'secreta', precio: 0, frase: 'Sistema en línea.' }];
 // Skins borradas del todo: aunque alguien la tuviera, ya no aparece en ningún lado.
-export const BORRADAS = ['asman'];
+export const BORRADAS = ['asman', 'poppy'];
 // Skins de una sola cuenta: nadie más las puede tener, ni comprar, ni recibir de regalo.
 export const EXCLUSIVAS = { cyborg: ['elcreador'] };
 // Skins que no se venden: se ganan en un evento (y quedan para siempre). Se muestran solo si son tuyas.
 // Las que tienen `siempre` se ven en el casillero aunque no sean tuyas (con lo que hay que hacer en `mision`).
 export const DE_EVENTO = [
   { id: 'paloma', rareza: 'mitica', precio: 0, frase: 'Currucucú.', evento: 'Operativo Paloma Grinfeld' },
-  { id: 'esteban', rareza: 'rara', precio: 0, frase: '¿Por qué todo es cuadrado?', evento: 'Misión Steve', mision: 'Misión Steve: meté 15 triples en El basket de Poppy, ganá 5 partidas online y contalo en el muro.', siempre: true },
-  { id: 'poppy', rareza: 'mitica', precio: 0, frase: '¿Querés jugar?', evento: 'La leyenda del inframundo', mision: 'Ganale a Poppy en Imposible, en El basket de Poppy.' },
+  // (Steve se ganaba con la Misión Steve, que se borró: queda para quien lo tenga)
+  { id: 'esteban', rareza: 'rara', precio: 0, frase: '¿Por qué todo es cuadrado?', evento: 'Misión Steve' },
 ];
 // Skins que alguna cuenta tiene de regalo (las demás las compran)
 const REGALADAS = { paloma: ['elcreador'] };
@@ -228,7 +228,7 @@ async function regalosNuevos(u) {
 
 // ---------- ya no hay códigos de canje (se sacaron de la tienda). Quien ya había canjeado
 // quieneschapamax o quierolaskin conserva lo suyo (y le siguen llegando las nuevas, ver mias()).
-function TODAS_CONSEGUIBLES() { const no = new Set([...SECRETAS.map((x) => x.id), ...Object.keys(EXCLUSIVAS), 'poppy']); return [...SKINS, ...DE_EVENTO].map((s) => s.id).filter((id) => !no.has(id)); }
+function TODAS_CONSEGUIBLES() { const no = new Set([...SECRETAS.map((x) => x.id), ...Object.keys(EXCLUSIVAS)]); return [...SKINS, ...DE_EVENTO].map((s) => s.id).filter((id) => !no.has(id)); }
 function TODAS_DEL_CODIGO() { const no = new Set([...DE_EVENTO.filter((x) => !x.siempre), ...SECRETAS].map((x) => x.id)); return [...SKINS.map((s) => s.id), ...DE_EVENTO.filter((x) => x.siempre).map((x) => x.id)].filter((id) => !no.has(id)); }
 
 // ---------- cofre diario: una vez por día, una skin de un pool secreto de 12 que cambia cada día ----------

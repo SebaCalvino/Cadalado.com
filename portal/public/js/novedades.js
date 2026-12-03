@@ -183,44 +183,18 @@ export async function abrirMisiones() {
   capa.setAttribute('aria-modal', 'true');
   capa.setAttribute('aria-label', 'Misiones del evento');
   capa.innerHTML = '<div class="nv-fondo"></div><div class="mis-caja"><p class="mis-cargando">Cargando misiones…</p></div>';
-  let visor = null, cerrada = false;
-  const cerrar = () => { cerrada = true; visor?.destruir(); removeEventListener('keydown', tecla); capa.classList.add('sale'); setTimeout(() => capa.remove(), 260); };
+  const cerrar = () => { removeEventListener('keydown', tecla); capa.classList.add('sale'); setTimeout(() => capa.remove(), 260); };
   const tecla = (e) => { if (e.key === 'Escape') cerrar(); };
   addEventListener('keydown', tecla);
   document.body.append(capa);
   const d = await estadoMisiones();
   const caja = capa.querySelector('.mis-caja');
   if (!d) { caja.innerHTML = '<p class="mis-cargando">No pudimos cargar las misiones. Probá de nuevo en un rato.</p><button class="nv-seguir" data-cerrar>Cerrar</button>'; caja.querySelector('[data-cerrar]').onclick = cerrar; return; }
-  const e = d.esteban;
-  if (!e?.pasos) { caja.innerHTML = '<p class="mis-cargando">No pudimos cargar las misiones. Probá de nuevo en un rato.</p><button class="nv-seguir" data-cerrar>Cerrar</button>'; caja.querySelector('[data-cerrar]').onclick = cerrar; return; }
-  const hechas = e.pasos.filter((p) => p.estado === 'hecho').length;
-  const actual = e.pasos.find((p) => p.estado === 'actual');
-  caja.innerHTML = `<button class="mis-x" data-cerrar aria-label="Cerrar">×</button>
-    <div class="mis-premio steve" data-premio><img src="/img/tienda/esteban.webp" alt="Steve"><span class="nv-girar">Arrastrá para girarlo</span><span class="mis-rareza">Skin · premio de la misión</span></div>
-    <div class="mis-info">
-      <span class="nv-tag" style="--c:#2fb5b5">Misiones · siempre activas</span>
-      <h2>${esc(e.nombre)}</h2>
-      <p class="mis-sub">${e.hecha ? '¡Completaste la misión! <b>Steve ya es tuyo</b>: ponételo en el casillero.' : `Completá las ${e.pasos.length} misiones, en orden, y ganás la skin de <b>Steve</b>. ${hechas}/${e.pasos.length} completas.`}</p>
-      ${d.cuenta ? '' : '<p class="mis-aviso"><a href="/entrar">Entrá con tu cuenta</a> para sumar avance: sin cuenta no se puede guardar.</p>'}
-      <ol class="mis-lista">${e.pasos.map((p, k) => `<li class="${p.estado}"><span class="mis-n">${p.estado === 'hecho' ? '✓' : k + 1}</span><div><b>${esc(p.texto)}</b><i class="mis-barra"><i style="width:${(p.progreso / p.meta) * 100}%"></i></i></div><span class="mis-cuenta">${p.estado === 'bloqueado' ? 'Bloqueada' : `${p.progreso}/${p.meta}`}</span></li>`).join('')}</ol>
-      <div class="mis-botones">${e.hecha ? '<a class="nv-seguir" href="/personaje">Ir al casillero</a>' : actual?.ir ? `<a class="nv-seguir" href="${esc(actual.ir)}">Ir a la misión</a>` : ''}<button class="nv-accion" data-cerrar>Cerrar</button></div>
-    </div>`;
-  caja.querySelectorAll('[data-cerrar]').forEach((b) => (b.onclick = cerrar));
-  // Steve en 3D, girable (como en la tienda)
-  const premio = caja.querySelector('[data-premio]');
-  visorSkin(premio, e.premio || 'esteban', { zoom: 1.3 }).then((v) => { if (cerrada) v.destruir(); else { visor = v; premio.classList.add('en-3d'); } }).catch(() => {});
+  // (la Misión Steve se borró: por ahora no hay misiones siempre activas)
+  caja.innerHTML = '<p class="mis-cargando">Por ahora no hay misiones activas.</p><button class="nv-seguir" data-cerrar>Cerrar</button>';
+  caja.querySelector('[data-cerrar]').onclick = cerrar;
 }
 
-// Misión Steve: siempre activa, tres misiones en orden
-function steveHtml(e) {
-  if (!e?.pasos) return '';
-  const hechas = e.pasos.filter((p) => p.estado === 'hecho').length;
-  return `<section class="mis-steve">
-    <img src="/img/personajes/esteban.webp" alt="">
-    <div><h3>${esc(e.nombre)} <span>${e.hecha ? 'Steve es tuyo' : `${hechas}/${e.pasos.length} · premio: Steve`}</span></h3>
-    <ol class="mis-lista">${e.pasos.map((p, k) => `<li class="${p.estado}"><span class="mis-n">${p.estado === 'hecho' ? '✓' : k + 1}</span><div><b>${esc(p.texto)}</b><i class="mis-barra"><i style="width:${(p.progreso / p.meta) * 100}%"></i></i></div><span class="mis-cuenta">${p.estado === 'bloqueado' ? 'Bloqueada' : p.estado === 'actual' && p.ir ? `<a href="${p.ir}">${p.progreso}/${p.meta} · Ir</a>` : `${p.progreso}/${p.meta}`}</span></li>`).join('')}</ol></div>
-  </section>`;
-}
 // En la lobby: se abre sola si hay novedades sin ver; botones para volver a verlas y para las misiones.
 export async function montarNovedades() {
   await quitarOcultas();
@@ -235,20 +209,6 @@ export async function montarNovedades() {
       b.innerHTML = `<span class="lb-nov-img">${top.imagenes?.[0] ? `<img src="${top.imagenes[0]}" alt="">` : top.mini ? `<img src="${top.mini}" alt="">` : top.podio ? arte(top, true) : ''}</span><span class="lb-nov-tx"><small>Novedades · ${NOVEDADES.length}</small><b>${esc(top.titulo)}</b><em>Ver todo lo nuevo</em></span>`;
     } else b.hidden = true;
   });
-  const tarjeta = document.querySelector('[data-evento]');
-  if (tarjeta) {
-    tarjeta.onclick = abrirMisiones;
-    const d = await estadoMisiones();
-    if (d) {
-      const e = d.esteban;
-      if (e?.pasos) {
-        const hechas = e.pasos.filter((p) => p.estado === 'hecho').length;
-        tarjeta.hidden = false;
-        tarjeta.querySelector('[data-evento-estado]').textContent = e.hecha ? '¡Steve es tuyo!' : `${hechas}/${e.pasos.length} misiones · premio: Steve`;
-        tarjeta.querySelector('[data-evento-barra]').style.width = (hechas / e.pasos.length) * 100 + '%';
-      }
-    }
-  }
   let auto = true;
   try { auto = localStorage.getItem('cadalado.novedades.auto') !== 'no'; } catch {}
   if (auto && hayNovedades()) setTimeout(abrirNovedades, 700);

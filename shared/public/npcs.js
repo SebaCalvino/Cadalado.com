@@ -679,8 +679,7 @@ SECRETOS.push({
   look: { modelo: 'cyborg', piel: '#9aa3ad', pelo: { estilo: 'calvo', color: '#3a3f46' }, ojos: '#ff3b3b', cuerpo: 'normal', ropa: { remera: '#3a3f46', pantalon: '#22262c', bolso: false, zapatillas: '#141414' }, genero: 'h' },
   frases: ['Sistema en línea.', 'Objetivo detectado: {jugador}.', 'Procesando… sos malísimo.', 'Batería al 100 %. ¿Y vos?', 'Error 404: tu puntería no existe.', 'Bip bup. Te gané.'],
 });
-// Poppy: la skin de la leyenda del inframundo (solo la tienen los que le ganaron en Imposible). Como skin mide
-// lo mismo que todos; en El basket de Poppy, el de verdad mide 4 metros (6 en Imposible).
+// Poppy: el rival de El basket de Poppy (ahí mide 4 metros, 6 en Imposible). Su skin se borró (ver BORRADAS en tienda.js).
 SECRETOS.push({
   id: 'poppy',
   nombre: 'Poppy',
