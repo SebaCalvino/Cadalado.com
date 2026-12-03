@@ -1,6 +1,6 @@
-// El basket de Poppy: el partido, sin navegador (lo corre el anfitrión y lo usan los tests). Paso fijo de 1/60 s.
+// El basket del club: el partido, sin navegador (lo corre el anfitrión y lo usan los tests). Paso fijo de 1/60 s.
 // Cancha FIBA/NBA de verdad (28,65 × 15,24 m, aro a 3,05 m). x = largo, z = ancho, y = alto.
-// El equipo 0 ataca el aro de +x; el 1, el de −x. En el modo inframundo el equipo 1 es uno solo: Poppy.
+// El equipo 0 ataca el aro de +x; el 1, el de −x.
 //
 // Tiros como el 2K: mantené el tiro y soltá con el medidor en la franja verde. Según dónde y cómo tirás sale
 // bandeja, volcada, tiro de media, triple, tiro hacia atrás (fadeaway) o tiro en carrera. La pelota vuela de
@@ -13,26 +13,6 @@ export const HX = 12.75;            // centro del aro (en x)
 export const ARO_Y = 3.05, ARO_R = 0.23, R_PEL = 0.12;
 export const TABLERO_X = 13.105, TABLERO_W = 1.83, TABLERO_Y0 = 2.9, TABLERO_Y1 = 3.97;
 export const TRIPLE = 7.24, TRIPLE_ESQ = 6.71;
-export const ALTO_POPPY = 4;
-export const NIVELES = [
-  { id: 0, nombre: 'Fácil' },
-  { id: 1, nombre: 'Normal' },
-  { id: 2, nombre: 'Difícil' },
-  { id: 3, nombre: 'Pesadilla' },
-  { id: 4, nombre: 'El 23' },
-  { id: 5, nombre: 'Imposible' },
-];
-// Lo que puede Poppy en cada nivel (velocidad, tiro, tapón, robo, cuánto tarda en reaccionar y si vuela desde la línea)
-const POPPY = [
-  { vel: 5.2, tiro: 0.42, tapon: 0.22, robo: 0.14, reac: 0.55, vuelo: 0, triple: 0.0, giro: 0.2 },
-  { vel: 6.3, tiro: 0.55, tapon: 0.38, robo: 0.2, reac: 0.38, vuelo: 0.1, triple: 0.08, giro: 0.35 },
-  { vel: 7.3, tiro: 0.68, tapon: 0.55, robo: 0.28, reac: 0.24, vuelo: 0.3, triple: 0.18, giro: 0.5 },
-  { vel: 8.4, tiro: 0.8, tapon: 0.72, robo: 0.36, reac: 0.14, vuelo: 0.55, triple: 0.3, giro: 0.7 },
-  { vel: 9.4, tiro: 0.9, tapon: 0.86, robo: 0.45, reac: 0.07, vuelo: 0.85, triple: 0.42, giro: 0.9 },
-  // Imposible: 6 metros y ultra instinto (se la pasa a sí mismo, hace jueguitos, te baila y aprende cómo jugás)
-  { vel: 10.2, tiro: 0.96, tapon: 0.92, robo: 0.5, reac: 0.04, vuelo: 0.95, triple: 0.55, giro: 0.96, ultra: true },
-];
-export const altoPoppy = (nivel) => (nivel >= 5 ? 6 : ALTO_POPPY);
 // Bots comunes: fácil, normal, difícil, leyenda
 const BOT = [
   { tiro: 0.7, reac: 0.5, robo: 0.4, ayuda: 0.3, pase: 0.5 },
@@ -42,7 +22,7 @@ const BOT = [
 ];
 export const TIPOS = {
   bandeja: 'Bandeja', volcada: 'Volcada', media: 'Tiro de media', triple: 'Triple', fadeaway: 'Tiro hacia atrás',
-  carrera: 'Tiro en carrera', gancho: 'Gancho', aleyhop: 'Alley-oop', libre: 'Tiro libre', vuelo: 'Volcada desde la línea',
+  carrera: 'Tiro en carrera', gancho: 'Gancho', aleyhop: 'Alley-oop', libre: 'Tiro libre',
 };
 
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
@@ -60,28 +40,25 @@ export function virtudes(npc) {
 }
 
 // ---------------------------------------------------------------- armar el partido
-// jugadores: [{ id, eq, npc, poppy? }]; humanos: [{ hid, eq, id (jugador que maneja al empezar), cambia }]
-export function nuevoPartido({ modo = 'clasico', jugadores, humanos = [], minutos = 4, dificultad = 1, nivel = 2, semilla = 1 }) {
+// jugadores: [{ id, eq, npc }]; humanos: [{ hid, eq, id (jugador que maneja al empezar), cambia }]
+export function nuevoPartido({ jugadores, humanos = [], minutos = 4, dificultad = 1, semilla = 1 }) {
   // valores raros (de una versión vieja guardada en el navegador, por ejemplo) no pueden romper el partido:
-  // antes un nivel fuera de rango hacía fallar cada cuadro y el juego quedaba congelado en 30.0
   const entero = (v, min, max, def) => { v = Math.round(Number(v)); return Number.isFinite(v) && v >= min && v <= max ? v : def; };
-  nivel = entero(nivel, 0, NIVELES.length - 1, 2); dificultad = entero(dificultad, 0, 3, 1); minutos = entero(minutos, 1, 12, 4);
+  dificultad = entero(dificultad, 0, 3, 1); minutos = entero(minutos, 1, 12, 4);
   semilla = Number.isFinite(Number(semilla)) ? Number(semilla) : 1;
   const m = {
-    modo, minutos, dificultad, nivel, azar: rng(semilla),
+    minutos, dificultad, azar: rng(semilla),
     jug: [], pel: { x: 0, y: 2, z: 0, vx: 0, vy: 0, vz: 0, duenio: null, estado: 'salto', tiro: null, pase: null, ultimo: null, ultimoEq: null, quieta: 0 },
     marcador: [0, 0], cuarto: 1, cuartos: 4, tiempo: (minutos * 60) / 4, reloj24: 24, fase: 'salto', faseT: 0,
     posesion: 0, mando: {}, ev: [], evN: 0, racha: {}, fuego: null, ganador: null, t: 0,
     stats: {},
-    estilo: { lados: { '-1': 0, 0: 0, 1: 0 }, zonas: { cerca: 0, media: 0, triple: 0 }, tiros: 0, leido: false },
   };
   for (const j of jugadores) {
-    const poppy = !!j.poppy;
-    const vir = poppy ? { tiro: 0.75 + nivel * 0.05, triple: 0.6 + nivel * 0.08, volcada: 1, defensa: 0.7 + nivel * 0.08, robo: 0.9, velocidad: 1, manejo: 0.5 + nivel * 0.12 } : virtudes(j.npc);
+    const vir = virtudes(j.npc);
     m.jug.push({
-      id: j.id, eq: j.eq, npc: j.npc, poppy, vir,
+      id: j.id, eq: j.eq, npc: j.npc, vir,
       x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0, ang: j.eq === 0 ? 0 : Math.PI,
-      alto: poppy ? altoPoppy(nivel) : 1.85 + (vir.volcada - 0.75) * 0.25, r: poppy ? (nivel >= 5 ? 1.05 : 0.85) : 0.38,
+      alto: 1.85 + (vir.volcada - 0.75) * 0.25, r: 0.38,
       energia: 1, accion: null, accionT: 0, carga: 0, cargando: false, tipoTiro: null, mareado: 0, sinRobo: 0, ia: { t: 0, plan: null },
       anim: 'quieto', puntos: 0,
     });
@@ -95,7 +72,6 @@ export function nuevoPartido({ modo = 'clasico', jugadores, humanos = [], minuto
 const evento = (m, e) => { m.evN += 1; m.ev.push({ n: m.evN, t: m.t, ...e }); if (m.ev.length > 14) m.ev.shift(); };
 export const deEquipo = (m, eq) => m.jug.filter((j) => j.eq === eq);
 const porId = (m, id) => m.jug.find((j) => j.id === id);
-const esPoppyMode = (m) => m.modo === 'inframundo';
 
 // salto inicial: uno de cada equipo en el círculo, los demás alrededor
 function ubicarSalto(m) {
@@ -154,7 +130,6 @@ function tipoDeTiro(m, j, inp) {
   const hacia = (ax - j.x) / (d || 1), haciaZ = -j.z / (d || 1);
   const v = Math.hypot(j.vx, j.vz), avance = v > 0.5 ? (j.vx * hacia + j.vz * haciaZ) / v : 0;
   const { pts } = puntosDesde(j.eq, j.x, j.z);
-  if (j.poppy && d < 6.2 && (d < 3.2 || inp?.sprint || avance > 0.3)) return d > 4.2 ? 'vuelo' : 'volcada';
   if (d < 1.9) return j.vir.volcada > 0.78 && (inp?.sprint || avance > 0.5) ? 'volcada' : 'bandeja';
   if (d < 3.4 && avance > 0.45) return inp?.sprint && j.vir.volcada > 0.82 && j.energia > 0.25 ? 'volcada' : 'bandeja';
   if (d < 4.6 && avance > 0.6 && v > 3) return 'carrera';
@@ -164,7 +139,7 @@ function tipoDeTiro(m, j, inp) {
   return 'media';
 }
 // cuánto tarda el medidor en llenarse y dónde está la franja verde
-export const MEDIDOR = { bandeja: 0.42, volcada: 0.36, vuelo: 0.5, media: 0.62, triple: 0.7, fadeaway: 0.66, carrera: 0.5, gancho: 0.5, aleyhop: 0.3 };
+export const MEDIDOR = { bandeja: 0.42, volcada: 0.36, media: 0.62, triple: 0.7, fadeaway: 0.66, carrera: 0.5, gancho: 0.5, aleyhop: 0.3 };
 export const VERDE = 0.82;
 const ANCHO_VERDE = 0.07;
 // el defensor que más molesta el tiro (0 a 1) y si salta para taparlo
@@ -173,18 +148,13 @@ function marca(m, j) {
   for (const d of m.jug) {
     if (d.eq === j.eq) continue;
     const dd = dist(d.x, d.z, j.x, j.z);
-    const alcance = 1.2 + d.r + (d.alto - 1.9) * 0.6 * (d.poppy ? POPPY[m.nivel].tapon : 1);
+    const alcance = 1.2 + d.r + (d.alto - 1.9) * 0.6;
     let k = clamp(1 - (dd - d.r - j.r) / alcance, 0, 1);
     // si el defensor está entre el tirador y el aro molesta más; si está atrás, casi nada
     const ax = aroX(j.eq);
     const delante = ((d.x - j.x) * (ax - j.x) + (d.z - j.z) * -j.z) >= 0;
     if (!delante) k *= 0.35;
     k *= 0.6 + 0.4 * d.vir.defensa + (d.y > 0.2 ? 0.25 : 0);
-    if (d.poppy) {
-      k = Math.min(1, k * (0.45 + POPPY[m.nivel].tapon * 0.75));
-      // si ya te leyó y tirás de tu lugar de siempre, te lo cierra más
-      if (POPPY[m.nivel].ultra && esDeHumano(m, j.id)) { const pr = preferencia(m), zona = dist(j.x, j.z, aroX(j.eq), 0) < 3.5 ? 'cerca' : puntosDesde(j.eq, j.x, j.z).pts === 3 ? 'triple' : 'media'; if (pr.zona === zona) k = Math.min(1, k * (1 + 0.45 * pr.conf)); }
-    }
     if (k > peor) { peor = k; quien = d; }
   }
   return { k: clamp(peor, 0, 1), quien };
@@ -198,54 +168,42 @@ function soltarTiro(m, j) {
   const p = m.pel, tipo = j.tipoTiro || 'media';
   j.cargando = false; j.accionT = 0;
   // los tiros en suspensión saltan (las bandejas y volcadas tienen su propio vuelo)
-  if (j.y === 0 && ['media', 'triple', 'fadeaway', 'gancho', 'carrera'].includes(tipo)) j.vy = j.poppy ? 3 : 2.6;
+  if (j.y === 0 && ['media', 'triple', 'fadeaway', 'gancho', 'carrera'].includes(tipo)) j.vy = 2.6;
   const ax = aroX(j.eq), d = dist(j.x, j.z, ax, 0);
   const { pts } = puntosDesde(j.eq, j.x, j.z);
   const val = j.carga;
   const dif = Math.abs(val - VERDE);
-  const anchoVerde = ANCHO_VERDE * (j.poppy ? 1.4 : 0.8 + j.vir.tiro * 0.4) * (m.fuego === j.id ? 1.6 : 1);
+  const anchoVerde = ANCHO_VERDE * (0.8 + j.vir.tiro * 0.4) * (m.fuego === j.id ? 1.6 : 1);
   const timing = dif < anchoVerde ? 'perfecto' : dif < anchoVerde * 2.6 ? 'bueno' : val < VERDE ? 'temprano' : 'tarde';
   const { k: contest, quien: marcador } = marca(m, j);
-  // Poppy en Imposible aprende de dónde y cómo tirás las personas (y después te cierra ahí)
-  if (esDeHumano(m, j.id)) {
-    const E = m.estilo, lado = Math.abs(j.z) < 1.5 ? 0 : Math.sign(j.z) * (j.eq === 0 ? 1 : -1);
-    E.lados[lado] += 1; E.zonas[d < 3.5 ? 'cerca' : pts === 3 ? 'triple' : 'media'] += 1; E.tiros += 1;
-    if (!E.leido && E.tiros >= 5 && m.nivel >= 5 && preferencia(m).conf > 0.45) { E.leido = true; evento(m, { k: 'leido' }); }
-  }
   // base según el tiro y la distancia
-  const virt = tipo === 'triple' ? j.vir.triple : tipo === 'volcada' || tipo === 'vuelo' ? j.vir.volcada : j.vir.tiro;
-  let base = { bandeja: 0.72, volcada: 0.93, vuelo: 0.82, gancho: 0.55, carrera: 0.55, media: 0.5, fadeaway: 0.44, triple: 0.38, aleyhop: 0.9 }[tipo] ?? 0.45;
+  const virt = tipo === 'triple' ? j.vir.triple : tipo === 'volcada' ? j.vir.volcada : j.vir.tiro;
+  let base = { bandeja: 0.72, volcada: 0.93, gancho: 0.55, carrera: 0.55, media: 0.5, fadeaway: 0.44, triple: 0.38, aleyhop: 0.9 }[tipo] ?? 0.45;
   if (tipo === 'media' || tipo === 'triple' || tipo === 'fadeaway') base -= clamp((d - 5) * 0.025, -0.06, 0.2);
   if (d > 9.5) base -= (d - 9.5) * 0.09; // desde la mitad de la cancha, casi imposible
   let prob = base * (0.55 + virt * 0.6) * (0.65 + 0.35 * j.energia);
   prob *= { perfecto: 1.55, bueno: 1.05, temprano: 0.62, tarde: 0.55 }[timing];
-  prob *= 1 - contest * (tipo === 'fadeaway' ? 0.45 : tipo === 'volcada' || tipo === 'vuelo' ? 0.35 : 0.7);
+  prob *= 1 - contest * (tipo === 'fadeaway' ? 0.45 : tipo === 'volcada' ? 0.35 : 0.7);
   if (m.fuego === j.id) prob *= 1.25;
-  if (j.poppy) {
-    prob *= 0.08 + POPPY[m.nivel].tiro * 0.97;
-    // en los niveles bajos, con gente encima, se le complica (en los altos le da igual)
-    const encima = m.jug.filter((o) => o.eq !== j.eq && dist(o.x, o.z, j.x, j.z) < 2).length;
-    prob *= 1 - encima * 0.12 * (1 - POPPY[m.nivel].tiro);
-  }
   // los verdes (perfecto) casi siempre entran si no te tapan del todo; como en el 2K
-  if (timing === 'perfecto' && contest < 0.55 && tipo !== 'vuelo' && !(j.poppy && m.nivel < 2)) prob = Math.max(prob, 0.9);
+  if (timing === 'perfecto' && contest < 0.55) prob = Math.max(prob, 0.9);
   prob = clamp(prob, 0.02, 0.985);
   // tapón: si el que marca está en el aire, cerca y le da el alcance
   let tapon = false;
   if (marcador && marcador.y > 0.15) {
-    const alcanceDef = marcador.alto * 1.28 + marcador.y, alturaSuelta = j.alto * (tipo === 'volcada' || tipo === 'vuelo' ? 1.35 : 1.12) + j.y;
+    const alcanceDef = marcador.alto * 1.28 + marcador.y, alturaSuelta = j.alto * (tipo === 'volcada' ? 1.35 : 1.12) + j.y;
     const dd = dist(marcador.x, marcador.z, j.x, j.z);
-    if (dd < 1.1 + marcador.r + (marcador.poppy ? 0.8 : 0) && alcanceDef > alturaSuelta - 0.25) {
-      const chance = (marcador.poppy ? POPPY[m.nivel].tapon : 0.32 * marcador.vir.defensa * (m.humanos.some((h) => m.mando[h.hid] === marcador.id) ? 1.4 : BOT[m.dificultad].robo)) * (j.poppy ? 0.45 : 1);
+    if (dd < 1.1 + marcador.r && alcanceDef > alturaSuelta - 0.25) {
+      const chance = 0.32 * marcador.vir.defensa * (m.humanos.some((h) => m.mando[h.hid] === marcador.id) ? 1.4 : BOT[m.dificultad].robo);
       tapon = m.azar() < chance;
     }
   }
   const entra = !tapon && m.azar() < prob;
   // de dónde sale la pelota
   const sx = j.x + Math.cos(j.ang) * 0.3, sz = j.z + Math.sin(j.ang) * 0.3;
-  const sy = j.alto * (tipo === 'volcada' || tipo === 'vuelo' ? 1.22 : 1.08) + j.y;
+  const sy = j.alto * (tipo === 'volcada' ? 1.22 : 1.08) + j.y;
   p.duenio = null; p.estado = 'tiro'; p.ultimo = j.id; p.ultimoEq = j.eq; p.quieta = 0;
-  p.tiro = { por: j.id, eq: j.eq, pts: tipo === 'vuelo' || tipo === 'volcada' ? 2 : pts, tipo, entra, timing, contest, t: 0, aroTocado: false, tapon, xDesde: j.x, zDesde: j.z };
+  p.tiro = { por: j.id, eq: j.eq, pts: tipo === 'volcada' ? 2 : pts, tipo, entra, timing, contest, t: 0, aroTocado: false, tapon, xDesde: j.x, zDesde: j.z };
   stats(m, j.id);
   evento(m, { k: 'tiro', id: j.id, tipo, timing, contest: Math.round(contest * 100) / 100, eq: j.eq, entra, pts: p.tiro.pts, carga: Math.round(val * 100) / 100 });
   if (tapon) {
@@ -254,10 +212,10 @@ function soltarTiro(m, j) {
     Object.assign(p, { x: sx, y: sy, z: sz, vx: Math.cos(dir) * 6.5, vy: 2.5 + m.azar() * 2.5, vz: Math.sin(dir) * 6.5, estado: 'suelta', tiro: null });
     p.ultimo = marcador.id; p.ultimoEq = marcador.eq;
     m.stats[marcador.id].tap += 1;
-    evento(m, { k: 'tapon', id: marcador.id, a: j.id, poppy: marcador.poppy });
+    evento(m, { k: 'tapon', id: marcador.id, a: j.id });
     return;
   }
-  if (tipo === 'volcada' || tipo === 'vuelo' || tipo === 'aleyhop') {
+  if (tipo === 'volcada' || tipo === 'aleyhop') {
     // la volcada: el jugador vuela al aro y la mete con fuerza (si falla, la escupe el aro)
     j.accion = 'volcada'; j.accionT = 0; j.volcada = { x0: j.x, z0: j.z, tipo, entra };
     p.estado = 'volcada';
@@ -281,12 +239,6 @@ function soltarTiro(m, j) {
   p.tiro.T = T;
 }
 function stats(m, id) { m.stats[id] ??= { pts: 0, reb: 0, ast: 0, tap: 0, rob: 0, tri: 0 }; }
-// lo que aprendió Poppy: el lado y la zona preferidos y qué tan seguro está (0 a 1)
-export function preferencia(m) {
-  const E = m.estilo; if (!E || E.tiros < 3) return { lado: 0, zona: null, conf: 0 };
-  const lados = Object.entries(E.lados).sort((a, b) => b[1] - a[1]), zonas = Object.entries(E.zonas).sort((a, b) => b[1] - a[1]);
-  return { lado: Number(lados[0][0]), zona: zonas[0][0], conf: Math.min(1, ((lados[0][1] + zonas[0][1]) / (2 * E.tiros) - 0.33) * 1.5 * Math.min(1, E.tiros / 8)) };
-}
 
 // ---------------------------------------------------------------- pases
 function pasar(m, j, a, alto = false) {
@@ -319,7 +271,7 @@ function mejorPase(m, j, dx = 0, dz = 0) {
   }
   return mejor;
 }
-function libre(m, j) { let min = 99; for (const o of m.jug) if (o.eq !== j.eq) min = Math.min(min, dist(o.x, o.z, j.x, j.z) - o.r * (o.poppy ? 1.8 : 1)); return clamp(min / 4, 0, 1); }
+function libre(m, j) { let min = 99; for (const o of m.jug) if (o.eq !== j.eq) min = Math.min(min, dist(o.x, o.z, j.x, j.z) - o.r); return clamp(min / 4, 0, 1); }
 function lineaTapada(m, a, b) {
   let peor = 0;
   const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1;
@@ -327,7 +279,7 @@ function lineaTapada(m, a, b) {
     if (o.eq === a.eq) continue;
     const t = clamp(((o.x - a.x) * dx + (o.z - a.z) * dz) / l2, 0, 1);
     const d = dist(o.x, o.z, a.x + dx * t, a.z + dz * t);
-    peor = Math.max(peor, clamp(1 - (d - o.r) / (o.poppy ? 1.9 : 1), 0, 1) * (t > 0.08 && t < 0.95 ? 1 : 0.2));
+    peor = Math.max(peor, clamp(1 - (d - o.r), 0, 1) * (t > 0.08 && t < 0.95 ? 1 : 0.2));
   }
   return peor;
 }
@@ -361,7 +313,7 @@ export function paso(m, entradas = new Map()) {
   }
   for (const j of m.jug) {
     let inp = mandos.get(j.id);
-    if (!inp) inp = j.poppy ? pensarPoppy(m, j, dt) : pensarBot(m, j, dt);
+    if (!inp) inp = pensarBot(m, j, dt);
     jugar(m, j, inp, dt);
   }
   separar(m);
@@ -418,7 +370,7 @@ function finCuarto(m) {
 
 // ---------------------------------------------------------------- un jugador (persona o bot) hace lo suyo
 function velMax(m, j, inp) {
-  const vel = j.poppy ? POPPY[m.nivel].vel : 4.6 + j.vir.velocidad * 1.6;
+  const vel = 4.6 + j.vir.velocidad * 1.6;
   let v = vel * (inp.sprint && j.energia > 0.05 ? 1.33 : 1) * (0.72 + 0.28 * Math.min(1, j.energia * 2));
   if (m.pel.duenio === j.id) v *= 0.9;
   if (j.cargando) v *= 0.35;
@@ -431,7 +383,7 @@ function moverJugador(m, j, inp, dt) {
   const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
   const vm = velMax(m, j, inp);
   // aceleración (rápida, como en los juegos de básquet)
-  const acel = j.poppy ? 18 : 22;
+  const acel = 22;
   const tx = ix * vm, tz = iz * vm;
   const ex = tx - j.vx, ez = tz - j.vz, el = Math.hypot(ex, ez), maxd = acel * dt;
   if (el > maxd) { j.vx += (ex / el) * maxd; j.vz += (ez / el) * maxd; } else { j.vx = tx; j.vz = tz; }
@@ -446,7 +398,7 @@ function moverJugador(m, j, inp, dt) {
     const dueno = porId(m, m.pel.duenio);
     if (dueno && dueno.eq !== j.eq && dist(dueno.x, dueno.z, j.x, j.z) < 4) objetivo = Math.atan2(dueno.z - j.z, dueno.x - j.x);
     let d = objetivo - j.ang; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-    j.ang += d * Math.min(1, dt * (j.poppy ? 8 : 12));
+    j.ang += d * Math.min(1, dt * 12);
   }
   // aire: correr gasta, caminar recupera
   j.energia = clamp(j.energia + (inp.sprint && v > 2 ? -0.11 : 0.06) * dt, 0, 1);
@@ -464,12 +416,6 @@ function jugar(m, j, entrada, dt) {
   // volcada: vuela al aro (la cámara y la animación hacen el resto)
   j.prev = { tiro: !!inp.tiro, pase: !!inp.pase, mov: !!inp.mov, alto: !!inp.alto, robo: !!inp.robo, salto: !!inp.salto };
   if (j.accion === 'volcada') { volcando(m, j, dt); return; }
-  if (j.accion === 'baile') { if (j.accionT > 1.8 || (m.fase === 'juego' && j.accionT > 0.6)) j.accion = null; else { j.vx = j.vz = 0; return; } }
-  if (j.accion === 'jueguitos') {
-    // jueguitos: se queda quieto haciendo malabares (y si llegás, se la robás más fácil)
-    j.vx *= 0.8; j.vz *= 0.8;
-    if (p.duenio !== j.id || j.accionT > 1.9 || m.fase !== 'juego') j.accion = null; else { p.x = j.x + Math.cos(j.ang) * 0.5; p.z = j.z + Math.sin(j.ang) * 0.5; return; }
-  }
   if (!enJuego) { moverJugador(m, j, m.fase === 'canasta' ? inp : { x: 0, z: 0 }, dt); return; }
   // movimientos con la pelota (L): cruce, giro y paso atrás
   if (j.accion === 'cruce' || j.accion === 'giro' || j.accion === 'pasoAtras') {
@@ -507,7 +453,7 @@ function jugar(m, j, entrada, dt) {
     // sin pelota: J roba, K salta (tapón o rebote)
     if (inp.robo && !inp._roboAntes && j.sinRobo <= 0) robar(m, j);
     if (inp.salto && !inp._saltoAntes && j.y === 0 && j.mareado <= 0) {
-      j.vy = j.poppy ? 4.6 : 3.4 + j.vir.volcada * 1.4; j.accion = 'tapon'; j.accionT = 0;
+      j.vy = 3.4 + j.vir.volcada * 1.4; j.accion = 'tapon'; j.accionT = 0;
     }
   }
   j.prev = { tiro: !!inp.tiro, pase: !!inp.pase, mov: !!inp.mov, alto: !!inp.alto, robo: !!inp.robo, salto: !!inp.salto };
@@ -527,8 +473,8 @@ function movimiento(m, j, inp) {
   // al defensor que está encima le puede romper los tobillos
   for (const o of m.jug) {
     if (o.eq === j.eq || dist(o.x, o.z, j.x, j.z) > 2) continue;
-    const manejo = j.vir.manejo * (j.poppy ? 1.2 : 1) * (m.fuego === j.id ? 1.2 : 1);
-    const chance = (j.accion === 'cruce' ? 0.38 : j.accion === 'giro' ? 0.3 : 0.22) * manejo * (o.poppy ? 0.35 : 1.15 - o.vir.defensa * 0.5);
+    const manejo = j.vir.manejo * (m.fuego === j.id ? 1.2 : 1);
+    const chance = (j.accion === 'cruce' ? 0.38 : j.accion === 'giro' ? 0.3 : 0.22) * manejo * (1.15 - o.vir.defensa * 0.5);
     if (m.azar() < chance) { o.mareado = 0.9; evento(m, { k: 'tobillos', id: j.id, a: o.id }); }
   }
   evento(m, { k: 'mov', id: j.id, mov: j.accion });
@@ -538,28 +484,28 @@ function robar(m, j) {
   const p = m.pel, dueno = porId(m, p.duenio);
   if (!dueno || dueno.eq === j.eq) return;
   const d = dist(dueno.x, dueno.z, j.x, j.z);
-  if (d > 1.5 + (j.poppy ? 1 : 0)) return;
+  if (d > 1.5) return;
   // de frente se roba mejor que de atrás; una persona que aprieta J tiene buena chance (los bots, según el nivel)
   const humano = esDeHumano(m, j.id);
-  const base = j.poppy ? POPPY[m.nivel].robo : humano ? 0.3 + 0.2 * j.vir.robo : 0.1 + 0.15 * j.vir.robo;
-  const chance = Math.min(0.85, base * (1.2 - dueno.vir.manejo * 0.5) * (dueno.cargando ? 1.4 : 1) * (dueno.poppy ? 0.75 : 1) * (d < 1 ? 1.15 : 1) * (dueno.accion === 'jueguitos' ? 2.6 : 1));
+  const base = humano ? 0.3 + 0.2 * j.vir.robo : 0.1 + 0.15 * j.vir.robo;
+  const chance = Math.min(0.85, base * (1.2 - dueno.vir.manejo * 0.5) * (dueno.cargando ? 1.4 : 1) * (d < 1 ? 1.15 : 1));
   if (m.azar() < chance) {
     p.duenio = null; p.estado = 'suelta'; p.vx = (j.x - dueno.x) * 1.5 + (m.azar() - 0.5); p.vz = (j.z - dueno.z) * 1.5 + (m.azar() - 0.5); p.vy = 1.6;
     p.ultimo = j.id; p.ultimoEq = j.eq; dueno.cargando = false;
     m.stats[j.id].rob += 1;
-    evento(m, { k: 'robo', id: j.id, a: dueno.id, poppy: j.poppy });
+    evento(m, { k: 'robo', id: j.id, a: dueno.id });
   } else evento(m, { k: 'manotazo', id: j.id });
 }
 function volcando(m, j, dt) {
   const v = j.volcada, ax = aroX(j.eq), p = m.pel;
-  const dur = v.tipo === 'vuelo' ? 0.95 : 0.6;
+  const dur = 0.6;
   const k = Math.min(1, j.accionT / dur);
   // vuela en arco hasta abajo del aro
   const fx = ax - Math.sign(ax) * 0.45, fz = 0;
   j.x = v.x0 + (fx - v.x0) * k; j.z = v.z0 + (fz - v.z0) * k;
   j.ang = Math.atan2(-j.z, ax - j.x) || j.ang;
-  const subida = (j.poppy ? 0.4 : ARO_Y + 0.35 - j.alto * 1.25);
-  j.y = Math.max(0, Math.sin(k * Math.PI * 0.62) * Math.max(0.5, subida + (v.tipo === 'vuelo' ? 0.4 : 0)));
+  const subida = ARO_Y + 0.35 - j.alto * 1.25;
+  j.y = Math.max(0, Math.sin(k * Math.PI * 0.62) * Math.max(0.5, subida));
   p.x = j.x + Math.cos(j.ang) * 0.3; p.z = j.z + Math.sin(j.ang) * 0.3; p.y = j.alto * 1.2 + j.y;
   if (k >= 1 && !v.listo) {
     v.listo = true;
@@ -568,11 +514,9 @@ function volcando(m, j, dt) {
       anotar(m, p.tiro);
     } else {
       // la escupe el aro
-      const fuerza = j.poppy ? 3 + (1 - POPPY[m.nivel].tiro) * 6 : 3;
+      const fuerza = 3;
       Object.assign(p, { x: ax - Math.sign(ax) * 0.2, y: ARO_Y + 0.1, z: 0, vx: -Math.sign(ax) * (fuerza + m.azar() * 2), vy: 3.5, vz: (m.azar() - 0.5) * 4, estado: 'suelta' });
       evento(m, { k: 'aro', fuerte: true });
-      // Poppy en los niveles bajos se cae del aro y tarda en volver
-      if (j.poppy) j.mareado = 1.4 * (1 - POPPY[m.nivel].tiro);
     }
     j.colgado = 0.45; // se cuelga del aro un ratito
   }
@@ -581,7 +525,7 @@ function volcando(m, j, dt) {
     if (j.colgado <= 0) { j.accion = null; j.volcada = null; j.vy = -1; j.y = Math.max(j.y, 0.6); j.vx = j.vz = 0; }
   }
 }
-// los cuerpos no se pisan (Poppy empuja a todos)
+// los cuerpos no se pisan
 function separar(m) {
   const js = m.jug;
   for (let a = 0; a < js.length; a++) for (let b = a + 1; b < js.length; b++) {
@@ -591,9 +535,9 @@ function separar(m) {
     if (d >= r || d === 0) continue;
     // el giro pasa entre los defensores
     if ((A.accion === 'giro' && A.eq !== B.eq) || (B.accion === 'giro' && A.eq !== B.eq)) continue;
-    const ma = A.poppy ? 6 : 1, mb = B.poppy ? 6 : 1, s = (r - d) / d;
-    A.x -= dx * s * (mb / (ma + mb)); A.z -= dz * s * (mb / (ma + mb));
-    B.x += dx * s * (ma / (ma + mb)); B.z += dz * s * (ma / (ma + mb));
+    const s = (r - d) / d / 2;
+    A.x -= dx * s; A.z -= dz * s;
+    B.x += dx * s; B.z += dz * s;
   }
 }
 
@@ -626,16 +570,16 @@ function pelota(m, dt) {
     for (const o of m.jug) {
       if (o.eq === ps.eq) continue;
       const d = dist(o.x, o.z, p.x, p.z);
-      const alcance = o.r + (o.poppy ? 0.55 : 0.4);
+      const alcance = o.r + 0.4;
       if (d < alcance && p.y < o.alto * 1.25 + o.y && p.y > 0.3 && ps.t > 0.08) {
-        const chance = (o.poppy ? 0.1 + POPPY[m.nivel].robo * 1.2 : 0.06 + o.vir.robo * 0.1) * dt * 8;
+        const chance = (0.06 + o.vir.robo * 0.1) * dt * 8;
         if (m.azar() < chance) { darPelota(m, o); m.stats[o.id].rob += 1; evento(m, { k: 'robo', id: o.id, pase: true }); return; }
       }
     }
     const a = porId(m, ps.a);
-    if (a && !(ps.auto && ps.t < 0.5) && dist(a.x, a.z, p.x, p.z) < 1.15 + (a.poppy ? 0.4 : 0) && p.y < a.alto * 1.3 + a.y + 0.5) {
+    if (a && dist(a.x, a.z, p.x, p.z) < 1.15 && p.y < a.alto * 1.3 + a.y + 0.5) {
       const ax = aroX(a.eq);
-      if (ps.alto && dist(a.x, a.z, ax, 0) < (ps.auto ? 7 : 5.5)) {
+      if (ps.alto && dist(a.x, a.z, ax, 0) < 5.5) {
         // ¡alley-oop! la agarra en el aire y la clava
         darPelota(m, a); a.vy = 4.2; a.tipoTiro = 'aleyhop'; a.carga = VERDE; a.cargando = true;
         m.asistencia = { de: ps.de, t: m.t };
@@ -694,9 +638,9 @@ function rebote(m, p, dt) {
   for (const j of m.jug) {
     if (j.accion === 'volcada' || j.mareado > 0) continue;
     const d = dist(j.x, j.z, p.x, p.z);
-    const alcance = (j.poppy ? (POPPY[m.nivel].ultra ? 5.4 : 2.2 + 2.6 * POPPY[m.nivel].tapon) : j.alto * 1.22) + j.y;
+    const alcance = j.alto * 1.22 + j.y;
     if (d < j.r + 0.5 && p.y < alcance && p.y > 0) {
-      const n = d - (j.poppy ? (POPPY[m.nivel].tapon - 0.55) * 1.4 : 0) + (m.azar() * 0.45);
+      const n = d + m.azar() * 0.45;
       if (n < nota) { nota = n; mejor = j; }
     }
   }
@@ -714,8 +658,6 @@ function anotar(m, t) {
   m.marcador[t.eq] += t.pts;
   m.ultimoAnoto = t.eq;
   if (tirador) { tirador.puntos += t.pts; m.stats[t.por].pts += t.pts; if (t.pts === 3) m.stats[t.por].tri = (m.stats[t.por].tri || 0) + 1; }
-  // Poppy en Imposible te baila después de meter
-  if (tirador?.poppy && POPPY[m.nivel].ultra && m.azar() < 0.6) { tirador.accion = 'baile'; tirador.accionT = 0; tirador.volcada = null; evento(m, { k: 'baile' }); }
   let asist = null;
   if (m.asistencia && m.t - m.asistencia.t < 4 && m.asistencia.de !== t.por && porId(m, m.asistencia.de)?.eq === t.eq) { asist = m.asistencia.de; m.stats[asist].ast += 1; }
   m.asistencia = null;
@@ -726,7 +668,7 @@ function anotar(m, t) {
   let prendido = false;
   if (m.fuego && porId(m, m.fuego)?.eq !== t.eq) m.fuego = null;
   if (m.racha[t.por] >= 3 && m.fuego !== t.por) { m.fuego = t.por; prendido = true; }
-  evento(m, { k: 'canasta', id: t.por, eq: t.eq, pts: t.pts, tipo: t.tipo, asist, swish: !t.aroTocado, poppy: !!tirador?.poppy, fuego: prendido, marcador: [...m.marcador] });
+  evento(m, { k: 'canasta', id: t.por, eq: t.eq, pts: t.pts, tipo: t.tipo, asist, swish: !t.aroTocado, fuego: prendido, marcador: [...m.marcador] });
   m.fase = 'canasta'; m.faseT = 0;
 }
 
@@ -768,7 +710,7 @@ export function pensarBot(m, j, dt) {
   // ¿pelota suelta? los dos más cerca van a buscarla
   if (!dueno && (p.estado === 'suelta' || (p.estado === 'tiro' && p.tiro?.t > 0.35))) {
     const yoDe = m.jug.filter((o) => o.eq === j.eq && !esDeHumano(m, o.id)).sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z));
-    if (yoDe.indexOf(j) < (m.jug.some((o) => o.poppy && o.eq !== j.eq) ? 3 : 2)) {
+    if (yoDe.indexOf(j) < 2) {
       const inp = haciaPunto(j, p.x + p.vx * 0.25, p.z + p.vz * 0.25, true, 0.05);
       if (dist(j.x, j.z, p.x, p.z) < 1.4 && p.y > j.alto * 1.05 && p.vy < 0.5 && j.y === 0) inp.salto = true;
       return inp;
@@ -786,24 +728,21 @@ export function pensarBot(m, j, dt) {
   const rivales = deEquipo(m, j.eq === 0 ? 1 : 0), mios = deEquipo(m, j.eq);
   let hombre = rivales[mios.indexOf(j) % Math.max(1, rivales.length)] || rivales[0];
   if (!hombre) return { x: 0, z: 0 };
-  // contra Poppy: dos encima del que tiene la pelota (Poppy) y el resto cierra la pintura
-  const contraPoppy = hombre.poppy;
   const conPelota = dueno && dueno.eq !== j.eq ? dueno : null;
   // ayuda: si el de la pelota entra a la pintura, el más cerca cierra
   if (conPelota && conPelota !== hombre && dist(conPelota.x, conPelota.z, propio, 0) < 5 && m.azar() < B.ayuda * dt * 8) hombre = conPelota;
   const objetivo = hombre;
   const hd = dist(objetivo.x, objetivo.z, propio, 0) || 1;
-  const sep = objetivo === conPelota ? (contraPoppy ? 1.6 + mios.indexOf(j) * 0.9 : 1.15) : 2.2;
-  let tx = objetivo.x + ((propio - objetivo.x) / hd) * sep, tz = objetivo.z + ((0 - objetivo.z) / hd) * sep;
-  if (contraPoppy) { const i = mios.indexOf(j); tz += (i - (mios.length - 1) / 2) * 1.1; }
+  const sep = objetivo === conPelota ? 1.15 : 2.2;
+  const tx = objetivo.x + ((propio - objetivo.x) / hd) * sep, tz = objetivo.z + ((0 - objetivo.z) / hd) * sep;
   const inp = haciaPunto(j, tx, tz, dist(j.x, j.z, tx, tz) > 2.5, 0.15);
   // contesta el tiro: salta si el que tira está cerca (con reacción)
-  if (conPelota && conPelota.cargando && dist(conPelota.x, conPelota.z, j.x, j.z) < 2.4 + (conPelota.poppy ? 0.5 : 0) && j.y === 0) {
+  if (conPelota && conPelota.cargando && dist(conPelota.x, conPelota.z, j.x, j.z) < 2.4 && j.y === 0) {
     ia.saltar = (ia.saltar ?? B.reac * (0.6 + m.azar() * 0.8)) - dt;
     if (ia.saltar <= 0) { inp.salto = true; ia.saltar = null; }
   } else ia.saltar = null;
   // intenta robar de vez en cuando
-  if (conPelota && dist(conPelota.x, conPelota.z, j.x, j.z) < 1.4 && m.azar() < dt * (conPelota.poppy ? 0.9 : 0.45) * B.robo) inp.robo = true;
+  if (conPelota && dist(conPelota.x, conPelota.z, j.x, j.z) < 1.4 && m.azar() < dt * 0.45 * B.robo) inp.robo = true;
   return inp;
 }
 function atacarConPelota(m, j, B, dt) {
@@ -818,8 +757,7 @@ function atacarConPelota(m, j, B, dt) {
   // cerca del aro y con lugar: a la bandeja o la volcada
   if (d < 3.2 && (lib > 0.25 || urgencia)) return { ...ir, tiro: true, sprint: true };
   // tiro abierto a buena distancia (los que tiran bien se animan de tres)
-  const contraPoppy = m.jug.some((o) => o.poppy && o.eq !== j.eq);
-  const buenTiro = pts === 3 ? j.vir.triple * B.tiro > 0.62 && lib > (contraPoppy ? 0.38 : 0.5) : lib > (contraPoppy ? 0.3 : 0.4) && d < 7;
+  const buenTiro = pts === 3 ? j.vir.triple * B.tiro > 0.62 && lib > 0.5 : lib > 0.4 && d < 7;
   if ((buenTiro && m.azar() < 0.6) || urgencia) return { x: 0, z: 0, tiro: true };
   // presionado: movimiento o pase
   if (lib < 0.3) {
@@ -841,84 +779,11 @@ function atacarConPelota(m, j, B, dt) {
     const ang = Math.atan2(-j.z, ax - j.x) + a * 0.35;
     const px = j.x + Math.cos(ang) * 2, pz = j.z + Math.sin(ang) * 2;
     let n = -dist(px, pz, ax, 0) * 0.4;
-    for (const o of m.jug) if (o.eq !== j.eq) n -= Math.max(0, 2.4 - dist(o.x, o.z, px, pz)) * (o.poppy ? 2.5 : 1.2);
+    for (const o of m.jug) if (o.eq !== j.eq) n -= Math.max(0, 2.4 - dist(o.x, o.z, px, pz)) * 1.2;
     if (Math.abs(pz) > A / 2 - 0.8) n -= 5;
     if (n > nota) { nota = n; mejor = { x: Math.cos(ang), z: Math.sin(ang) }; }
   }
   return { ...mejor, sprint: d > 4 && j.energia > 0.3 };
-}
-
-// ---------------------------------------------------------------- Poppy
-// se la tira a sí mismo contra el tablero (alley-oop solo): la pelota se puede cortar en el camino
-function autoPase(m, j) {
-  const p = m.pel, ax = aroX(j.eq), s = Math.sign(ax);
-  const tx = ax - s * 0.9, tz = (m.azar() - 0.5) * 1.2, ty = ARO_Y + 0.9;
-  const sx = j.x, sz = j.z, sy = j.alto * 0.85;
-  const T = 0.85 + dist(sx, sz, tx, tz) * 0.04;
-  Object.assign(p, { x: sx, y: sy, z: sz, vx: (tx - sx) / T, vz: (tz - sz) / T, vy: (ty - sy + 0.5 * G * T * T) / T });
-  p.duenio = null; p.estado = 'pase'; p.pase = { de: j.id, a: j.id, eq: j.eq, t: 0, T, alto: true, auto: true }; p.ultimo = j.id; p.ultimoEq = j.eq;
-  evento(m, { k: 'autoPase', id: j.id });
-}
-// Juega solo contra todos: en ataque es imparable (vuela desde la línea, gira, tira hacia atrás);
-// en defensa cuida la pintura con los brazos larguísimos, tapa todo y corta pases.
-export function pensarPoppy(m, j, dt) {
-  const P = POPPY[m.nivel] || POPPY[2], ia = j.ia, p = m.pel;
-  const ax = aroX(j.eq), propio = -ax;
-  if (j.cargando) return { ...cargarTiro(m, j, P.tiro * 1.05), x: 0, z: 0, sprint: true };
-  ia.t -= dt;
-  // se la tiró a sí mismo contra el tablero: a buscarla para clavarla
-  if (p.estado === 'pase' && p.pase?.a === j.id) { const resta = Math.max(0, p.pase.T - p.pase.t); return haciaPunto(j, p.x + p.vx * resta, p.z + p.vz * resta, true, 0.1); }
-  if (j.accion === 'jueguitos') return { x: 0, z: 0 };
-  if (p.duenio === j.id && P.ultra) {
-    // ultra instinto: si nadie lo marca hace jueguitos; de media distancia se la pasa a sí mismo
-    const d = dist(j.x, j.z, ax, 0);
-    const cercano = Math.min(...m.jug.filter((o) => o.eq !== j.eq).map((o) => dist(o.x, o.z, j.x, j.z)));
-    ia.show = (ia.show ?? 2) - dt;
-    if (ia.show <= 0 && cercano > 2.8 && m.reloj24 > 9 && m.azar() < 0.55) { ia.show = 6 + m.azar() * 5; j.accion = 'jueguitos'; j.accionT = 0; evento(m, { k: 'jueguitos' }); return { x: 0, z: 0 }; }
-    if (ia.show <= 0 && d > 6.5 && d < 14 && m.azar() < 0.55) { ia.show = 4 + m.azar() * 4; autoPase(m, j); return { x: 0, z: 0 }; }
-    if (ia.show <= 0) ia.show = 0.4 + m.azar() * 0.6;
-  }
-  if (p.duenio === j.id) {
-    const d = dist(j.x, j.z, ax, 0);
-    const rivales = m.jug.filter((o) => o.eq !== j.eq);
-    const cerca = rivales.filter((o) => dist(o.x, o.z, j.x, j.z) < 2.2).length;
-    const enLaPintura = rivales.filter((o) => dist(o.x, o.z, ax, 0) < 4).length;
-    ia.decide = (ia.decide ?? P.reac) - dt;
-    const ir = haciaPunto(j, ax - Math.sign(ax) * 0.8, 0, true);
-    if (ia.decide > 0) return ir;
-    ia.decide = P.reac * (0.5 + m.azar() * 0.7);
-    // vuela desde la línea de libres (como el 23)
-    if (d < 6.2 && d > 4 && enLaPintura <= 2 && m.azar() < P.vuelo) return { ...ir, tiro: true, sprint: true };
-    if (d < 3.4) return { ...ir, tiro: true, sprint: true };
-    // mucha gente en la pintura: tiro hacia atrás desde media distancia, por arriba de todos
-    if (enLaPintura >= 3 && d < 7.5 && m.azar() < 0.55) return { x: Math.sign(ax) * -1, z: 0, tiro: true };
-    if (puntosDesde(j.eq, j.x, j.z).pts === 3 && m.azar() < P.triple * 0.5) return { x: 0, z: 0, tiro: true };
-    // con gente encima: gira o cruza
-    if (cerca >= 1 && m.azar() < P.giro) return { ...ir, mov: true };
-    if (m.reloj24 < 3) return { x: 0, z: 0, tiro: true };
-    return ir;
-  }
-  // pelota suelta: a buscarla (con esos brazos, es suya)
-  if (!p.duenio && (p.estado === 'suelta' || (p.estado === 'tiro' && p.tiro?.t > 0.3))) {
-    const inp = haciaPunto(j, p.x, p.z, true, 0.05);
-    if (dist(j.x, j.z, p.x, p.z) < 2 && p.y > 3 && p.vy < 1 && j.y === 0) inp.salto = true;
-    return inp;
-  }
-  // defensa: entre la pelota y el aro, más cerca del aro cuanto más lejos esté el de la pelota
-  const dueno = porId(m, p.duenio);
-  const obj = dueno || { x: p.x, z: p.z, cargando: false };
-  const dObj = dist(obj.x, obj.z, propio, 0) || 1;
-  const sep = clamp(dObj * 0.45, 1.4, 3.2);
-  let tx = propio + ((obj.x - propio) / dObj) * Math.max(1.2, dObj - sep), tz = ((obj.z) / dObj) * Math.max(1.2, dObj - sep);
-  // si ya te leyó, se corre hacia tu lado preferido
-  if (P.ultra && dueno && esDeHumano(m, dueno.id)) { const pr = preferencia(m); tz += pr.lado * (dueno.eq === 0 ? 1 : -1) * 1.4 * pr.conf; }
-  const inp = haciaPunto(j, tx, tz, true, 0.2);
-  if (dueno && dueno.cargando && dist(dueno.x, dueno.z, j.x, j.z) < 3.2 && j.y === 0) {
-    ia.saltar = (ia.saltar ?? P.reac * (0.5 + m.azar())) - dt;
-    if (ia.saltar <= 0) { inp.salto = true; ia.saltar = null; }
-  } else ia.saltar = null;
-  if (dueno && dist(dueno.x, dueno.z, j.x, j.z) < 2.3 && m.azar() < dt * (0.6 + P.robo * 2.5)) inp.robo = true;
-  return inp;
 }
 
 // ---------------------------------------------------------------- red: estado compacto
@@ -932,7 +797,7 @@ export function codificar(m) {
     md: m.mando, e: m.ev.slice(-8), st: m.fase === 'fin' ? m.stats : undefined,
   });
 }
-const ACC = ['tiro', 'volcada', 'cruce', 'giro', 'pasoAtras', 'pase', 'robo', 'salto', 'tapon', 'jueguitos', 'baile'];
+const ACC = ['tiro', 'volcada', 'cruce', 'giro', 'pasoAtras', 'pase', 'robo', 'salto', 'tapon'];
 const EST = ['control', 'tiro', 'pase', 'suelta', 'volcada', 'muerta', 'salto'];
 // aplica lo que llega del anfitrión sobre un partido armado igual (base) y devuelve una vista
 export function decodificar(s, base) {

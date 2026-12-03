@@ -13,8 +13,7 @@ export const ELENCO = [...new Map([...NPCS, ...SECRETOS, ...RETIRADOS, ...HISTOR
 export const IDS = ELENCO.map((n) => n.id);
 // los que tienen modelo 3D con esqueleto compatible con las animaciones (el resto se vería rígido)
 // todos los que tienen modelo (Esteban, el Guardián y Pedro usan sus animaciones propias: ver client/src/juego/especiales.js).
-// Poppy no: es solo el rival del basket (su skin se borró).
-export const CAMINANTES = IDS.filter((id) => MODELOS[id] && id !== 'poppy');
+export const CAMINANTES = IDS.filter((id) => MODELOS[id]);
 export const CIVILES = 22;
 const G = 22;                       // gravedad de los que salen volando
 const DURA = { golpe: .55, enojado: .9, tirado: 2.3, levanta: 2.6, muerto: 18, charla: 6 };

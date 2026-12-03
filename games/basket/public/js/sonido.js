@@ -1,5 +1,4 @@
-// Sonidos de El basket de Poppy, todos sintetizados: piques, aro, red, bocina, el público,
-// y en el inframundo: el zumbido de abajo, el latido cuando Poppy se acerca, su risa y el grito del susto.
+// Sonidos de El basket del club, todos sintetizados: piques, aro, red, bocina y el público.
 let ctx = null, master = null, fondo = null;
 const apagado = () => { try { return localStorage.getItem('cadalado.audio') === 'silencio'; } catch { return false; } };
 function audio() {
@@ -34,7 +33,7 @@ function tono(a, { f = 200, f2 = null, dur = 0.2, vol = 0.3, forma = 'sine', at 
 // cada sonido como mucho cada tanto, y pocos a la vez: si se piden cientos por segundo (la pelota apoyada en el
 // aro, piques muy seguidos) el audio del navegador se satura y traba toda la página
 const ultimo = new Map();
-const MINIMO = { pique: 0.09, aro: 0.12, aroFuerte: 0.3, tablero: 0.12, zapatilla: 0.08, medidor: 0.05, latido: 0.25, publico: 0.6, risa: 1.5, grito: 3 };
+const MINIMO = { pique: 0.09, aro: 0.12, aroFuerte: 0.3, tablero: 0.12, zapatilla: 0.08, medidor: 0.05, publico: 0.6 };
 let ventana = 0, enVentana = 0;
 export function sfx(n, k = 1) {
   const a = audio(); if (!a) return;
@@ -61,31 +60,16 @@ export function sfx(n, k = 1) {
     case 'publico': ruido(a, { f: 1100, q: 0.4, dur: 1.8 * k, vol: 0.28 * k, ataque: 0.15 }); break;
     case 'abucheo': tono(a, { f: 140, f2: 110, dur: 1.2, vol: 0.12, forma: 'sawtooth', ataque: 0.2 }); ruido(a, { f: 500, dur: 1.2, vol: 0.12, ataque: 0.2 }); break;
     case 'click': tono(a, { f: 900, dur: 0.05, vol: 0.06 }); break;
-    // ---- el inframundo
-    case 'latido': tono(a, { f: 60, f2: 40, dur: 0.16, vol: 0.55 * k }); tono(a, { f: 55, f2: 38, dur: 0.18, vol: 0.45 * k, at: 0.2 }); break;
-    case 'risa': for (let i = 0; i < 5; i++) { tono(a, { f: 95 - i * 6, f2: 70 - i * 5, dur: 0.16, vol: 0.32, forma: 'sawtooth', at: i * 0.19 }); ruido(a, { f: 700, dur: 0.12, vol: 0.12, at: i * 0.19 }); } break;
-    case 'grito': {
-      // el screamer: chillido que sube, ruido rasgado y un golpe grave
-      ruido(a, { f: 1800, f2: 4200, q: 3, dur: 1.3, vol: 0.9, ataque: 0.01 });
-      for (const [f, f2] of [[520, 1500], [780, 2100], [330, 990]]) tono(a, { f, f2, dur: 1.2, vol: 0.28, forma: 'sawtooth', ataque: 0.01 });
-      tono(a, { f: 70, f2: 35, dur: 0.8, vol: 0.9 });
-      break;
-    }
-    case 'lava': ruido(a, { f: 200, dur: 0.6, vol: 0.12, tipo: 'lowpass' }); break;
   }
 }
-// el fondo: el público en la arena o el zumbido del inframundo (sigue sonando hasta que se apaga)
-export function ambiente(modo) {
+// el fondo: el público en la arena (sigue sonando hasta que se apaga; ambiente(false) lo apaga)
+export function ambiente(prender = true) {
   const a = audio();
   if (fondo) { try { fondo.g.gain.setTargetAtTime(0.0001, a?.currentTime || 0, 0.3); const f = fondo; setTimeout(() => f.parar(), 1200); } catch {} fondo = null; }
-  if (!a || !modo) return;
+  if (!a || !prender) return;
   const g = a.createGain(); g.gain.value = 0.0001; g.connect(master);
   const fuentes = [];
-  if (modo === 'inframundo') {
-    for (const [f, d] of [[41, 0], [55, 0.4], [82.4, -0.3]]) { const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d * 30; const fl = a.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 180; o.connect(fl).connect(g); o.start(); fuentes.push(o); }
-    const s = a.createBufferSource(); s.buffer = ruidoBuf(a); s.loop = true; const fl = a.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 400; s.connect(fl).connect(g); s.start(); fuentes.push(s);
-    g.gain.setTargetAtTime(0.18, a.currentTime, 1.2);
-  } else {
+  {
     const s = a.createBufferSource(); s.buffer = ruidoBuf(a); s.loop = true; const fl = a.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = 900; fl.Q.value = 0.5; s.connect(fl).connect(g); s.start(); fuentes.push(s);
     g.gain.setTargetAtTime(0.07, a.currentTime, 1);
   }

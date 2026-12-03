@@ -1,26 +1,24 @@
-// El basket de Poppy: básquet 5 contra 5 en 3D con los personajes del club, como un 2K.
-// Modos: clásico (rojo contra azul) e inframundo (todos contra Poppy, que mide 4 metros y juega como el 23).
+// El basket del club: básquet 5 contra 5 en 3D con los personajes del club, como un 2K. Rojo contra azul.
 // Contra bots en tu compu u online (el anfitrión simula el partido y lo manda por WebRTC; cada uno manda sus teclas).
 import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNombre, miSkin } from '/comun/sala.js';
 import { NPCS, POR_ID } from '/comun/npcs.js';
 import { Red } from '/comun/red.js';
 import { cadaTanto } from '/comun/reloj.js';
-import { crearEscena, COLOR_EQ } from './escena.js?v=4';
-import { nuevoPartido, paso, PASO, codificar, decodificar, codificarEntrada, decodificarEntrada, NIVELES, TIPOS, VERDE, HX, puntosDesde } from './motor.js?v=4';
-import { sfx, ambiente } from './sonido.js?v=2';
+import { crearEscena, COLOR_EQ } from './escena.js?v=5';
+import { nuevoPartido, paso, PASO, codificar, decodificar, codificarEntrada, decodificarEntrada, TIPOS, VERDE, HX, puntosDesde } from './motor.js?v=5';
+import { sfx, ambiente } from './sonido.js?v=3';
 
 const app = document.querySelector('#app');
 const COLOR_JUEGO = '#ff7a1a';
-const cuenta = await marco({ juego: 'El basket de Poppy', color: COLOR_JUEGO, volver: '/basket/' });
+const cuenta = await marco({ juego: 'El basket del club', color: COLOR_JUEGO, volver: '/basket/' });
 const ROSTER = NPCS.filter((n) => n.look?.modelo).map((n) => n.id);
 const foto = (id) => `/img/tienda/${id}.webp`;
-const nombreNpc = (id) => (id === 'poppy' ? 'Poppy' : POR_ID[id]?.nombre || id);
+const nombreNpc = (id) => POR_ID[id]?.nombre || id;
 const azarDe = (a) => a[Math.floor(Math.random() * a.length)];
 const leer = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const mmss = (s) => { s = Math.max(0, s); return s < 60 ? s.toFixed(1) : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; };
 const DIF = ['Fácil', 'Normal', 'Difícil', 'Leyenda'];
-const SUSTOS = [['nunca', 'Nunca'], ['aveces', 'A veces'], ['siempre', 'Siempre']];
 let limpiar = [];
 // si un personaje todavía no tiene foto, se dibuja su cara con el modelo
 addEventListener('error', (e) => {
@@ -35,7 +33,7 @@ addEventListener('popstate', ruteo);
 app.addEventListener('click', (e) => { const a = e.target.closest('a[data-ir]'); if (!a) return; e.preventDefault(); ir(a.getAttribute('href')); });
 function ruteo() {
   limpiar.forEach((f) => f()); limpiar = [];
-  document.body.classList.remove('en-cancha', 'infierno');
+  document.body.classList.remove('en-cancha');
   ambiente(null);
   const m = location.pathname.match(/^\/basket\/sala\/([A-Za-z0-9-]{3,16})/);
   if (m) abrirSala(m[1].toUpperCase());
@@ -106,20 +104,19 @@ const AYUDA = '<kbd>WASD</kbd> moverse · <kbd>Shift</kbd> correr · <kbd>K</kbd
 
 // ---------------------------------------------------------------- menú
 function menu() {
-  document.title = 'El basket de Poppy · cadalado';
+  document.title = 'El basket del club · cadalado';
   app.innerHTML = `
   <div class="menu bk-menu">
-    <div class="menu-hero bk-hero"><div><span class="etq">Básquet 5 contra 5 en 3D</span><h1>El basket<br><em>de Poppy.</em></h1>
-      <p>Cancha completa con los personajes del club: triples, volcadas, alley-oops, tapones y el medidor de tiro del 2K. Y si te animás, bajá al inframundo: los cinco contra Poppy, que mide cuatro metros y juega como el 23.</p>
-      <div class="bk-chips"><span>5 contra 5</span><span>Contra bots</span><span>Online</span><span class="rojo">Todos contra Poppy</span></div></div></div>
+    <div class="menu-hero bk-hero"><div><span class="etq">Básquet 5 contra 5 en 3D</span><h1>El basket<br><em>del club.</em></h1>
+      <p>Cancha completa con los personajes del club: triples, volcadas, alley-oops, tapones y el medidor de tiro del 2K. Rojo contra azul, cinco contra cinco.</p>
+      <div class="bk-chips"><span>5 contra 5</span><span>Contra bots</span><span>Online</span></div></div></div>
     <section class="panel">
       ${cuenta ? '' : `<h2>Tu nombre</h2><input class="entrada" data-nombre maxlength="20" value="${esc(nombreGuardado())}" placeholder="¿Cómo te llaman?" style="margin-bottom:18px">`}
-      <h2>Elegí el modo</h2>
+      <h2>A jugar</h2>
       <div class="bk-modos">
-        <a class="bk-modo" href="/basket/jugar?modo=clasico" data-ir><b>Básquet clásico</b><span>Rojo contra azul en la arena del club, 5 contra 5. Vos y tus bots contra otro equipo.</span><small>Elegís a tu crack y el nivel de los bots</small></a>
-        <a class="bk-modo infierno" href="/basket/jugar?modo=inframundo" data-ir><b>Basket inframundo</b><span>Una cancha flotando en la lava. Ustedes cinco contra Poppy. Ajustá qué tan bueno es, de Fácil a El 23.</span><small>Contiene sustos (los podés apagar)</small></a>
+        <a class="bk-modo" href="/basket/jugar" data-ir><b>Contra bots</b><span>Rojo contra azul en la arena del club, 5 contra 5. Vos y tus bots contra otro equipo.</span><small>Elegís los minutos y el nivel de los bots</small></a>
         <form class="bk-modo" data-crear><b>Sala online</b><span>Armá la sala, pasá el link y jueguen. Los bots completan los equipos.</span>
-          <span class="bk-fila"><select class="entrada" name="modo"><option value="clasico">Clásico 5 contra 5</option><option value="inframundo">Inframundo: todos contra Poppy</option></select>
+          <span class="bk-fila">
           <label><input type="checkbox" name="publica" checked> Pública</label><button class="btn btn-lima">Crear sala</button></span></form>
       </div>
     </section>
@@ -149,7 +146,6 @@ function menu() {
         <span><b>Gancho</b>Cerca del aro, de espaldas o parado.</span>
         <span><b>En llamas</b>Tres seguidos y te prendés fuego: la franja verde se agranda.</span>
       </div>
-      <p class="bk-credito">Modelo 3D de Poppy: «Poppy Playtime | Huggy Wuggy», de <a href="https://sketchfab.com/3d-models/poppy-playtime-huggy-wuggy-d9f60b608de24bb0b48e0da3003edec9" target="_blank" rel="noopener">SquishyFishyFish</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>). Lo achicamos de 40 MB a 1,7 MB: sin el pelo, con texturas livianas y animaciones comprimidas.</p>
     </section>
   </div>`;
   const nombre = () => app.querySelector('[data-nombre]')?.value.trim();
@@ -159,7 +155,7 @@ function menu() {
     const f = new FormData(e.target);
     if (!cuenta) guardarNombre(nombre());
     try {
-      const { code } = await api('/api/basket/crear', { pid: pid(), nombre: nombre(), opciones: { publica: f.get('publica') === 'on', modo: f.get('modo'), personaje: miSkin(cuenta, ROSTER), nivel: Number(leer('basket.nivel', 2)), sustos: leer('basket.sustos', 'aveces') } });
+      const { code } = await api('/api/basket/crear', { pid: pid(), nombre: nombre(), opciones: { publica: f.get('publica') === 'on', personaje: miSkin(cuenta, ROSTER) } });
       ir(`/basket/sala/${code}`);
     } catch (err) { toast(err.message, true); }
   };
@@ -168,7 +164,7 @@ function menu() {
     try {
       const { salas } = await api('/api/basket/lobby');
       const el = app.querySelector('[data-salas]'); if (!el) return;
-      el.innerHTML = salas.length ? salas.map((s) => `<a class="sala-fila" href="/basket/sala/${s.code}" data-ir><span class="avatar" style="--av:${s.modo === 'inframundo' ? '#ff2a1a' : COLOR_JUEGO}">${s.jugadores}</span><span class="q"><b>${esc(s.titulo)}</b><small>${s.fase === 'lobby' ? 'Armando equipos' : s.fase === 'fin' ? 'Terminando' : 'Jugando ahora'} · ${s.modo === 'inframundo' ? 'contra Poppy' : '5 contra 5'}</small></span><span class="btn btn-chico btn-lima">Entrar</span></a>`).join('') : '<div class="vacio">No hay salas abiertas. ¡Armá una!</div>';
+      el.innerHTML = salas.length ? salas.map((s) => `<a class="sala-fila" href="/basket/sala/${s.code}" data-ir><span class="avatar" style="--av:${COLOR_JUEGO}">${s.jugadores}</span><span class="q"><b>${esc(s.titulo)}</b><small>${s.fase === 'lobby' ? 'Armando equipos' : s.fase === 'fin' ? 'Terminando' : 'Jugando ahora'} · 5 contra 5</small></span><span class="btn btn-chico btn-lima">Entrar</span></a>`).join('') : '<div class="vacio">No hay salas abiertas. ¡Armá una!</div>';
     } catch {}
   };
   cargar();
@@ -178,34 +174,25 @@ function menu() {
 // ---------------------------------------------------------------- armar el partido (contra bots)
 const seg = (nombre, op, valor, opciones, deshab = false) => `<div class="bk-grupo"><span>${nombre}</span><div class="bk-seg" data-op="${op}">${opciones.map(([v, t]) => `<button type="button" data-v="${v}" class="${String(v) === String(valor) ? 'on' : ''}" ${deshab ? 'disabled' : ''}>${t}</button>`).join('')}</div></div>`;
 function armado() {
-  const q = new URLSearchParams(location.search);
   const num = (k, def, ok) => { const v = Number(leer(k, def)); return ok.includes(v) ? v : def; };
-  const conf = { modo: q.get('modo') === 'inframundo' ? 'inframundo' : q.get('modo') === 'clasico' ? 'clasico' : leer('basket.modo', 'clasico') === 'inframundo' ? 'inframundo' : 'clasico',
-    minutos: num('basket.minutos', 4, [2, 4, 6, 8]), dif: num('basket.dif', 1, DIF.map((_, i) => i)), nivel: num('basket.nivel', 2, NIVELES.map((n) => n.id)),
-    sustos: SUSTOS.some(([v]) => v === leer('basket.sustos', 'aveces')) ? leer('basket.sustos', 'aveces') : 'aveces' };
+  const conf = { minutos: num('basket.minutos', 4, [2, 4, 6, 8]), dif: num('basket.dif', 1, DIF.map((_, i) => i)) };
   const yo = miSkin(cuenta, ROSTER); // jugás con tu skin del casillero
   const pintar = () => {
-    const inf = conf.modo === 'inframundo';
-    document.body.classList.toggle('infierno', inf);
-    document.title = `${inf ? 'Inframundo' : 'Clásico'} · El basket de Poppy`;
-    app.innerHTML = `<div class="bk-armado ${inf ? 'infierno' : ''}">
-      <header><span class="bk-kicker">El basket de Poppy · contra bots</span><h1>${inf ? 'Bajá al inframundo' : 'Armá tu equipo'}</h1>
-        <p>${inf ? 'Vos y cuatro bots del club contra Poppy. Ella no se cansa, no se cae y mide cuatro metros.' : 'Jugás con tu skin. Tus compañeros y los rivales salen del club.'}</p></header>
-      <div class="bk-modo-sel">${seg('Modo', 'modo', conf.modo, [['clasico', 'Clásico 5 contra 5'], ['inframundo', 'Inframundo: todos contra Poppy']])}</div>
+    document.title = 'Contra bots · El basket del club';
+    app.innerHTML = `<div class="bk-armado">
+      <header><span class="bk-kicker">El basket del club · contra bots</span><h1>Armá tu equipo</h1>
+        <p>Jugás con tu skin. Tus compañeros y los rivales salen del club.</p></header>
       <div class="bk-tuyo"><img src="${foto(yo)}" data-npc="${yo}" alt=""><div><small>Jugás con tu skin</small><b>${esc(nombreNpc(yo))}</b><span>La cambiás en el <a href="/personaje">Casillero</a>.</span></div></div>
       <section class="bk-ajustes">
         ${seg('Minutos (4 cuartos)', 'minutos', conf.minutos, [[2, '2'], [4, '4'], [6, '6'], [8, '8']])}
-        ${inf ? seg('Nivel de Poppy', 'nivel', conf.nivel, NIVELES.map((n) => [n.id, n.nombre])) : seg('Nivel de los bots', 'dif', conf.dif, DIF.map((d, i) => [i, d]))}
-        ${inf ? seg('Tus compañeros', 'dif', conf.dif, DIF.map((d, i) => [i, d])) : ''}
-        ${inf ? seg('Sustos', 'sustos', conf.sustos, SUSTOS) : ''}
-        ${inf ? `<p class="bk-nota">${['Poppy recién despierta: lenta, erra volcadas y se cae del aro.', 'Poppy juega en serio, pero se le puede ganar.', 'Poppy tapa todo lo que pasa cerca y vuela desde la línea.', 'Poppy no erra. Corre más que vos. Te escucha respirar.', 'El 23. Vuela desde la línea de libres, tira hacia atrás por arriba de todos y no se le gana. Casi.', 'Imposible: mide seis metros y está en ultra instinto. Se la pasa a sí mismo, hace jueguitos, te baila y aprende de dónde tirás. Si le ganás: 50.000 fichas, su skin y tu nombre en la leyenda.'][conf.nivel]}</p>` : ''}
+        ${seg('Nivel de los bots', 'dif', conf.dif, DIF.map((d, i) => [i, d]))}
       </section>
       <footer class="bk-pie"><a class="btn btn-borde" href="/basket/" data-ir>Volver</a>
-        <button class="btn btn-lima btn-grande" data-jugar>${inf ? 'Entrar al inframundo' : '¡Salto inicial!'}</button></footer>
+        <button class="btn btn-lima btn-grande" data-jugar>¡Salto inicial!</button></footer>
     </div>`;
     app.querySelectorAll('[data-op]').forEach((s) => s.querySelectorAll('button').forEach((b) => (b.onclick = () => {
       const op = s.dataset.op;
-      conf[op] = ['modo', 'sustos'].includes(op) ? b.dataset.v : Number(b.dataset.v);
+      conf[op] = Number(b.dataset.v);
       guardar('basket.' + op, b.dataset.v); sfx('click'); pintar();
     })));
     app.querySelector('[data-jugar]')?.addEventListener('click', () => {
@@ -213,8 +200,7 @@ function armado() {
       const otro = () => { const l = ROSTER.filter((x) => !usados.has(x)); const id = azarDe(l.length ? l : ROSTER); usados.add(id); return id; };
       const jugadores = [{ id: 'yo', eq: 0, npc: yo }];
       for (let i = 0; i < 4; i++) jugadores.push({ id: 'b0' + i, eq: 0, npc: otro() });
-      if (conf.modo === 'inframundo') jugadores.push({ id: 'poppy', eq: 1, npc: 'poppy', poppy: true });
-      else for (let i = 0; i < 5; i++) jugadores.push({ id: 'b1' + i, eq: 1, npc: otro() });
+      for (let i = 0; i < 5; i++) jugadores.push({ id: 'b1' + i, eq: 1, npc: otro() });
       limpiar.forEach((f) => f()); limpiar = [];
       jugar({ conf, jugadores, alVolver: () => { limpiar.forEach((f) => f()); limpiar = []; document.body.classList.remove('en-cancha'); armado(); } });
     });
@@ -223,13 +209,13 @@ function armado() {
 }
 
 // ---------------------------------------------------------------- pantalla del partido (común)
-function htmlCancha(inf) {
-  return `<div class="bk ${inf ? 'infierno' : ''}">
+function htmlCancha() {
+  return `<div class="bk">
     <canvas class="bk-lienzo"></canvas>
     <div class="bk-marcador">
-      <div class="eq" style="--c:${COLOR_EQ[0]}"><span data-n0>${inf ? 'VIVOS' : 'ROJO'}</span><b data-g0>0</b></div>
+      <div class="eq" style="--c:${COLOR_EQ[0]}"><span data-n0>ROJO</span><b data-g0>0</b></div>
       <div class="medio"><span data-cuarto>1º</span><time data-reloj>1:00</time><i data-24>24</i></div>
-      <div class="eq" style="--c:${inf ? '#ff2a1a' : COLOR_EQ[1]}"><b data-g1>0</b><span>${inf ? 'POPPY' : 'AZUL'}</span></div>
+      <div class="eq" style="--c:${COLOR_EQ[1]}"><b data-g1>0</b><span>AZUL</span></div>
     </div>
     <div class="bk-medidor" data-medidor><i data-carga></i><u style="bottom:${VERDE * 100 - 7}%"></u><small data-tipo></small></div>
     <div class="bk-timing" data-timing></div>
@@ -238,22 +224,21 @@ function htmlCancha(inf) {
     <div class="bk-flotan" data-flotan></div>
     <div class="bk-yo" data-yo><b data-yo-nombre></b><div class="bk-aire"><i data-aire></i></div></div>
     <div class="bk-fuego" data-fuego>EN LLAMAS</div>
-    <div class="bk-susto" data-susto></div>
     <button class="bk-boton" data-menu>Pausa · Esc</button>
     <div class="bk-ayuda" data-pie>${AYUDA}</div>
-    <div class="bk-cargando" data-cargando>${inf ? 'Abriendo el inframundo…' : 'Encerando el parquet…'}</div>
+    <div class="bk-cargando" data-cargando>Encerando el parquet…</div>
     <div class="bk-capa hidden" data-capa></div>
   </div>`;
 }
-// HUD, carteles de jugada, sonidos y el susto (lo usan el partido local y la sala)
-function crearHud(raiz, escena, jugadores, { mios, sustos = 'aveces', inf, personas = {} }) {
+// HUD, carteles de jugada y sonidos (lo usan el partido local y la sala)
+function crearHud(raiz, escena, jugadores, { mios, personas = {} }) {
   const $ = (s) => raiz.querySelector(s);
-  let visto = 0, avisoT = 0, timingT = 0, ultimoSusto = -1e9, latidoT = 0, ultimoRisa = 0, primero = true;
+  let visto = 0, avisoT = 0, timingT = 0, primero = true;
   const nombre = (id) => personas[id] || nombreNpc(jugadores.find((j) => j.id === id)?.npc);
   const aviso = (txt, cls = '') => { const el = $('[data-aviso]'); el.className = 'bk-aviso ' + cls; el.innerHTML = txt; void el.offsetWidth; el.classList.add('on'); avisoT = performance.now(); };
   // El relato: cada jugada queda escrita en una lista (arriba a la izquierda) y además salta un cartelito
   // arriba del jugador que la hizo (+3, ROBO, TAPÓN, REBOTE…), para entender qué pasa sin mirar el marcador.
-  const colorDe = (id) => { const j = jugadores.find((x) => x.id === id); return !j ? '#fff' : j.poppy || (inf && j.eq === 1) ? '#ff3a1a' : COLOR_EQ[j.eq]; };
+  const colorDe = (id) => { const j = jugadores.find((x) => x.id === id); return !j ? '#fff' : COLOR_EQ[j.eq]; };
   const relato = (etiqueta, texto, id, fuerte = false) => {
     const ol = $('[data-relato]'); if (!ol) return;
     const li = document.createElement('li');
@@ -266,7 +251,7 @@ function crearHud(raiz, escena, jugadores, { mios, sustos = 'aveces', inf, perso
   const flotar = (v, id, txt, fuerte = false) => {
     const j = v.jug.find((x) => x.id === id), cont = $('[data-flotan]');
     if (!j || !cont) return;
-    const s = escena.enPantalla(j.x, (j.poppy ? (j.alto || 4) : 2) + 0.4 + (j.y || 0), j.z);
+    const s = escena.enPantalla(j.x, 2.4 + (j.y || 0), j.z);
     if (s.atras) return;
     const d = document.createElement('div');
     d.className = 'bk-flota' + (fuerte ? ' fuerte' : '');
@@ -274,13 +259,6 @@ function crearHud(raiz, escena, jugadores, { mios, sustos = 'aveces', inf, perso
     d.textContent = txt;
     cont.append(d);
     setTimeout(() => d.remove(), 1400);
-  };
-  const susto = () => {
-    if (!escena.asustar()) return;
-    ultimoSusto = performance.now();
-    sfx('grito');
-    const s = $('[data-susto]'); s.classList.remove('on'); void s.offsetWidth; s.classList.add('on');
-    setTimeout(() => s.classList.remove('on'), 1700);
   };
   return (v, dt) => {
     $('[data-g0]').textContent = v.marcador[0]; $('[data-g1]').textContent = v.marcador[1];
@@ -299,14 +277,14 @@ function crearHud(raiz, escena, jugadores, { mios, sustos = 'aveces', inf, perso
     // el medidor de tiro, al lado de tu jugador
     const med = $('[data-medidor]');
     if (yo && yo.cargando) {
-      const s = escena.enPantalla(yo.x, (yo.poppy ? 4 : 1.9) * 0.75 + yo.y, yo.z);
+      const s = escena.enPantalla(yo.x, 1.9 * 0.75 + yo.y, yo.z);
       med.style.transform = `translate(${s.x + 46}px, ${s.y - 70}px)`;
       med.classList.add('on');
       $('[data-carga]').style.height = Math.min(100, yo.carga * 100) + '%';
       $('[data-carga]').classList.toggle('verde', Math.abs(yo.carga - VERDE) < 0.06);
       const tipo = yo.tipoTiro || 'media';
       const pts = puntosDesde(yo.eq, yo.x, yo.z).pts;
-      $('[data-tipo]').textContent = (TIPOS[tipo] || '') + (tipo === 'triple' || (pts === 3 && tipo !== 'volcada' && tipo !== 'vuelo') ? ' · 3' : '');
+      $('[data-tipo]').textContent = (TIPOS[tipo] || '') + (tipo === 'triple' || (pts === 3 && tipo !== 'volcada') ? ' · 3' : '');
     } else med.classList.remove('on');
     $('[data-fuego]').classList.toggle('on', !!v.fuego && mios.some((h) => v.mando?.[h] === v.fuego));
     // las jugadas
@@ -318,7 +296,7 @@ function crearHud(raiz, escena, jugadores, { mios, sustos = 'aveces', inf, perso
       const quien = e.id ? esc(nombre(e.id)) : '';
       switch (e.k) {
         case 'canasta': {
-          const como = e.tipo === 'vuelo' ? 'volcada desde la línea' : e.tipo === 'aleyhop' ? 'alley-oop' : e.tipo === 'volcada' ? 'volcada' : e.pts === 3 ? 'triple' : (TIPOS[e.tipo] || 'doble').toLowerCase();
+          const como = e.tipo === 'aleyhop' ? 'alley-oop' : e.tipo === 'volcada' ? 'volcada' : e.pts === 3 ? 'triple' : (TIPOS[e.tipo] || 'doble').toLowerCase();
           relato(`+${e.pts}`, `<i>${quien}</i> ${como}${e.asist ? ` · asist. ${esc(nombre(e.asist))}` : ''}`, e.id, e.pts === 3);
           flotar(v, e.id, `+${e.pts}${e.pts === 3 ? ' TRIPLE' : ''}`, true); break;
         }
@@ -329,7 +307,7 @@ function crearHud(raiz, escena, jugadores, { mios, sustos = 'aveces', inf, perso
         case 'tobillos': relato('TOBILLOS', `<i>${quien}</i> deja tirado a ${esc(nombre(e.a))}`, e.id, true); break;
         case 'reloj24': relato('24 s', 'Se terminó la posesión', null); break;
         case 'afuera': relato('AFUERA', 'Pelota afuera', null); break;
-        case 'salto': relato('SALTO', `Empieza con la pelota ${e.eq === 1 ? (inf ? 'Poppy' : 'Azul') : inf ? 'Vivos' : 'Rojo'}`, null); break;
+        case 'salto': relato('SALTO', `Empieza con la pelota ${e.eq === 1 ? 'Azul' : 'Rojo'}`, null); break;
         case 'cuarto': relato('CUARTO', `Fin del ${e.n - 1}º cuarto`, null); break;
         case 'cambio': if (mios.includes(e.hid)) relato('VOS', `Ahora manejás a <i>${quien}</i>`, e.id); break;
       }
@@ -339,21 +317,16 @@ function crearHud(raiz, escena, jugadores, { mios, sustos = 'aveces', inf, perso
           break;
         case 'canasta': {
           escena.canasta(e.eq, e.swish);
-          sfx(e.tipo === 'volcada' || e.tipo === 'vuelo' || e.tipo === 'aleyhop' ? 'volcada' : 'red');
-          if (e.tipo === 'volcada' || e.tipo === 'vuelo') escena.temblar(e.poppy ? 0.35 : 0.12);
-          const txt = e.tipo === 'vuelo' ? '¡VOLÓ DESDE LA LÍNEA!' : e.tipo === 'aleyhop' ? '¡ALLEY-OOP!' : e.tipo === 'volcada' ? '¡VOLCADA!' : e.pts === 3 ? '¡TRIPLE!' : e.swish && e.tipo !== 'bandeja' ? '¡LIMPITA!' : `${TIPOS[e.tipo] || 'Doble'}`;
-          aviso(`${txt}<small>${esc(nombre(e.id))}${e.asist ? ` · asistencia de ${esc(nombre(e.asist))}` : ''}</small>`, e.poppy ? 'poppy' : e.eq === 1 ? 'azul' : 'rojo');
-          if (e.poppy) {
-            if (performance.now() - ultimoRisa > 2500) { sfx('risa'); ultimoRisa = performance.now(); }
-            // el screamer: a veces (o siempre) cuando Poppy anota
-            const toca = sustos === 'siempre' || (sustos === 'aveces' && (e.tipo === 'vuelo' || Math.random() < 0.3) && performance.now() - ultimoSusto > 25000);
-            if (toca) setTimeout(susto, e.tipo === 'volcada' || e.tipo === 'vuelo' ? 350 : 650);
-          } else sfx('publico', e.pts === 3 ? 1.2 : 0.8);
+          sfx(e.tipo === 'volcada' || e.tipo === 'aleyhop' ? 'volcada' : 'red');
+          if (e.tipo === 'volcada') escena.temblar(0.12);
+          const txt = e.tipo === 'aleyhop' ? '¡ALLEY-OOP!' : e.tipo === 'volcada' ? '¡VOLCADA!' : e.pts === 3 ? '¡TRIPLE!' : e.swish && e.tipo !== 'bandeja' ? '¡LIMPITA!' : `${TIPOS[e.tipo] || 'Doble'}`;
+          aviso(`${txt}<small>${esc(nombre(e.id))}${e.asist ? ` · asistencia de ${esc(nombre(e.asist))}` : ''}</small>`, e.eq === 1 ? 'azul' : 'rojo');
+          sfx('publico', e.pts === 3 ? 1.2 : 0.8);
           if (e.fuego) { setTimeout(() => aviso(`¡EN LLAMAS!<small>${esc(nombre(e.id))} no erra más</small>`, 'fuego'), 1300); sfx('fuego'); }
           break;
         }
-        case 'tapon': aviso(`¡TAPÓN!<small>${esc(nombre(e.id))}</small>`, e.poppy ? 'poppy' : ''); sfx('tapon'); escena.temblar(0.08); if (e.poppy && inf) sfx('risa'); break;
-        case 'robo': aviso(`¡ROBO!<small>${esc(nombre(e.id))}${e.a ? ` le sacó la pelota a ${esc(nombre(e.a))}` : ' cortó el pase'}</small>`, e.poppy ? 'poppy' : ''); sfx('tapon'); if (e.poppy && inf) sfx('risa'); break;
+        case 'tapon': aviso(`¡TAPÓN!<small>${esc(nombre(e.id))}</small>`); sfx('tapon'); escena.temblar(0.08); break;
+        case 'robo': aviso(`¡ROBO!<small>${esc(nombre(e.id))}${e.a ? ` le sacó la pelota a ${esc(nombre(e.a))}` : ' cortó el pase'}</small>`); sfx('tapon'); break;
         case 'manotazo': if (mio) sfx('zapatilla'); break;
         case 'tobillos': aviso(`¡LE ROMPIÓ LOS TOBILLOS!<small>${esc(nombre(e.id))} a ${esc(nombre(e.a))}</small>`, 'fuego'); sfx('publico', 1); break;
         case 'aro': sfx(e.fuerte ? 'aroFuerte' : 'aro'); break;
@@ -364,32 +337,18 @@ function crearHud(raiz, escena, jugadores, { mios, sustos = 'aveces', inf, perso
         case 'afuera': aviso('AFUERA'); sfx('silbato'); break;
         case 'cuarto': aviso(`FIN DEL ${e.n - 1}º CUARTO`); sfx('bocina'); break;
         case 'alargue': aviso('¡TIEMPO EXTRA!<small>Empate: un minuto más</small>'); sfx('bocina'); break;
-        case 'final': sfx('bocina'); if (inf && e.ganador === 1) setTimeout(() => sustos !== 'nunca' && susto(), 900); break;
+        case 'final': sfx('bocina'); break;
         case 'salto': sfx('silbato'); break;
-        case 'jueguitos': aviso('JUEGUITOS<small>Poppy se está burlando: ¡andá a robársela!</small>', 'poppy'); sfx('risa'); break;
-        case 'baile': aviso('TE BAILA<small>Poppy festeja en tu cara</small>', 'poppy'); break;
-        case 'autoPase': aviso('¡SE LA PASÓ A ÉL MISMO!', 'poppy'); break;
-        case 'leido': aviso('POPPY TE LEYÓ<small>Ya sabe de dónde tirás: cambiá</small>', 'poppy'); sfx('risa'); break;
       }
     }
     primero = false;
     if (performance.now() - avisoT > 1700) $('[data-aviso]').classList.remove('on');
     if (performance.now() - timingT > 900) $('[data-timing]').classList.remove('on');
-    // en el inframundo: si Poppy está cerca de tu jugador, se te acelera el corazón
-    if (inf && yo) {
-      const pp = v.jug.find((j) => j.poppy);
-      if (pp) {
-        const d = Math.hypot(pp.x - yo.x, pp.z - yo.z);
-        latidoT -= dt;
-        if (d < 7 && latidoT <= 0) { sfx('latido', 1 - d / 9); latidoT = 0.35 + d * 0.12; }
-        raiz.querySelector('.bk').style.setProperty('--cerca', Math.max(0, 1 - d / 8).toFixed(2));
-      }
-    }
   };
 }
 function tablaFinal(v, jugadores, personas = {}) {
   const fila = (j) => { const s = v.stats?.[j.id] || {}; return `<tr><td>${esc(personas[j.id] || nombreNpc(j.npc))}${personas[j.id] ? ` <small>(${esc(nombreNpc(j.npc))})</small>` : ''}</td><td><b>${s.pts || 0}</b></td><td>${s.reb || 0}</td><td>${s.ast || 0}</td><td>${s.tap || 0}</td><td>${s.rob || 0}</td></tr>`; };
-  return [0, 1].map((eq) => `<table class="bk-tabla" style="--c:${eq && v.modo === 'inframundo' ? '#ff2a1a' : COLOR_EQ[eq]}"><thead><tr><th>${eq ? (v.modo === 'inframundo' ? 'Poppy' : 'Azul') : v.modo === 'inframundo' ? 'Vivos' : 'Rojo'}</th><th>PTS</th><th>REB</th><th>AST</th><th>TAP</th><th>ROB</th></tr></thead><tbody>${jugadores.filter((j) => j.eq === eq).map(fila).join('')}</tbody></table>`).join('');
+  return [0, 1].map((eq) => `<table class="bk-tabla" style="--c:${COLOR_EQ[eq]}"><thead><tr><th>${eq ? 'Azul' : 'Rojo'}</th><th>PTS</th><th>REB</th><th>AST</th><th>TAP</th><th>ROB</th></tr></thead><tbody>${jugadores.filter((j) => j.eq === eq).map(fila).join('')}</tbody></table>`).join('');
 }
 
 // la placa de video se reinició (pasa en algunas compus con Windows): avisamos y three.js se recupera solo
@@ -414,26 +373,25 @@ function fallo(raiz, e) {
 
 // ---------------------------------------------------------------- partido contra bots
 async function jugar({ conf, jugadores, alVolver }) {
-  const inf = conf.modo === 'inframundo';
-  document.body.classList.add('en-cancha'); document.body.classList.toggle('infierno', inf);
-  app.innerHTML = htmlCancha(inf);
+  document.body.classList.add('en-cancha');
+  app.innerHTML = htmlCancha();
   const $ = (s) => app.querySelector(s);
-  const escena = crearEscena($('.bk-lienzo'), { modo: conf.modo });
+  const escena = crearEscena($('.bk-lienzo'));
   escena.ponerCamara(leer('basket.camara', 'tv'));
   const tec = teclado(), toque = tactil($('.bk'));
   let m = null, pausa = false, raf = 0, viva = true, finMostrado = false;
   const humanos = [{ hid: 'p1', eq: 0, id: 'yo', cambia: true }];
-  const nuevo = () => { m = nuevoPartido({ modo: conf.modo, jugadores, humanos, minutos: conf.minutos, dificultad: conf.dif, nivel: conf.nivel, semilla: (Math.random() * 1e9) | 0 }); finMostrado = false; };
+  const nuevo = () => { m = nuevoPartido({ jugadores, humanos, minutos: conf.minutos, dificultad: conf.dif, semilla: (Math.random() * 1e9) | 0 }); finMostrado = false; };
   nuevo();
   limpiar.push(() => { viva = false; cancelAnimationFrame(raf); tec.destruir(); escena.destruir(); ambiente(null); });
   await escena.armar(m.jug).catch((e) => console.error(e));
   if (!viva) return;
   $('[data-cargando]').classList.add('hidden');
-  ambiente(conf.modo);
+  ambiente();
   const miNombre = cuenta?.nombre || nombreGuardado() || 'Vos';
   const personas = { yo: miNombre };
   escena.alPicar((k) => sfx('pique', k));
-  const hud = crearHud(app, escena, m.jug, { mios: ['p1'], sustos: conf.sustos, inf, personas });
+  const hud = crearHud(app, escena, m.jug, { mios: ['p1'], personas });
   const capa = $('[data-capa]');
   const menuPausa = () => {
     pausa = true; capa.classList.remove('hidden');
@@ -441,7 +399,7 @@ async function jugar({ conf, jugadores, alVolver }) {
       <button data-a="seguir"><b>▶ Seguir</b></button>
       <button data-a="camara"><b>🎥 Cámara: ${escena.modo === 'tv' ? 'de la tele' : 'atrás de tu jugador'}</b><small>También con C.</small></button>
       <button data-a="otra"><b>↻ Empezar de nuevo</b><small>Mismos equipos, 0 a 0.</small></button>
-      <button data-a="elegir"><b>☰ Cambiar modo y equipo</b></button>
+      <button data-a="elegir"><b>☰ Cambiar minutos y nivel</b></button>
       <a href="/basket/" data-ir><b>↩ Salir</b></a></div></div>`;
     capa.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
       const a = b.dataset.a;
@@ -461,10 +419,10 @@ async function jugar({ conf, jugadores, alVolver }) {
   const finPanel = async () => {
     capa.classList.remove('hidden');
     const gane = m.ganador === 0;
-    const titulo = inf ? (gane ? '¡Salieron del inframundo!' : 'Poppy se los quedó') : gane ? '¡Ganaste!' : 'Perdiste…';
-    capa.innerHTML = `<div class="bk-caja ancha"><div class="bk-festejo ${inf && !gane ? 'poppy' : ''}"><b>${titulo}</b><span>${m.marcador[0]} a ${m.marcador[1]}${inf ? ` · Poppy en ${(NIVELES[conf.nivel] || NIVELES[2]).nombre}` : ''}</span></div>
+    const titulo = gane ? '¡Ganaste!' : 'Perdiste…';
+    capa.innerHTML = `<div class="bk-caja ancha"><div class="bk-festejo"><b>${titulo}</b><span>${m.marcador[0]} a ${m.marcador[1]}</span></div>
       <div class="bk-tablas">${tablaFinal(m, m.jug, personas)}</div>
-      <div class="bk-opc"><button data-a="otra"><b>↻ Revancha</b></button><button data-a="elegir"><b>☰ Cambiar modo y equipo</b></button><a href="/basket/" data-ir><b>↩ Menú</b></a></div></div>`;
+      <div class="bk-opc"><button data-a="otra"><b>↻ Revancha</b></button><button data-a="elegir"><b>☰ Cambiar minutos y nivel</b></button><a href="/basket/" data-ir><b>↩ Menú</b></a></div></div>`;
     capa.querySelector('[data-a="otra"]').onclick = () => { capa.classList.add('hidden'); nuevo(); };
     capa.querySelector('[data-a="elegir"]').onclick = alVolver;
   };
@@ -475,7 +433,7 @@ async function jugar({ conf, jugadores, alVolver }) {
   };
   const cuadroSeguro = (ms) => {
     const dt = Math.min(0.1, (ms - antes) / 1000); antes = ms;
-    if (!pausa && !escena.enSusto) {
+    if (!pausa) {
       acum += dt;
       while (acum >= PASO) {
         acum -= PASO;
@@ -495,14 +453,14 @@ async function jugar({ conf, jugadores, alVolver }) {
 // ---------------------------------------------------------------- online
 function abrirSala(code) {
   let skinMandada = false;
-  document.title = `El basket de Poppy ${code} · cadalado`;
+  document.title = `El basket del club ${code} · cadalado`;
   document.body.classList.add('en-cancha');
-  app.innerHTML = htmlCancha(false);
+  app.innerHTML = htmlCancha();
   const $ = (s) => app.querySelector(s);
   $('.bk').insertAdjacentHTML('beforeend', '<div class="bk-chat"><div class="log" data-log></div><form data-chat><input class="entrada" maxlength="200" placeholder="Chat… (Enter)" autocomplete="off"></form></div>');
   $('[data-cargando]').textContent = 'Entrando a la sala…';
   const tec = teclado(), toque = tactil($('.bk'));
-  let est = null, escena = null, jugadores = [], m = null, vista = null, vistaT = 0, base = null, partidoN = -1, hud = null, avisado = false, modoEscena = null;
+  let est = null, escena = null, jugadores = [], m = null, vista = null, vistaT = 0, base = null, partidoN = -1, hud = null, avisado = false;
   const entradas = new Map();
   const idAnfitrion = () => {
     if (!est) return null;
@@ -525,8 +483,6 @@ function abrirSala(code) {
       est = e;
       red.actual ??= new Red({ sala, code, miId: e.yo, alRecibir: recibir, alMensaje: () => {}, ruta: '/api/basket', accionPlanB: 'mensaje', cadaHttp: 300, cadaVivo: 50 });
       red.actual.sincronizar(e.jugadores.filter((j) => j.online && j.id !== e.yo).map((j) => j.id));
-      document.body.classList.toggle('infierno', e.modo === 'inframundo');
-      $('.bk').classList.toggle('infierno', e.modo === 'inframundo');
       if (e.fase === 'partido' && e.partidoN !== partidoN) empezar();
       if (e.fase !== 'partido') pintarPanel(); else { const cp = $('[data-capa]'); if (cp.dataset.panel) { cp.classList.add('hidden'); cp.dataset.panel = ''; cp.dataset.firma = ''; } }
       if (e.fase !== 'partido' || escena) $('[data-cargando]').classList.add('hidden');
@@ -541,7 +497,7 @@ function abrirSala(code) {
     onError: (msg) => toast(msg, true),
     onNoExiste: () => { toast('Esa sala no existe.', true); ir('/basket/'); },
   });
-  recordar('basket', `/basket/sala/${code}`, `El basket de Poppy ${code}`);
+  recordar('basket', `/basket/sala/${code}`, `El basket del club ${code}`);
   $('[data-chat]').onsubmit = (e) => { e.preventDefault(); const i = e.target.querySelector('input'); if (i.value.trim()) sala.enviar({ t: 'chat', texto: i.value }); i.value = ''; i.blur(); };
   const abrirChat = (e) => { if (e.code === 'Enter' && !e.target.closest?.('input, select, textarea') && est?.fase !== 'partido') { e.preventDefault(); $('[data-chat] input').focus(); } };
   addEventListener('keydown', abrirChat);
@@ -554,7 +510,6 @@ function abrirSala(code) {
       for (const p of gente) { lista.push({ id: p, eq, npc: est.personaje[p] || ROSTER[0] }); humanos.push({ hid: p, eq, id: p, cambia: gente.length === 1 }); }
       (est.bots[nom] || []).forEach((npc, i) => lista.push({ id: `b${eq}${i}`, eq, npc }));
     }
-    if (est.modo === 'inframundo') lista.push({ id: 'poppy', eq: 1, npc: 'poppy', poppy: true });
     return { lista, humanos };
   }
   async function empezar() {
@@ -562,55 +517,48 @@ function abrirSala(code) {
     const { lista, humanos } = armarJugadores();
     jugadores = lista;
     const semilla = [...code].reduce((a, c) => a * 31 + c.charCodeAt(0), est.partidoN * 7919) >>> 0;
-    m = nuevoPartido({ modo: est.modo, jugadores: lista, humanos, minutos: est.minutos, dificultad: est.dificultad, nivel: est.nivel, semilla });
+    m = nuevoPartido({ jugadores: lista, humanos, minutos: est.minutos, dificultad: est.dificultad, semilla });
     base = m;
     escena?.destruir();
     const lienzo = $('.bk-lienzo'); const nuevo = lienzo.cloneNode(); lienzo.replaceWith(nuevo);
-    modoEscena = est.modo;
-    escena = crearEscena(nuevo, { modo: est.modo });
+    escena = crearEscena(nuevo);
     escena.ponerCamara(leer('basket.camara', 'tv'));
-    $('[data-n0]').textContent = est.modo === 'inframundo' ? 'VIVOS' : 'ROJO';
-    $('.bk-marcador .eq:last-child span').textContent = est.modo === 'inframundo' ? 'POPPY' : 'AZUL';
-    $('[data-cargando]').classList.remove('hidden'); $('[data-cargando]').textContent = est.modo === 'inframundo' ? 'Abriendo el inframundo…' : 'Encerando el parquet…';
+    $('[data-cargando]').classList.remove('hidden'); $('[data-cargando]').textContent = 'Encerando el parquet…';
     await escena.armar(m.jug).catch(() => {});
     $('[data-cargando]').classList.add('hidden');
     const personas = Object.fromEntries(humanos.map((h) => [h.hid, nombreDe(h.hid)]));
     escena.alPicar((k) => sfx('pique', k));
-    hud = crearHud(app, escena, m.jug, { mios: [est.yo], sustos: est.sustos, inf: est.modo === 'inframundo', personas });
-    ambiente(est.modo);
+    hud = crearHud(app, escena, m.jug, { mios: [est.yo], personas });
+    ambiente();
   }
 
   function pintarPanel() {
     if (!est) return;
     const capa = $('[data-capa]'); capa.classList.remove('hidden'); capa.dataset.panel = '1';
-    const host = est.host === est.yo, fin = est.fase === 'fin', inf = est.modo === 'inframundo';
+    const host = est.host === est.yo, fin = est.fase === 'fin';
     const de = (eq) => est.jugadores.filter((j) => j.online && est.equipos[j.id] === eq);
     const mio = est.personaje[est.yo], miEq = est.equipos[est.yo];
     const fila = (j) => `<li class="${j.id === est.yo ? 'yo' : ''}"><img src="${foto(est.personaje[j.id])}" data-npc="${est.personaje[j.id]}" alt=""><span><b>${esc(j.nombre)}${j.id === est.host ? ' ★' : ''}</b><small>${esc(nombreNpc(est.personaje[j.id]))}</small></span></li>`;
     const tarjeta = (eq, k) => {
       const gente = de(eq);
       const bots = Math.max(0, 5 - gente.length);
-      return `<article class="bk-eq" style="--c:${COLOR_EQ[k]}"><header><b>${inf ? 'Los vivos' : `Equipo ${k ? 'Azul' : 'Rojo'}`}</b><span>${gente.length} ${gente.length === 1 ? 'persona' : 'personas'} · ${bots} bots</span></header>
+      return `<article class="bk-eq" style="--c:${COLOR_EQ[k]}"><header><b>Equipo ${k ? 'Azul' : 'Rojo'}</b><span>${gente.length} ${gente.length === 1 ? 'persona' : 'personas'} · ${bots} bots</span></header>
         <ol>${gente.map(fila).join('')}${Array.from({ length: bots }, () => '<li class="bot"><span class="bk-dado">?</span><span><b>Bot del club</b><small>Al azar</small></span></li>').join('')}</ol>
         ${miEq === eq ? '<span class="bk-aca">Estás acá</span>' : `<button type="button" class="btn btn-chico" data-eq="${eq}">Pasarme acá</button>`}</article>`;
     };
-    const poppyCarta = `<article class="bk-eq poppy"><header><b>Poppy</b><span>${(NIVELES[est.nivel] || NIVELES[2]).nombre}</span></header><div class="bk-poppy-carta"><b>4,00 m</b><span>Juega sola contra los cinco. Vuela desde la línea, tapa todo y no se cansa.</span></div></article>`;
     const mirando = est.jugadores.filter((j) => j.online && est.equipos[j.id] === 'afuera');
-    const titulo = fin ? (inf ? (est.ganador === 0 ? '¡Le ganaron a Poppy!' : 'Poppy se los quedó') : est.ganador === null ? '¡Empate!' : `¡Ganó el ${est.ganador ? 'Azul' : 'Rojo'}!`) : inf ? 'El inframundo' : 'Armá el partido';
-    const html = `<div class="bk-armado bk-sala ${inf ? 'infierno' : ''}">
-      <header class="bk-cab"><div><span class="bk-kicker">El basket de Poppy · Sala ${esc(code)}</span><h1>${titulo}</h1>${fin ? `<p class="bk-final">${est.marcador[0]} a ${est.marcador[1]}</p>` : ''}</div>
+    const titulo = fin ? (est.ganador === null ? '¡Empate!' : `¡Ganó el ${est.ganador ? 'Azul' : 'Rojo'}!`) : 'Armá el partido';
+    const html = `<div class="bk-armado bk-sala">
+      <header class="bk-cab"><div><span class="bk-kicker">El basket del club · Sala ${esc(code)}</span><h1>${titulo}</h1>${fin ? `<p class="bk-final">${est.marcador[0]} a ${est.marcador[1]}</p>` : ''}</div>
         <div><button type="button" class="btn btn-chico" data-copiar>Copiar link</button> <a class="btn btn-chico btn-borde" href="/basket/" data-ir>Salir</a></div></header>
-      <div class="bk-equipos">${tarjeta('rojo', 0)}${inf ? poppyCarta : tarjeta('azul', 1)}</div>
+      <div class="bk-equipos">${tarjeta('rojo', 0)}${tarjeta('azul', 1)}</div>
       <div class="bk-mirando">Mirando: ${mirando.map((j) => esc(j.nombre)).join(', ') || 'nadie'} ${miEq !== 'afuera' ? '<button type="button" class="btn btn-chico btn-borde" data-eq="afuera">Solo mirar</button>' : ''}</div>
       <section class="bk-ajustes">
-        ${seg('Modo', 'modo', est.modo, [['clasico', 'Clásico 5 contra 5'], ['inframundo', 'Todos contra Poppy']], !host)}
         ${seg('Minutos', 'minutos', est.minutos, [[2, '2'], [4, '4'], [6, '6'], [8, '8']], !host)}
-        ${inf ? seg('Nivel de Poppy', 'nivel', est.nivel, NIVELES.map((n) => [n.id, n.nombre]), !host) : ''}
         ${seg('Nivel de los bots', 'dificultad', est.dificultad, DIF.map((d, i) => [i, d]), !host)}
-        ${inf ? seg('Sustos', 'sustos', est.sustos, SUSTOS, !host) : ''}
-        ${host ? '' : '<p class="bk-nota">El modo, el tiempo y los niveles los elige el anfitrión (★).</p>'}
+        ${host ? '' : '<p class="bk-nota">El tiempo y el nivel de los bots los elige el anfitrión (★).</p>'}
       </section>
-      <footer class="bk-pie">${host ? `<button class="btn btn-lima btn-grande" data-empezar>${fin ? 'Revancha' : inf ? 'Entrar al inframundo' : '¡Salto inicial!'}</button>` : '<span class="bk-espera">Esperando que el anfitrión (★) arranque…</span>'}</footer>
+      <footer class="bk-pie">${host ? `<button class="btn btn-lima btn-grande" data-empezar>${fin ? 'Revancha' : '¡Salto inicial!'}</button>` : '<span class="bk-espera">Esperando que el anfitrión (★) arranque…</span>'}</footer>
     </div>`;
     if (capa.dataset.firma === html) return;
     if (capa.contains(document.activeElement) && document.activeElement.matches('input')) return;
@@ -622,7 +570,7 @@ function abrirSala(code) {
     if (!skinMandada && mio !== miSkin(cuenta, ROSTER)) { skinMandada = true; sala.enviar({ t: 'personaje', id: miSkin(cuenta, ROSTER) }); }
     capa.querySelectorAll('[data-op]').forEach((s) => s.querySelectorAll('button').forEach((b) => (b.onclick = () => {
       const op = s.dataset.op; sfx('click');
-      sala.enviar({ t: 'config', [op]: ['modo', 'sustos'].includes(op) ? b.dataset.v : Number(b.dataset.v) });
+      sala.enviar({ t: 'config', [op]: Number(b.dataset.v) });
     })));
     capa.querySelector('[data-empezar]')?.addEventListener('click', () => sala.enviar({ t: 'empezar' }));
   }
