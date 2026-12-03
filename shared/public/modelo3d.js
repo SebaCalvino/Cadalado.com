@@ -349,7 +349,7 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
     mixer = new THREE.AnimationMixer(m);
     // Esteban y el Guardián no usan la biblioteca (no tienen esqueleto de Mixamo): solo lo suyo (y los alias).
     // Pedro sí, pasada a su esqueleto cuando se pide (look.retarget).
-    const sinBiblioteca = look.modelo === 'esteban' || look.modelo === 'guardian' || look.modelo === 'poppy';
+    const sinBiblioteca = look.modelo === 'esteban' || look.modelo === 'guardian';
     if (look.retarget && muestra) {
       m.updateMatrixWorld(true);
       todas = bibliotecaPasada(lib, new Map(), crearRetarget(THREE, look.modelo, m, muestra.scene));

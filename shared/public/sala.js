@@ -81,6 +81,16 @@ export async function api(ruta, body) {
   return data;
 }
 
+// Horas de juego: solo cuentan si la persona está jugando de verdad (tocó una tecla, el mouse o la pantalla
+// hace poco y la pestaña está a la vista). Una pestaña abierta sin nadie no suma horas.
+const ACTIVO_MS = 2 * 60_000;
+let ultimaActividad = Date.now();
+if (typeof window !== 'undefined') {
+  const marcar = () => { ultimaActividad = Date.now(); };
+  for (const ev of ['keydown', 'pointerdown', 'pointermove', 'touchstart', 'wheel']) window.addEventListener(ev, marcar, { passive: true, capture: true });
+}
+export const activo = () => typeof document !== 'undefined' && !document.hidden && Date.now() - ultimaActividad < ACTIVO_MS;
+
 export class Sala {
   // base: '/api/memes'  ·  opts: { onEstado, onEvento, onError, onNoExiste, onConexion, intervalo(estado) }
   constructor(base, code, opts = {}) {
@@ -159,7 +169,7 @@ export class Sala {
     const n = (this.numero = (this.numero || 0) + 1);
     const ping = Date.now() - (this.ultimoPing || 0) > 4000;
     if (ping) this.ultimoPing = Date.now();
-    const q = { pid: pid(), cursor: this.cursor ?? '', h: this.h || '', ...(ping ? { ping: 1 } : {}) };
+    const q = { pid: pid(), cursor: this.cursor ?? '', h: this.h || '', ...(ping ? { ping: 1, ...(activo() ? { act: 1 } : {}) } : {}) };
     // con conexión en vivo, todo va por el WebSocket (si falla, se sigue por HTTP)
     if (this.vivo?.abierta) {
       try {

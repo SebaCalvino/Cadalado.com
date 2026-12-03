@@ -1,4 +1,4 @@
-// Tests de El basket de Poppy: el motor (tiros, medidor, rebotes, tapones, Poppy y sus niveles), la red y la sala.
+// Tests de El basket del club: el motor (tiros, medidor, rebotes, tapones), la red y la sala.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { nuevoPartido, paso, PASO, HX, ARO_Y, VERDE, MEDIDOR, puntosDesde, codificar, decodificar, codificarEntrada, decodificarEntrada } from '../public/js/motor.js';
@@ -8,10 +8,6 @@ const R = ['milei', 'trump', 'dobro', 'volcho', 'mati', 'olcho', 'teo', 'maica',
 function clasico(semilla = 3) {
   const jugadores = R.map((n, i) => ({ id: i ? `j${i}` : 'yo', eq: i < 5 ? 0 : 1, npc: n }));
   return nuevoPartido({ jugadores, humanos: [{ hid: 'p1', eq: 0, id: 'yo', cambia: false }], minutos: 4, semilla });
-}
-function infierno(nivel = 2, semilla = 5, conPersona = true) {
-  const jugadores = [...R.slice(0, 5).map((n, i) => ({ id: i ? `a${i}` : 'yo', eq: 0, npc: n })), { id: 'poppy', eq: 1, npc: 'poppy', poppy: true }];
-  return nuevoPartido({ modo: 'inframundo', jugadores, humanos: conPersona ? [{ hid: 'p1', eq: 0, id: 'yo', cambia: false }] : [], minutos: 4, nivel, semilla });
 }
 const correr = (m, seg, ent = new Map()) => { for (let t = 0; t < seg; t += PASO) paso(m, ent); };
 const yo = (m) => m.jug.find((j) => j.id === 'yo');
@@ -109,30 +105,19 @@ test('el reloj de 24 segundos se termina y la pelota cambia de equipo', () => {
 });
 
 test('nadie toca la pelota arriba del aro (interferencia)', () => {
-  const m = infierno(4);
+  const m = clasico(4);
   soloYo(m, HX - 6);
-  const p = m.jug.find((j) => j.poppy); p.mareado = 0; p.x = HX - 0.3; p.z = 0;
+  const d = m.jug.find((j) => j.eq === 1); d.mareado = 0; d.x = HX - 0.3; d.z = 0;
   tirar(m, VERDE);
-  // mientras baja sobre el aro no la puede agarrar ni Poppy
-  for (let i = 0; i < 200 && m.pel.estado === 'tiro'; i++) { paso(m); if (m.pel.y > ARO_Y && Math.hypot(m.pel.x - HX, m.pel.z) < 0.5) assert.notEqual(m.pel.duenio, 'poppy'); }
+  // mientras baja sobre el aro no la puede agarrar el defensor que está abajo
+  for (let i = 0; i < 200 && m.pel.estado === 'tiro'; i++) { paso(m); if (m.pel.y > ARO_Y && Math.hypot(m.pel.x - HX, m.pel.z) < 0.5) assert.notEqual(m.pel.duenio, d.id); }
 });
 
-test('Poppy mide 4 metros y es uno solo contra cinco', () => {
-  const m = infierno();
-  const p = m.jug.find((j) => j.poppy);
-  assert.equal(p.alto, 4);
-  assert.equal(m.jug.filter((j) => j.eq === 1).length, 1);
+test('no queda nada del modo de Poppy: son siempre cinco contra cinco de personas del club', () => {
+  const m = clasico();
   assert.equal(m.jug.filter((j) => j.eq === 0).length, 5);
-});
-
-test('el nivel de Poppy se nota: en Fácil le ganan y en El 23 gana Poppy', () => {
-  let facil = [0, 0], dios = [0, 0];
-  for (let s = 1; s <= 4; s++) {
-    const a = infierno(0, s * 17, false); correr(a, 60 * 8); facil = [facil[0] + a.marcador[0], facil[1] + a.marcador[1]];
-    const b = infierno(4, s * 17, false); correr(b, 60 * 8); dios = [dios[0] + b.marcador[0], dios[1] + b.marcador[1]];
-  }
-  assert.ok(facil[0] > facil[1], `fácil ${facil}`);
-  assert.ok(dios[1] > dios[0] * 1.5, `el 23 ${dios}`);
+  assert.equal(m.jug.filter((j) => j.eq === 1).length, 5);
+  for (const j of m.jug) assert.ok(j.alto > 1.6 && j.alto < 2.2, `${j.npc} mide ${j.alto}`);
 });
 
 test('el partido termina con ganador y no queda nada roto', () => {
@@ -171,21 +156,20 @@ async function sala(opciones) {
   return { A, B, accion, ver };
 }
 
-test('sala: en el inframundo nadie puede ir al equipo de Poppy y los bots completan a los vivos', async () => {
+test('sala: aunque alguien pida el inframundo, la sala es 5 contra 5 normal', async () => {
   const { A, B, accion, ver } = await sala({ modo: 'inframundo', nivel: 3 });
-  assert.ok((await accion(B, { t: 'equipo', e: 'azul' })).error);
+  assert.ok(!(await accion(B, { t: 'equipo', e: 'azul' })).error);
+  await accion(A, { t: 'config', modo: 'inframundo', sustos: 'siempre' });
   await accion(A, { t: 'empezar' });
   const e = await ver(A);
-  assert.equal(e.modo, 'inframundo');
-  assert.equal(e.nivel, 3);
+  assert.equal(e.modo, undefined);
+  assert.equal(e.nivel, undefined);
   assert.equal(e.fase, 'partido');
-  assert.equal(e.bots.azul.length, 0);
-  assert.equal(e.participantes.length, 2);
-  assert.equal(e.bots.rojo.length + e.participantes.length, 5);
+  for (const eq of ['rojo', 'azul']) assert.equal(e.participantes.filter((p) => e.equipos[p] === eq).length + e.bots[eq].length, 5);
 });
 
 test('sala: clásico arma dos equipos de cinco y guarda el resultado', async () => {
-  const { A, B, accion, ver } = await sala({ modo: 'clasico' });
+  const { A, B, accion, ver } = await sala({});
   await accion(B, { t: 'equipo', e: 'azul' });
   await accion(A, { t: 'empezar' });
   let e = await ver(A);

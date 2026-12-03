@@ -1,6 +1,6 @@
-// El basket de Poppy: el servidor lleva la sala (modo, equipos, personaje de cada uno, bots, nivel y resultado).
+// El basket del club: el servidor lleva la sala (equipos, personaje de cada uno, bots y resultado).
 // El partido lo simula el navegador del anfitrión y lo manda por WebRTC (como La Canchita).
-// Modos: clásico (5 contra 5, rojo contra azul) e inframundo (todos contra Poppy).
+// 5 contra 5, rojo contra azul.
 import { crearJuego, idPublico } from '../../../shared/salas.js';
 import { registrarPartida } from '../../../shared/cuenta.js';
 import { premiar, avisoPremios } from '../../../shared/premios.js';
@@ -10,24 +10,18 @@ import { dicho } from '../../../shared/public/dichos.js';
 
 const FIN_MS = 25_000;
 const MINUTOS = [2, 4, 6, 8];
-const MODOS = ['clasico', 'inframundo'];
 const CUPO = 5;
 const ROSTER = NPCS.filter((n) => n.look?.modelo).map((n) => n.id);
 const azar = (a) => a[crypto.getRandomValues(new Uint32Array(1))[0] % a.length];
 const de = (r, eq, online) => Object.keys(r.jugadores).filter((p) => r.equipos[p] === eq && (!online || online.has(p)));
-// en el inframundo los vivos son el equipo rojo y Poppy juega solo (nadie puede ser Poppy)
-const equipos = (r) => (r.modo === 'inframundo' ? ['rojo'] : ['rojo', 'azul']);
 
 export const basket = crearJuego({
   id: 'basket',
   nueva(opts) {
     return {
       fase: 'lobby',
-      modo: MODOS.includes(opts.modo) ? opts.modo : 'clasico',
       minutos: MINUTOS.includes(Number(opts.minutos)) ? Number(opts.minutos) : 4,
       dificultad: [0, 1, 2, 3].includes(Number(opts.dificultad)) ? Number(opts.dificultad) : 1,
-      nivel: [0, 1, 2, 3, 4, 5].includes(Number(opts.nivel)) ? Number(opts.nivel) : 2,
-      sustos: ['nunca', 'aveces', 'siempre'].includes(opts.sustos) ? opts.sustos : 'aveces',
       personajeInicial: ROSTER.includes(opts.personaje) ? opts.personaje : null,
       equipos: {}, personaje: {}, participantes: [], bots: { rojo: [], azul: [] },
       partidoN: 0, marcador: [0, 0], ganador: null, puntos: {}, fin: 0,
@@ -37,7 +31,6 @@ export const basket = crearJuego({
     const pid = j.pid;
     if (!r.personaje[pid]) r.personaje[pid] = (Object.keys(r.personaje).length === 0 && r.personajeInicial) || azar(ROSTER);
     if (r.equipos[pid] && r.equipos[pid] !== 'afuera') return;
-    if (r.modo === 'inframundo') { r.equipos[pid] = de(r, 'rojo').length < CUPO ? 'rojo' : 'afuera'; return; }
     const a = de(r, 'rojo').length, b = de(r, 'azul').length;
     r.equipos[pid] = a <= b && a < CUPO ? 'rojo' : b < CUPO ? 'azul' : a < CUPO ? 'rojo' : 'afuera';
   },
@@ -46,7 +39,6 @@ export const basket = crearJuego({
     switch (msg.t) {
       case 'equipo': {
         if (!['rojo', 'azul', 'afuera'].includes(msg.e)) return {};
-        if (msg.e === 'azul' && r.modo === 'inframundo') return { error: 'En el inframundo juegan todos contra Poppy' };
         if (r.fase === 'partido' && r.participantes.includes(pid)) return { error: 'Esperá a que termine el partido' };
         if (msg.e !== 'afuera' && de(r, msg.e, ctx.online).filter((p) => p !== pid).length >= CUPO) return { error: 'Ese equipo está lleno' };
         r.equipos[pid] = msg.e;
@@ -60,30 +52,23 @@ export const basket = crearJuego({
       }
       case 'config': {
         if (!ctx.esHost || r.fase === 'partido') return {};
-        if (MODOS.includes(msg.modo) && msg.modo !== r.modo) {
-          r.modo = msg.modo;
-          // al pasar al inframundo, los del azul se pasan a los vivos (si hay lugar)
-          if (r.modo === 'inframundo') for (const p of de(r, 'azul')) r.equipos[p] = de(r, 'rojo').length < CUPO ? 'rojo' : 'afuera';
-        }
         if (MINUTOS.includes(Number(msg.minutos))) r.minutos = Number(msg.minutos);
         if ([0, 1, 2, 3].includes(Number(msg.dificultad))) r.dificultad = Number(msg.dificultad);
-        if ([0, 1, 2, 3, 4, 5].includes(Number(msg.nivel))) r.nivel = Number(msg.nivel);
-        if (['nunca', 'aveces', 'siempre'].includes(msg.sustos)) r.sustos = msg.sustos;
         return {};
       }
       case 'empezar': {
         if (!ctx.esHost) return { error: 'Arranca quien armó la sala' };
         if (r.fase === 'partido') return {};
         const online = new Set([...ctx.online, pid]);
-        const listas = Object.fromEntries(['rojo', 'azul'].map((e) => [e, equipos(r).includes(e) ? de(r, e, online) : []]));
+        const listas = Object.fromEntries(['rojo', 'azul'].map((e) => [e, de(r, e, online)]));
         if (!listas.rojo.length && !listas.azul.length) return { error: 'Tiene que jugar al menos una persona' };
         r.participantes = [...listas.rojo, ...listas.azul];
         const usados = new Set(r.participantes.map((p) => r.personaje[p]));
         const libres = elegirNpcs(ROSTER.length, crypto.getRandomValues(new Uint32Array(1))[0]).filter((id) => ROSTER.includes(id) && !usados.has(id));
         r.bots = { rojo: [], azul: [] };
-        for (const eq of equipos(r)) while (r.bots[eq].length < CUPO - listas[eq].length) r.bots[eq].push(libres.shift() || azar(ROSTER));
+        for (const eq of ['rojo', 'azul']) while (r.bots[eq].length < CUPO - listas[eq].length) r.bots[eq].push(libres.shift() || azar(ROSTER));
         r.partidoN += 1; r.fase = 'partido'; r.marcador = [0, 0]; r.ganador = null; r.puntos = {};
-        ctx.sistema(r.modo === 'inframundo' ? `Se abrió el inframundo. Todos contra Poppy, ${r.minutos} minutos.` : `¡Salto inicial! 5 contra 5, ${r.minutos} minutos.`);
+        ctx.sistema(`¡Salto inicial! 5 contra 5, ${r.minutos} minutos.`);
         return {};
       }
       case 'resultado': {
@@ -96,8 +81,7 @@ export const basket = crearJuego({
         r.triples = {};
         if (msg.triples && typeof msg.triples === 'object') for (const [k, v] of Object.entries(msg.triples).slice(0, 12)) r.triples[String(k).slice(0, 40)] = Math.max(0, Math.min(60, Math.floor(Number(v) || 0)));
         r.fase = 'fin'; r.fin = ctx.now + FIN_MS;
-        if (r.modo === 'inframundo') ctx.sistema(r.ganador === 0 ? `¡Le ganaron a Poppy! ${mk[0]} a ${mk[1]}. Salieron del inframundo.` : `Poppy los dejó en el inframundo: ${mk[1]} a ${mk[0]}.`);
-        else ctx.sistema(r.ganador === null ? `¡Empate ${mk[0]} a ${mk[1]}!` : `¡Ganó el ${r.ganador ? 'Azul' : 'Rojo'}! ${mk[0]} a ${mk[1]}.`);
+        ctx.sistema(r.ganador === null ? `¡Empate ${mk[0]} a ${mk[1]}!` : `¡Ganó el ${r.ganador ? 'Azul' : 'Rojo'}! ${mk[0]} a ${mk[1]}.`);
         const eqG = r.ganador === null ? null : r.ganador ? 'azul' : 'rojo';
         const bot = eqG && r.bots[eqG]?.[0];
         if (bot) ctx.evento({ k: 'chat', de: 'bot', nombre: POR_ID[bot]?.nombre || 'Bot', npc: bot, bot: true, texto: dicho(bot, 'gana', ctx.jugador?.nombre || 'alguien') });
@@ -129,7 +113,7 @@ export const basket = crearJuego({
   tick(r, ctx) { if (r.fase === 'fin' && ctx.now >= r.fin) r.fase = 'lobby'; },
   vista(r) {
     return {
-      fase: r.fase, modo: r.modo, minutos: r.minutos, dificultad: r.dificultad, nivel: r.nivel, sustos: r.sustos,
+      fase: r.fase, minutos: r.minutos, dificultad: r.dificultad,
       equipos: Object.fromEntries(Object.entries(r.equipos).map(([p, e]) => [idPublico(p), e])),
       personaje: Object.fromEntries(Object.entries(r.personaje).map(([p, l]) => [idPublico(p), l])),
       participantes: r.participantes.map(idPublico), bots: r.bots, partidoN: r.partidoN, marcador: r.marcador, ganador: r.ganador,
@@ -137,7 +121,7 @@ export const basket = crearJuego({
   },
   lobby(r) {
     const host = r.jugadores[r.host];
-    return { titulo: host ? `${r.modo === 'inframundo' ? 'Inframundo' : 'Cancha'} de ${host.nombre}` : 'El basket de Poppy', fase: r.fase, jugadores: Object.keys(r.jugadores).length, modo: r.modo };
+    return { titulo: host ? `Cancha de ${host.nombre}` : 'El basket del club', fase: r.fase, jugadores: Object.keys(r.jugadores).length };
   },
   async despues(r, antes, ctx) {
     if (r.fase !== 'fin' || antes.fase === 'fin') return;
@@ -148,15 +132,14 @@ export const basket = crearJuego({
       const eq = r.equipos[pid] === 'azul' ? 1 : 0;
       const resultado = r.ganador === null ? 'empate' : r.ganador === eq ? 'victoria' : 'derrota';
       const pts = r.puntos[idPublico(pid)] || 0;
-      // ganarle a Poppy paga más cuanto más difícil
-      const extra = pts * 20 + (r.modo === 'inframundo' && resultado === 'victoria' ? r.nivel * 150 : 0);
+      const extra = pts * 20;
       pagos.push({ nombre: j.nombre, monto: await premiar(pid, j.uid, resultado, extra) });
       if (!j.uid) continue;
       await registrarPartida(j.uid, {
         juego: 'basket', sala: r.code, url: `/basket/sala/${r.code}`, resultado,
-        detalle: `${pts} puntos con ${POR_ID[r.personaje[pid]]?.nombre || 'su jugador'}${r.modo === 'inframundo' ? ' contra Poppy' : ''}`,
+        detalle: `${pts} puntos con ${POR_ID[r.personaje[pid]]?.nombre || 'su jugador'}`,
         marcador: `${r.marcador[eq]} - ${r.marcador[1 - eq]}`,
-        rivales: r.modo === 'inframundo' ? ['Poppy'] : r.participantes.filter((p) => (r.equipos[p] === 'azul' ? 1 : 0) !== eq).map((p) => r.jugadores[p]?.nombre).filter(Boolean).slice(0, 5),
+        rivales: r.participantes.filter((p) => (r.equipos[p] === 'azul' ? 1 : 0) !== eq).map((p) => r.jugadores[p]?.nombre).filter(Boolean).slice(0, 5),
       });
     }
     const aviso = avisoPremios(pagos);
