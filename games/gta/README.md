@@ -1,30 +1,40 @@
 # GTA Gays City
 
-Ciudad multijugador de Cadalado con Ferchus y Vicky. La integración inicial partió de [GTA Times Square](https://github.com/pattssun/GTA-Times-Square), revisión `46247fd70c84b1059c1e2bbf3e3291f36e0c8fdb` (MIT). Su cliente original permanece en el repositorio como referencia; el punto de entrada actual importa `client/src/ligero.js` y **no carga ni distribuye** el escenario, los autos, el postprocesado ni los 85 MB de recursos del cliente original.
+Ciudad multijugador de Cadalado con Ferchus y Vicky. La integración inicial partió de [GTA Times Square](https://github.com/pattssun/GTA-Times-Square), revisión `46247fd70c84b1059c1e2bbf3e3291f36e0c8fdb` (MIT). Su cliente original permanece en el repositorio como referencia; el punto de entrada actual importa `client/src/juego/index.js` y **no carga ni distribuye** el escenario, los autos, el postprocesado ni los 85 MB de recursos del cliente origin## Qué hay en la ciudad
 
-## Rendimiento e identidad
+- **Misiones** (círculos amarillos, se aceptan con E): pizzas de Batata, taxi trucho de Milei, picada de Ferchus, ajuste de cuentas de Glinsky, auto de colección de Volcho, escape de Netanyahu, caos en la plaza de Mati y pelea clandestina de Olcho (tres rondas). Las define `lib/misiones.js` y las valida el servidor.
+- **Locales atendidos por personajes**: armería (armas y balas), farmacia (vida y chaleco), pizzería, bar, taller (arreglo y pintura, baja la búsqueda) y concesionaria.
+- **Armas**: puños, bate, pistola, escopeta, uzi, rifle y granadas (`lib/armas.js`). Tiro a la cabeza hace el doble.
+- **Minijuegos**: tiro al blanco en la armería y baile por plata en el bar.
+- **Autos**: kart, sedán, taxi, patrullero, camioneta y deportivo, con derrape, nitro, rampas y saltos pagos. Tránsito local que respeta semáforos.
+- **Policía**: la búsqueda (estrellas) sube con atropellos, tiros y robos; los patrulleros persiguen.
+- **Peatones** con animaciones (caminar, huir, pelear, salir volando al ser atropellados, levantarse). Sin subtítulos: los personajes no hablan en pantalla.
+- **Fichas doradas** escondidas por manzana, ciclo de día y noche de 30 minutos, mapa grande (M) y minimapa.
 
-Ciudad compacta de 32 edificios, geometría estática instanciada, ventanas planas, 18 karts inspirados en el clásico de La Picada, iluminación simple sin sombras dinámicas ni reflejos. Resolución inicial 85%, DPR limitado a 1 y reducción gradual hasta 60% si la tasa de cuadros cae. Esc permite elegir resolución y primera/tercera persona. No hay controlador remoto para celular.
+## Gráficos
 
-Los modelos originales del club se convierten en copias específicas para GTA: geometría simplificada, texturas WebP de 256 px, compresión Meshopt y una sola biblioteca pequeña de movimiento. Los 34 modelos derivados ocupan aproximadamente 5,9 MB en total, pero se solicitan por proximidad; no se descargan todos al entrar. El resto usa representación procedural. Los originales del casillero y de otros juegos permanecen intactos. Los personajes a más de 85 metros no se dibujan; las animaciones de los invisibles no avanzan.
+Esc → Gráficos: preajustes Bajo, Medio, Alto y Ultra más controles finos (resolución, distancia, peatones, tránsito, decoración, partículas, sombras, antialias). Todo se aplica en vivo y se guarda en el navegador. El preajuste inicial es Bajo y, si el juego baja de 26 cuadros por segundo, la calidad se reduce sola (se puede desactivar).
 
-La portada y dos ilustraciones originales de Ferchus/Vicky están en `/img/gta/`. La carga alterna imágenes cada 5,5 segundos con fundido y respeta movimiento reducido. No añade una espera artificial si la ciudad ya está lista. Once carteles reutilizan las portadas de los otros juegos y frases propias del club.
+La pantalla de carga dura al menos nueve segundos y muestra los personajes del club uno por uno con su papel en la ciudad, consejos y fondos rotativos. Respeta movimiento reducido.
 
-## Sala y combate
+## Estructura
 
-Hasta ocho jugadores. El anfitrión abre la ciudad. Cada miembro puede elegir Ferchus, Vicky o la skin de su cuenta desde la sala o Esc. Las posiciones se interpolan, los autos tienen una reserva exclusiva del servidor y se liberan al bajar o desconectarse. Una sala anterior al mapa `club-v2` ofrece crear otra en vez de mezclar posiciones incompatibles.
+- `lib/gta.js`: reglas de la sala (servidor), sobre `shared/salas.js`. `lib/mapa.js` (calles, edificios, tiendas, rampas, fichas), `lib/peatones.js`, `lib/misiones.js`, `lib/armas.js`, `lib/precios.js` (constantes que también usa el cliente).
+- `client/src/juego/`: `index.js` (bucle principal, controles, red), `ciudad.js`, `cielo.js`, `texturas.js`, `personajes.js` (modelos, animaciones y poses), `autos.js` (modelos, manejo y tránsito), `armas3d.js`, `fx.js`, `audio.js` (sonido sintetizado), `hud.js`, `paneles.js` (pausa, tiendas, misiones, minijuegos) y `graficos.js`.
+- Los personajes sin esqueleto compatible (`SIN_RIG` en `lib/peatones.js`) se dibujan con una figura simple en vez de quedar en pose T.
 
-Doce peatones activos rotan entre los **39 personajes actuales, secretos, retirados y recuperados del historial**. Se reemplazan lejos de los jugadores o al reaparecer. Hay cuatro en la plaza y ocho en las veredas. Caminan, evitan edificios y se separan entre sí. Puños, pistola, rifle y atropellos causan daño. Solo el agredido persigue al atacante; tiene alcance, cadencia y salud. El servidor controla sus posiciones, represalias, muerte y reaparición para que todos vean el mismo estado. No hay combate PvP, misiones ni persistencia de la ciudad entre salas.
+## Controles
 
-WASD mover/manejar, Shift correr, Espacio saltar/frenar, F subir/bajar, 1/2/3 armas, click atacar, arrastrar con botón derecho mirar, V cambiar cámara, T chat, Esc ajustes. Los mensajes se ven sin tomar el foco del juego. El minimapa identifica jugadores, peatones y autos.
+WASD mover/manejar, Shift correr/nitro, Espacio saltar/freno de mano, click pegar o disparar, click derecho apuntar, 1–7 o rueda armas, F subir/bajar/robar auto, E hablar y comprar, C cámara, H bocina, Q abandonar misión, M mapa, T chat, Esc menú.
 
 ## Desarrollo y validación
 
-- `npm run build`: genera el cliente y el portal; luego `npm run dev`.
-- `node --test games/gta/test/*.test.js`: salas, concurrencia de autos, colisiones, elenco, combate, daño, reaparición y protagonistas.
+- `npm run build`: genera el cliente y el portal; luego `npm run dev`. `node scripts/build-gta.mjs` arma solo el GTA.
+- `node --test games/gta/test/*.test.js`: sala compartida, autos exclusivos, capacidad, mapa, piñas y tiros, atropellos, tiendas, misiones, muerte y reaparición.
 - `npm test`: suite completa.
-- `npx wrangler deploy --dry-run`: comprueba el bundle del Worker sin publicar.
-- `window.__gta.stats`: FPS, draw calls, triángulos, geometrías, texturas y población. Las mediciones con Chromium/SwiftShader no predicen los FPS de una PC con GPU.
+- `window.__gta`: estado del jugador, cámara, NPCs, autos y paneles, para pruebas con Playwright.
+
+PU.
 
 Para regenerar los modelos, instalar temporalmente `@gltf-transform/core@4`, `@gltf-transform/extensions@4`, `@gltf-transform/functions@4`, `meshoptimizer` y `sharp` (`npm install --no-save --package-lock=false ...`) y ejecutar `node scripts/optimizar-gta.mjs`. Es una tarea offline opcional; el build normal usa los archivos ya generados. Revisar visualmente modelos y animaciones después de regenerar.
 
