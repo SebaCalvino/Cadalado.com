@@ -16,10 +16,29 @@ kbd{display:inline-block;padding:1px 6px;border-radius:6px;background:#ffffff22;
 
 /* menú */
 .al-club{position:absolute;top:14px;left:16px;color:#fff;text-decoration:none;font-weight:800;padding:8px 12px;border-radius:10px;background:#0006;border:1px solid #ffffff33}
-.logo{margin:0 0 clamp(18px,5vh,46px);font:1000 italic clamp(54px,11vw,128px)/1 system-ui,sans-serif;letter-spacing:-.03em;color:#fff;transform:rotate(-3deg);
-  background:linear-gradient(180deg,#fff 0 45%,#ffe23d 46%,#ff9a1f);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
-  filter:drop-shadow(0 5px 0 #0b0b12) drop-shadow(3px 0 0 #0b0b12) drop-shadow(-3px 0 0 #0b0b12) drop-shadow(0 -3px 0 #0b0b12) drop-shadow(0 0 26px #39e4d488);text-shadow:none}
-.logo span{background:linear-gradient(180deg,#fff 0 45%,#39e4d4 46%,#1d6fff);-webkit-background-clip:text;background-clip:text}
+/* portada del menú: rayos girando, el cubo de tu cara flotando y el logo en bloque */
+.portada{position:relative;display:flex;flex-direction:column;align-items:center;margin-bottom:clamp(14px,4vh,40px);pointer-events:none}
+.rayos{position:absolute;left:50%;top:46%;width:min(1300px,170vw);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;z-index:-1;
+  background:repeating-conic-gradient(from 0deg,#ffffff14 0 6deg,transparent 6deg 18deg);mask:radial-gradient(circle,#000 8%,transparent 62%);-webkit-mask:radial-gradient(circle,#000 8%,transparent 62%);animation:girar 40s linear infinite}
+.rayos::after{content:'';position:absolute;inset:30%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--nv) 70%,#fff 10%),transparent 70%);opacity:.55;filter:blur(10px)}
+@keyframes girar{to{transform:translate(-50%,-50%) rotate(360deg)}}
+#logo-cubo{width:clamp(90px,15vh,150px);height:auto;margin-bottom:-14px;filter:drop-shadow(0 0 22px #39e4d4aa) drop-shadow(0 12px 0 #0b0b12aa);animation:flota 2.2s ease-in-out infinite;z-index:1}
+@keyframes flota{50%{transform:translateY(-12px) rotate(8deg)}}
+.logo{margin:0;display:flex;flex-direction:column;align-items:center;font:1000 italic clamp(58px,12vw,150px)/.86 system-ui,sans-serif;letter-spacing:-.04em;transform:rotate(-4deg) skewX(-6deg);text-transform:uppercase;text-shadow:none}
+.logo span{display:block;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding:0 .08em}
+.logo .l1{background-image:linear-gradient(180deg,#ffffff 0 42%,#ffe23d 43%,#ff8a1f 100%);
+  filter:drop-shadow(0 4px 0 #b33a00) drop-shadow(0 4px 0 #6a1a00) drop-shadow(4px 0 0 #0b0b12) drop-shadow(-4px 0 0 #0b0b12) drop-shadow(0 -4px 0 #0b0b12) drop-shadow(0 6px 0 #0b0b12) drop-shadow(0 0 30px #ffb02e88)}
+.logo .l2{font-size:1.32em;margin-top:-.04em;background-image:linear-gradient(180deg,#ffffff 0 40%,#7ef7ff 41%,#1d6fff 100%);
+  filter:drop-shadow(0 5px 0 #0a3aa8) drop-shadow(0 5px 0 #06205e) drop-shadow(4px 0 0 #0b0b12) drop-shadow(-4px 0 0 #0b0b12) drop-shadow(0 -4px 0 #0b0b12) drop-shadow(0 7px 0 #0b0b12) drop-shadow(0 0 34px #39e4d4aa)}
+.lema{margin:14px 0 0;padding:7px 18px;border-radius:999px;background:#0b0b12cc;border:2px solid #ffffff33;font:900 clamp(11px,1.6vw,15px)/1.2 system-ui;letter-spacing:.14em;text-transform:uppercase;color:#ffe9b0;transform:rotate(-2deg)}
+/* botón de sonido (menú y partida) */
+.b-sonido{width:46px;height:46px;border-radius:12px;border:3px solid #0b0b12;background:#ffffff26;display:grid;place-items:center;padding:0;backdrop-filter:blur(2px);pointer-events:auto}
+.b-sonido svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.b-sonido .parlante{fill:#fff}
+.b-sonido .cruz{display:none;stroke:#ff6a6a}
+.mudo .b-sonido .ondas{display:none}.mudo .b-sonido .cruz{display:block}
+.mudo .b-sonido{background:#ff3d5a44}
+.b-sonido.arriba{position:absolute;top:12px;right:16px;width:50px;height:50px;background:#0006;border-color:#ffffff44}
 .menu-botones{display:flex;align-items:center;gap:clamp(16px,4vw,44px)}
 .b-jugar{width:clamp(130px,20vw,190px);aspect-ratio:1;border-radius:50%;border:6px solid var(--borde);background:radial-gradient(circle at 35% 30%,#d9ff7a,#7ad62a 55%,#3a8a10);box-shadow:0 0 0 5px #c5f04a,0 10px 0 5px #2a5a0a,0 0 50px #c5f04a99;display:grid;place-items:center;animation:late 1.2s ease-in-out infinite;transition:transform .12s}
 .b-jugar i{width:42%;aspect-ratio:1;background:#fff;clip-path:polygon(18% 6%,96% 50%,18% 94%);filter:drop-shadow(0 0 0 #000);margin-left:10%;position:relative}
@@ -126,6 +145,10 @@ kbd{display:inline-block;padding:1px 6px;border-radius:6px;background:#ffffff22;
 /* pausa y fin */
 .pa,.fi{width:min(520px,100%);text-align:center}
 .pa-botones{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:16px}
+.pa-sonido{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 18px;margin-top:18px;padding-top:14px;border-top:2px solid #ffffff22}
+.pa-sonido label{display:flex;align-items:center;gap:8px;font-size:14px}
+.pa-sonido input{width:120px;accent-color:#c5f04a}
+.b-gris.chico{padding:6px 14px;font-size:14px}
 .fi h2{font-size:clamp(34px,6vw,50px);color:#c5f04a}
 #fi-nombre{margin:0 0 10px;font-weight:900;font-size:18px}
 .fi-datos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -141,7 +164,9 @@ kbd{display:inline-block;padding:1px 6px;border-radius:6px;background:#ffffff22;
   .menu-pie{font-size:11px}
 }
 @media (max-height:480px){
-  .logo{font-size:clamp(40px,9vw,80px);margin-bottom:12px}
+  .logo{font-size:clamp(34px,8vw,64px)}
+  #logo-cubo{width:70px}
+  .lema{display:none}
   .nv-puntos{margin-top:8px}
   .nv-col{gap:7px}
   .caja{padding:12px 16px}

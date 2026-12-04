@@ -1,11 +1,11 @@
-// CadaDash: las pantallas (menú, niveles, garaje, ajustes), el bucle del juego, la práctica y el guardado.
+// Stanca Dash: las pantallas (menú, niveles, garaje, ajustes), el bucle del juego, la práctica y el guardado.
 import { NPCS } from '/comun/npcs.js';
 import { B, TAM, PASO, TECHO, MODOS, nuevoJugador, copiar, paso, porcentaje, tiempoEn } from './motor.js';
 import { NIVELES } from './niveles.js';
 import { nivelDemo, demoDecide } from './demo.js';
 import { Musica } from './musica.js';
 import { faces } from './caras.js';
-import { LUZ, COLORES, camara, dibujar, icono, chispas, moverParticulas, dificultad, paletaEn, atlasListo } from './pintura.js';
+import { LUZ, COLORES, META_DX, camara, dibujar, icono, chispas, moverParticulas, dificultad, paletaEn, atlasListo } from './pintura.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -20,7 +20,7 @@ const datos = (() => {
   return {
     progreso: d.progreso || {},
     aspecto: { cara: 'ferchus', c1: '#c5f04a', c2: '#39e4d4', ...d.aspecto },
-    ajustes: { musica: 0.7, efectos: 0.8, pct: true, barra: true, luz: true, ...d.ajustes },
+    ajustes: { musica: 0.7, efectos: 0.8, pct: true, barra: true, luz: true, mudo: false, ...d.ajustes },
     nivel: d.nivel || 0,
   };
 })();
@@ -31,8 +31,12 @@ if (!faces.includes(datos.aspecto.cara)) datos.aspecto.cara = 'ferchus';
 
 function aplicarAjustes() {
   const a = datos.ajustes;
-  musica.volumen(a.musica, a.efectos);
-  musica.prendida = a.efectos > 0;
+  musica.volumen(a.mudo ? 0 : a.musica, a.mudo ? 0 : a.efectos);
+  musica.prendida = !a.mudo && a.efectos > 0;
+  document.body.classList.toggle('mudo', a.mudo);
+  for (const b of $$('[data-sonido]')) { b.setAttribute('aria-pressed', String(a.mudo)); b.setAttribute('aria-label', a.mudo ? 'Prender el sonido' : 'Silenciar todo'); b.title = a.mudo ? 'Prender el sonido (M)' : 'Silenciar todo (M)'; }
+  for (const el of $$('[data-vol]')) el.value = a[el.dataset.vol] * 100;
+  const t = $('#pa-mudo'); if (t) t.textContent = a.mudo ? 'Prender el sonido' : 'Silenciar todo';
   LUZ.f = a.luz ? 1 : 0;
   document.body.classList.toggle('sin-pct', !a.pct);
   document.body.classList.toggle('sin-barra', !a.barra);
@@ -56,7 +60,7 @@ function mostrar(nombre) {
 }
 let menuSonando = false;
 function arrancarMenuMusica() {
-  if (menuSonando || !musica.ctx || datos.ajustes.musica <= 0) return;
+  if (menuSonando || !musica.ctx || datos.ajustes.musica <= 0 || datos.ajustes.mudo) return;
   musica.tocar({ tono: 2, escala: 'dorica', semilla: 7, estilo: 'menu' }, 112);
   menuSonando = true;
 }
@@ -66,6 +70,9 @@ function pintarMiniCubo() {
   const c = $('#mini-cubo').getContext('2d');
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 96, 96);
   c.translate(48, 48); icono(c, 'cubo', 70, datos.aspecto);
+  const g = $('#logo-cubo').getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 220, 220);
+  g.translate(110, 110); g.rotate(-0.12); icono(g, 'cubo', 168, datos.aspecto);
 }
 $('#b-jugar').onclick = () => { musica.efecto('click'); mostrar('niveles'); };
 $('#b-garaje').onclick = () => { musica.efecto('click'); mostrar('garaje'); };
@@ -136,17 +143,30 @@ function pintarGaraje() {
 
 // --------- ajustes
 const aj = datos.ajustes;
-$('#aj-musica').value = aj.musica * 100;
-$('#aj-efectos').value = aj.efectos * 100;
 $('#aj-pct').checked = aj.pct;
 $('#aj-barra').checked = aj.barra;
 $('#aj-luz').checked = aj.luz;
-$('#aj-musica').oninput = (e) => { aj.musica = e.target.value / 100; aplicarAjustes(); guardar(); if (aj.musica > 0) arrancarMenuMusica(); };
-$('#aj-efectos').oninput = (e) => { aj.efectos = e.target.value / 100; aplicarAjustes(); guardar(); };
-$('#aj-efectos').onchange = () => musica.efecto('moneda');
+for (const el of $$('[data-vol]')) {
+  el.addEventListener('input', () => {
+    aj[el.dataset.vol] = el.value / 100;
+    if (el.value > 0) aj.mudo = false; // subir un volumen prende el sonido
+    aplicarAjustes(); guardar();
+    if (el.dataset.vol === 'musica' && aj.musica > 0 && !partida) arrancarMenuMusica();
+  });
+  if (el.dataset.vol === 'efectos') el.addEventListener('change', () => musica.efecto('moneda'));
+}
+function alternarSonido() {
+  aj.mudo = !aj.mudo;
+  aplicarAjustes(); guardar();
+  if (!aj.mudo) { musica.asegurar(); if (!partida) arrancarMenuMusica(); musica.efecto('click'); }
+}
+for (const b of $$('[data-sonido]')) {
+  b.addEventListener('pointerdown', (e) => e.stopPropagation());
+  b.onclick = (e) => { e.stopPropagation(); alternarSonido(); };
+}
 for (const k of ['pct', 'barra', 'luz']) $('#aj-' + k).onchange = (e) => { aj[k] = e.target.checked; aplicarAjustes(); guardar(); };
 $('#aj-borrar').onclick = () => {
-  if (!confirm('¿Borrar todo tu progreso de CadaDash? Se pierden los porcentajes, las monedas y los intentos.')) return;
+  if (!confirm('¿Borrar todo tu progreso de Stanca Dash? Se pierden los porcentajes, las monedas y los intentos.')) return;
   datos.progreso = {}; guardar(); pintarNivel(); mostrar('menu');
 };
 
@@ -175,9 +195,9 @@ function nuevoIntento() {
   pa.inicioX = pa.p.x;
   pa.fase = 'corriendo';
   pa.estela = []; pa.particulas = [];
-  pa.flash = 0; pa.acc = 0;
+  pa.flash = 0; pa.acc = 0; pa.fin = null; pa.escala = null; pa.succion = 0;
   pa.techo = techoDe(pa.p.modo);
-  pa.ultimo = { monedas: pa.p.monedas, usados: pa.p.usados.size, portal: pa.p.ultimoPortal, modo: pa.p.modo };
+  pa.ultimo = { monedas: pa.p.monedas, usados: pa.p.usados.size, portal: pa.p.ultimoPortal, modo: pa.p.modo, salto: pa.p.salto?.t };
   teclas.toco = false;
   if (!pa.practica) { const pr = prog(n.id); pr.intentos++; guardar(); }
   $('#hud-intento').textContent = `Intento ${pa.intento}`;
@@ -192,7 +212,7 @@ function apretar() {
 function soltar() { teclas.mantiene = false; }
 
 function pausar() {
-  if (!partida || pantalla !== 'juego' || partida.fase === 'fin') return;
+  if (!partida || pantalla !== 'juego' || partida.fase === 'fin' || partida.fase === 'pausa') return;
   partida.antesDePausa = partida.fase;
   partida.fase = 'pausa';
   musica.ctx?.suspend();
@@ -207,7 +227,7 @@ function pausar() {
 function seguir() {
   if (partida?.fase !== 'pausa') return;
   $('#p-pausa').hidden = true;
-  partida.fase = partida.antesDePausa;
+  partida.fase = partida.antesDePausa && partida.antesDePausa !== 'pausa' ? partida.antesDePausa : 'corriendo';
   musica.ctx?.resume();
   teclas.mantiene = false;
 }
@@ -216,6 +236,7 @@ $('#pa-seguir').onclick = seguir;
 $('#pa-reiniciar').onclick = () => { $('#p-pausa').hidden = true; musica.ctx?.resume(); partida.checkpoints = []; partida.intento = 0; nuevoIntento(); };
 $('#pa-practica-b').onclick = () => { $('#p-pausa').hidden = true; musica.ctx?.resume(); empezar(partida.nivel, !partida.practica); };
 $('#pa-salir').onclick = salir;
+$('#pa-mudo').onclick = alternarSonido;
 function salir() {
   $('#p-pausa').hidden = true; $('#p-fin').hidden = true;
   musica.ctx?.resume(); musica.parar(); menuSonando = false;
@@ -255,8 +276,10 @@ function morir() {
 }
 function ganar() {
   const pa = partida, p = pa.p, n = pa.nivel, pr = prog(n.id);
-  pa.fase = 'fin'; pa.espera = 1.6;
-  musica.parar(); musica.efecto('gano');
+  // la meta se lo traga: ver actualizarFinal
+  pa.fase = 'fin'; pa.espera = 2.3;
+  pa.fin = { t: 0, x0: p.x, y0: p.y, rot0: p.rot, estallo: false };
+  musica.efecto('gano');
   pr.saltos += p.saltos;
   pr.practica = 100;
   if (!pa.practica) {
@@ -265,7 +288,37 @@ function ganar() {
     pr.completo = true;
   }
   guardar();
-  for (let k = 0; k < 6; k++) setTimeout(() => partida && chispas(partida.particulas, p.x - 60 + Math.random() * 120, 60 + Math.random() * 200, ['#ffd13d', '#4dff7c', '#ff5ad3', '#38c8ff'][k % 4], 24, 300, 1.2, 6), k * 160);
+}
+// La animación del final: el jugador sigue un arco hacia el centro del remolino girando cada vez más rápido y
+// achicándose; las partículas se arremolinan hacia adentro; al llegar, un fogonazo y una explosión de luz.
+const SUCCION = 1.15;
+function actualizarFinal(pa, dt) {
+  const f = pa.fin, p = pa.p, n = pa.nivel, a = datos.aspecto;
+  f.t += dt;
+  const gx = n.largo + META_DX, gy = TECHO / 2;
+  const k = Math.min(1, f.t / SUCCION), e = k * k * (3 - 2 * k);
+  // arco: avanza y sube/baja hacia el centro, con un rulo al final
+  const rulo = Math.sin(k * Math.PI) * 38 * (1 - k);
+  p.x = f.x0 + (gx - TAM / 2 - f.x0) * e;
+  p.y = f.y0 + (gy - TAM / 2 - f.y0) * e + rulo;
+  p.rot = f.rot0 + k * k * 28;
+  pa.escala = Math.max(0, 1 - Math.pow(k, 2.2));
+  pa.succion = Math.min(1, f.t / SUCCION);
+  // partículas que entran en espiral
+  const nuevas = f.t < SUCCION + 0.25 ? 5 : 1;
+  for (let i = 0; i < nuevas; i++) {
+    const ang = Math.random() * Math.PI * 2, d = 140 + Math.random() * 220, vida = 0.45 + Math.random() * 0.35;
+    const x = gx + Math.cos(ang) * d, y = gy + Math.sin(ang) * d;
+    const tang = ang + Math.PI / 2;
+    pa.particulas.push({ x, y, vx: (gx - x) / vida + Math.cos(tang) * 90, vy: (gy - y) / vida + Math.sin(tang) * 90, vida, max: vida, color: [a.c1, a.c2, '#ffffff'][i % 3], t: 3 + Math.random() * 4, g: 0 });
+  }
+  if (f.t < SUCCION && Math.random() < 0.9) pa.particulas.push({ x: p.x + TAM / 2, y: p.y + TAM / 2, vx: -40, vy: 0, vida: 0.3, max: 0.3, color: a.c2, t: 5 * pa.escala + 2, g: 0 });
+  if (!f.estallo && f.t >= SUCCION) {
+    f.estallo = true;
+    pa.flash = 1;
+    pa.anillo = { x: gx, y: gy, t: 0, grande: true };
+    for (const c of ['#ffffff', a.c1, a.c2, '#ffd13d']) chispas(pa.particulas, gx, gy, c, 26, 460, 1.1, 6);
+  }
 }
 function pantallaFin() {
   const pa = partida, p = pa.p, n = pa.nivel;
@@ -273,6 +326,7 @@ function pantallaFin() {
   $('#fi-nombre').textContent = n.nombre;
   $('#fi-datos').innerHTML = `<div><b>${pa.intento}</b><span>Intentos</span></div><div><b>${p.saltos}</b><span>Saltos</span></div><div><b>${Math.floor(p.t / 60)}:${String(Math.floor(p.t % 60)).padStart(2, '0')}</b><span>Tiempo</span></div>`;
   $('#fi-monedas').innerHTML = pa.practica ? '<small>En práctica las monedas no cuentan.</small>' : [1, 2, 4].map((b) => `<i class="${p.monedas & b ? 'si' : ''}"></i>`).join('');
+  musica.parar();
   $('#p-fin').hidden = false;
   $('#fi-repetir').focus({ preventScroll: true });
 }
@@ -309,8 +363,8 @@ function actualizarPartida(dt) {
   }
   if (pa.fase === 'fin') {
     pa.espera -= dt;
-    // el jugador sigue de largo hasta la luz
-    pa.p.x += 300 * dt;
+    actualizarFinal(pa, dt);
+    $('#hud-barra i').style.width = '100%'; $('#hud-pct').textContent = '100%';
     if (pa.espera <= 0 && $('#p-fin').hidden) pantallaFin();
     return;
   }
@@ -356,7 +410,13 @@ function eventos(pa) {
     if (o && (o.modo || o.grav)) { pa.flash = Math.max(pa.flash, 0.25); chispas(pa.particulas, o.x + B / 2, o.cy, a.c2, 16, 200, 0.5, 4); }
   }
   if (p.modo !== u.modo) pa.estela = [];
-  u.monedas = p.monedas; u.usados = p.usados.size; u.portal = p.ultimoPortal; u.modo = p.modo;
+  // la araña cruza: chispas donde estaba y donde llega
+  if (p.salto && p.salto.t !== u.salto) {
+    chispas(pa.particulas, p.x + TAM / 2, p.salto.desde + TAM / 2, a.c2, 10, 160, 0.35, 4);
+    chispas(pa.particulas, p.x + TAM / 2, p.y + (p.grav === 1 ? 0 : TAM), '#ffffff', 12, 200, 0.35, 4);
+    pa.flash = Math.max(pa.flash, 0.12);
+  }
+  u.monedas = p.monedas; u.usados = p.usados.size; u.portal = p.ultimoPortal; u.modo = p.modo; u.salto = p.salto?.t;
 }
 
 // ---------------------------------------------------------------- fondo del menú (una demo que se juega sola)
@@ -394,11 +454,12 @@ function cuadro(ahora) {
   if (partida) {
     actualizarPartida(dt);
     const pa = partida, p = pa.p;
-    if (pa.fase !== 'fin') pa.camX = p.x - verAncho * 0.32;
+    if (pa.fase !== 'fin') pa.camX = Math.min(p.x - verAncho * 0.32, pa.nivel.largo + META_DX - verAncho * 0.7);
     dibujar(ctx, cam, {
       nivel: pa.nivel, p: pa.fase === 'muerto' ? { ...p, muerto: true } : p, aspecto: datos.aspecto, t, camX: pa.camX, camY: 0,
       pulso: musica.pulso(), particulas: pa.particulas, estela: pa.estela, checkpoints: pa.practica ? pa.checkpoints : [],
       techo: pa.techo, flash: pa.flash, intento: pa.practica ? 0 : pa.intento, inicioIntentoX: pa.inicioX,
+      escala: pa.escala, succion: pa.succion, oculto: pa.fin && pa.escala <= 0.01,
     });
     if (pa.anillo) anilloMuerte(cam, pa);
   } else {
@@ -412,9 +473,9 @@ function cuadro(ahora) {
 }
 function anilloMuerte(cam, pa) {
   const a = pa.anillo, x = (a.x - pa.camX) * cam.s, y = cam.piso - a.y * cam.s;
-  const r = (20 + a.t * 260) * cam.s;
-  ctx.save(); ctx.globalAlpha = Math.max(0, 1 - a.t * 2.2);
-  ctx.lineWidth = 6 * cam.s; ctx.strokeStyle = datos.aspecto.c2;
+  const r = (20 + a.t * (a.grande ? 700 : 260)) * cam.s;
+  ctx.save(); ctx.globalAlpha = Math.max(0, 1 - a.t * (a.grande ? 1.3 : 2.2));
+  ctx.lineWidth = (a.grande ? 12 : 6) * cam.s; ctx.strokeStyle = a.grande ? '#ffffff' : datos.aspecto.c2;
   ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
   ctx.restore();
 }
@@ -423,6 +484,7 @@ function anilloMuerte(cam, pa) {
 const SALTO = new Set(['Space', 'ArrowUp', 'KeyW']);
 addEventListener('keydown', (e) => {
   musica.asegurar(); arrancarMenuMusica();
+  if (e.code === 'KeyM' && !e.repeat && !e.target.closest?.('input')) { alternarSonido(); return; }
   if (pantalla === 'juego' && partida) {
     if (SALTO.has(e.code)) { e.preventDefault(); if (!e.repeat) apretar(); return; }
     if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); partida.fase === 'pausa' ? seguir() : pausar(); return; }

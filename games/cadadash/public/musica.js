@@ -1,4 +1,4 @@
-// La música de CadaDash: cada nivel tiene su canción, armada en el momento con sintetizadores (Web Audio) a partir
+// La música de Stanca Dash: cada nivel tiene su canción, armada en el momento con sintetizadores (Web Audio) a partir
 // de una semilla, una escala y un estilo. No hay archivos de audio. Va sincronizada con el nivel: si arrancás desde
 // un punto de práctica, la canción arranca desde el mismo compás.
 

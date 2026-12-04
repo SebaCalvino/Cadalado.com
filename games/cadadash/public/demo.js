@@ -8,7 +8,7 @@ const DEMO_PARTES = [
 .....####.........^^............`,
   '.'.repeat(14) + '^^^' + '.'.repeat(14) + '^' + '.'.repeat(30),
 ];
-export const nivelDemo = (paleta) => armarNivel({ id: 'demo', nombre: 'demo', paleta, partes: [...DEMO_PARTES, ...DEMO_PARTES, ...DEMO_PARTES] });
+export const nivelDemo = (paleta) => armarNivel({ id: 'demo', nombre: 'demo', sinMeta: true, paleta, partes: [...DEMO_PARTES, ...DEMO_PARTES, ...DEMO_PARTES] });
 // la demo salta sola: aprieta cuando tiene un pincho o un bloque justo adelante
 export function demoDecide(nivel, p) {
   for (const o of objetosCerca(nivel, p.x)) {
