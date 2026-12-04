@@ -192,7 +192,8 @@ export async function publicar(request, u, { nombre, texto, foto, zona }) {
     if (amigos.length) await notificar(amigos, { tipo: 'post', ts: p.t, post: p.id, texto: (t || 'Subió una foto').slice(0, 90), ...quienSoy(u) });
     await avisarMenciones(u, t, { post: p.id }).catch(() => null);
   }
-  return { post: vista(p, u, { likes: 0, respuestas: 0 }), clave };
+  // con la foto, el usuario y la insignia del autor, igual que cuando se recarga el muro
+  return { post: vista((await alDia([p]))[0], u, { likes: 0, respuestas: 0 }), clave };
 }
 
 // ---------------------------------------------------------------- notificaciones del muro
@@ -366,7 +367,7 @@ export async function responder(request, u, { id, nombre, texto, zona, aId }) {
   const n = await s.incr(`${M}rc:${id}`);
   await s.hset(M + 'cuentas', `r:${id}`, String(Math.min(n, 100)));
   if (zona !== 'x' && u) await avisarMenciones(u, t, { post: id }).catch(() => null);
-  return { respuesta: vista(r, u), respuestas: Math.min(n, 100) };
+  return { respuesta: vista((await alDia([r]))[0], u), respuestas: Math.min(n, 100) };
 }
 
 export async function respuestas(u, id, zona = '') {
@@ -454,7 +455,7 @@ export async function sugerir(request, u, { tipo, texto, nombre }) {
     todas.sort((a, b) => Number(votos[a.id] || 0) - Number(votos[b.id] || 0) || a.t - b.t);
     for (const v of todas.slice(0, todas.length - MAX_SUG)) await borrarSug(s, v.id);
   }
-  return { sugerencia: vista(x, u, { votos: 0 }), clave };
+  return { sugerencia: vista((await alDia([x]))[0], u, { votos: 0 }), clave };
 }
 
 async function sugDe(s, id) {
