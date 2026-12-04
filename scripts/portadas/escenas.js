@@ -566,7 +566,7 @@ export const ESCENAS = {
       { clase: 'sello', html: 'la tormenta se cierra', x: 1180, y: 838, estilo: 'color:#f2d6ff;font-size:20px' },
     ],
   },
-  // ================================================================ CADADASH
+  // ================================================================ STANCA DASH (antes CadaDash)
   // Neón y ritmo: el cubo con la cara de Bruno sale volando sobre los pinches, deja una estela de
   // cuadraditos y atrás pulsan las barras de la música. Abajo, otras caras del club esperando su turno.
   cadadash: {
@@ -605,7 +605,8 @@ export const ESCENAS = {
       pinche(1000, 60); pinche(1062, 60);
       c.save(); c.shadowColor = '#ffe66b'; c.shadowBlur = 26; c.fillStyle = '#ffe66b'; c.beginPath(); c.ellipse(530, piso - 3, 44, 22, 0, Math.PI, 0); c.fill(); c.restore();
       // aros para saltar en el aire
-      for (const [x, y, col] of [[870, 250, '#ffe66b'], [1290, 380, '#ff6ab0']]) { c.save(); c.shadowColor = col; c.shadowBlur = 30; c.strokeStyle = col; c.lineWidth = 8; c.beginPath(); c.arc(x, y, 34, 0, 7); c.stroke(); c.globalAlpha = 0.35; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 54, 0, 7); c.stroke(); c.restore(); }
+      // orbes amarillos (los del juego: aro claro y núcleo brillante)
+      for (const [x, y] of [[870, 250], [1290, 380]]) { c.save(); brillo(c, x, y, 110, 'rgba(255,226,61,.45)'); c.shadowColor = '#ffe23d'; c.shadowBlur = 30; c.strokeStyle = '#fff6c4'; c.lineWidth = 7; c.beginPath(); c.arc(x, y, 46, 0, 7); c.stroke(); const g = c.createRadialGradient(x - 9, y - 9, 3, x, y, 30); g.addColorStop(0, '#ffffff'); g.addColorStop(0.3, '#fff0a0'); g.addColorStop(0.75, '#ffe23d'); g.addColorStop(1, '#d99a00'); c.fillStyle = g; c.beginPath(); c.arc(x, y, 30, 0, 7); c.fill(); c.restore(); }
       // estela: el salto del cubo, desde el resorte
       c.save(); for (let k = 0; k < 22; k++) { const t = k / 21, x = 530 + t * 440, y = piso - 20 - t * 330 - Math.sin(t * Math.PI) * 150; c.globalAlpha = 0.15 + t * 0.6; c.fillStyle = k % 2 ? '#39e4d4' : '#8ffcf0'; c.shadowColor = '#39e4d4'; c.shadowBlur = 14; const s = 10 + t * 18; c.fillRect(x - s / 2, y - s / 2, s, s); } c.restore();
       lineasVelocidad(c, 1000, 330, 70, 260, 900, '#8ffcf0', 0.25, 2, 4);
@@ -616,13 +617,13 @@ export const ESCENAS = {
       ...[['maica', '#ff6ab0'], ['dobro', '#ffe66b'], ['ferchus', '#7aa2ff'], ['vicky', '#c5f04a']].map(([id, col], k) => `<div style="left:${1010 + k * 132}px;top:752px;width:104px;height:104px;z-index:4;border:5px solid #fff;box-shadow:0 0 0 4px ${col},0 0 30px ${col};background:${col} url(/img/personajes/${id}.webp) center 18%/128% no-repeat"></div>`),
     ],
     titulo: { x: 70, abajo: 70, lineas: [
-      { txt: 'Cada', tam: 150, grad: 'to bottom,#ffffff,#bffcf4', ext: '#0b5a63', prof: 10 },
+      { txt: 'Stanca', tam: 150, grad: 'to bottom,#ffffff 0%,#ffe23d 55%,#ff8a1f 100%', ext: '#5a1a00', prof: 10 },
       { txt: 'Dash', tam: 210, grad: 'to bottom,#8ffcf0,#39e4d4 50%,#ff6ab0', ext: '#3a0f5a', prof: 14, margen: -8 },
     ] },
     textos: [
       { clase: 'peque', html: 'cadalado presenta', x: 74, y: 44, estilo: 'color:#bffcf4' },
       { clase: 'lema', html: 'Saltá al ritmo.<br>Un toque, un salto.', x: 76, y: 82, estilo: 'color:#ffffff' },
-      { clase: 'sello', html: '3 pistas · las caras del club', x: 1010, y: 718, estilo: 'color:#bffcf4;font-size:18px' },
+      { clase: 'sello', html: '5 niveles · las caras del club', x: 1010, y: 718, estilo: 'color:#bffcf4;font-size:18px' },
     ],
   },
 

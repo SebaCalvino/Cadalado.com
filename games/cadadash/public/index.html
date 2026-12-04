@@ -2,24 +2,30 @@
 <html lang="es-AR">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0a0626"><title>CadaDash · cadalado</title>
-  <meta name="description" content="CadaDash: un juego de plataformas al ritmo de la música. Saltá pinchos, cruzá portales y volá con las caras del club en cinco niveles.">
-  <link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="./dash.css?v=4">
+  <meta name="theme-color" content="#0a0626"><title>Stanca Dash · cadalado</title>
+  <meta name="description" content="Stanca Dash: un juego de plataformas al ritmo de la música. Saltá pinchos, cruzá portales y volá con las caras del club en cinco niveles.">
+  <link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="./dash.css?v=5">
   <script src="/comun/activo.js" defer></script>
 </head>
 <body>
-<canvas id="lienzo" aria-label="CadaDash. Usá espacio, flecha arriba, clic o tocá la pantalla para saltar."></canvas>
+<canvas id="lienzo" aria-label="Stanca Dash. Usá espacio, flecha arriba, clic o tocá la pantalla para saltar."></canvas>
 
 <!-- menú principal -->
 <section class="pantalla" id="p-menu">
   <a class="al-club" href="/">← cadalado</a>
-  <h1 class="logo">Cada<span>Dash</span></h1>
+  <button class="b-sonido arriba" data-sonido aria-pressed="false" aria-label="Silenciar todo"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="parlante" d="M3 9h4l5-4v14l-5-4H3z"/><path class="ondas" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/><path class="cruz" d="m16 9 6 6m0-6-6 6"/></svg></button>
+  <div class="portada">
+    <div class="rayos" aria-hidden="true"></div>
+    <canvas id="logo-cubo" width="220" height="220" aria-hidden="true"></canvas>
+    <h1 class="logo"><span class="l1">Stanca</span><span class="l2">Dash</span></h1>
+    <p class="lema">Saltá al ritmo · cinco niveles · las caras del club</p>
+  </div>
   <div class="menu-botones">
     <button class="b-cuad" id="b-garaje"><canvas id="mini-cubo" width="96" height="96"></canvas><span>Garaje</span></button>
     <button class="b-jugar" id="b-jugar" aria-label="Jugar" data-foco><i></i></button>
     <button class="b-cuad" id="b-ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.6 5-.1-3 2-1.6-2-3.4-2.4.9a8 8 0 0 0-2.6-1.5L15 1.4h-4l-.5 2.5A8 8 0 0 0 7.9 5.4l-2.4-.9-2 3.4 2 1.6-.1 3-2 1.6 2 3.4 2.4-.9a8 8 0 0 0 2.6 1.5l.5 2.5h4l.5-2.5a8 8 0 0 0 2.6-1.5l2.4.9 2-3.4Z"/></svg><span>Ajustes</span></button>
   </div>
-  <p class="menu-pie"><kbd>Espacio</kbd> <kbd>↑</kbd> clic o tocar para saltar · <kbd>Esc</kbd> pausa</p>
+  <p class="menu-pie"><kbd>Espacio</kbd> <kbd>↑</kbd> clic o tocar para saltar · <kbd>Esc</kbd> pausa · <kbd>M</kbd> sonido</p>
 </section>
 
 <!-- selector de niveles -->
@@ -64,8 +70,8 @@
   <button class="b-atras" data-volver="menu" aria-label="Volver al menú">‹</button>
   <div class="caja aj">
     <h2>Ajustes</h2>
-    <label>Música<input type="range" id="aj-musica" min="0" max="100" data-foco></label>
-    <label>Efectos<input type="range" id="aj-efectos" min="0" max="100"></label>
+    <label>Música<input type="range" id="aj-musica" min="0" max="100" data-vol="musica" data-foco></label>
+    <label>Efectos<input type="range" id="aj-efectos" min="0" max="100" data-vol="efectos"></label>
     <label class="tilde"><input type="checkbox" id="aj-pct">Mostrar el porcentaje</label>
     <label class="tilde"><input type="checkbox" id="aj-barra">Mostrar la barra de progreso</label>
     <label class="tilde"><input type="checkbox" id="aj-luz">Brillos de neón (apagalos si va lento)</label>
@@ -78,6 +84,7 @@
         <li><b>Onda</b>: mantené para subir en diagonal. <b>Robot</b>: mantené para saltar más alto.</li>
         <li><b>Araña</b>: tocá para pasar al otro lado al instante.</li>
         <li>Orbes: tocá cuando pasás por encima. Pads: te impulsan solos.</li>
+        <li><kbd>M</kbd> silencia o prende todo el sonido (también desde el parlante de arriba).</li>
         <li>En <b>práctica</b> ponés puntos con <kbd>Z</kbd> (o el botón) y los sacás con <kbd>X</kbd>.</li>
       </ul>
     </div>
@@ -90,6 +97,7 @@
 <!-- durante la partida -->
 <div id="hud" hidden>
   <button id="b-pausa" aria-label="Pausa">❚❚</button>
+  <button class="b-sonido" id="b-sonido-hud" data-sonido aria-pressed="false" aria-label="Silenciar todo"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="parlante" d="M3 9h4l5-4v14l-5-4H3z"/><path class="ondas" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/><path class="cruz" d="m16 9 6 6m0-6-6 6"/></svg></button>
   <div class="hud-centro"><div class="hud-barra" id="hud-barra"><i></i></div><b id="hud-pct">0%</b></div>
   <span class="hud-info"><span id="hud-nombre"></span> · <span id="hud-intento"></span></span>
 </div>
@@ -114,6 +122,11 @@
       <button class="b-celeste" id="pa-practica-b">Modo práctica</button>
       <button class="b-gris" id="pa-salir">Salir</button>
     </div>
+    <div class="pa-sonido">
+      <label>Música<input type="range" min="0" max="100" data-vol="musica"></label>
+      <label>Efectos<input type="range" min="0" max="100" data-vol="efectos"></label>
+      <button class="b-gris chico" id="pa-mudo">Silenciar todo</button>
+    </div>
   </div>
 </section>
 
@@ -127,5 +140,5 @@
   </div>
 </section>
 
-<script type="module" src="./juego.js?v=4"></script>
+<script type="module" src="./juego.js?v=5"></script>
 </body></html>

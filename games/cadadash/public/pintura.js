@@ -1,4 +1,4 @@
-// CadaDash: cómo se ve todo. Estilo propio de cadalado: neón sobre fondos de color, bloques con borde brillante,
+// Stanca Dash: cómo se ve todo. Estilo propio de cadalado: neón sobre fondos de color, bloques con borde brillante,
 // las caras del club adentro de cada vehículo. Dibuja en un canvas 2D a partir del estado del motor.
 import { B, TAM, TECHO } from './motor.js';
 import { faces } from './caras.js';
@@ -212,14 +212,29 @@ function moneda(ctx, o, t) {
 
 function orbe(ctx, o, t, usado, pulso) {
   const cx = o.x + o.w / 2, cy = o.y + o.h / 2, col = ORBES[o.color];
-  const r = B * 0.36 * (1 + pulso * 0.12);
+  const r = B * 0.3 * (1 + pulso * 0.1);
   ctx.save();
-  ctx.globalAlpha = usado ? 0.35 : 1;
-  anillo(ctx, cx, cy, r + 6 + Math.sin(t * 6) * 2, alfa(col, 0.8), 2, 10);
-  const g = ctx.createRadialGradient(cx - 3, cy + 3, 1, cx, cy, r);
-  g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, col); g.addColorStop(1, mezclar(col, '#000000', 0.45));
-  ctx.shadowColor = col; ctx.shadowBlur = 18 * LUZ.f;
+  ctx.globalAlpha = usado ? 0.3 : 1;
+  // halo
+  const h = ctx.createRadialGradient(cx, cy, r * 0.6, cx, cy, r * 2.6);
+  h.addColorStop(0, alfa(col, 0.45 * (0.5 + 0.5 * LUZ.f))); h.addColorStop(1, alfa(col, 0));
+  ctx.fillStyle = h; ctx.beginPath(); ctx.arc(cx, cy, r * 2.6, 0, 7); ctx.fill();
+  // aro de afuera, claro y con un latido
+  const ra = r + 8 + Math.sin(t * 5) * 1.5 + pulso * 3;
+  ctx.shadowColor = col; ctx.shadowBlur = 14 * LUZ.f;
+  ctx.lineWidth = 3.2; ctx.strokeStyle = mezclar(col, '#ffffff', 0.72);
+  ctx.beginPath(); ctx.arc(cx, cy, ra, 0, 7); ctx.stroke();
+  ctx.lineWidth = 1.2; ctx.strokeStyle = alfa('#ffffff', 0.55);
+  ctx.beginPath(); ctx.arc(cx, cy, ra + 3.5, 0, 7); ctx.stroke();
+  // núcleo
+  const g = ctx.createRadialGradient(cx - r * 0.3, cy + r * 0.35, r * 0.1, cx, cy, r);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.28, mezclar(col, '#ffffff', 0.45)); g.addColorStop(0.7, col); g.addColorStop(1, mezclar(col, '#7a4a00', 0.35));
+  ctx.shadowBlur = 22 * LUZ.f;
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fillStyle = g; ctx.fill();
+  ctx.shadowBlur = 0;
+  // brillito
+  ctx.fillStyle = alfa('#ffffff', 0.9);
+  ctx.beginPath(); ctx.ellipse(cx - r * 0.32, cy + r * 0.38, r * 0.26, r * 0.17, -0.6, 0, 7); ctx.fill();
   ctx.restore();
 }
 
@@ -304,6 +319,42 @@ function suelo(ctx, cam, pal, camX, pulso, yPantalla, haciaAbajo) {
   ctx.restore();
 }
 
+// --------------------------------------------------------------- la meta
+// Pared de luz al final del nivel: columna blanca, rayos que suben y un remolino en el medio. `fuerza` (0 a 1)
+// crece mientras se traga al jugador.
+export const META_DX = 45;
+function meta(ctx, x, t, fuerza, pal) {
+  const cx = x + META_DX, cy = TECHO / 2;
+  ctx.save();
+  // resplandor que avisa desde lejos
+  const g = ctx.createLinearGradient(x - 160, 0, cx, 0);
+  g.addColorStop(0, alfa(pal.acento, 0)); g.addColorStop(0.6, alfa(pal.acento, 0.18 + 0.2 * fuerza)); g.addColorStop(1, alfa('#ffffff', 0.92));
+  ctx.fillStyle = g; ctx.fillRect(x - 160, -60, cx - x + 160, TECHO + 120);
+  ctx.fillStyle = alfa('#ffffff', 0.92); ctx.fillRect(cx, -60, 2000, TECHO + 120);
+  // rayos de luz que suben
+  for (let k = 0; k < 14; k++) {
+    const f = (t * (0.5 + (k % 5) * 0.13) + k * 0.37) % 1;
+    const rx = x - 120 + ((k * 53) % 150), ry = -40 + f * (TECHO + 80);
+    ctx.fillStyle = alfa(k % 2 ? '#ffffff' : pal.acento, 0.5 * (1 - Math.abs(f - 0.5) * 2));
+    ctx.fillRect(rx, ry, 3 + (k % 3), 30 + (k % 4) * 14);
+  }
+  // borde con brillo
+  ctx.shadowColor = pal.acento; ctx.shadowBlur = (30 + 30 * fuerza) * LUZ.f;
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(cx - 3, -60, 6, TECHO + 120);
+  // remolino
+  const radio = 46 + 30 * fuerza;
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 7; k++) {
+    const rr = radio * (0.25 + k * 0.13), giro = t * (2.4 + fuerza * 9) * (k % 2 ? -1 : 1) + k;
+    ctx.lineWidth = 3 + fuerza * 2; ctx.strokeStyle = alfa(k % 2 ? pal.acento : '#ffffff', 0.35 + 0.5 * fuerza);
+    ctx.beginPath(); ctx.arc(cx, cy, rr, giro, giro + Math.PI * (0.7 + 0.15 * k)); ctx.stroke();
+  }
+  const n = ctx.createRadialGradient(cx, cy, 0, cx, cy, radio);
+  n.addColorStop(0, alfa('#ffffff', 0.95)); n.addColorStop(0.4, alfa(pal.acento, 0.35 + 0.4 * fuerza)); n.addColorStop(1, alfa(pal.acento, 0));
+  ctx.shadowBlur = 0; ctx.fillStyle = n; ctx.beginPath(); ctx.arc(cx, cy, radio, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
 // --------------------------------------------------------------- escena completa
 // estado: { nivel, p (jugador), camX, camY, aspecto, t, pulso, particulas, estela, checkpoints, techo, intento, ... }
 export function dibujar(ctx, cam, e) {
@@ -350,12 +401,8 @@ export function dibujar(ctx, cam, e) {
     else if (o.tipo === 'pad') pad(ctx, o, t, usados.has(o.i));
     else if (o.tipo === 'portal') portal(ctx, o, t);
   }
-  // fin del nivel: una pared de luz
-  if (nivel.largo < xMax) {
-    const g = ctx.createLinearGradient(nivel.largo, 0, nivel.largo + 80, 0);
-    g.addColorStop(0, alfa('#ffffff', 0)); g.addColorStop(1, alfa('#ffffff', 0.85));
-    ctx.fillStyle = g; ctx.fillRect(nivel.largo, -40, 120, TECHO + 80);
-  }
+  // fin del nivel: la pared de luz que se traga al jugador
+  if (nivel.largo - 170 < xMax && !nivel.sinMeta) meta(ctx, nivel.largo, t, e.succion || 0, pal);
   // puntos de práctica
   for (const c of e.checkpoints || []) {
     ctx.save(); ctx.translate(c.x + TAM / 2, c.y + TAM / 2); ctx.rotate(Math.PI / 4);
@@ -387,11 +434,26 @@ export function dibujar(ctx, cam, e) {
   }
   ctx.globalAlpha = 1;
   // el rayo de la araña
-  if (p && p.salto && p.t - p.salto.t < 0.12) {
-    ctx.save(); ctx.globalAlpha = 1 - (p.t - p.salto.t) / 0.12;
-    ctx.fillStyle = aspecto.c2; ctx.shadowColor = aspecto.c2; ctx.shadowBlur = 16 * LUZ.f;
-    const y0 = Math.min(p.salto.desde, p.y), y1 = Math.max(p.salto.desde, p.y);
-    ctx.fillRect(p.x + 8, p.grav === 1 ? y0 : y0 + TAM, TAM - 16, y1 - y0); ctx.restore();
+  const dSalto = p && p.salto ? p.t - p.salto.t : 9;
+  if (p && !p.muerto && dSalto < 0.24) {
+    const k = 1 - dSalto / 0.24;
+    const y0 = Math.min(p.salto.desde, p.y), y1 = Math.max(p.salto.desde, p.y) + TAM;
+    ctx.save();
+    // el rayo: ancho al principio y se afina
+    const g = ctx.createLinearGradient(p.x, 0, p.x + TAM, 0);
+    g.addColorStop(0, alfa(aspecto.c2, 0)); g.addColorStop(0.5, alfa('#ffffff', 0.95 * k)); g.addColorStop(1, alfa(aspecto.c2, 0));
+    ctx.shadowColor = aspecto.c2; ctx.shadowBlur = 22 * LUZ.f;
+    const ancho = TAM * (0.35 + 0.65 * k);
+    ctx.fillStyle = g; ctx.fillRect(p.x + TAM / 2 - ancho / 2 - 6, y0, ancho + 12, y1 - y0);
+    ctx.fillStyle = alfa(aspecto.c2, 0.55 * k); ctx.fillRect(p.x + TAM / 2 - 2, y0, 4, y1 - y0);
+    // fantasmas a lo largo del camino
+    for (let j = 1; j <= 3; j++) {
+      const fy = p.salto.desde + (p.y - p.salto.desde) * (j / 4);
+      ctx.globalAlpha = 0.35 * k * (1 - j / 5);
+      ctx.save(); ctx.translate(p.x + TAM / 2, fy + TAM / 2); ctx.scale(1, p.grav === 1 ? -1 : 1);
+      icono(ctx, p.modo, TAM, aspecto, t, { enPiso: false }); ctx.restore();
+    }
+    ctx.restore();
   }
   // el jugador
   if (p && !p.muerto && !e.oculto) {
@@ -399,6 +461,10 @@ export function dibujar(ctx, cam, e) {
     ctx.translate(p.x + TAM / 2, p.y + TAM / 2);
     // la nave, la onda y el OVNI apuntan para donde van; el resto gira como rueda
     ctx.rotate((['nave', 'onda', 'ovni'].includes(p.modo) ? 1 : -1) * p.rot);
+    if (e.escala != null) ctx.scale(e.escala, e.escala);
+    // la araña llega aplastada y rebota
+    const ap = p.modo === 'arana' && dSalto < 0.16 ? Math.sin((dSalto / 0.16) * Math.PI) * 0.35 : 0;
+    ctx.scale(1 + ap, 1 - ap);
     ctx.scale(1, p.grav === -1 && p.modo !== 'bola' ? 1 : -1);
     icono(ctx, p.modo, TAM, aspecto, t, { enPiso: p.enPiso });
     ctx.restore();
