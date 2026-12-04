@@ -1,5 +1,5 @@
 // Paneles: menú de pausa (con la calidad gráfica en vivo), tiendas atendidas por NPC, misiones,
-// pantalla de "te bajaron" y los dos minijuegos (tiro al blanco y baile).
+// pantalla de "wasted" y los dos minijuegos (tiro al blanco y baile).
 import { esc } from '/comun/sala.js';
 import { ARMAS, BLINDAJE } from '../../../lib/armas.js';
 import { PRECIO_AUTO, COLORES_AUTO } from '../../../lib/precios.js';
@@ -130,7 +130,7 @@ export class Paneles {
 
   // ------------------------------------------------------------------ muerte
   muerte(pierde, alReaparecer) {
-    const p = this.mostrar('muerte', `<h2>TE BAJARON</h2><p>${pierde ? `Perdiste ${plata(pierde)} en el hospital.` : 'La ciudad siempre da revancha.'}</p><button class="p-primario" id="p-volver">Volver a la calle</button>`);
+    const p = this.mostrar('muerte', `<h2>WASTED</h2><p>${pierde ? `Perdiste ${plata(pierde)} en el hospital.` : 'La ciudad siempre da revancha.'}</p><button class="p-primario" id="p-volver">Volver a la calle</button>`);
     p.querySelector('#p-volver').onclick = () => { alReaparecer(); };
   }
 
