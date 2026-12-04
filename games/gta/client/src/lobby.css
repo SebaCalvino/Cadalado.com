@@ -1,2 +1,20 @@
-/* Lobby de la ciudad (el juego tiene su propia hoja: juego.css) */
-[hidden]{display:none!important}.cd-protagonists{display:flex;gap:10px}.cd-protagonists button{display:flex;align-items:center;gap:10px!important;padding:8px 14px!important}.cd-protagonists img{width:54px;height:62px;object-fit:cover;object-position:top;border-radius:8px;background:#ffffff0c}.cd-protagonists button.selected{border-color:#c8f449!important;background:#c8f44922!important}.cd-protagonists small{display:block;letter-spacing:0!important;font-size:10px}.cd-cover{position:fixed!important;right:0;top:0;bottom:0;width:60vw;max-width:none!important;object-fit:cover;opacity:.55;mask-image:linear-gradient(90deg,transparent,#000 45%);z-index:0!important;pointer-events:none}#cd-lobby:after{display:none}@media(max-width:700px){.cd-cover{width:100vw;opacity:.25}.cd-protagonists{flex-wrap:wrap}}
+/* Entrada de Ferchus City 6: usa /comun/arcade.css (barra, menú, paneles y botones de todos los juegos) */
+[hidden]{display:none!important}
+#cd-lobby{position:fixed;inset:0;z-index:55;overflow:auto;background:#0c100d;color:#f4f1ea;font-family:var(--cuerpo,system-ui)}
+#cd-lobby .menu-fondo img{object-position:70% 40%}
+#cd-lobby .menu-fondo::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,16,13,.92) 0%,rgba(12,16,13,.7) 38%,rgba(12,16,13,.05) 75%)}
+#cd-lobby .menu-pausa{display:none}
+.cd-etq{display:block;margin:16px 0 8px}
+.cd-protagonists{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
+.cd-protagonists button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 8px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#fff;font:700 15px var(--cuerpo,system-ui);cursor:pointer;transition:border-color .15s,transform .15s}
+.cd-protagonists button:hover{border-color:var(--juego);transform:translateY(-2px)}
+.cd-protagonists button.selected{border-color:var(--juego);background:color-mix(in srgb,var(--juego) 18%,transparent)}
+.cd-protagonists img,.cd-yo{width:64px;height:72px;object-fit:cover;object-position:top;border-radius:10px;background:#ffffff10}
+.cd-yo{display:grid;place-items:center;font:900 22px var(--titulo,system-ui);font-style:normal;color:var(--juego)}
+.cd-protagonists small{display:block;font-size:11px;color:#9fa99a;font-weight:500}
+.cd-check{display:flex;gap:10px;align-items:center}.cd-check input{accent-color:var(--juego);width:18px;height:18px}
+.cd-link{display:inline-block;margin:0 0 14px;color:var(--juego);font-size:14px}
+#cd-lobby .btn-grande{width:100%}
+.cd-chico{display:block;margin-top:12px;font-size:12px;color:#9fa99a}
+#cd-lobby a.cd-chico{color:#c9cfc2}
+@media(max-width:700px){.cd-protagonists img,.cd-yo{width:52px;height:58px}}

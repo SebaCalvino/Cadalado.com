@@ -1,4 +1,4 @@
-// GTA Gays City: el juego en sí. Une la ciudad, los personajes, los autos, la red y la sala.
+// Ferchus City 6: el juego en sí. Une la ciudad, los personajes, los autos, la red y la sala.
 // La sala (servidor) decide vida, plata, armas, peatones, policía y misiones; cada navegador maneja
 // su propio cuerpo y su auto, y lo comparte con el resto por la red directa (shared/public/red.js).
 import * as T from 'three';
@@ -587,7 +587,8 @@ function morirme() {
   p.vivo = false; muertoDesde = performance.now(); clic = false; apunta = false;
   if (manejo) { manejo = null; yoCuerpo.pose.auto = null; }
   poner(Math.random() < .5 ? 'muerto' : 'muerto2');
-  hud.grande('TE BAJARON', '', '#ff72aa', 2200);
+  cartelMuerte(true);
+  sonar.muerte?.();
   setTimeout(() => { if (!p.vivo) { document.exitPointerLock?.(); paneles.muerte(muertePierde, reaparecer); } }, 2300);
 }
 async function reaparecer() {
@@ -598,7 +599,16 @@ async function reaparecer() {
   revivir();
   moverServidor(true, true);
 }
-function revivir() { p.vivo = true; p.volando = null; p.vy = 0; poner('levanta'); if (paneles.actual === 'muerte') paneles.cerrar(); }
+function revivir() { p.vivo = true; p.volando = null; p.vy = 0; poner('levanta'); cartelMuerte(false); if (paneles.actual === 'muerte') paneles.cerrar(); }
+// el cartel al morir: la pantalla pasa a blanco y negro, la cámara se acerca y cruza una franja con "te bajaron"
+function cartelMuerte(si) {
+  document.body.classList.toggle('muriendo', si);
+  document.querySelector('#cd-bajaron')?.remove();
+  if (!si) return;
+  const c = document.createElement('div'); c.id = 'cd-bajaron'; c.setAttribute('role', 'alert');
+  c.innerHTML = '<b>te bajaron</b>';
+  document.body.append(c);
+}
 
 // ------------------------------------------------------------------ disparos de los NPC (visual)
 function tiroNpc(x, n) {
@@ -934,7 +944,7 @@ function fichasPendientes() { const mias = new Set(e.fichas?.[YO] || []); return
 let ultimo = performance.now(), cuadros = 0, tFps = performance.now(), fpsVista = null, lentos = 0, ultimaPose = 0;
 const reloj = { t: 0 };
 await terminarCarga();
-if (!e.mision?.[YO]) hud.grande('GAYS CITY', 'E para hablar · F para manejar · Esc para el menú', '#c8f449', 4200);
+if (!e.mision?.[YO]) hud.grande('FERCHUS CITY 6', 'E para hablar · F para manejar · Esc para el menú', '#c8f449', 4200);
 renderer.setAnimationLoop(cuadro);
 function cuadro() {
   if (perdido) return;

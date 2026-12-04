@@ -1,36 +1,12 @@
-// Pantalla de carga: arte de la ciudad de fondo y los personajes del club pasando uno por uno, como en los
-// juegos grandes. Dura al menos MINIMO ms aunque todo cargue antes (así se llegan a ver).
+// Pantalla de carga de Ferchus City 6: ilustraciones de la ciudad a pantalla completa que van pasando (sin
+// personajes recortados encima), el título, consejos y la barra. Dura al menos MINIMO ms aunque todo cargue antes.
 import './juego.css';
 
-const FONDOS = ['/img/gta/carga-atardecer.webp', '/img/gta/carga-picada.webp', '/img/gta/portada.webp'];
-const ELENCO = [
-  ['ferchus', 'Ferchus', 'Protagonista. Corre picadas por la costanera.'],
-  ['vicky', 'Vicky', 'Protagonista. No le gusta perder ni a las cartas.'],
-  ['bigjeff', 'Big Jeff', 'Atiende la armería. Hay práctica de tiro en el fondo.'],
-  ['batata', 'Batata', 'Tiene la pizzería y siempre necesita un delivery.'],
-  ['milei', 'Milei', 'Maneja una flota de taxis truchos.'],
-  ['paloma', 'Paloma', 'Farmacia: vida y chalecos, sin receta.'],
-  ['volcho', 'Volcho', 'El taller. Pinta autos y no pregunta.'],
-  ['trump', 'Trump', 'Vende autos en la concesionaria. Todos son "los mejores".'],
-  ['olcho', 'Olcho', 'El bar, la pista de baile y la pelea clandestina.'],
-  ['glinsky', 'Glinsky', 'Tiene cuentas pendientes en la costanera.'],
-  ['netanyahu', 'Netanyahu', 'Si la policía te busca, él te ayuda a perderla.'],
-  ['mati', 'Mati', 'Quiere caos en la plaza. Mucho caos.'],
-  ['trosman', 'La Parca', 'Primer rival de la pelea clandestina.'],
-  ['guardian', 'El Guardián', 'Segundo rival. Defiende el labo a las piñas.'],
-  ['cyborg', 'Cyborg', 'El último rival. Nadie le ganó todavía.'],
-  ['dobro', 'Dobro', 'Dicen que es buchón.'],
-  ['angie', 'Angie', 'Vecina de la plaza.'],
-  ['maica', 'Maica', 'Pasea por el parque.'],
-  ['teo', 'Teo', 'Siempre está en la cancha.'],
-  ['sandra', 'Sandra', 'Conoce todos los atajos de la ciudad.'],
-  ['franba', 'Franba', 'No se está quedando pelado. Es la luz.'],
-  ['esteban', 'Esteban', 'Camina la ciudad a su manera.'],
-  ['pedro', 'Pedro', '¡La paloma es la palabra!'],
-  ['julo', 'Julo', 'Hizo un deploy en la heladera. Anda.'],
-  ['faur', 'Faur', 'Uno más y se va. Mentira, se queda.'],
-  ['marti', 'Marti', 'Da clases en el colegio de la vuelta.'],
-  ['angeles', 'Ángeles', 'Baila en la plaza cuando nadie mira.'],
+const ESCENAS = [
+  ['/img/gta/carga-vicky.webp', 'Vicky en la costanera'],
+  ['/img/gta/carga-ferchus.webp', 'Ferchus sale a pasear'],
+  ['/img/gta/carga-atardecer.webp', 'Atardecer en el puerto'],
+  ['/img/gta/carga-picada.webp', 'Picada en la avenida'],
 ];
 const TIPS = [
   'Atropellar gente sube la búsqueda. Pintar el auto en el taller la baja.',
@@ -49,32 +25,30 @@ let timer, inicio = 0, i = 0;
 
 export function iniciarCarga() {
   const boot = document.querySelector('#boot');
+  const orden = ESCENAS.map((_, k) => k).sort(() => Math.random() - 0.5);
   boot.className = 'carga'; boot.style.display = 'block';
-  boot.innerHTML = `<div class="carga-fondo" style="background-image:url('${FONDOS[0]}')"></div>
-    <div class="carga-personaje"><img alt="" src="/img/personajes/${ELENCO[0][0]}.webp"></div>
+  boot.innerHTML = `${orden.map((k, j) => `<div class="carga-fondo${j === 0 ? ' activa' : ''}" style="background-image:url('${ESCENAS[k][0]}')"></div>`).join('')}
+    <div class="carga-sombra"></div>
     <div class="carga-texto">
       <small>CADALADO PRESENTA</small>
-      <h1>GTA<br><em>GAYS CITY</em></h1>
-      <div class="carga-ficha"><b id="carga-nombre">${ELENCO[0][1]}</b><span id="carga-desc">${ELENCO[0][2]}</span></div>
+      <h1>FERCHUS<br><em>CITY 6</em></h1>
+      <span class="carga-escena" id="carga-escena">${ESCENAS[orden[0]][1]}</span>
       <p class="carga-tip" id="carga-tip">${TIPS[Math.floor(Math.random() * TIPS.length)]}</p>
       <p id="boot-msg" role="status">Preparando la ciudad…</p>
       <div id="boot-bar"><div id="boot-fill"></div></div>
     </div>`;
   inicio = performance.now(); i = 0;
-  // precarga de los retratos para que el cambio no parpadee
-  for (const [id] of ELENCO) { const im = new Image(); im.src = `/img/personajes/${id}.webp`; }
   clearInterval(timer);
   timer = setInterval(() => {
     i++;
-    const [id, nombre, desc] = ELENCO[i % ELENCO.length];
-    const caja = boot.querySelector('.carga-personaje'), img = caja?.querySelector('img');
-    if (!img) return;
-    caja.classList.remove('entra'); void caja.offsetWidth; caja.classList.add('entra');
-    img.src = `/img/personajes/${id}.webp`;
-    boot.querySelector('#carga-nombre').textContent = nombre;
-    boot.querySelector('#carga-desc').textContent = desc;
-    if (i % 3 === 0) boot.querySelector('#carga-tip').textContent = TIPS[Math.floor(i / 3) % TIPS.length];
-    if (i % 4 === 0) boot.querySelector('.carga-fondo').style.backgroundImage = `url('${FONDOS[Math.floor(i / 4) % FONDOS.length]}')`;
+    const capas = boot.querySelectorAll('.carga-fondo');
+    if (!capas.length) return;
+    if (i % 3 === 0) {
+      const j = (i / 3) % capas.length;
+      capas.forEach((c, k) => c.classList.toggle('activa', k === j));
+      const t = boot.querySelector('#carga-escena'); if (t) t.textContent = ESCENAS[orden[j]][1];
+    }
+    if (i % 3 === 1) boot.querySelector('#carga-tip').textContent = TIPS[Math.floor(i / 3) % TIPS.length];
   }, 1500);
 }
 let ultimo = 0;

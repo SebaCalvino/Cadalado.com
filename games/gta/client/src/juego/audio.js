@@ -56,6 +56,7 @@ export const sonar = {
   mision() { [523, 659, 784, 1047].forEach((f, i) => tono({ frec: f, dur: .25, vol: .14, tipo: 'triangle', cuando: i * .1 })); },
   fallo() { [392, 330, 262].forEach((f, i) => tono({ frec: f, dur: .3, vol: .14, tipo: 'triangle', cuando: i * .14 })); },
   checkpoint() { tono({ frec: 988, dur: .12, vol: .14, tipo: 'square' }); tono({ frec: 1319, dur: .18, vol: .12, tipo: 'square', cuando: .08 }); },
+  muerte() { tono({ frec: 196, hasta: 70, dur: 1.4, vol: .22, tipo: 'sawtooth' }); golpeRuido({ frec: 300, desde: 60, dur: 1.2, vol: .35 }); },
   grito(dist = 0) { tono({ frec: 700 + Math.random() * 300, hasta: 400, dur: .35, vol: .08, tipo: 'sawtooth', dist }); },
 };
 

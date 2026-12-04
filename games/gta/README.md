@@ -1,4 +1,4 @@
-# GTA Gays City
+# Ferchus City 6
 
 Ciudad multijugador de Cadalado con Ferchus y Vicky. La integración inicial partió de [GTA Times Square](https://github.com/pattssun/GTA-Times-Square), revisión `46247fd70c84b1059c1e2bbf3e3291f36e0c8fdb` (MIT). Su cliente original permanece en el repositorio como referencia; el punto de entrada actual importa `client/src/juego/index.js` y **no carga ni distribuye** el escenario, los autos, el postprocesado ni los 85 MB de recursos del cliente origin## Qué hay en la ciudad
 

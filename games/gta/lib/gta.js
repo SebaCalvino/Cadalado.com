@@ -1,4 +1,4 @@
-// Reglas de la sala de GTA Gays City. Lo que importa para todos vive acá (peatones, policía, autos,
+// Reglas de la sala de Ferchus City 6. Lo que importa para todos vive acá (peatones, policía, autos,
 // vida, plata, armas y misiones); las posiciones finas viajan aparte entre navegadores (shared/public/red.js).
 import { iniciarPeatones, tickPeatones, vistaPeatones, vistaPatrullas, golpear, asustar, subirCalor, sumarAuto, crearPeaton, IDS } from './peatones.js';
 import { AUTOS, TIENDAS, DADORES, FICHAS, RAMPAS, APARECER, PREMIO_FICHA, seVen, alturaSuelo, libre, NODOS, nodoCercano } from './mapa.js';
@@ -380,7 +380,7 @@ export const reglasCiudad = {
       vehiculos: Object.fromEntries(Object.entries(r.vehiculos).filter(([, v]) => v.modificado).map(([k, v]) => [k, { id: v.id, tipo: v.tipo, color: v.color, x: Math.round(v.x * 100) / 100, z: Math.round(v.z * 100) / 100, yaw: Math.round(v.yaw * 1000) / 1000, speed: Math.round((v.speed || 0) * 10) / 10, owner: v.owner, hp: v.hp ?? 100, roto: !!v.roto }])),
     };
   },
-  lobby(r) { return { titulo: 'GTA Gays City', fase: r.fase, jugadores: Object.keys(r.jugadores).length, max: r.max }; },
+  lobby(r) { return { titulo: 'Ferchus City 6', fase: r.fase, jugadores: Object.keys(r.jugadores).length, max: r.max }; },
   podar(r, ids) {
     for (const p of ids) {
       const id = idPublico(p);

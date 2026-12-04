@@ -12,9 +12,9 @@ const CLAVE = 'cadalado.novedades.vistas';
 let NOVEDADES = [
   {
     id: 'gta-gays-city', etiqueta: 'Juego nuevo', color: '#c8f449',
-    titulo: 'GTA Gays City',
+    titulo: 'Ferchus City 6',
     puntos: ['Ferchus y Vicky toman la ciudad', 'Misiones, armas, autos y locales atendidos por el club', 'Peatones que se asustan, huyen y se defienden', 'Liviano: anda en compus modestas'],
-    imagenes: ['/img/gta/portada.webp'], accion: { texto: 'Jugar', href: '/gta/' },
+    imagenes: ['/img/gta/portada.webp?v=2'], accion: { texto: 'Jugar', href: '/gta/' },
   },
   {
     id: 'basket-del-club', etiqueta: 'Juego renovado', color: '#ff8a3d',
