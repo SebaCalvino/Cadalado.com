@@ -92,6 +92,11 @@ test('muro: con cuenta sale con su nombre y la puede borrar sin clave', async ()
   assert.equal(r.data.post.nombre, 'Mora');
   assert.equal(r.data.post.cuenta, true);
   assert.equal(r.data.post.tuyo, true);
+  // apenas se publica ya viene con el usuario del autor (para su foto y su menú), sin esperar a recargar
+  assert.equal(r.data.post.usuario, usuario);
+  assert.ok('fotoPerfil' in r.data.post);
+  const c = await a('POST', '/muro/responder', { id: r.data.post.id, texto: 'me respondo' });
+  if (c.status === 200) assert.equal(c.data.respuesta.usuario, usuario);
   r = await a('POST', '/muro/borrar', { id: r.data.post.id });
   assert.equal(r.status, 200);
 });
