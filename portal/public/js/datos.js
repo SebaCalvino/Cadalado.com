@@ -15,9 +15,9 @@ const TODOS_LOS_JUEGOS = [
     lobby: '/api/gta/lobby', formato: 'salas',
   },
   {
-    id: 'cadadash', oculto: true, nombre: 'CadaDash', rendimiento: 'liviano', estado: 'disponible',
-    url: '/cadadash/', linea: 'Saltá al ritmo, cruzá los portales y volá con las caras del club.',
-    datos: [['Jugadores', '1'], ['Modalidad', 'Plataformas rítmicas'], ['Pistas', '3']],
+    id: 'cadadash', nombre: 'CadaDash', rendimiento: 'liviano', estado: 'disponible',
+    url: '/cadadash/', linea: 'Cinco niveles al ritmo de la música: cubo, nave, bola, OVNI, onda, robot y araña con las caras del club.',
+    datos: [['Jugadores', '1'], ['Modalidad', 'Plataformas rítmicas'], ['Niveles', '5']],
     color: '#39e4d4', captura: '/img/cadadash-poster-chico.webp', poster: '/img/cadadash-poster.webp',
   },
   {
