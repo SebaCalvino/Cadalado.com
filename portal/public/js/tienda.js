@@ -28,7 +28,7 @@ function carta(id, donde, tam = '') {
   const r = datos.rarezas[s.rareza];
   const mia = datos.mias.includes(id), uso = usando === id;
   const precio = mia
-    ? `<div class="ti-precio tuya"><span>${uso ? 'La estás usando' : 'Es tuya'}</span></div>`
+    ? `<div class="ti-precio tuya"><span>${uso ? 'La estás usando' : 'Es tuya'}</span><span class="ti-vale" title="Lo que sale en la tienda"><i class="moneda"></i>${fmt(s.precio)}</span></div>`
     : `<div class="ti-precio ${datos.saldo >= s.precio ? '' : 'falta'}"><span><i class="moneda"></i>${fmt(s.precio)}</span></div>`;
   return `<button class="ti-carta r-${s.rareza} ${tam} ${uso ? 'usando' : ''}" style="--r:${r.color}" data-ver="${id}" aria-label="${esc(nombre(id))}">
     <img class="ti-img" src="${portada(id)}" alt="" ${donde === 'dest' ? '' : 'loading="lazy"'}>
@@ -182,6 +182,7 @@ function acciones(id) {
   const alcanza = datos.saldo >= s.precio, venta = enVenta(id);
   let h = '';
   if (mia) h += uso ? `<button class="ti-boton quitar" data-usar="">Dejar de usar</button>` : `<button class="ti-boton usar" data-usar="${id}">Usar</button>`;
+  if (mia) h += `<span class="ti-vale-ficha"><i class="moneda"></i>Sale ${fmt(s.precio)} fichas en la tienda</span>`;
   else if (venta) h += `<button class="ti-boton" data-comprar="${id}" ${alcanza ? '' : 'disabled'}><i class="moneda"></i>Comprar · ${fmt(s.precio)}</button>`;
   if (venta) h += `<button class="ti-boton regalo chico" data-regalar="${id}" ${alcanza ? '' : 'disabled'}>Regalar</button>`;
   if (!venta && !mia) h += `<span class="ti-falta">Hoy no está en la tienda. Volvé mañana.</span>`;

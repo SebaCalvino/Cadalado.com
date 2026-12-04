@@ -389,3 +389,8 @@
 .ti-packs-donar b{color:#ffe23a}
 .ti-packs-donar:hover{background:#f2c94c22}
 @media (max-width:760px){.ti-packs-grilla{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ti-pack b{font-size:26px}.ti-pack-arte{height:90px}}
+
+/* precio de las que ya son tuyas (para saber cuánto salen) */
+.ti-precio.tuya .ti-vale { color: #ffe08a; font-size: .8em; opacity: .9; }
+.ti-vale-ficha { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; color: #ffe08a; font: 700 14px/1.2 var(--mono, monospace); }
+.ti-vale-ficha .moneda { width: 16px; height: 16px; }
