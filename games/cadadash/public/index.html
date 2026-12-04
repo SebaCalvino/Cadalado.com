@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a0626"><title>Stanca Dash · cadalado</title>
   <meta name="description" content="Stanca Dash: un juego de plataformas al ritmo de la música. Saltá pinchos, cruzá portales y volá con las caras del club en cinco niveles.">
-  <link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="./dash.css?v=5">
+  <link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="./dash.css?v=6">
   <script src="/comun/activo.js" defer></script>
 </head>
 <body>
@@ -84,6 +84,7 @@
         <li><b>Onda</b>: mantené para subir en diagonal. <b>Robot</b>: mantené para saltar más alto.</li>
         <li><b>Araña</b>: tocá para pasar al otro lado al instante.</li>
         <li>Orbes: tocá cuando pasás por encima. Pads: te impulsan solos.</li>
+        <li>Cada nivel tiene 3 monedas escondidas (algunos bloques se pueden atravesar). Pasar un nivel en modo normal y encontrar monedas te da fichas del club.</li>
         <li><kbd>M</kbd> silencia o prende todo el sonido (también desde el parlante de arriba).</li>
         <li>En <b>práctica</b> ponés puntos con <kbd>Z</kbd> (o el botón) y los sacás con <kbd>X</kbd>.</li>
       </ul>
@@ -136,9 +137,10 @@
     <p id="fi-nombre"></p>
     <div class="fi-datos" id="fi-datos"></div>
     <div class="monedas grandes" id="fi-monedas"></div>
+    <div class="fi-fichas" id="fi-fichas" hidden></div>
     <div class="pa-botones"><button class="b-verde" id="fi-repetir">↻ Otra vez</button><button class="b-gris" id="fi-menu">Niveles</button></div>
   </div>
 </section>
 
-<script type="module" src="./juego.js?v=5"></script>
+<script type="module" src="./juego.js?v=6"></script>
 </body></html>

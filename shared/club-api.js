@@ -70,6 +70,14 @@ export async function handle(request) {
       const { quien, saldo } = await import('../games/casino/lib/fichas.js');
       return json({ saldo: await saldo(quien(pid, (await c.usuarioActual(request))?.id)) });
     }
+    // Stanca Dash: fichas por pasar un nivel y por las monedas (el servidor repite la partida para comprobarla)
+    if (ruta === '/dash/premio' && metodo === 'POST') {
+      const pid = String(body.pid || '');
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(pid)) return json({ error: 'Identificador inválido' }, 400);
+      const { premiar } = await import('./dash.js');
+      try { return json(await premiar(pid, (await c.usuarioActual(request))?.id, String(body.nivel || ''), body.eventos)); }
+      catch (e) { if (!e.status) throw e; return json({ error: e.message }, e.status); }
+    }
     // tienda de skins (se pagan con las fichas del casino)
     // novedades que borró el creador (no se muestran a nadie)
     if (ruta === '/novedades') {

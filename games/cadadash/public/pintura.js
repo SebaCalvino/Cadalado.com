@@ -163,7 +163,7 @@ function anillo(ctx, x, y, r, color, ancho, brillo = 14) {
 }
 
 function portal(ctx, o, t) {
-  let color, alto = B * 2.9, etiqueta = null;
+  let color, alto = B * 3, etiqueta = null;
   if (o.modo) color = PORTALES[o.modo];
   else if (o.grav) { color = o.grav === -1 ? '#ffe23d' : '#38c8ff'; etiqueta = o.grav === -1 ? '⇅' : '⇵'; }
   else { color = VELS[o.vel]; alto = B * 2.2; }
@@ -180,61 +180,118 @@ function portal(ctx, o, t) {
     }
     ctx.restore(); return;
   }
-  // un anillo ovalado visto de costado, con la mitad de atrás más oscura
-  ctx.shadowColor = color; ctx.shadowBlur = 18 * LUZ.f;
-  ctx.lineWidth = 7; ctx.strokeStyle = alfa(color, 0.35);
-  ctx.beginPath(); ctx.ellipse(cx + 3, cy, B * 0.42, alto / 2, 0, -Math.PI / 2, Math.PI / 2); ctx.stroke();
-  const g = ctx.createLinearGradient(cx - 10, 0, cx + 10, 0); g.addColorStop(0, '#ffffff'); g.addColorStop(1, color);
-  ctx.lineWidth = 6; ctx.strokeStyle = g;
-  ctx.beginPath(); ctx.ellipse(cx, cy, B * 0.42, alto / 2, 0, Math.PI / 2, Math.PI * 1.5); ctx.stroke();
+  // un solo aro ovalado, un poco inclinado, con la banda rayada (como un anillo de luz visto de costado)
+  const rx = B * 0.62, ry = alto / 2, inc = -0.12;
+  ctx.translate(cx, cy); ctx.rotate(inc);
+  // adentro: un velo del color que late
+  const v = ctx.createRadialGradient(0, 0, 2, 0, 0, ry);
+  v.addColorStop(0, alfa(color, 0.32 + 0.12 * Math.sin(t * 6))); v.addColorStop(1, alfa(color, 0.04));
+  ctx.fillStyle = v; ctx.beginPath(); ctx.ellipse(0, 0, rx - 5, ry - 5, 0, 0, 7); ctx.fill();
+  // la banda: gruesa, oscura por dentro y con borde de neón
+  ctx.shadowColor = color; ctx.shadowBlur = 22 * LUZ.f;
+  ctx.lineWidth = 11; ctx.strokeStyle = mezclar(color, '#0a0614', 0.72);
+  ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 7); ctx.stroke();
   ctx.shadowBlur = 0;
-  ctx.fillStyle = alfa(color, 0.15 + 0.1 * Math.sin(t * 8));
-  ctx.beginPath(); ctx.ellipse(cx, cy, B * 0.38, alto / 2 - 3, 0, 0, 7); ctx.fill();
+  // rayas de la banda, que corren despacio alrededor del aro
+  ctx.lineWidth = 2; ctx.strokeStyle = alfa(mezclar(color, '#ffffff', 0.25), 0.85);
+  const rayas = 22, corre = (t * 0.6) % (1 / rayas);
+  for (let k = 0; k < rayas; k++) {
+    const a = (k / rayas + corre) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+    ctx.beginPath(); ctx.moveTo(ca * (rx - 4.5), sa * (ry - 4.5)); ctx.lineTo(ca * (rx + 4.5), sa * (ry + 4.5)); ctx.stroke();
+  }
+  // bordes claros de la banda
+  ctx.shadowColor = color; ctx.shadowBlur = 10 * LUZ.f;
+  ctx.lineWidth = 2.2; ctx.strokeStyle = mezclar(color, '#ffffff', 0.55);
+  ctx.beginPath(); ctx.ellipse(0, 0, rx + 5.5, ry + 5.5, 0, 0, 7); ctx.stroke();
+  ctx.lineWidth = 1.6; ctx.strokeStyle = alfa(mezclar(color, '#ffffff', 0.4), 0.8);
+  ctx.beginPath(); ctx.ellipse(0, 0, rx - 5.5, ry - 5.5, 0, 0, 7); ctx.stroke();
+  // un brillo que da la vuelta
+  const b = t * 2.2;
+  ctx.lineWidth = 3.5; ctx.strokeStyle = alfa('#ffffff', 0.9); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.ellipse(0, 0, rx + 5.5, ry + 5.5, 0, b, b + 0.5); ctx.stroke();
+  ctx.shadowBlur = 0;
   if (etiqueta) {
-    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, -1);
+    ctx.rotate(-inc); ctx.scale(1, -1);
     ctx.fillStyle = '#fff'; ctx.font = '900 18px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(etiqueta, 0, 0); ctx.restore();
+    ctx.fillText(etiqueta, 0, 0);
   }
   ctx.restore();
 }
 
+// moneda dorada con una estrella en relieve; gira despacito sobre su eje
+function estrella(ctx, r, ri) {
+  ctx.beginPath();
+  for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + (k * Math.PI) / 5, q = k % 2 ? ri : r; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
+  ctx.closePath();
+}
 function moneda(ctx, o, t) {
-  const cx = o.x + B / 2, cy = o.y + B / 2, a = Math.abs(Math.cos(t * 3));
-  ctx.save(); ctx.translate(cx, cy + Math.sin(t * 4) * 2); ctx.scale(0.2 + 0.8 * a, 1);
-  ctx.shadowColor = '#ffd13d'; ctx.shadowBlur = 16 * LUZ.f;
-  ctx.beginPath(); ctx.arc(0, 0, B * 0.48, 0, 7); ctx.fillStyle = '#ffcf33'; ctx.fill();
-  ctx.shadowBlur = 0; ctx.lineWidth = 2.5; ctx.strokeStyle = '#8a5a00'; ctx.stroke();
-  ctx.beginPath(); ctx.arc(0, 0, B * 0.34, 0, 7); ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.scale(1, -1); ctx.fillStyle = '#8a5a00'; ctx.font = '900 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('C', 0, 1);
+  const cx = o.x + B / 2, cy = o.y + B / 2, a = 0.55 + 0.45 * Math.abs(Math.cos(t * 1.8));
+  const R = B * 0.62;
+  ctx.save(); ctx.translate(cx, cy + Math.sin(t * 3) * 2); ctx.scale(a, 1);
+  ctx.shadowColor = '#ffd13d'; ctx.shadowBlur = 18 * LUZ.f;
+  ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fillStyle = '#1a1000'; ctx.fill();
+  ctx.shadowBlur = 0;
+  const g = ctx.createLinearGradient(0, R, 0, -R);
+  g.addColorStop(0, '#ffe36a'); g.addColorStop(0.55, '#ffbf1a'); g.addColorStop(1, '#e08a00');
+  ctx.beginPath(); ctx.arc(0, 0, R - 2.5, 0, 7); ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#a85f00'; ctx.beginPath(); ctx.arc(0, 0, R - 6, 0, 7); ctx.stroke();
+  const h = ctx.createLinearGradient(0, R, 0, -R);
+  h.addColorStop(0, '#ffcf3a'); h.addColorStop(1, '#f0a000');
+  ctx.beginPath(); ctx.arc(0, 0, R - 7, 0, 7); ctx.fillStyle = h; ctx.fill();
+  // estrella hundida: sombra abajo y luz arriba
+  ctx.save(); ctx.translate(0, -0.8); estrella(ctx, R * 0.62, R * 0.27); ctx.fillStyle = '#7a4200'; ctx.fill(); ctx.restore();
+  estrella(ctx, R * 0.58, R * 0.25); ctx.fillStyle = '#c07800'; ctx.fill();
+  ctx.lineWidth = 1; ctx.strokeStyle = alfa('#ffe9a0', 0.7); ctx.stroke();
+  // brillo
+  ctx.fillStyle = alfa('#ffffff', 0.55);
+  ctx.beginPath(); ctx.ellipse(-R * 0.35, R * 0.45, R * 0.28, R * 0.1, -0.5, 0, 7); ctx.fill();
   ctx.restore();
 }
 
+// orbe plano: aro de afuera, disco de color y centro blanco. Late siempre (también después de usarlo).
 function orbe(ctx, o, t, usado, pulso) {
   const cx = o.x + o.w / 2, cy = o.y + o.h / 2, col = ORBES[o.color];
-  const r = B * 0.3 * (1 + pulso * 0.1);
+  const R = B * 0.5;
   ctx.save();
-  ctx.globalAlpha = usado ? 0.3 : 1;
-  // halo
-  const h = ctx.createRadialGradient(cx, cy, r * 0.6, cx, cy, r * 2.6);
-  h.addColorStop(0, alfa(col, 0.45 * (0.5 + 0.5 * LUZ.f))); h.addColorStop(1, alfa(col, 0));
-  ctx.fillStyle = h; ctx.beginPath(); ctx.arc(cx, cy, r * 2.6, 0, 7); ctx.fill();
-  // aro de afuera, claro y con un latido
-  const ra = r + 8 + Math.sin(t * 5) * 1.5 + pulso * 3;
-  ctx.shadowColor = col; ctx.shadowBlur = 14 * LUZ.f;
-  ctx.lineWidth = 3.2; ctx.strokeStyle = mezclar(col, '#ffffff', 0.72);
-  ctx.beginPath(); ctx.arc(cx, cy, ra, 0, 7); ctx.stroke();
-  ctx.lineWidth = 1.2; ctx.strokeStyle = alfa('#ffffff', 0.55);
-  ctx.beginPath(); ctx.arc(cx, cy, ra + 3.5, 0, 7); ctx.stroke();
-  // núcleo
-  const g = ctx.createRadialGradient(cx - r * 0.3, cy + r * 0.35, r * 0.1, cx, cy, r);
-  g.addColorStop(0, '#ffffff'); g.addColorStop(0.28, mezclar(col, '#ffffff', 0.45)); g.addColorStop(0.7, col); g.addColorStop(1, mezclar(col, '#7a4a00', 0.35));
-  ctx.shadowBlur = 22 * LUZ.f;
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fillStyle = g; ctx.fill();
+  // onda que sale del orbe todo el tiempo
+  for (let k = 0; k < 2; k++) {
+    const f = (t * 1.2 + k / 2) % 1;
+    ctx.globalAlpha = (1 - f) * 0.55;
+    ctx.lineWidth = 2; ctx.strokeStyle = col;
+    ctx.beginPath(); ctx.arc(cx, cy, R + 2 + f * 14, 0, 7); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // aro de afuera, grueso y claro
+  ctx.shadowColor = col; ctx.shadowBlur = 16 * LUZ.f;
+  ctx.lineWidth = 3.5; ctx.strokeStyle = mezclar(col, '#ffffff', 0.55);
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
   ctx.shadowBlur = 0;
-  // brillito
-  ctx.fillStyle = alfa('#ffffff', 0.9);
-  ctx.beginPath(); ctx.ellipse(cx - r * 0.32, cy + r * 0.38, r * 0.26, r * 0.17, -0.6, 0, 7); ctx.fill();
+  // marquitas que giran sobre el aro
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.lineCap = 'round';
+  for (let k = 0; k < 3; k++) { const a = t * 2.5 + (k * Math.PI * 2) / 3; ctx.beginPath(); ctx.arc(cx, cy, R + 4.5, a, a + 0.55); ctx.stroke(); }
+  // disco y centro
+  const r = R * 0.62 * (1 + pulso * 0.08);
+  ctx.beginPath(); ctx.arc(cx, cy, R - 3, 0, 7); ctx.fillStyle = alfa('#05030c', 0.55); ctx.fill();
+  ctx.shadowColor = col; ctx.shadowBlur = 14 * LUZ.f;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fillStyle = col; ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.45, 0, 7); ctx.fillStyle = mezclar(col, '#ffffff', 0.8); ctx.fill();
+  // recién usado: un destello extra (no se apaga)
+  if (usado) { ctx.globalAlpha = 0.35 + 0.25 * Math.sin(t * 10); ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, cy, R - 1, 0, 7); ctx.stroke(); }
+  ctx.restore();
+}
+
+// cadena colgante (adorno): eslabones alternados
+function cadena(ctx, o, col) {
+  ctx.save(); ctx.lineWidth = 2.2; ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 6 * LUZ.f;
+  const cx = o.x + B / 2;
+  for (let k = 0; k < 3; k++) {
+    const y = o.y + 5 + k * 10;
+    ctx.beginPath();
+    if (k % 2) { ctx.moveTo(cx, y - 4); ctx.lineTo(cx, y + 4); }
+    else ctx.ellipse(cx, y, 3.2, 5.5, 0, 0, 7);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -251,6 +308,24 @@ function pad(ctx, o, t, usado) {
     ctx.fillRect(cx - 4 + (k - 1) * 8, o.y + 6 + f * 26, 2.5, 4);
   }
   ctx.restore();
+}
+
+// bloque de neón: relleno oscuro, una baldosa por casillero con su cuadrado adentro y el borde que brilla
+function bloque(ctx, o, relleno, borde, color) {
+  const g = ctx.createLinearGradient(0, o.y + o.h, 0, o.y);
+  g.addColorStop(0, mezclar(relleno, color, 0.2)); g.addColorStop(1, relleno);
+  ctx.fillStyle = g; ctx.fillRect(o.x, o.y, o.w, o.h);
+  ctx.lineWidth = 1.2; ctx.strokeStyle = alfa(borde, 0.3);
+  for (let x = o.x + B; x < o.x + o.w - 1; x += B) { ctx.beginPath(); ctx.moveTo(x, o.y + 2); ctx.lineTo(x, o.y + o.h - 2); ctx.stroke(); }
+  if (o.h >= B) {
+    ctx.strokeStyle = alfa(borde, 0.38); ctx.lineWidth = 1.5;
+    for (let x = o.x; x < o.x + o.w - 1; x += B) {
+      ctx.strokeRect(x + 6, o.y + 6, B - 12, o.h - 12);
+      ctx.fillStyle = alfa(color, 0.1); ctx.fillRect(x + 6, o.y + 6, B - 12, o.h - 12);
+    }
+  }
+  ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = 10 * LUZ.f;
+  ctx.lineWidth = 2.4; ctx.strokeStyle = borde; ctx.strokeRect(o.x + 1.2, o.y + 1.2, o.w - 2.4, o.h - 2.4); ctx.restore();
 }
 
 // --------------------------------------------------------------- fondo
@@ -327,10 +402,10 @@ function meta(ctx, x, t, fuerza, pal) {
   const cx = x + META_DX, cy = TECHO / 2;
   ctx.save();
   // resplandor que avisa desde lejos
+  // (solo hasta el borde: del otro lado no hay ninguna pared blanca, sigue el fondo del nivel)
   const g = ctx.createLinearGradient(x - 160, 0, cx, 0);
-  g.addColorStop(0, alfa(pal.acento, 0)); g.addColorStop(0.6, alfa(pal.acento, 0.18 + 0.2 * fuerza)); g.addColorStop(1, alfa('#ffffff', 0.92));
+  g.addColorStop(0, alfa(pal.acento, 0)); g.addColorStop(1, alfa(pal.acento, 0.22 + 0.25 * fuerza));
   ctx.fillStyle = g; ctx.fillRect(x - 160, -60, cx - x + 160, TECHO + 120);
-  ctx.fillStyle = alfa('#ffffff', 0.92); ctx.fillRect(cx, -60, 2000, TECHO + 120);
   // rayos de luz que suben
   for (let k = 0; k < 14; k++) {
     const f = (t * (0.5 + (k % 5) * 0.13) + k * 0.37) % 1;
@@ -382,17 +457,10 @@ export function dibujar(ctx, cam, e) {
     if (o.x > xMax) break;
     if (o.x + o.w < xMin) continue;
     if (o.tipo !== 'bloque') { flotantes.push(o); continue; }
-    const g = ctx.createLinearGradient(0, o.y + o.h, 0, o.y);
-    g.addColorStop(0, mezclar(relleno, pal.color, 0.18)); g.addColorStop(1, relleno);
-    ctx.fillStyle = g; ctx.fillRect(o.x, o.y, o.w, o.h);
-    ctx.strokeStyle = alfa(borde, 0.18); ctx.lineWidth = 1;
-    for (let x = o.x + B; x < o.x + o.w; x += B) { ctx.beginPath(); ctx.moveTo(x, o.y + 3); ctx.lineTo(x, o.y + o.h - 3); ctx.stroke(); }
-    ctx.strokeStyle = alfa(borde, 0.12);
-    for (let x = o.x; x < o.x + o.w; x += B) ctx.strokeRect(x + 7, o.y + 7, B - 14, Math.max(2, o.h - 14));
-    ctx.save(); ctx.shadowColor = pal.color; ctx.shadowBlur = 8 * LUZ.f;
-    ctx.lineWidth = 2; ctx.strokeStyle = borde; ctx.strokeRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2); ctx.restore();
+    bloque(ctx, o, relleno, borde, pal.color);
   }
   const usados = p ? p.usados : new Set();
+  for (const o of flotantes) if (o.tipo === 'cadena') cadena(ctx, o, borde);
   for (const o of flotantes) {
     if (o.tipo === 'pincho') pincho(ctx, o, borde, o.chico);
     else if (o.tipo === 'sierra') sierra(ctx, o, t, borde);
@@ -401,6 +469,8 @@ export function dibujar(ctx, cam, e) {
     else if (o.tipo === 'pad') pad(ctx, o, t, usados.has(o.i));
     else if (o.tipo === 'portal') portal(ctx, o, t);
   }
+  // los bloques falsos van encima de todo: esconden las monedas (se ven casi iguales a uno de verdad)
+  for (const o of flotantes) if (o.tipo === 'falso') { ctx.save(); ctx.globalAlpha = 0.94; bloque(ctx, o, relleno, borde, pal.color); ctx.restore(); }
   // fin del nivel: la pared de luz que se traga al jugador
   if (nivel.largo - 170 < xMax && !nivel.sinMeta) meta(ctx, nivel.largo, t, e.succion || 0, pal);
   // puntos de práctica

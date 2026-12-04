@@ -196,6 +196,8 @@ function nuevoIntento() {
   pa.fase = 'corriendo';
   pa.estela = []; pa.particulas = [];
   pa.flash = 0; pa.acc = 0; pa.fin = null; pa.escala = null; pa.succion = 0;
+  // los toques de esta partida (solo en modo normal): el servidor la repite para pagar las fichas
+  pa.toques = pa.practica ? null : []; pa.pasos = 0; pa.mantenia = false; pa.premio = null;
   pa.techo = techoDe(pa.p.modo);
   pa.ultimo = { monedas: pa.p.monedas, usados: pa.p.usados.size, portal: pa.p.ultimoPortal, modo: pa.p.modo, salto: pa.p.salto?.t };
   teclas.toco = false;
@@ -286,8 +288,32 @@ function ganar() {
     pr.normal = 100;
     pr.monedas |= p.monedas;
     pr.completo = true;
+    cobrar(pa);
   }
   guardar();
+}
+// fichas por pasar el nivel y por las monedas (una sola vez cada cosa). El servidor comprueba la partida.
+async function cobrar(pa) {
+  pa.premio = { estado: 'cobrando' };
+  try {
+    const { api, pid } = await import('/comun/sala.js');
+    const r = await api('/api/club/dash/premio', { pid: pid(), nivel: pa.nivel.id, eventos: pa.toques });
+    pa.premio = { estado: 'listo', ...r };
+  } catch { pa.premio = { estado: 'error' }; }
+  if (partida === pa && !$('#p-fin').hidden) pintarPremio(pa);
+}
+function pintarPremio(pa) {
+  const el = $('#fi-fichas'), r = pa.premio;
+  if (!el) return;
+  el.hidden = pa.practica || !r;
+  if (el.hidden) return;
+  if (r.estado === 'cobrando') el.innerHTML = '<span>Contando tus fichas…</span>';
+  else if (r.estado === 'error') el.innerHTML = '<span>No se pudieron cobrar las fichas esta vez.</span>';
+  else if (r.fichas > 0) {
+    const partes = [r.primeraVez ? 'nivel nuevo' : '', r.monedas ? `${r.monedas} moneda${r.monedas > 1 ? 's' : ''} nueva${r.monedas > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ');
+    el.innerHTML = `<b>+${r.fichas.toLocaleString('es-AR')} fichas</b><span>${partes}</span>`;
+    window.dispatchEvent(new Event('cadalado:fichas'));
+  } else el.innerHTML = '<span>Ya cobraste este nivel y estas monedas. Buscá las que te faltan.</span>';
 }
 // La animación del final: el jugador sigue un arco hacia el centro del remolino girando cada vez más rápido y
 // achicándose; las partículas se arremolinan hacia adentro; al llegar, un fogonazo y una explosión de luz.
@@ -326,6 +352,7 @@ function pantallaFin() {
   $('#fi-nombre').textContent = n.nombre;
   $('#fi-datos').innerHTML = `<div><b>${pa.intento}</b><span>Intentos</span></div><div><b>${p.saltos}</b><span>Saltos</span></div><div><b>${Math.floor(p.t / 60)}:${String(Math.floor(p.t % 60)).padStart(2, '0')}</b><span>Tiempo</span></div>`;
   $('#fi-monedas').innerHTML = pa.practica ? '<small>En práctica las monedas no cuentan.</small>' : [1, 2, 4].map((b) => `<i class="${p.monedas & b ? 'si' : ''}"></i>`).join('');
+  pintarPremio(pa);
   musica.parar();
   $('#p-fin').hidden = false;
   $('#fi-repetir').focus({ preventScroll: true });
@@ -372,6 +399,8 @@ function actualizarPartida(dt) {
   const p = pa.p;
   while (pa.acc >= PASO) {
     pa.acc -= PASO;
+    if (pa.toques && (teclas.toco || teclas.mantiene !== pa.mantenia)) pa.toques.push([pa.pasos, (teclas.mantiene ? 1 : 0) | (teclas.toco ? 2 : 0)]);
+    pa.mantenia = teclas.mantiene; pa.pasos++;
     paso(p, n, teclas.mantiene, teclas.toco);
     teclas.toco = false;
     eventos(pa);
