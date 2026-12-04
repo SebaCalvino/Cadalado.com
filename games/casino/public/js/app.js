@@ -45,7 +45,32 @@ app.addEventListener('click', (e) => {
   ir(a.getAttribute('href'));
 });
 
+// +18: la primera vez que se entra (al salón o directo a una mesa) se confirma la edad. Se recuerda en el navegador.
+function avisoEdad() {
+  try { if (localStorage.getItem('cadalado.casino18') === '1') return; } catch {}
+  if (document.querySelector('.edad18')) return;
+  const el = document.createElement('div');
+  el.className = 'edad18';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-labelledby', 'edad18-t');
+  el.innerHTML = `<div class="edad18-caja">
+    <span class="edad18-sello">+18</span>
+    <h2 id="edad18-t">El casino es para mayores de 18</h2>
+    <p>Es un juego de entretenimiento: se juega con <b>fichas virtuales</b> que no tienen valor en dinero, no se apuesta plata y no se gana plata. Las fichas no se cambian por dinero.</p>
+    <div class="edad18-btns"><button class="btn-jugar-oro" data-edad-si>Tengo 18 o más</button><a class="edad18-no" href="/">Volver al club</a></div>
+    <small>Más info en los <a href="/terminos">términos</a>.</small>
+  </div>`;
+  document.body.append(el);
+  el.querySelector('[data-edad-si]').onclick = () => {
+    try { localStorage.setItem('cadalado.casino18', '1'); } catch {}
+    el.remove();
+  };
+  el.querySelector('[data-edad-si]').focus();
+}
+
 function ruteo() {
+  avisoEdad();
   limpiar.forEach((f) => f());
   limpiar = [];
   sala?.cerrar();
@@ -76,6 +101,7 @@ async function salon() {
         <span class="etq marq-etq">Fichas de mentira · emoción de verdad</span>
         <h1 class="titulo-oro">El casino <em>de Dobro.</em></h1>
         <p>Ruleta, blackjack y tragamonedas en mesas compartidas: todos apuestan al mismo tiempo, en la misma partida.</p>
+        <small class="marq-legal"><b>+18</b> Fichas virtuales: no tienen valor en dinero y no se cambian por plata. <a href="/terminos">Términos</a></small>
         <div class="marq-acc"><a class="btn-jugar-oro" href="/casino/mesa/RULETA" data-ir data-jugar-ya>Jugar ya</a><span class="marq-vivo" data-vivo><i></i> Buscando gente…</span></div>
       </div>
       <div class="saldo-grande saldo-oro">
