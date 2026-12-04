@@ -242,8 +242,31 @@ export async function recoronarLeyenda(marca = 'arreglo:leyenda:2026-12', ahora 
   } catch (e) { await s.del(marca).catch(() => {}); throw e; }
 }
 
+// Arreglo de una sola vez (4/12/2026): la limpieza del 3/12 le restó a la semana todo lo que sacó, incluso horas de
+// semanas anteriores, y la semana quedó más baja que el histórico (que desde la limpieza solo tiene tiempo
+// respaldado por partidas desde el 1/12, o sea de esta semana). Si el historial de la cuenta llega hasta antes
+// del 1/12 (se pudo recortar), la semana pasa a ser al menos su histórico.
+export async function igualarSemana(marca = 'arreglo:semana-historico:2026-11-30', ahora = Date.now()) {
+  if (arreglosListos.has(marca)) return;
+  const s = getStore(), sem = semanaDe(ahora);
+  if (sem !== '2026-11-30' || !(await s.setNX(marca, String(ahora), 3650 * 86400 * 1000))) { arreglosListos.add(marca); return; }
+  try {
+    const ks = kSemana(sem), semana = await s.hgetall(ks);
+    for (const k of await s.claves('tiempo:')) {
+      const uid = k.slice(7);
+      if (!uid || uid.includes(':')) continue;
+      const hist = await historial(uid, 100);
+      if (!(hist.length < 100 || hist.some((h) => (h.fecha || 0) < DESDE_TIEMPO))) continue;
+      const total = Object.values(await s.hgetall(k)).reduce((a, v) => a + (Number(v) || 0), 0);
+      if (total > (Number(semana[uid]) || 0)) await s.hset(ks, uid, String(Math.round(total)), 70 * 86400);
+    }
+    arreglosListos.add(marca);
+  } catch (e) { await s.del(marca).catch(() => {}); throw e; }
+}
+
 export async function verPodio(uid, ahora = Date.now(), { cuantos = 10 } = {}) {
   await sacarHorasInactivas().catch(() => {});
+  await igualarSemana().catch(() => {});
   await recoronarLeyenda().catch(() => {});
   await cerrarSiToca(ahora);
   const s = getStore();

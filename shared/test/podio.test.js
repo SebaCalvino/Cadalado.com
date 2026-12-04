@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handle } from '../club-api.js';
 import { getStore } from '../store.js';
-import { anotarSemana, recoronarLeyenda, LIMPIEZA, tablaHistorica, sacarHorasInactivas, tiempoRespaldado, DESDE_TIEMPO, ESPERA_SEG, TOPE_PARTIDA, cerrarSemana, coronarLeyenda, verificarSalon, verPodio, premiosNuevos, semanaDe, inicioSemana, finSemana, PREMIOS_SEMANA } from '../podio.js';
+import { anotarSemana, recoronarLeyenda, LIMPIEZA, tablaHistorica, sacarHorasInactivas, igualarSemana, tiempoRespaldado, DESDE_TIEMPO, ESPERA_SEG, TOPE_PARTIDA, cerrarSemana, coronarLeyenda, verificarSalon, verPodio, premiosNuevos, semanaDe, inicioSemana, finSemana, PREMIOS_SEMANA } from '../podio.js';
 import { saldo, quien } from '../../games/casino/lib/fichas.js';
 
 function cliente(ip) {
@@ -167,4 +167,29 @@ test('podio: la leyenda coronada con horas infladas pasa al que de verdad es pri
   const v = JSON.parse(await s.get(`u:${viejo.id}`)).verde;
   assert.equal(v.motivo, 'salon'); assert.ok(v.hasta <= ahora + 7 * 86400_000, 'el verde de leyenda del anterior baja');
   await s.hset(`tiempo:${nuevo.id}`, 'haxball', '0');
+});
+
+test('podio: la semana del arreglo queda al menos en el histórico (todo el tiempo medido es de esta semana)', async () => {
+  const api = cliente('31.9.9.10');
+  const ids = [];
+  for (const n of ['igA', 'igB']) {
+    await api('POST', '/registro', { usuario: n + rnd(), nombre: n, clave: 'clave123' });
+    ids.push((await api('GET', '/yo')).data.usuario.id);
+    await api('POST', '/salir');
+  }
+  const [a, b] = ids, s = getStore(), ahora = inicioSemana('2026-11-30') + 3 * 86400_000, ks = 'tsem:2026-11-30';
+  await s.hset(`tiempo:${a}`, 'haxball', '600');
+  await s.hset(ks, a, '100');
+  await s.hset(`tiempo:${b}`, 'haxball', '50');
+  await s.hset(ks, b, '80');
+  await igualarSemana('arreglo:prueba-otra:' + rnd(), inicioSemana('2026-12-07') + 1000);
+  assert.equal(Number((await s.hgetall(ks))[a]), 100, 'en otra semana no toca nada');
+  const marca = 'arreglo:prueba:' + rnd();
+  await igualarSemana(marca, ahora);
+  const sem = await s.hgetall(ks);
+  assert.equal(Number(sem[a]), 600, 'sube al histórico');
+  assert.equal(Number(sem[b]), 80, 'si la semana ya era más, queda');
+  await s.hset(`tiempo:${a}`, 'haxball', '900');
+  await igualarSemana(marca, ahora);
+  assert.equal(Number((await s.hgetall(ks))[a]), 600, 'corre una sola vez');
 });
