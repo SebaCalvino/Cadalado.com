@@ -600,13 +600,13 @@ async function reaparecer() {
   moverServidor(true, true);
 }
 function revivir() { p.vivo = true; p.volando = null; p.vy = 0; poner('levanta'); cartelMuerte(false); if (paneles.actual === 'muerte') paneles.cerrar(); }
-// el cartel al morir: la pantalla pasa a blanco y negro, la cámara se acerca y cruza una franja con "te bajaron"
+// el cartel al morir: la pantalla pasa a blanco y negro, la cámara se acerca y cruza una franja con "wasted"
 function cartelMuerte(si) {
   document.body.classList.toggle('muriendo', si);
   document.querySelector('#cd-bajaron')?.remove();
   if (!si) return;
   const c = document.createElement('div'); c.id = 'cd-bajaron'; c.setAttribute('role', 'alert');
-  c.innerHTML = '<b>te bajaron</b>';
+  c.innerHTML = '<b>wasted</b>';
   document.body.append(c);
 }
 
