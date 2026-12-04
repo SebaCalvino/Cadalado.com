@@ -24,9 +24,9 @@ const PUBLICAS = [
   { code: 'SLOTS-2', tipo: 'slots' },
 ];
 const TIPO = {
-  ruleta: { nombre: 'Ruleta', clase: '', texto: 'Europea, un solo cero. Todos apuestan en el mismo paño y la bola decide.', montar: montarRuleta },
-  blackjack: { nombre: 'Blackjack', clase: 'bj', texto: 'Siete lugares contra la banca. Pedí, plantate o doblá. Blackjack paga 3 a 2.', montar: montarBlackjack },
-  slots: { nombre: 'Tragamonedas', clase: 'slots', texto: 'Tres rodillos, cinco líneas y un pozo que crece con cada tirada de todo el salón.', montar: montarSlots },
+  ruleta: { nombre: 'Ruleta', clase: '', img: 'ruleta', texto: 'Europea, un solo cero. Todos apuestan en el mismo paño y la bola decide.', montar: montarRuleta },
+  blackjack: { nombre: 'Blackjack', clase: 'bj', img: 'bj', texto: 'Siete lugares contra la banca. Pedí, plantate o doblá. Blackjack paga 3 a 2.', montar: montarBlackjack },
+  slots: { nombre: 'Tragamonedas', clase: 'slots', img: 'slots', texto: 'Tres rodillos, cinco líneas y un pozo que crece con cada tirada de todo el salón.', montar: montarSlots },
 };
 
 await marco({ juego: 'El casino de Dobro', color: ORO, volver: '/casino/' });
@@ -56,11 +56,6 @@ function ruteo() {
 }
 
 // ---------------------------------------------------------------- salón
-const arte = {
-  ruleta: `<svg viewBox="0 0 120 120" width="150"><circle cx="60" cy="60" r="56" fill="#3b2414" stroke="#d4af37" stroke-width="3"/>${Array.from({ length: 18 }, (_, i) => `<path d="M60 60L${60 + 52 * Math.sin((i * 20 * Math.PI) / 180)} ${60 - 52 * Math.cos((i * 20 * Math.PI) / 180)}A52 52 0 0 1 ${60 + 52 * Math.sin(((i + 1) * 20 * Math.PI) / 180)} ${60 - 52 * Math.cos(((i + 1) * 20 * Math.PI) / 180)}Z" fill="${i === 0 ? '#0a8f3c' : i % 2 ? '#c8102e' : '#161616'}"/>`).join('')}<circle cx="60" cy="60" r="30" fill="#5a3820" stroke="#d4af37" stroke-width="2"/><circle cx="60" cy="60" r="7" fill="#d4af37"/><circle cx="60" cy="14" r="5" fill="#fff"/></svg>`,
-  blackjack: `<div style="display:flex">${carta('AP', { rot: -10 })}<div style="margin-left:-26px">${carta('KC', { rot: 8 })}</div></div>`,
-  slots: `<div style="display:flex;gap:6px;background:#fff;border-radius:12px;padding:8px 10px;box-shadow:0 0 0 4px #e9b949">${['siete', 'siete', 'siete'].map((s) => `<span style="width:50px;height:50px;display:block">${SIMBOLO[s]}</span>`).join('')}</div>`,
-};
 
 // las lamparitas de la marquesina, repartidas por el borde
 const LAMPARITAS = [
@@ -71,7 +66,7 @@ const LAMPARITAS = [
 async function salon() {
   document.title = 'El casino de Dobro · cadalado';
   app.innerHTML = `
-  <div class="salon salon-epico">
+  <div class="salon salon-epico salon-fijo">
     <section class="marq">
       <span class="marq-luces" aria-hidden="true">${LAMPARITAS}</span>
       <img class="marq-poster" src="/img/casino-salon.webp?v=1" alt="" aria-hidden="true">
@@ -89,35 +84,17 @@ async function salon() {
         <div class="saldo-btns"><button class="btn btn-chico hidden" data-regalo style="background:#c5f04a;color:#141712">Regalo de Dobro: +5.000</button><button class="btn btn-chico hidden" data-ayuda>Pedirle a la casa</button><a class="btn btn-chico" href="/fichas" style="background:#ffd36a;color:#2a1a04">Comprar fichas</a><a class="btn btn-chico" href="/tienda">Tienda</a></div>
       </div>
     </section>
-    <div class="cinta-oro" aria-hidden="true"><div>${Array(2).fill('<span>★ Ruleta europea, un solo cero</span><span>★ Blackjack paga 3 a 2</span><span>★ El pozo de las tragamonedas arranca en 25.000</span><span>★ Regalo de Dobro todos los días</span><span>★ Todos juegan en la misma mesa</span><span>★ La casa siempre gana. La casa es él.</span>').join('')}</div></div>
     <div class="mesas-grid">
       ${Object.entries(TIPO).map(([tipo, t], k) => {
         const mesas = PUBLICAS.filter((m) => m.tipo === tipo);
         return `<a class="mesa-card ${t.clase}" href="/casino/mesa/${mesas[0].code}" data-ir data-card="${tipo}" style="--k:${k}">
-          <span class="mc-foco" aria-hidden="true"></span><span class="mc-brillo" aria-hidden="true"></span>
+          <img class="mc-img" src="/img/casino-mesa-${t.img}.webp?v=1" alt="" aria-hidden="true">
+          <span class="mc-brillo" aria-hidden="true"></span>
           <span class="mc-top hidden" data-top="${tipo}">Más jugado</span>
-          <div class="arte arte-${tipo}">${arte[tipo]}</div>
-          <h2>${t.nombre}</h2><p>${t.texto}</p>
-          <div class="pie"><span class="chip" data-gente="${tipo}">Mesa libre</span><span class="btn btn-lima">Jugar</span></div>
+          <div class="mc-txt"><h2>${t.nombre}</h2><p>${t.texto}</p>
+          <div class="pie"><span class="chip" data-gente="${tipo}">Mesa libre</span><span class="btn btn-lima">Jugar</span></div></div>
         </a>`;
       }).join('')}
-    </div>
-    <h2 class="etq" style="margin:26px 0 10px;color:#fff">Todas las mesas · elegí la que tenga lugar</h2>
-    <div class="mesas-chicas">${PUBLICAS.map((m) => `<a class="chip" href="/casino/mesa/${m.code}" data-ir data-mesa="${m.code}">${esc(m.code.replace('-', ' ').toLowerCase())} <b data-mesa-n="${m.code}"></b></a>`).join('')}</div>
-    <div class="privada">
-      <section class="panel">
-        <h2 style="font-size:22px;margin-bottom:12px">Mesa privada con amigos</h2>
-        <form data-crear style="display:flex;gap:8px;flex-wrap:wrap">
-          <select class="entrada" name="tipo" style="flex:1;min-width:160px"><option value="ruleta">Ruleta</option><option value="blackjack">Blackjack</option><option value="slots">Tragamonedas</option></select>
-          <button class="btn btn-lima">Crear mesa</button>
-        </form>
-        <p class="etq" style="margin-top:10px">Te damos un código para pasarle a quien quieras.</p>
-      </section>
-      <section class="panel">
-        <h2 style="font-size:22px;margin-bottom:12px">Entrar con código</h2>
-        <form class="fila-form" data-unirse><input class="entrada" maxlength="16" placeholder="Ej: K7QX2" autocapitalize="characters" required><button class="btn">Entrar</button></form>
-        <p class="etq" style="margin-top:10px">Arrancás con 8.000 fichas y ganás más en cada partida de cualquier juego. Si te quedás sin nada, la casa te presta.</p>
-      </section>
     </div>
   </div>`;
   limpiar.push(fondoMenu(app.querySelector('.salon'), { dibujar: fondoCasino }));
@@ -163,31 +140,11 @@ async function salon() {
       toast(e.message, true);
     }
   };
-  $('[data-crear]').onsubmit = async (e) => {
-    e.preventDefault();
-    const tipo = new FormData(e.target).get('tipo');
-    try {
-      const { code } = await api('/api/casino/crear', { pid: pid(), opciones: { tipo } });
-      ir(`/casino/mesa/${code}`);
-    } catch (err) {
-      toast(err.message, true);
-    }
-  };
-  $('[data-unirse]').onsubmit = (e) => {
-    e.preventDefault();
-    const c = e.target.querySelector('input').value.trim().toUpperCase().replace(/.*\//, '');
-    if (c) ir(`/casino/mesa/${c}`);
-  };
   const gente = async () => {
     try {
       const { salas } = await api('/api/casino/lobby');
       const enMesa = (code) => salas.find((s) => s.code === code)?.online || 0;
       const LUGARES = { blackjack: 7 };
-      for (const m of PUBLICAS) {
-        const el = app.querySelector(`[data-mesa-n="${m.code}"]`);
-        const n = enMesa(m.code), lleno = LUGARES[m.tipo] && n >= LUGARES[m.tipo];
-        if (el) el.textContent = lleno ? '· llena' : n ? `· ${n}` : '';
-      }
       const total = salas.filter((x) => PUBLICAS.some((m) => m.code === x.code)).reduce((a, x) => a + (x.online || 0), 0);
       const vivo = app.querySelector('[data-vivo]');
       if (vivo) vivo.innerHTML = `<i></i> ${total ? `${total} ${total === 1 ? 'persona jugando' : 'personas jugando'} ahora` : 'Nadie jugando: arrancá vos'}`;
