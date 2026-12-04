@@ -349,11 +349,10 @@ body.casino-full { overflow: hidden; }
 .saldo-oro b.sube { animation: saldo-sube .7s ease-out; }
 @keyframes saldo-sube { 30% { transform: scale(1.18); color: #fff6c8; } }
 .saldo-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-.saldo-pila { position: absolute; left: -18px; top: -26px; width: 56px; height: 60px; }
-.saldo-pila i { position: absolute; left: 0; width: 54px; height: 16px; border-radius: 50%; background: radial-gradient(ellipse at 50% 35%, #fff6c8, #f6c443 50%, #a8740c); box-shadow: inset 0 -3px 0 #8a5a08, 0 2px 4px #0008; }
-.saldo-pila i:nth-child(1) { bottom: 0; } .saldo-pila i:nth-child(2) { bottom: 8px; } .saldo-pila i:nth-child(3) { bottom: 16px; } .saldo-pila i:nth-child(4) { bottom: 24px; }
-.saldo-pila i:nth-child(5) { bottom: 32px; animation: pila-salta 2.6s ease-in-out infinite; }
-@keyframes pila-salta { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-16px) rotate(-8deg); } }
+.saldo-pila { position: absolute; left: 20px; top: 16px; width: 46px; height: 46px; filter: drop-shadow(0 0 10px #f2c94c66); }
+.saldo-pila i { position: absolute; left: 0; width: 46px; height: 14px; border-radius: 50%; background: radial-gradient(ellipse at 50% 35%, #fff6c8, #f6c443 50%, #a8740c); box-shadow: inset 0 -3px 0 #8a5a08, 0 2px 4px #0008; }
+.saldo-pila i:nth-child(1) { bottom: 0; } .saldo-pila i:nth-child(2) { bottom: 7px; } .saldo-pila i:nth-child(3) { bottom: 14px; } .saldo-pila i:nth-child(4) { bottom: 21px; }
+.saldo-pila i:nth-child(5) { bottom: 28px; }
 /* monedas que caen y chispas sobre la marquesina */
 .marq-lluvia u { position: absolute; z-index: 1; top: -30px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6c8, #f6c443 45%, #b07a0e); box-shadow: inset 0 0 0 3px #8a5a08, inset 0 0 0 5px #ffe9a0; animation: marq-cae 5s linear infinite; pointer-events: none; }
 .marq-lluvia u:nth-child(1) { left: 44%; } .marq-lluvia u:nth-child(2) { left: 52%; animation-delay: -1.2s; animation-duration: 6s; } .marq-lluvia u:nth-child(3) { left: 60%; animation-delay: -2.6s; }
@@ -403,7 +402,7 @@ body.casino-full { overflow: hidden; }
   .marq-poster { object-position: 62% 0; opacity: .55; }
   .saldo-oro { justify-self: stretch; text-align: left; }
   .saldo-oro .saldo-btns { justify-content: flex-start; }
-  .saldo-pila { left: auto; right: 14px; top: -22px; }
+  .saldo-pila { left: auto; right: 20px; }
   .btn-oro { font-size: 22px; padding: 13px 26px; }
   .marq-lluvia u:nth-child(n+7) { display: none; }
   .salon-epico .mesa-card { min-height: 270px; padding: 20px; }
