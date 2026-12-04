@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
   <link rel="stylesheet" href="/css/style.css">
-  <link rel="stylesheet" href="/css/fichas.css?v=2">
+  <link rel="stylesheet" href="/css/fichas.css?v=3">
 <script src="/comun/activo.js" defer></script>
 </head>
 <body class="pagina-fichas">
@@ -50,8 +50,8 @@
             <button type="button" data-monto="1000">$ 1.000</button><button type="button" data-monto="2500" class="on">$ 2.500</button><button type="button" data-monto="5000">$ 5.000</button>
             <label class="fd-otro"><span>$</span><input type="number" inputmode="numeric" min="500" step="100" placeholder="Otro" data-otro aria-label="Otro monto en pesos"></label>
           </div>
-          <button type="button" class="fd-boton" data-donar-ir>Donar <span data-donar-monto>$ 2.500</span></button>
-          <small class="fd-nota">No da fichas: es un aporte para que el club siga creciendo. Quienes donan con su cuenta quedan anotados para las recompensas.</small>
+          <button type="button" class="fd-boton" data-donar-ir>Donar <span data-donar-monto>$ 2.500</span><em class="fd-fichas" data-donar-fichas>+87.500 fichas</em></button>
+          <small class="fd-nota" data-donar-nota>Donar también te carga fichas: <b>cada $ 1.000 son 35.000 fichas</b> (con $ 1.500, 52.500), con cualquier monto. Las compras de packs también suman a la meta.</small>
         </div>
       </section>
       <p class="fi-letra">Las fichas sirven para el casino de Dobro y la tienda de skins. Son para jugar en cadalado: no tienen valor en dinero, no se cambian por plata ni se devuelven. La compra es solo para mayores de 18. El pago lo procesa Mercado Pago y las fichas llegan a tu cuenta apenas se aprueba.</p>
@@ -59,6 +59,6 @@
     </div>
   </main>
   <div class="fi-modal" data-modal hidden></div>
-  <script type="module" src="/js/fichas.js?v=2"></script>
+  <script type="module" src="/js/fichas.js?v=3"></script>
 </body>
 </html>
