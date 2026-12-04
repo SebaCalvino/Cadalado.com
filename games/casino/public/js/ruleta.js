@@ -130,7 +130,11 @@ export function montarRuleta(zona, h) {
       <aside class="ru-lado" data-lado>
         <div class="ru-rueda2d"><div class="rueda-caja"><div class="rueda" data-rueda>${ruedaSvg()}</div></div></div>
         <div class="mesa-gente" data-gente-mesa></div>
-        <div class="bots-mesa"><span class="etq">Bots</span><button class="btn btn-chico" data-bot="bot-agregar">+ Sumar</button><button class="btn btn-chico" data-bot="bot-sacar">Sacar</button></div>
+        <div class="bots-mesa" role="group" aria-label="Bots en la mesa">
+          <button class="bm-btn menos" data-bot="bot-sacar" aria-label="Sacar un bot" title="Sacar un bot"><span>−</span></button>
+          <div class="bm-cuenta"><small>Bots en la mesa</small><b data-bots-n>0</b><i class="bm-puntos" data-bots-puntos></i></div>
+          <button class="bm-btn mas" data-bot="bot-agregar" aria-label="Sumar un bot" title="Sumar un bot"><span>+</span></button>
+        </div>
         <div data-desafio></div>
       </aside>
       <div class="banner" data-banner><span class="etq" data-banner-t></span><b data-banner-b></b></div>
@@ -246,14 +250,24 @@ export function montarRuleta(zona, h) {
 
   // la gente en la mesa (personas y bots) con su avatar y un globito cuando hablan
   const avs = new Map();
+  function pintarBots(e) {
+    const n = (e.bots || []).length, max = e.maxBots || 9;
+    $('[data-bots-n]').textContent = n;
+    $('[data-bots-puntos]').innerHTML = Array.from({ length: max }, (_, i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('');
+    $('[data-bot="bot-sacar"]').disabled = !n;
+    $('[data-bot="bot-agregar"]').disabled = n >= max;
+  }
   function pintarGente(e) {
     const lista = [...e.jugadores.filter((j) => j.online).map((j) => ({ id: j.id, nombre: j.nombre, bot: false })), ...(e.bots || []).map((b) => ({ id: b.id, nombre: b.nombre, bot: true }))];
     mesa.gente(lista.map((x) => ({ ...x, yo: x.id === e.yo })), { look: (id) => h.lookDe?.(id), color: (id) => h.colorDe(id) });
+    pintarBots(e);
+    // abajo solo las personas: los bots ya se ven sentados en la mesa 3D
     const el = $('[data-gente-mesa]');
-    const firma = lista.map((x) => x.id).join();
+    const personas = lista.filter((x) => !x.bot);
+    const firma = personas.map((x) => x.id).join();
     if (el.dataset.firma === firma) return;
     el.dataset.firma = firma;
-    el.innerHTML = lista.map((x) => {
+    el.innerHTML = personas.map((x) => {
       if (!avs.has(x.id)) avs.set(x.id, avatarSvg(x.bot ? lookDeNombre(x.nombre) : h.lookDe?.(x.id) || lookDeId(x.id, h.colorDe(x.id)), { titulo: x.nombre }));
       return `<div class="persona-mesa" data-quien="${x.id}" data-nombre="${h.esc(x.nombre)}"><span class="av">${avs.get(x.id)}</span><small>${h.esc(x.nombre)}</small><span class="globo-mesa"></span></div>`;
     }).join('');

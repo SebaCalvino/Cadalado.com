@@ -195,6 +195,15 @@ test('bots: apuestan en la ruleta, juegan solos al blackjack y hablan en el chat
   assert.equal(v.estado.apuestas.length, 2, 'los bots ya apostaron');
   assert.ok(v.eventos.some((e) => e.k === 'chat' && e.bot), 'saludan en el chat');
   assert.equal(v.saldo, 8000, 'los bots no tocan mis fichas');
+  // se pueden sumar más de 4, hasta 9 (una silla queda para la gente)
+  for (let i = 0; i < 9; i++) await accion(data.code, A, { t: 'bot-agregar' });
+  v = await ver(data.code, A);
+  assert.equal(v.estado.bots.length, 9);
+  assert.equal(v.estado.maxBots, 9);
+  assert.equal(new Set(v.estado.bots.map((b) => b.npc)).size, 9, 'todos distintos');
+  for (let i = 0; i < 7; i++) await accion(data.code, A, { t: 'bot-sacar' });
+  v = await ver(data.code, A);
+  assert.equal(v.estado.bots.length, 2);
   // blackjack: Ana se sienta, sienta un bot y juegan una mano entera
   const bj = (await req('POST', '/crear', { pid: 'pidBotsBJAA', nombre: 'Ana', opciones: { tipo: 'blackjack' } })).data.code;
   await accion(bj, A, { t: 'join', nombre: 'Ana' });
