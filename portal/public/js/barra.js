@@ -71,7 +71,6 @@ const TABS = [
   ['lobby', '/', 'Lobby'],
   ['casillero', '/personaje', 'Casillero'],
   ['tienda', '/tienda', 'Tienda'],
-  ['juegos', '/#juegos', 'Juegos'],
   ['podio', '/podio', 'Podio'],
   ['fichas', '/fichas', 'Fichas', 'moneda'],
 ];
