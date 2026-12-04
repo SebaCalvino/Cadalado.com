@@ -81,7 +81,7 @@ async function salon() {
         <span class="etq marq-etq">Fichas de mentira · emoción de verdad</span>
         <h1 class="titulo-oro">El casino <em>de Dobro.</em></h1>
         <p>Ruleta, blackjack y tragamonedas en mesas compartidas: todos apuestan al mismo tiempo, en la misma partida.</p>
-        <div class="marq-acc"><a class="btn-oro" href="/casino/mesa/RULETA" data-ir data-jugar-ya>Jugar ya</a><span class="marq-vivo" data-vivo><i></i> Buscando gente…</span></div>
+        <div class="marq-acc"><a class="btn-jugar-oro" href="/casino/mesa/RULETA" data-ir data-jugar-ya>Jugar ya</a><span class="marq-vivo" data-vivo><i></i> Buscando gente…</span></div>
       </div>
       <div class="saldo-grande saldo-oro">
         <span class="saldo-pila" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
@@ -269,15 +269,17 @@ function mesa(code) {
 
   const montarTipo = (tipo) => {
     $('[data-zona]').innerHTML = '';
-    if (tipo === 'blackjack') {
-      app.querySelector('.mesa').classList.add('mesa-bj');
+    if (tipo === 'blackjack' || tipo === 'ruleta') {
+      // blackjack y ruleta: la mesa ocupa toda la pantalla, sin scroll
+      app.querySelector('.mesa').classList.add(tipo === 'ruleta' ? 'mesa-ru' : 'mesa-bj');
       document.body.classList.add('casino-full');
       limpiar.push(() => document.body.classList.remove('casino-full'));
     } else limpiar.push(fondoMenu(app.querySelector('.mesa'), { dibujar: fondoCasino, etiqueta: 'Casino de Dobro' }));
     modulo = TIPO[tipo].montar($('[data-zona]'), helpers);
   };
   // Las mesas públicas tienen tipo conocido: la escena se dibuja desde el primer instante.
-  if (PUBLICAS.some((m) => m.code === code && m.tipo === 'blackjack')) montarTipo('blackjack');
+  const publica = PUBLICAS.find((m) => m.code === code && m.tipo !== 'slots');
+  if (publica) montarTipo(publica.tipo);
 
   $('[data-copiar]').onclick = async () => {
     try { await navigator.clipboard.writeText(location.href); } catch {}

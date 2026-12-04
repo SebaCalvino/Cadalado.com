@@ -334,10 +334,10 @@ body.casino-full { overflow: hidden; }
 @keyframes oro-tit { to { background-position: -250% 0; } }
 .marq-txt p { color: #f7e2c8; font-size: 18px; max-width: 520px; margin-top: 12px; text-shadow: 0 2px 8px #000; }
 .marq-acc { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 22px; }
-.btn-oro { position: relative; display: inline-flex; align-items: center; padding: 15px 34px; border-radius: 14px; font: 900 26px/1 var(--titulo); letter-spacing: .06em; text-transform: uppercase; color: #2a1400; text-decoration: none; background: linear-gradient(180deg, #fff3b0, #f2c94c 45%, #b07a0e); box-shadow: 0 6px 0 #6b4606, 0 12px 30px #000a, 0 0 30px #f2c94c88; animation: oro-late-btn 1.6s ease-in-out infinite; overflow: hidden; }
-.btn-oro::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, #ffffffcc 50%, transparent 65%) -150% 0 / 250% 100% no-repeat; animation: oro-pasa-btn 2.4s ease-in-out infinite; }
-.btn-oro:hover { transform: translateY(-2px); }
-.btn-oro:active { transform: translateY(4px); box-shadow: 0 2px 0 #6b4606, 0 6px 16px #000a; }
+.btn-jugar-oro { position: relative; display: inline-flex; align-items: center; padding: 15px 34px; border-radius: 14px; font: 900 26px/1 var(--titulo); letter-spacing: .06em; text-transform: uppercase; color: #2a1400; text-decoration: none; background: linear-gradient(180deg, #fff3b0, #f2c94c 45%, #b07a0e); box-shadow: 0 6px 0 #6b4606, 0 12px 30px #000a, 0 0 30px #f2c94c88; animation: oro-late-btn 1.6s ease-in-out infinite; overflow: hidden; }
+.btn-jugar-oro::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, #ffffffcc 50%, transparent 65%) -150% 0 / 250% 100% no-repeat; animation: oro-pasa-btn 2.4s ease-in-out infinite; }
+.btn-jugar-oro:hover { transform: translateY(-2px); }
+.btn-jugar-oro:active { transform: translateY(4px); box-shadow: 0 2px 0 #6b4606, 0 6px 16px #000a; }
 @keyframes oro-late-btn { 50% { box-shadow: 0 6px 0 #6b4606, 0 12px 30px #000a, 0 0 54px #ffd24acc; } }
 @keyframes oro-pasa-btn { 0%, 40% { background-position: 150% 0; } 100% { background-position: -150% 0; } }
 .marq-vivo { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: #000a; box-shadow: inset 0 0 0 1px #ffffff33; color: #fff; font: 700 13px var(--mono); }
@@ -403,7 +403,7 @@ body.casino-full { overflow: hidden; }
   .saldo-oro { justify-self: stretch; text-align: left; }
   .saldo-oro .saldo-btns { justify-content: flex-start; }
   .saldo-pila { left: auto; right: 20px; }
-  .btn-oro { font-size: 22px; padding: 13px 26px; }
+  .btn-jugar-oro { font-size: 22px; padding: 13px 26px; }
   .marq-lluvia u:nth-child(n+7) { display: none; }
   .salon-epico .mesa-card { min-height: 270px; padding: 20px; }
   .salon-epico .mesa-card .arte { height: 130px; }
@@ -411,6 +411,75 @@ body.casino-full { overflow: hidden; }
   .marq-etq { letter-spacing: .18em; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .marq-poster, .marq-luces b, .titulo-oro em, .btn-oro, .btn-oro::after, .marq-lluvia u, .marq-chispas b, .cinta-oro div, .salon-epico .mesa-card, .salon-epico .mesa-card::after, .mc-top, .arte-ruleta svg, .arte-blackjack > div, .arte-slots > div, .arte-slots span, .saldo-pila i, .marq-vivo i { animation: none; }
+  .marq-poster, .marq-luces b, .titulo-oro em, .btn-jugar-oro, .btn-jugar-oro::after, .marq-lluvia u, .marq-chispas b, .cinta-oro div, .salon-epico .mesa-card, .salon-epico .mesa-card::after, .mc-top, .arte-ruleta svg, .arte-blackjack > div, .arte-slots > div, .arte-slots span, .saldo-pila i, .marq-vivo i { animation: none; }
   .marq-lluvia { display: none; }
+}
+
+/* ---------- ruleta a pantalla completa: la mesa 3D grande, abajo el paño y al costado la rueda 2D y la charla ---------- */
+.mesa-ru { position: fixed; inset: 56px 0 0 0; padding: 0; max-width: none; margin: 0; }
+.mesa-ru .mesa-cuerpo { display: block; height: 100%; }
+.mesa-ru [data-zona] { height: 100%; }
+/* de la barra de arriba quedan solo volver, el estado de la ronda y tus fichas, encima de la mesa */
+.mesa-ru .mesa-top { position: absolute; z-index: 6; top: 10px; left: 12px; right: 332px; margin: 0; padding: 0; gap: 8px; pointer-events: none; }
+.mesa-ru .mesa-top > * { pointer-events: auto; }
+.mesa-ru .mesa-top h1, .mesa-ru .mesa-top .gente, .mesa-ru .mesa-top [data-copiar] { display: none; }
+.mesa-ru .mesa-top .btn-borde { background: rgba(15,10,8,.72); backdrop-filter: blur(6px); }
+.mesa-ru .mesa-top .estado-mesa { backdrop-filter: blur(6px); background: rgba(15,10,8,.72); }
+.mesa-ru .mesa-top .estado-mesa.abierta { background: rgba(30,50,10,.8); }
+.mesa-ru .mesa-top .saldo { font-size: 20px; padding: 8px 16px; background: rgba(42,36,16,.9); box-shadow: inset 0 0 0 2px rgba(242,201,76,.6), 0 0 20px #f2c94c44; }
+.ru-mesa { position: relative; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: minmax(0, 1fr) auto; background: #120d0a; }
+.ru-mesa:fullscreen { height: 100vh; }
+.ru-escena { grid-column: 1; grid-row: 1; position: relative; height: auto; min-height: 0; border-radius: 0; }
+.ru-escena .ru3d-hist { top: 56px; }
+.ru-escena .ru3d-res { top: 60px; }
+.ru-escena .bj3d-full { top: auto; bottom: 10px; right: 10px; }
+.ru-abajo { grid-column: 1; grid-row: 2; padding: 0 14px 12px; background: linear-gradient(180deg, #0b3d24, #072a18); box-shadow: inset 0 3px 0 #d4a21a55; }
+.ru-abajo .reloj-mesa { margin: 0 -14px 10px; border-radius: 0; height: 5px; }
+.ru-abajo-fila { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 16px; align-items: center; }
+.ru-abajo .tablero { grid-template-rows: repeat(3, 40px) 34px 34px; }
+.ru-controles { display: grid; gap: 10px; justify-items: start; }
+.ru-controles .selector-fichas { gap: 8px; }
+.ru-controles .selector-fichas { flex-wrap: nowrap; gap: 5px; }
+.ru-controles .selector-fichas .ficha { width: 40px; height: 40px; font-size: 11px; }
+.ru-botones { display: flex; gap: 6px; flex-wrap: wrap; }
+.ru-ayuda { color: rgba(255,255,255,.7); font-size: 11px; line-height: 1.5; }
+.ru-ayuda b { color: #fff; }
+.ru-lado { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 12px; background: linear-gradient(180deg, #1c120d, #120b08); box-shadow: inset 2px 0 0 #d4a21a55; overflow: hidden; }
+.ru-rueda2d { flex: none; display: grid; place-items: center; padding: 8px 0 4px; }
+.ru-rueda2d .rueda-caja { width: min(230px, 100%, 27vh); max-width: 230px; }
+.ru-lado .mesa-gente { margin: 0; flex: none; }
+.ru-lado .bots-mesa { flex: none; margin: 0; }
+.ru-lado [data-desafio]:empty { display: none; }
+/* el desafío, más chico en la columna */
+.ru-lado .desafio { margin: 0; padding: 8px 10px; flex: none; }
+.ru-lado .desafio .d-tit span { display: none; }
+.ru-lado .desafio .d-fila { margin-top: 6px; }
+.ru-lado .desafio .btn { padding: 6px 10px; font-size: 13px; }
+.ru-lado .chat form { padding-right: 50px; } /* el botón del menú (Esc) queda abajo a la derecha */
+.ru-lado .mesa-gente .persona-mesa { transform: scale(.86); margin: -3px; }
+.ru-lado .chat { flex: 1; min-height: 110px; height: auto; margin: 0; display: flex; flex-direction: column; background: rgba(0,0,0,.25); }
+.ru-lado .chat .chat-log { flex: 1; min-height: 0; }
+.ru-mesa .banner { top: 38%; left: calc(50% - 160px); }
+@media (max-width: 1100px) {
+  .ru-mesa { grid-template-columns: minmax(0, 1fr) 260px; }
+  .mesa-ru .mesa-top { right: 272px; }
+  .ru-abajo-fila { grid-template-columns: 1fr; gap: 8px; }
+  .ru-controles { grid-template-columns: auto 1fr; align-items: center; }
+  .ru-ayuda { display: none; }
+  .ru-rueda2d .rueda-caja { width: 190px; }
+}
+/* en el celular no entra todo a la vez: la mesa arriba, el paño y después la rueda, la gente y la charla */
+@media (max-width: 760px) {
+  body.casino-full:has(.mesa-ru) { overflow: auto; }
+  .mesa-ru { position: static; padding: 0; }
+  .mesa-ru .mesa-top { position: sticky; top: 56px; left: 0; right: 0; padding: 8px 10px; background: rgba(15,10,8,.85); backdrop-filter: blur(6px); }
+  .ru-mesa { display: block; height: auto; }
+  .ru-escena { height: 46vh; min-height: 260px; }
+  .ru-escena .ru3d-hist { top: 10px; }
+  .ru-escena .ru3d-res { top: 14px; }
+  .ru-abajo { padding: 0 8px 10px; }
+  .ru-lado { padding: 10px; overflow: visible; }
+  .ru-rueda2d .rueda-caja { width: 200px; }
+  .ru-lado .chat { height: 300px; }
+  .ru-mesa .banner { left: 50%; }
 }
