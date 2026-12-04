@@ -17,6 +17,10 @@ const CSS = `
 .nb-tabs a[href="/podio"]:not(.on)>span{background:linear-gradient(90deg,#ffd75e,#fff6c9,#ffb020,#ffd75e);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:nb-oro 3s linear infinite}
 .nb-tabs a[href="/podio"].on{background:linear-gradient(90deg,#ffd75e,#ffb020);box-shadow:0 0 22px rgba(255,190,40,.5)}
 @keyframes nb-oro{to{background-position:-250% 0}}
+.nb-tabs a[href="/fichas"]>span{display:inline-flex;align-items:center;gap:7px}
+.nb-tabs a[href="/fichas"]>span::before{content:'';width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#f2c94c 45%,#b8860b);box-shadow:inset 0 0 0 2px #fff6c955,0 0 10px #f2c94c88}
+.nb-tabs a[href="/fichas"]:not(.on){color:#7fe0a0}
+.nb-tabs a[href="/fichas"].on{background:linear-gradient(90deg,#5fe08a,#c5f04a);box-shadow:0 0 22px rgba(95,224,138,.45)}
 .nb-der{margin-left:auto;display:flex;align-items:center;gap:10px}
 .nb-salas{display:flex;align-items:center;gap:8px;font:600 12px/1 'JetBrains Mono',monospace;color:#b9bfae;margin-right:4px;padding:8px 10px;border-radius:10px;border:1px solid transparent;background:none;cursor:pointer}
 .nb-salas:hover{border-color:#c5f04a66;color:#c5f04a}
@@ -48,6 +52,7 @@ const CSS = `
 .nb-menu a:hover,.nb-menu button:hover{background:#262b22;color:#c5f04a}
 .nb-menu svg{width:18px;height:18px;flex:none;opacity:.85}
 .nb-ham{display:none;align-items:center;background:none;border:0;color:#f4f1ea;padding:8px;cursor:pointer}
+@media (max-width:1240px) and (min-width:981px){.nb{gap:8px;padding:0 14px}.nb-tabs a{padding:0 10px;letter-spacing:.05em;font-size:15px}.nb-marca span{display:none}.nb-salas span{display:none}}
 @media (max-width:980px){
   .nb{padding:0 12px;gap:8px;height:58px}
   .nb-ham{display:flex}
@@ -79,6 +84,7 @@ const TABS = [
   ['casillero', '/personaje', 'Casillero'],
   ['tienda', '/tienda', 'Tienda'],
   ['podio', '/podio', 'Podio'],
+  ['fichas', '/fichas', 'Fichas'],
 ];
 
 // Arma la barra en el lugar marcado con [data-barra] (o #cabecera). `activo`: la pestaña de esta página.
@@ -90,7 +96,7 @@ export function montarBarra({ activo = null, fija = true } = {}) {
     document.head.append(st);
   }
   const ruta = location.pathname.replace(/\/$/, '') || '/';
-  activo ??= ruta === '/' ? 'lobby' : ruta === '/personaje' ? 'casillero' : ruta === '/tienda' ? 'tienda' : ruta === '/podio' ? 'podio' : '';
+  activo ??= ruta === '/' ? 'lobby' : ruta === '/personaje' ? 'casillero' : ruta === '/tienda' ? 'tienda' : ruta === '/podio' ? 'podio' : ruta === '/fichas' ? 'fichas' : '';
   const lugar = document.querySelector('[data-barra]') || document.querySelector('#cabecera');
   if (!lugar) return null;
   const nb = document.createElement('header');
