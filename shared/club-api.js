@@ -129,8 +129,9 @@ export async function handle(request) {
       try {
         if (ruta === '/pagos/packs' && metodo === 'GET') {
           const u = await c.usuarioActual(request);
-          return json({ ...pagos.packs(), cuenta: !!u, compras: await pagos.compras(u) });
+          return json({ ...pagos.packs(), cuenta: !!u, compras: await pagos.compras(u), donar: await pagos.donaciones() });
         }
+        if (ruta === '/pagos/donar' && metodo === 'POST') return json(await pagos.donar(request, await c.usuarioActual(request), body.monto));
         if (ruta === '/pagos/crear' && metodo === 'POST') return json(await pagos.crear(request, await c.usuarioActual(request), String(body.pack || '')));
         if (ruta === '/pagos/confirmar' && metodo === 'POST') return json(await pagos.acreditar(body.pago));
         if (ruta === '/pagos/aviso') {

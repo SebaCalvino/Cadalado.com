@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
   <link rel="stylesheet" href="/css/style.css">
-  <link rel="stylesheet" href="/css/tienda.css?v=10">
+  <link rel="stylesheet" href="/css/tienda.css?v=11">
 <link rel="stylesheet" href="/comun/animaciones.css"><script src="/comun/animar.js"></script></head>
 <body class="pagina-tienda">
   <div id="cabecera"></div>
@@ -42,9 +42,14 @@
           <div class="ti-diarios-grilla" data-diarias><div class="cargando"></div><div class="cargando"></div><div class="cargando"></div><div class="cargando"></div></div>
         </section>
       </div>
+      <section class="ti-bloque ti-packs" data-packs-tienda aria-labelledby="ti-packs-titulo">
+        <h2 id="ti-packs-titulo">Comprar fichas <small>con Mercado Pago · los packs grandes traen bonificación</small></h2>
+        <div class="ti-packs-grilla" data-packs-grilla></div>
+        <a class="ti-packs-donar" href="/fichas">¿Querés bancar el club? <b>Doná</b> y ayudanos a llegar a las +20 skins nuevas →</a>
+      </section>
     </div>
   </main>
   <div class="ti-modal" data-modal hidden></div>
-  <script type="module" src="/js/tienda.js"></script>
+  <script type="module" src="/js/tienda.js?v=2"></script>
 </body>
 </html>

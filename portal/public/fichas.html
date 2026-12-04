@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
   <link rel="stylesheet" href="/css/style.css">
-  <link rel="stylesheet" href="/css/fichas.css?v=1">
+  <link rel="stylesheet" href="/css/fichas.css?v=2">
 <script src="/comun/activo.js" defer></script>
 </head>
 <body class="pagina-fichas">
@@ -30,11 +30,35 @@
       <div class="fi-packs" data-packs>
         <div class="fi-pack cargando"></div><div class="fi-pack cargando"></div><div class="fi-pack cargando"></div><div class="fi-pack cargando"></div>
       </div>
+      <section class="fi-donar" data-donar aria-labelledby="fd-titulo">
+        <div class="fd-izq">
+          <span class="fd-etq">Donar</span>
+          <h2 id="fd-titulo">Bancá el club</h2>
+          <ul class="fd-usos">
+            <li><i>🖥</i><span><b>Las suscripciones mensuales</b> que trae la página: servidores, base de datos y dominio.</span></li>
+            <li><i>✦</i><span><b>La IA de los modelos 3D.</b> Si llegamos a la meta de <b>$ 30.000</b> salen <b>+20 skins nuevas</b> de lo que ustedes quieran.</span></li>
+            <li><i>☁</i><span><b>Cloudflare</b>, para que el sitio ande rápido y no se caiga.</span></li>
+            <li><i>+</i><span><b>Y más:</b> juegos nuevos, mejoras y premios para el podio.</span></li>
+          </ul>
+        </div>
+        <div class="fd-der">
+          <div class="fd-meta">
+            <div class="fd-cifras"><b data-juntado>$ 0</b><span>de $ 30.000</span><small data-donantes></small></div>
+            <div class="fd-barra" role="progressbar" aria-label="Meta de donaciones" aria-valuemin="0" aria-valuemax="30000" data-meta-barra><i data-meta-relleno></i><em>+20 skins</em></div>
+          </div>
+          <div class="fd-montos" role="group" aria-label="Monto a donar">
+            <button type="button" data-monto="1000">$ 1.000</button><button type="button" data-monto="2500" class="on">$ 2.500</button><button type="button" data-monto="5000">$ 5.000</button>
+            <label class="fd-otro"><span>$</span><input type="number" inputmode="numeric" min="500" step="100" placeholder="Otro" data-otro aria-label="Otro monto en pesos"></label>
+          </div>
+          <button type="button" class="fd-boton" data-donar-ir>Donar <span data-donar-monto>$ 2.500</span></button>
+          <small class="fd-nota">No da fichas: es un aporte para que el club siga creciendo. Quienes donan con su cuenta quedan anotados para las recompensas.</small>
+        </div>
+      </section>
       <p class="fi-letra">Las fichas sirven para el casino de Dobro y la tienda de skins. Son para jugar en cadalado: no se cambian por plata ni se devuelven. El pago lo procesa Mercado Pago y las fichas llegan a tu cuenta apenas se aprueba.</p>
       <section class="fi-compras" data-compras hidden></section>
     </div>
   </main>
   <div class="fi-modal" data-modal hidden></div>
-  <script type="module" src="/js/fichas.js?v=1"></script>
+  <script type="module" src="/js/fichas.js?v=2"></script>
 </body>
 </html>

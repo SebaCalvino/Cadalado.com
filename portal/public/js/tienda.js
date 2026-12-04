@@ -5,6 +5,7 @@ import { limpiarLook, LOOK_BASE } from '/comun/look.js';
 import { pid } from '/comun/sala.js';
 import { iniciarPagina, api, yo, esc, toast } from './comun.js';
 import { montarCofre, cofreSvg } from './cofre-diario.js';
+import { pila } from './pila-fichas.js';
 // confirmaciones con el estilo del sitio (no el cartel del navegador)
 const pregunta = async (texto) => (await import('/comun/confirmar.js')).confirmar({ titulo: texto, si: 'Sí', peligro: /borrar|eliminar|quitar|denunciar/i.test(texto) });
 
@@ -326,3 +327,25 @@ document.addEventListener('click', async (e) => {
 });
 
 cargar();
+
+// ---------------------------------------------------------------- abajo de todo: los packs de fichas (Mercado Pago)
+(async () => {
+  const grilla = document.querySelector('[data-packs-grilla]');
+  if (!grilla) return;
+  let d;
+  try { d = await api('/api/club/pagos/packs'); } catch { grilla.closest('section').hidden = true; return; }
+  const fmtN = (n) => Number(n || 0).toLocaleString('es-AR');
+  grilla.innerHTML = d.packs.map((p, i) => `
+    <button class="ti-pack n${i}" data-pack-tienda="${esc(p.id)}" ${d.habilitado ? '' : 'disabled'}>
+      ${p.extra ? `<span class="ti-pack-bono">+${p.extra} %</span>` : ''}
+      <span class="ti-pack-arte">${pila(i)}</span>
+      <b>${fmtN(p.fichas)}</b><small>fichas</small>
+      <span class="ti-pack-precio">${d.habilitado ? `$ ${fmtN(p.pesos)}` : 'Muy pronto'}</span>
+    </button>`).join('');
+  grilla.querySelectorAll('[data-pack-tienda]').forEach((b) => (b.onclick = async () => {
+    if (!d.cuenta) { location.href = '/entrar?volver=/fichas'; return; }
+    b.classList.add('yendo');
+    try { location.href = (await api('/api/club/pagos/crear', { pack: b.dataset.packTienda })).url; }
+    catch (e) { b.classList.remove('yendo'); toast(e.message, true); }
+  }));
+})();
