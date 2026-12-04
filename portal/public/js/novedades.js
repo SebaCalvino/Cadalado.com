@@ -57,7 +57,7 @@ let NOVEDADES = [
     id: 'dobro-regala', etiqueta: 'Casino', color: '#f2c94c',
     titulo: 'Dobro regala fichas',
     puntos: ['5.000 fichas gratis todos los días', 'Si te quedás seco, la casa te deja en 5.000', 'Más premio por jugar: 1.500 si ganás'],
-    imagenes: ['/img/casino-poster.webp?v=4'], accion: { texto: 'Ir al casino', href: '/casino/' },
+    imagenes: ['/img/casino-poster.webp?v=5'], accion: { texto: 'Ir al casino', href: '/casino/' },
   },
 
 ];

@@ -50,19 +50,24 @@ export async function montarLobby(raiz) {
   };
   elegir(modo, true);
   // pantalla de elegir juego (se abre con JUGAR o con "Cambiar")
+  // adornos de la carta dorada del casino: borde que gira, brillo que pasa, chispas y fichas que caen
+  const ORO = `<span class="oro-brillo" aria-hidden="true"></span>
+    <span class="oro-chispas" aria-hidden="true">${'<b></b>'.repeat(14)}</span><span class="oro-fichas" aria-hidden="true">${'<u></u>'.repeat(10)}</span>
+    <span class="oro-cinta">★ Destacado · Jugá por fichas ★</span>`;
   let pantalla = null;
   const cerrarElegir = () => { pantalla?.remove(); pantalla = null; };
   function abrirElegir() {
     if (pantalla) return;
     if (sigoAlLider()) { toast('El líder elige el juego para toda la lobby.'); return; }
     const n = grupoApi?.grupo?.miembros.length || 1;
-    const orden = JUEGOS.map((j, i) => i).filter((i) => JUEGOS[i].estado === 'disponible');
+    // el casino de Dobro va primero y ocupa el lugar de cuatro (la carta dorada)
+    const orden = JUEGOS.map((j, i) => i).filter((i) => JUEGOS[i].estado === 'disponible').sort((a, b) => (JUEGOS[b].id === 'casino') - (JUEGOS[a].id === 'casino'));
     pantalla = document.createElement('div');
     pantalla.className = 'lb-elegir';
     pantalla.innerHTML = `<div class="lb-elegir-c" role="dialog" aria-modal="true" aria-label="Elegí el juego">
       <header><div><small>${n > 1 ? `Tu lobby · ${n} personas` : 'Jugás solo o armás sala'}</small><h2>¿A qué jugamos?</h2></div><button class="lb-elegir-x" data-x aria-label="Cerrar">×</button></header>
       <div class="lb-elegir-g">${orden.map((i, k) => { const j = JUEGOS[i]; const r = RENDIMIENTO[j.rendimiento]; return `<button class="lb-carta solo-portada ${i === modo ? 'on' : ''} ${j.id === 'casino' ? 'oro' : ''}" data-carta="${i}" style="--c:${j.color};--k:${k}" aria-label="${esc(j.nombre)}" title="${esc(j.nombre)}${r ? ' · ' + esc(r.texto) : ''}">
-        <span class="lb-carta-img"><img src="${j.poster || j.captura}" alt="${esc(j.nombre)}" loading="lazy">${conteo[j.id] ? `<i>${conteo[j.id]} ${conteo[j.id] === 1 ? 'sala abierta' : 'salas abiertas'}</i>` : ''}${j.nuevo ? '<em>Nuevo</em>' : ''}</span>
+        <span class="lb-carta-img"><img src="${j.poster || j.captura}" alt="${esc(j.nombre)}" loading="lazy">${j.id === 'casino' ? ORO : ''}${conteo[j.id] ? `<i>${conteo[j.id]} ${conteo[j.id] === 1 ? 'sala abierta' : 'salas abiertas'}</i>` : ''}${j.nuevo ? '<em>Nuevo</em>' : ''}</span>
         </button>`; }).join('')}</div></div>`;
     document.body.append(pantalla);
     pantalla.addEventListener('click', (e) => {
