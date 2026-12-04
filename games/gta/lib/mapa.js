@@ -1,4 +1,4 @@
-// El mundo de GTA Gays City: lo comparten el servidor (peatones, policía, misiones) y el cliente (dibujo,
+// El mundo de Ferchus City 6: lo comparten el servidor (peatones, policía, misiones) y el cliente (dibujo,
 // física de autos y personajes). Todo sale de una semilla fija, así cada navegador arma la misma ciudad.
 // Ejes: x hacia el este, z hacia el sur. Metros.
 

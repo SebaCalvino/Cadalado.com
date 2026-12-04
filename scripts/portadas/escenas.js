@@ -94,6 +94,7 @@ function tragamonedas(L, e, x, z, ry, color, esc = 1, simbolo = '7') {
   return m;
 }
 
+let perroFC = null; // el perro de la pantalla de carga de Ferchus (para atarle la correa)
 export const ESCENAS = {
   // ================================================================ EL ESCAPE DE JEFFREY
   despacho: {
@@ -954,5 +955,136 @@ export const ESCENAS = {
     luces(L, e) { L.luz(e, 'hemi', '#fff', 1.6, 0, 6, 0, { suelo: '#445' }); L.luz(e, 'dir', '#fff', 3, 0, 6, -6); },
     personajes: ['g-festeja', 'g-saluda', 'g-musculos', 'g-baila', 'g-pavoneo', 'g-habla'].flatMap((a, i) => [{ id: 'dobro', x: -6.2 + i * 2.5, y: 0, z: 0, esc: 1.1, anim: a, t: 0.5 }, { id: 'dobro', x: -6.2 + i * 2.5, y: 0, z: 4, esc: 1.1, anim: a, t: 1.2 }]),
     textos: [],
+  },
+
+  // ================================================================ FERCHUS CITY 6: pantallas de carga
+  // Escenas propias de la ciudad del club (no copian ningún arte de otro juego).
+  // Vicky en la costanera al atardecer, sacándose una selfie con el celular.
+  'carga-vicky': {
+    fondo: 'linear-gradient(180deg,#2a0f5a 0%,#7a2a8a 30%,#ff5e8a 55%,#ffb25a 70%,#ffd38a 74%)',
+    exposicion: 1.15,
+    camara: { pos: [0, 1.05, -4.6], mira: [0, 1.15, 0], fov: 34 },
+    decor(c, W, Hh) {
+      const mar = 560;
+      // sol bajo y su brillo
+      brillo(c, 420, mar - 20, 520, 'rgba(255,190,90,.75)'); c.fillStyle = '#fff0b8'; c.beginPath(); c.arc(420, mar - 30, 70, 0, 7); c.fill();
+      // la ciudad del otro lado de la bahía, con el casino del club
+      const r = rnd(41); let x = 700;
+      while (x < W) { const w = 40 + r() * 70, h = 60 + Math.pow(r(), 1.5) * 230; c.fillStyle = '#3a1450'; c.fillRect(x, mar - h, w, h); c.fillStyle = 'rgba(255,220,140,.75)'; for (let y = mar - h + 10; y < mar - 8; y += 14) for (let wx = x + 6; wx < x + w - 6; wx += 12) if (r() < 0.35) c.fillRect(wx, y, 5, 4); x += w + 3; }
+      c.save(); c.translate(-210, 0); c.fillStyle = '#4a1660'; c.fillRect(960, mar - 120, 260, 120);
+      c.save(); c.shadowColor = '#ff3fd0'; c.shadowBlur = 28; c.strokeStyle = '#ff7ae0'; c.lineWidth = 5; c.strokeRect(970, mar - 112, 240, 60);
+      c.fillStyle = '#ffd84a'; c.font = '900 italic 34px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.fillText('CASINO', 1090, mar - 70);
+      c.beginPath(); c.moveTo(1060, mar - 122); c.lineTo(1070, mar - 146); c.lineTo(1080, mar - 128); c.lineTo(1090, mar - 152); c.lineTo(1100, mar - 128); c.lineTo(1110, mar - 146); c.lineTo(1120, mar - 122); c.closePath(); c.fill(); c.restore(); c.restore();
+      // el mar con reflejos
+      const gm = c.createLinearGradient(0, mar, 0, Hh); gm.addColorStop(0, '#ff8a7a'); gm.addColorStop(0.35, '#7a3a9a'); gm.addColorStop(1, '#1a1040'); c.fillStyle = gm; c.fillRect(0, mar, W, Hh - mar);
+      const q = rnd(12); for (let i = 0; i < 260; i++) { const y = mar + 4 + Math.pow(q(), 1.6) * 260, cx = 420 + (q() - 0.5) * (80 + (y - mar) * 1.4); c.fillStyle = q() < 0.6 ? 'rgba(255,230,160,.7)' : 'rgba(255,120,200,.5)'; c.fillRect(cx, y, 10 + q() * 40, 2); }
+      for (let i = 0; i < 120; i++) { const y = mar + 4 + q() * 120, cx = 720 + q() * 880; c.fillStyle = 'rgba(255,200,140,.35)'; c.fillRect(cx, y, 6 + q() * 22, 2); }
+      // palmeras en silueta
+      const palmera = (px, base, alto, inclina) => { c.save(); c.strokeStyle = '#1a0a2a'; c.lineWidth = 16; c.lineCap = 'round'; c.beginPath(); c.moveTo(px, base); c.quadraticCurveTo(px + inclina * 0.6, base - alto * 0.6, px + inclina, base - alto); c.stroke(); c.fillStyle = '#1a0a2a';
+        for (let k = 0; k < 8; k++) { const a = -Math.PI / 2 + (k - 3.5) * 0.42, tx = px + inclina, ty = base - alto; c.beginPath(); c.moveTo(tx, ty); c.quadraticCurveTo(tx + Math.cos(a) * 120, ty + Math.sin(a) * 60 - 30, tx + Math.cos(a) * 190, ty + Math.sin(a) * 40 + 70); c.quadraticCurveTo(tx + Math.cos(a) * 100, ty + Math.sin(a) * 40, tx, ty + 8); c.fill(); } c.restore(); };
+      palmera(70, 760, 560, 60); palmera(1540, 780, 600, -70); palmera(1430, 760, 420, -30);
+    },
+    luces(L, e) { L.luz(e, 'hemi', '#ffe0f0', 1.4, 0, 6, 0, { suelo: '#4a2a5a' }); L.luz(e, 'dir', '#ffb070', 3.2, -4, 3, 4); L.luz(e, 'dir', '#9a7aff', 1.2, 4, 4, -4); },
+    props(L, e) {
+      const { THREE: T } = L;
+      const tablas = L.tex(256, 256, (c, w, h) => { for (let k = 0; k < 8; k++) { c.fillStyle = ['#8a5a3a', '#7a4e32', '#94603e', '#6e4630'][k % 4]; c.fillRect(0, k * 32, w, 31); c.fillStyle = 'rgba(40,20,10,.6)'; c.fillRect(0, k * 32 + 30, w, 2); } });
+      tablas.wrapS = tablas.wrapT = T.RepeatWrapping; tablas.repeat.set(6, 6);
+      L.plano(e, 30, 14, new T.MeshStandardMaterial({ map: tablas, roughness: 0.6, color: '#ffe0d0' }), 0, 0, 3, -Math.PI / 2);
+      L.glow(e, '#ffb070', 6, -3, 0.2, 3, 0.35);
+      // baranda de la costanera atrás
+      const hierro = L.mat('#2a1a3a', { metalness: 0.6, roughness: 0.4 });
+      for (let x = -8; x <= 8; x += 1.6) L.cil(e, 0.04, 0.04, 1.0, hierro, x, 0.5, 2.2, 10);
+      L.caja(e, 18, 0.07, 0.07, hierro, 0, 1.0, 2.2); L.caja(e, 18, 0.05, 0.05, hierro, 0, 0.55, 2.2);
+    },
+    personajes: [{ id: 'vicky', x: 1.2, y: 0, z: 0, esc: 1.0, anim: 'g-tiktok', t: 0.15, rot: 0.5 }],
+    despues(L, e, personas) {
+      // el celular de la selfie, en la mano levantada
+      const p = personas[0]?.p; if (!p) return;
+      e.updateMatrixWorld(true);
+      const mi = p.manos?.izquierda, md = p.manos?.derecha, v1 = new L.THREE.Vector3(), v2 = new L.THREE.Vector3();
+      mi?.getWorldPosition(v1); md?.getWorldPosition(v2);
+      const mano = v1.y > v2.y ? mi : md; if (!mano) return;
+      const cel = new L.THREE.Group(); mano.add(cel);
+      const s = 1 / mano.getWorldScale(new L.THREE.Vector3()).x;
+      cel.scale.setScalar(s * 1.6);
+      L.caja(cel, 0.08, 0.15, 0.014, L.mat('#16161a', { metalness: 0.4, roughness: 0.3 }), 0, -0.06, -0.03);
+      L.caja(cel, 0.07, 0.13, 0.004, L.mat('#ff7ac8', { emissive: '#ff7ac8', emissiveIntensity: 0.8 }), 0, -0.06, -0.039);
+    },
+    textos: [],
+  },
+  // Ferchus pasea a su perro (un dogo blanco) por la vereda de la pizzería, visto desde abajo.
+  'carga-ferchus': {
+    fondo: 'linear-gradient(180deg,#3a8ad8 0%,#7ab8f0 38%,#ffd2a0 70%,#ffb27a 100%)',
+    exposicion: 1.12,
+    camara: { pos: [0.1, 0.62, -4.0], mira: [0.1, 1.15, 0], fov: 40 },
+    decor(c, W, Hh) {
+      // cables y postes de luz
+      c.strokeStyle = '#2a2230'; c.lineWidth = 3;
+      for (const [y0, y1] of [[120, 210], [150, 250], [180, 230]]) { c.beginPath(); c.moveTo(0, y0); c.quadraticCurveTo(W / 2, y1 + 60, W, y1); c.stroke(); }
+      c.fillStyle = '#2a2230'; c.fillRect(260, 60, 18, 840); c.fillRect(200, 110, 140, 10);
+      // edificios con la pizzería de Batata
+      c.fillStyle = '#c86a4a'; c.fillRect(520, 250, 620, 650); c.fillStyle = '#a8523a'; c.fillRect(520, 250, 620, 18);
+      c.fillStyle = '#e8d8b8'; c.fillRect(1140, 180, 460, 720); c.fillStyle = '#7a9ab8';
+      for (let y = 230; y < 640; y += 90) for (let x = 1170; x < 1580; x += 100) c.fillRect(x, y, 60, 56);
+      for (let y = 290; y < 440; y += 90) for (let x = 560; x < 1100; x += 110) { c.fillStyle = '#5a3a5a'; c.fillRect(x, y, 70, 60); c.fillStyle = 'rgba(255,220,150,.6)'; c.fillRect(x + 6, y + 6, 58, 48); }
+      c.save(); c.shadowColor = '#ff3a6a'; c.shadowBlur = 30; c.fillStyle = '#2a0a1a'; c.fillRect(600, 470, 460, 90);
+      c.strokeStyle = '#ff5a8a'; c.lineWidth = 5; c.strokeRect(606, 476, 448, 78);
+      c.fillStyle = '#fff2a0'; c.font = '900 italic 62px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.fillText('PIZZERÍA BATATA', 830, 536); c.restore();
+      // palmera
+      c.save(); c.strokeStyle = '#5a3a2a'; c.lineWidth = 22; c.beginPath(); c.moveTo(430, 900); c.quadraticCurveTo(410, 500, 470, 230); c.stroke(); c.fillStyle = '#2f7a3a';
+      for (let k = 0; k < 9; k++) { const a = -Math.PI / 2 + (k - 4) * 0.4; c.beginPath(); c.moveTo(470, 230); c.quadraticCurveTo(470 + Math.cos(a) * 140, 230 + Math.sin(a) * 70 - 30, 470 + Math.cos(a) * 220, 230 + Math.sin(a) * 40 + 80); c.quadraticCurveTo(470 + Math.cos(a) * 110, 230 + Math.sin(a) * 40, 470, 238); c.fill(); } c.restore();
+      brillo(c, 1300, 120, 380, 'rgba(255,240,200,.55)');
+    },
+    luces(L, e) { L.luz(e, 'hemi', '#ffffff', 1.5, 0, 6, 0, { suelo: '#6a5a50' }); L.luz(e, 'dir', '#ffe0b0', 3.4, -3, 5, -5); L.luz(e, 'dir', '#8ab8ff', 1.0, 4, 3, 3); },
+    props(L, e) {
+      const { THREE: T } = L;
+      const baldosas = L.tex(256, 256, (c, w, h) => { c.fillStyle = '#b8b0a8'; c.fillRect(0, 0, w, h); c.strokeStyle = '#8a827a'; c.lineWidth = 4; for (let k = 0; k <= 4; k++) { c.beginPath(); c.moveTo(k * 64, 0); c.lineTo(k * 64, h); c.stroke(); c.beginPath(); c.moveTo(0, k * 64); c.lineTo(w, k * 64); c.stroke(); } });
+      baldosas.wrapS = baldosas.wrapT = T.RepeatWrapping; baldosas.repeat.set(10, 6);
+      L.plano(e, 30, 14, new T.MeshStandardMaterial({ map: baldosas, roughness: 0.9 }), 0, 0, 3, -Math.PI / 2);
+      // el perro: un dogo blanco con una mancha negra en el ojo, ladrando hacia la izquierda
+      const perro = new T.Group(); L.colocar(perro, -0.55, 0, -0.75); perro.rotation.y = -0.35; perro.scale.setScalar(0.78); e.add(perro); perroFC = perro;
+      const blanco = L.mat('#f7f3ee', { roughness: 0.7 }), rosa = L.mat('#f2a2aa'), negro = L.mat('#151515'), boca = L.mat('#7a1a2a');
+      L.esfera(perro, 0.2, blanco, 0.04, 0.46, 0, 1.45, 0.92, 0.85);
+      L.esfera(perro, 0.19, blanco, -0.2, 0.5, 0, 1, 1.05, 0.95);
+      const cuello = L.cil(perro, 0.1, 0.13, 0.2, blanco, -0.32, 0.62, 0, 14); cuello.rotation.z = -0.7;
+      const cabeza = new T.Group(); L.colocar(cabeza, -0.42, 0.78, 0); cabeza.rotation.z = 0.25; perro.add(cabeza);
+      L.esfera(cabeza, 0.135, blanco, 0, 0, 0, 1.05, 0.95, 0.95);
+      L.esfera(cabeza, 0.085, blanco, -0.12, -0.035, 0, 1.35, 0.75, 0.85);
+      L.esfera(cabeza, 0.032, negro, -0.235, -0.005, 0);
+      L.esfera(cabeza, 0.06, boca, -0.13, -0.1, 0, 1.3, 0.5, 0.75);
+      L.esfera(cabeza, 0.045, negro, -0.03, 0.035, -0.08, 1.2, 1, 0.3);
+      for (const z of [-0.075, 0.075]) L.esfera(cabeza, 0.019, negro, -0.06, 0.045, z);
+      for (const z of [-0.08, 0.08]) { const oreja = new T.Mesh(new T.ConeGeometry(0.045, 0.1, 6), rosa); L.colocar(oreja, 0.04, 0.13, z); oreja.rotation.z = 0.3; cabeza.add(oreja); }
+      for (const [x, z] of [[-0.2, -0.09], [-0.2, 0.09], [0.2, -0.09], [0.2, 0.09]]) { L.cil(perro, 0.05, 0.045, 0.32, blanco, x, 0.17, z, 12); L.esfera(perro, 0.055, blanco, x - 0.02, 0.03, z, 1.3, 0.7, 1); }
+      const cola = L.cil(perro, 0.02, 0.035, 0.24, blanco, 0.3, 0.6, 0, 10); cola.rotation.z = 0.8;
+      const collar = new T.Mesh(new T.TorusGeometry(0.105, 0.022, 8, 20), L.mat('#d81e2a')); L.colocar(collar, -0.33, 0.64, 0); collar.rotation.y = Math.PI / 2; collar.rotation.x = 0.75; perro.add(collar);
+    },
+    personajes: [{ id: 'ferchus', x: 0.85, y: 0, z: 0.1, esc: 1.0, anim: 'camina', t: 0.42, rot: 0.75 }],
+    despues(L, e, personas) {
+      // la correa: del collar a la mano de Ferchus
+      const { THREE: T } = L; e.updateMatrixWorld(true);
+      const mano = personas[0]?.p?.manos?.izquierda || personas[0]?.p?.manos?.derecha;
+      const a = new T.Vector3(); perroFC.children.find((o) => o.geometry?.type === 'TorusGeometry')?.getWorldPosition(a);
+      const b = new T.Vector3(); if (mano) mano.getWorldPosition(b); else b.set(-0.6, 0.9, 0.1);
+      const medio = a.clone().lerp(b, 0.5); medio.y -= 0.18;
+      const curva = new T.QuadraticBezierCurve3(a, medio, b);
+      e.add(new T.Mesh(new T.TubeGeometry(curva, 24, 0.012, 6), L.mat('#d81e2a')));
+    },
+    textos: [],
+  },
+  // Portada de Ferchus City 6: el arte del puerto con el título nuevo.
+  'ferchus-city': {
+    fondo: 'url(/img/gta/carga-atardecer.webp) center/cover no-repeat',
+    decor(c, W, Hh) { const g = c.createLinearGradient(0, 0, W * 0.6, 0); g.addColorStop(0, 'rgba(10,6,24,.82)'); g.addColorStop(1, 'rgba(10,6,24,0)'); c.fillStyle = g; c.fillRect(0, 0, W, Hh); },
+    personajes: [],
+    titulo: { x: 70, abajo: 70, lineas: [
+      { txt: 'Ferchus', tam: 140, grad: 'to bottom,#ffffff,#ffe3f4', ext: '#3a0a4a', prof: 10 },
+      { txt: 'City 6', tam: 230, grad: 'to bottom,#f2ffc0,#c8f449 55%,#6fb81a', ext: '#1a2a06', prof: 14, margen: -10 },
+    ] },
+    textos: [
+      { clase: 'peque', html: 'cadalado presenta', x: 74, y: 44, estilo: 'color:#f2ffc0' },
+      { clase: 'lema', html: 'Ferchus y Vicky<br>toman la ciudad.', x: 76, y: 82, estilo: 'color:#ffffff' },
+      { clase: 'sello', html: 'ciudad abierta · hasta 8 jugadores', x: 1010, y: 850, estilo: 'color:#f2ffc0' },
+    ],
   },
 };

@@ -61,7 +61,7 @@ export class Paneles {
         <dt>E</dt><dd>Hablar, comprar, aceptar misiones</dd><dt>H</dt><dd>Bocina</dd>
         <dt>C</dt><dd>Cambiar la cámara</dd><dt>M</dt><dd>Mapa</dd><dt>T</dt><dd>Chat</dd><dt>Q</dt><dd>Abandonar la misión</dd><dt>Esc</dt><dd>Este menú</dd></dl>`,
     }[tab];
-    const p = this.mostrar('pausa', `<header><small>CADALADO · GTA GAYS CITY</small><h2>Pausa</h2><p class="p-sub">La ciudad sigue andando mientras mirás esto.</p></header>
+    const p = this.mostrar('pausa', `<header><small>CADALADO · FERCHUS CITY 6</small><h2>Pausa</h2><p class="p-sub">La ciudad sigue andando mientras mirás esto.</p></header>
       <nav class="p-tabs">${tabs.map(([k, t]) => `<button data-tab="${k}" class="${k === tab ? 'sel' : ''}">${t}</button>`).join('')}</nav>
       <div class="p-cuerpo">${cuerpo}</div>
       <button class="p-primario" data-cerrar>Volver a jugar</button>`);
