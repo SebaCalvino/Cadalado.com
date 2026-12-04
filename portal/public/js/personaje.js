@@ -32,9 +32,26 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
 const escena = new THREE.Scene();
-escena.add(new THREE.HemisphereLight('#f4f8ff', '#3a5aa8', 2.1));
-const luz = new THREE.DirectionalLight('#fff6ea', 2.6); luz.position.set(-2, 4, 4); escena.add(luz);
-const borde = new THREE.DirectionalLight('#9cc8ff', 2.2); borde.position.set(3, 2.5, -3); escena.add(borde);
+escena.add(new THREE.HemisphereLight('#fff4e6', '#2a2430', 1.7));
+const luz = new THREE.DirectionalLight('#fff6ea', 2.8); luz.position.set(-2, 5, -4); escena.add(luz);
+// luz de contorno del color de la rareza (cambia con la skin)
+const borde = new THREE.DirectionalLight('#ffe03a', 3.2); borde.position.set(3, 2.5, 3); escena.add(borde);
+const borde2 = new THREE.DirectionalLight('#ffe03a', 1.6); borde2.position.set(-3, 1.5, 2.5); escena.add(borde2);
+// el pedestal: una base negra metálica con un aro que brilla y un halo en el piso
+const pedestal = new THREE.Group();
+const base = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.62, 0.12, 72), new THREE.MeshStandardMaterial({ color: '#3a3642', metalness: 0.55, roughness: 0.32 }));
+base.position.y = -0.06; pedestal.add(base);
+const filete = new THREE.Mesh(new THREE.CylinderGeometry(0.625, 0.625, 0.025, 72, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe03a' }));
+filete.position.y = -0.1; pedestal.add(filete);
+const aro = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.016, 10, 96), new THREE.MeshBasicMaterial({ color: '#ffe03a' }));
+aro.rotation.x = Math.PI / 2; aro.position.y = 0.005; pedestal.add(aro);
+escena.add(pedestal);
+function colorRareza(color) {
+  const c = new THREE.Color(color || '#ffe03a');
+  for (const m of [filete.material, aro.material]) m.color.copy(c);
+  borde.color.copy(c); borde2.color.copy(c);
+  document.querySelector('.casillero')?.style.setProperty('--rc', color || '#ffe03a');
+}
 const camara = new THREE.PerspectiveCamera(28, 1, 0.1, 60);
 let persona = null, cargando = 0;
 let giro = 0.35, giroObj = 0.35, anim = 'quieto', prueba = null; // prueba: gesto que se muestra un rato
@@ -73,6 +90,7 @@ function cuadro(ms) {
   giro += (giroObj - giro) * Math.min(1, dt * 8);
   if (persona) {
     persona.grupo.rotation.y = giro;
+    pedestal.rotation.y = giro;
     if (prueba && performance.now() > prueba.hasta) prueba = null;
     persona.animar('g-' + (prueba ? prueba.id : anim), dt);
   }
@@ -135,6 +153,8 @@ function pintarCartel() {
   const i = infoSkin(previa || look.npc);
   const deEvento = previa && (tienda.deEvento || []).includes(previa);
   $('[data-cartel]').style.setProperty('--r', i.color);
+  colorRareza(i.color);
+  const fondo = $('[data-nombre-fondo]'); if (fondo) fondo.textContent = i.nombre;
   $('[data-cartel]').classList.toggle('previa', !!previa);
   $('[data-cartel]').innerHTML = `<span>${esc(i.rareza)}</span>${previa ? '<em class="cs-bloq">Bloqueada · vista previa</em>' : ''}<h3>${esc(i.nombre)}</h3>${i.frase ? `<p>“${esc(i.frase)}”</p>` : ''}${previa ? `<div class="cs-previa-acc">${deEvento ? `<small>${esc(tienda.skins.find((s) => s.id === previa)?.mision || 'Se gana completando las misiones del evento.')}</small>` : `<a class="cs-ir-tienda" href="/tienda">Conseguila en la tienda${i.precio ? ` · ${Number(i.precio).toLocaleString('es-AR')} fichas` : ''}</a>`}<button class="cs-dejar" data-dejar-previa>Volver a la mía</button></div>` : ''}`;
 }
