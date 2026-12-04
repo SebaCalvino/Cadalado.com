@@ -126,8 +126,8 @@ async function limitar(request, accion, max = 15) {
 
 // ---------- sesión ----------
 // Cada pantalla consulta seguido: la sesión se recuerda unos segundos en memoria (por instancia del servidor)
-// y el "visto / en línea" se escribe como mucho una vez por minuto.
-const SESION_MEM_MS = 8000, VISTO_CADA_MS = 60_000;
+// y el "visto / en línea" (marcarActivo) se escribe como mucho una vez por minuto.
+const SESION_MEM_MS = 8000, VISTO_CADA_MS = 40_000;
 const sesionesMem = new Map(), vistoMem = new Map();
 export function olvidarSesion(token) { sesionesMem.delete(token); }
 // Si cambió una cuenta desde otro lado (premios del podio), que las sesiones en memoria la vuelvan a leer.
@@ -146,19 +146,27 @@ export async function usuarioActual(request) {
     if (sesionesMem.size > 2000) sesionesMem.clear();
     sesionesMem.set(token, { u, t: ahora });
   }
-  if (u && !(ahora - (vistoMem.get(u.id) || 0) < VISTO_CADA_MS)) {
-    vistoMem.set(u.id, ahora);
-    const store = getStore();
-    await store.set(`visto:${u.id}`, String(ahora), 30 * 86400);
-    await store.hset('enlinea', u.id, String(ahora), Math.random() < 0.05 ? 2 * 86400 : 0); // para "en línea ahora" al agregar amigos
-  }
   return u;
 }
 
 async function abrirSesion(id) {
   const token = randomBytes(32).toString('base64url');
   await getStore().set(`ses:${token}`, id, SESSION_DAYS * 86400);
+  await marcarActivo({ id }, true);
   return token;
+}
+
+// "En línea": solo con actividad real. La página avisa (POST /activo, ver comun/activo.js) cuando tocaste algo
+// hace poco y la pestaña se ve; antes contaba cualquier consulta y una pestaña olvidada te dejaba en línea horas.
+export async function marcarActivo(u, ya = false) {
+  if (!u?.id) return false;
+  const ahora = Date.now();
+  if (!ya && ahora - (vistoMem.get(u.id) || 0) < VISTO_CADA_MS) return false;
+  vistoMem.set(u.id, ahora);
+  const store = getStore();
+  await store.set(`visto:${u.id}`, String(ahora), 30 * 86400);
+  await store.hset('enlinea', u.id, String(ahora), Math.random() < 0.05 ? 2 * 86400 : 0); // para "en línea ahora" al agregar amigos
+  return true;
 }
 
 export async function registrar(request, { usuario, nombre, clave, email }) {
