@@ -122,7 +122,8 @@ function ruletaNueva() {
   return { fase: 'apuestas', fin: Date.now() + APUESTAS_MS, apuestas: {}, resultado: null, historial: [], pagos: {}, giro: 0 };
 }
 
-// Los bots de la ruleta apuestan entre 1 y 3 fichas en casilleros variados.
+// Bots de la ruleta: hasta 9 (la mesa tiene 10 sillas). Apuestan entre 1 y 3 fichas en casilleros variados.
+export const MAX_BOTS_RULETA = 9;
 function apuestasBot() {
   const afuera = ['rojo', 'negro', 'par', 'impar', 'falta', 'pasa', 'd1', 'd2', 'd3', 'c1', 'c2', 'c3'];
   const n = 1 + entero(3);
@@ -135,7 +136,7 @@ function botsApuestan(r) {
 async function ruletaAccion(r, msg, ctx) {
   if (msg.t === 'bot-agregar') {
     r.bots ||= [];
-    if (r.bots.length >= 4) return { error: 'Ya hay 4 bots en la mesa' };
+    if (r.bots.length >= MAX_BOTS_RULETA) return { error: `Ya hay ${MAX_BOTS_RULETA} bots en la mesa` };
     const npc = elegirBot(r.bots);
     if (!npc) return {};
     r.bots.push(npc);
@@ -239,6 +240,7 @@ function ruletaVista(r, { pid }) {
     pagos: r.fase === 'pago' ? Object.entries(r.pagos).map(([p, x]) => ({ id: id(p), ...x })) : [],
     puedeRepetir: !!r.ultimas?.[pid]?.length,
     bots: (r.bots || []).map((npc) => ({ id: id('bot-' + npc), nombre: POR_ID[npc]?.nombre || 'Bot', npc })),
+    maxBots: MAX_BOTS_RULETA,
     ...desafioVista(r),
   };
 }
