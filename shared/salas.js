@@ -34,11 +34,12 @@ export const AFK_MS = 8 * 60_000;
 // las cuentas sin actividad anotada (salas de antes de esto) arrancan a contar desde que se prendió el servidor
 const ARRANQUE = Date.now();
 // Tiempo jugado por cuenta y por juego, en segundos (hash tiempo:<uid> → juego: segundos)
-// Se junta en memoria y se guarda de a un minuto (para no escribir cada 5 segundos por jugador).
+// Se junta en memoria y se guarda de a 20 segundos (para no escribir cada 5 segundos por jugador; antes era de a un
+// minuto y lo que quedaba sin guardar al cerrarse la sala se perdía).
 const tiempoPendiente = new Map();
 export async function sumarTiempo(uid, juego, ms) {
   const clave = uid + '|' + juego, acum = (tiempoPendiente.get(clave) || 0) + ms;
-  if (acum < 60_000) return void tiempoPendiente.set(clave, acum);
+  if (acum < 20_000) return void tiempoPendiente.set(clave, acum);
   tiempoPendiente.delete(clave);
   const s = getStore(), k = `tiempo:${uid}`;
   const ya = Number(await s.hget(k, juego)) || 0;
