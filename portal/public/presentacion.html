@@ -4,7 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Google AdSense --><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9044577819023033" crossorigin="anonymous"></script>
-<!-- anuncios (Adcash, zona autotag pfbqlu6e2b): solo en las páginas del portal, no adentro de los juegos ni en entrar/fichas --><script id="aclib" type="text/javascript" src="https://acscdn.com/script/aclib.js"></script><script type="text/javascript">if (typeof window.aclib?.runAutoTag === 'function') aclib.runAutoTag({ zoneId: 'pfbqlu6e2b' });</script>
   <title>cadalado · Los de siempre, como nunca</title>
   <meta name="description" content="cadalado: un club de juegos online hecho para un grupo de amigos. Juegos multijugador en 3D, personajes propios y todo en el navegador.">
   <meta name="theme-color" content="#0c0d0b">
@@ -124,6 +123,7 @@
     .final h2 { font-size: clamp(48px, 9vw, 130px); }
     .final .acciones { opacity: 1; animation: none; }
     .final::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 50% 60% at 50% 100%, #c5f04a22, transparent 70%); pointer-events: none; }
+    .pie-links { display: flex; flex-wrap: wrap; gap: 6px 18px; } .pie-links a { color: var(--tinta); text-decoration: none; font-weight: 600; } .pie-links a:hover { color: var(--lima); }
     footer { padding: 26px clamp(16px, 4vw, 48px); border-top: 1px solid var(--linea); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--gris); font-size: 13px; }
 
     .revelar { opacity: 0; transform: translateY(30px); transition: opacity .7s, transform .7s; }
@@ -213,7 +213,7 @@
     </div>
   </section>
 
-  <footer><span>cadalado · Los de siempre, como nunca.</span><span>Hecho entre amigos, en Argentina.</span></footer>
+  <footer><span>cadalado · Los de siempre, como nunca.</span><nav class="pie-links" aria-label="Información del sitio"><a href="/sobre">Sobre cadalado</a><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a><a href="/contacto">Contacto</a></nav><span>Hecho entre amigos, en Argentina.</span></footer>
 
   <script type="module">
     import { JUEGOS } from '/js/datos.js';
