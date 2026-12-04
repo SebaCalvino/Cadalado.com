@@ -299,3 +299,18 @@ body.casino-full { overflow: hidden; }
 /* el salón 3D de fondo en el salón y en las mesas de ruleta y tragamonedas */
 .salon .menu-fondo::after, .mesa .menu-fondo::after { background: linear-gradient(180deg, rgba(8, 3, 6, .55) 0%, rgba(8, 3, 6, .25) 40%, rgba(8, 3, 6, .75) 100%); }
 .mesa.sobre-juego { position: relative; z-index: 1; }
+
+/* ---------- ruleta en 3D (como la mesa de blackjack): la rueda arriba, el paño y los controles abajo ---------- */
+.ru3d { height: min(56vh, 520px); }
+.ru3d-hist { position: absolute; left: 12px; top: 10px; z-index: 2; margin: 0; justify-content: flex-start; max-width: calc(100% - 190px); pointer-events: none; }
+.ru3d-hist span { box-shadow: 0 2px 8px #0008; }
+.ru3d-res { inset: auto; left: 50%; top: 14px; width: 104px; height: 104px; margin-left: -52px; z-index: 2; font-size: 54px; box-shadow: 0 0 0 4px var(--oro), 0 0 40px #f2c94c88; pointer-events: none; }
+.ru3d-abajo { grid-template-columns: 1fr 260px; align-items: start; margin-top: 14px; }
+.ru3d-abajo .mesa-gente { margin-top: 0; }
+.ru3d-pano:fullscreen .ru3d { flex: 1; height: auto; min-height: 280px; }
+@media (max-width: 900px) {
+  .ru3d { height: 44vh; min-height: 260px; }
+  .ru3d-abajo { grid-template-columns: 1fr; }
+  .ru3d-res { width: 76px; height: 76px; margin-left: -38px; font-size: 40px; }
+  .ru3d-hist { max-width: calc(100% - 24px); top: 52px; }
+}

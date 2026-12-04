@@ -3,6 +3,7 @@
 // (la animación sale del reloj del servidor). Las fichas se arrastran al paño o se ponen con un clic.
 import { ficha, enFichas, fmt, VALORES_FICHA } from './piezas.js';
 import { montarDesafio } from './desafio.js';
+import { MesaRuleta } from './ruleta3d.js';
 import { avatarSvg, lookDeId, lookDeNombre } from '/comun/avatar.js';
 
 const RUEDA = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
@@ -25,60 +26,6 @@ function cubre(k, n) {
 }
 
 const pol = (r, a) => [Math.sin((a * Math.PI) / 180) * r, -Math.cos((a * Math.PI) / 180) * r];
-function sectorPath(r1, r2, a0, a1) {
-  const [x0, y0] = pol(r1, a0);
-  const [x1, y1] = pol(r1, a1);
-  const [x2, y2] = pol(r2, a1);
-  const [x3, y3] = pol(r2, a0);
-  return `M${x0} ${y0}A${r1} ${r1} 0 0 1 ${x1} ${y1}L${x2} ${y2}A${r2} ${r2} 0 0 0 ${x3} ${y3}Z`;
-}
-
-// Rueda en SVG: parte fija (madera, pista de la bola, rombos) y parte que gira (números, casilleros, torreta).
-function ruedaSvg() {
-  const FILL = { verde: '#0a8f3c', rojo: '#b8102a', negro: '#141414' };
-  let numeros = '';
-  let casilleros = '';
-  RUEDA.forEach((n, i) => {
-    const a0 = i * SECTOR - SECTOR / 2;
-    const a1 = a0 + SECTOR;
-    numeros += `<path d="${sectorPath(80, 68, a0, a1)}" fill="${FILL[color(n)]}" stroke="#d4af37" stroke-width=".5"/>`;
-    const [tx, ty] = pol(74, i * SECTOR);
-    numeros += `<text x="${tx}" y="${ty}" transform="rotate(${i * SECTOR} ${tx} ${ty})" text-anchor="middle" dominant-baseline="central" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="7" fill="#fff">${n}</text>`;
-    casilleros += `<path d="${sectorPath(68, 56, a0, a1)}" fill="${FILL[color(n)]}" opacity=".78"/>`;
-    const [fx0, fy0] = pol(68, a0);
-    const [fx1, fy1] = pol(55, a0);
-    casilleros += `<line x1="${fx0}" y1="${fy0}" x2="${fx1}" y2="${fy1}" stroke="#e8c766" stroke-width="1.1" stroke-linecap="round"/>`;
-  });
-  let rombos = '';
-  for (let k = 0; k < 8; k++) {
-    const a = k * 45 + 22.5;
-    const [x, y] = pol(86, a);
-    rombos += `<path d="M0 -4L2.2 0L0 4L-2.2 0Z" fill="#e8c766" stroke="#8a6a1a" stroke-width=".5" transform="translate(${x} ${y}) rotate(${a})"/>`;
-  }
-  let aspas = '';
-  for (let k = 0; k < 4; k++) aspas += `<rect x="-2.4" y="-30" width="4.8" height="60" rx="2.4" fill="url(#oro)" transform="rotate(${k * 45})"/>`;
-  const defs = `
-    <defs>
-      <radialGradient id="madera" r=".75"><stop offset=".55" stop-color="#6b4324"/><stop offset=".85" stop-color="#3a2312"/><stop offset="1" stop-color="#1e1108"/></radialGradient>
-      <radialGradient id="pista" r=".5"><stop offset=".8" stop-color="#2a1a0d"/><stop offset=".9" stop-color="#5a3a1e"/><stop offset="1" stop-color="#2a1a0d"/></radialGradient>
-      <radialGradient id="cono" r=".6"><stop offset="0" stop-color="#8a5a31"/><stop offset="1" stop-color="#3b2414"/></radialGradient>
-      <linearGradient id="oro" x1="0" x2="1"><stop offset="0" stop-color="#8a6a1a"/><stop offset=".5" stop-color="#ffe9a0"/><stop offset="1" stop-color="#8a6a1a"/></linearGradient>
-      <radialGradient id="bola" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#ddd"/><stop offset="1" stop-color="#7a7a7a"/></radialGradient>
-    </defs>`;
-  const fija = `<svg viewBox="-104 -104 208 208" aria-hidden="true">${defs}
-    <circle r="103" fill="url(#madera)"/>
-    <circle r="96" fill="url(#pista)"/>
-    <circle r="96" fill="none" stroke="#8a5a31" stroke-width="2"/>
-    ${rombos}</svg>`;
-  const gira = `<svg viewBox="-104 -104 208 208" aria-hidden="true">${defs.replace(/id="/g, 'id="g-').replace(/url\(#/g, 'url(#g-')}
-      <circle r="81" fill="#2b1a0e" stroke="#d4af37" stroke-width="1.2"/>
-      ${numeros}${casilleros}
-      <circle r="55" fill="url(#cono)" stroke="#d4af37" stroke-width="1"/>
-      <circle r="34" fill="#5a3820" stroke="#d4af37" stroke-width=".8"/>
-      ${aspas.replace(/url\(#oro\)/g, 'url(#g-oro)')}<circle r="8" fill="url(#g-oro)"/><circle r="3" fill="#fff8d6"/>
-  </svg>`;
-  return `${fija}<div class="rueda-gira" data-gira>${gira}</div><div class="bola-div" data-bola></div>`;
-}
 
 function tableroHtml() {
   let h = '<div class="c cero" data-k="n0">0</div>';
@@ -100,21 +47,19 @@ export function montarRuleta(zona, h) {
   let est = null;
   let ultimasApuestas = []; // las de la ronda que gira (para animar el pago)
   let pagoVisto = null;
+  // Arriba, la mesa en 3D con la rueda en el medio (como la de blackjack); abajo, el paño, las fichas y todo lo demás.
   zona.innerHTML = `
-    <div class="pano" data-pano>
-      <div class="ruleta-zona">
-        <div>
-          <div class="rueda-caja">
-            <div class="rueda" data-rueda>${ruedaSvg()}</div>
-            <div class="resultado-grande" data-res></div>
-          </div>
-          <div class="historial-ruleta" data-hist></div>
-          <div class="mesa-gente" data-gente-mesa></div>
-          <div class="bots-mesa"><span class="etq">Bots en la mesa</span><button class="btn btn-chico" data-bot="bot-agregar">+ Sumar bot</button><button class="btn btn-chico" data-bot="bot-sacar">Sacar</button></div>
-        </div>
+    <div class="pano bj3d-pano ru3d-pano" data-pano>
+      <div class="bj3d ru3d" data-escena>
+        <div class="bj3d-ayuda">Arrastrá para mirar la mesa · rueda para acercar</div>
+        <button class="btn btn-chico bj3d-full" data-full title="Pantalla completa">Pantalla completa</button>
+        <div class="historial-ruleta ru3d-hist" data-hist></div>
+        <div class="resultado-grande ru3d-res" data-res></div>
+      </div>
+      <div class="reloj-mesa"><i data-reloj></i></div>
+      <div class="ruleta-zona ru3d-abajo">
         <div>
           ${tableroHtml()}
-          <div class="reloj-mesa"><i data-reloj></i></div>
           <div class="controles">
             <div class="selector-fichas" data-fichas>${VALORES_FICHA.map((v) => `<button class="ficha ${v === sel ? 'on' : ''}" data-v="${v}" title="Arrastrala al paño o elegila y tocá un casillero"><span>${v >= 1000 ? v / 1000 + 'K' : v}</span></button>`).join('')}</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -126,20 +71,29 @@ export function montarRuleta(zona, h) {
           <p class="etq" style="margin-top:12px;color:rgba(255,255,255,.7)">En la mesa: <b data-mi-total style="color:#fff">0</b> · Arrastrá las fichas al paño · Pleno paga 35 a 1 · docenas y columnas 2 a 1 · el resto 1 a 1</p>
           <div data-desafio></div>
         </div>
+        <div>
+          <div class="mesa-gente" data-gente-mesa></div>
+          <div class="bots-mesa"><span class="etq">Bots en la mesa</span><button class="btn btn-chico" data-bot="bot-agregar">+ Sumar bot</button><button class="btn btn-chico" data-bot="bot-sacar">Sacar</button></div>
+        </div>
       </div>
       <div class="banner" data-banner><span class="etq" data-banner-t></span><b data-banner-b></b></div>
     </div>`;
   const $ = (s) => zona.querySelector(s);
   const desafio = montarDesafio($('[data-desafio]'), h);
   const tablero = zona.querySelector('.tablero');
-  const gira = zona.querySelector('[data-gira]');
-  const bola = zona.querySelector('[data-bola]');
-  const ruedaEl = zona.querySelector('[data-rueda]');
-  // la bola se mueve con transform (sin repintar la rueda): coordenadas del SVG → píxeles
-  const ponerBola = (x, y) => {
-    const t = ruedaEl.clientWidth / 208;
-    bola.style.transform = `translate(${((x + 104) * t).toFixed(1)}px, ${((y + 104) * t).toFixed(1)}px)`;
+  const mesa = new MesaRuleta($('[data-escena]'));
+  $('[data-full]').onclick = () => {
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else $('[data-pano]').requestFullscreen?.().catch(() => {});
   };
+  const alCambiarPantalla = () => {
+    if (!zona.isConnected) return document.removeEventListener('fullscreenchange', alCambiarPantalla);
+    $('[data-full]').textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa';
+    setTimeout(() => mesa.redimensionar(), 60);
+  };
+  document.addEventListener('fullscreenchange', alCambiarPantalla);
+  // la rueda y la bola se dibujan en 3D (las coordenadas son las del SVG de antes: radio 104)
+  const ponerBola = (x, y) => mesa.ponerRueda(angRueda, x, y);
 
   // ---------------------------------------------------------------- apostar (clic o arrastre)
   function elegir(v) {
@@ -226,6 +180,7 @@ export function montarRuleta(zona, h) {
   const avs = new Map();
   function pintarGente(e) {
     const lista = [...e.jugadores.filter((j) => j.online).map((j) => ({ id: j.id, nombre: j.nombre, bot: false })), ...(e.bots || []).map((b) => ({ id: b.id, nombre: b.nombre, bot: true }))];
+    mesa.gente(lista.map((x) => ({ ...x, yo: x.id === e.yo })), { look: (id) => h.lookDe?.(id), color: (id) => h.colorDe(id) });
     const el = $('[data-gente-mesa]');
     const firma = lista.map((x) => x.id).join();
     if (el.dataset.firma === firma) return;
@@ -274,7 +229,7 @@ export function montarRuleta(zona, h) {
   let rebotes = 0;
   let mostrado = null;
   function cuadro(ahoraMs) {
-    if (!zona.isConnected) return; // se salió de la mesa
+    if (!zona.isConnected) return mesa.destruir(); // se salió de la mesa
     raf = requestAnimationFrame(cuadro);
     const dt = Math.min(0.1, (ahoraMs - ultimoCuadro) / 1000);
     ultimoCuadro = ahoraMs;
@@ -284,7 +239,6 @@ export function montarRuleta(zona, h) {
     // la rueda: cuando se larga la bola acelera y después vuelve a su velocidad tranquila
     const vel = VEL_REPOSO + (girando ? 75 * Math.exp(-Math.max(0, t) / 3) : 0);
     angRueda = (angRueda + vel * dt) % 360;
-    gira.style.transform = `rotate(${angRueda.toFixed(2)}deg)`;
     const n = est.resultado ?? est.historial[0] ?? null; // entre giros, la bola queda en el último número
     let rel; // ángulo de la bola respecto de la rueda
     let radio;
@@ -329,13 +283,14 @@ export function montarRuleta(zona, h) {
   function mostrarNumero(n) {
     mostrado = est.giro;
     const res = $('[data-res]');
-    res.className = `resultado-grande ver ${color(n)}`;
+    res.className = `resultado-grande ru3d-res ver ${color(n)}`;
     res.textContent = n;
     tablero.querySelectorAll('[data-k]').forEach((c) => c.classList.toggle('gana', cubre(c.dataset.k, n)));
     h.sonar('aviso');
   }
 
   return {
+    destruir() { cancelAnimationFrame(raf); mesa.destruir(); document.removeEventListener('fullscreenchange', alCambiarPantalla); },
     estado(e) {
       const antes = est;
       est = e;
@@ -345,7 +300,7 @@ export function montarRuleta(zona, h) {
       if (e.fase === 'apuestas') {
         h.estadoMesa('Hagan sus apuestas', 'abierta');
         if (antes?.fase !== 'apuestas') {
-          $('[data-res]').className = 'resultado-grande';
+          $('[data-res]').className = 'resultado-grande ru3d-res';
           tablero.querySelectorAll('.gana').forEach((c) => c.classList.remove('gana'));
           $('[data-banner]').classList.remove('ver');
         }
@@ -374,6 +329,7 @@ export function montarRuleta(zona, h) {
     },
     // alguien habló en el chat: si está en la mesa, se ve el globito
     dice(ev) {
+      mesa.decir(ev.nombre, ev.texto);
       const p = [...zona.querySelectorAll('.persona-mesa')].find((x) => x.dataset.nombre === ev.nombre);
       const g = p?.querySelector('.globo-mesa');
       if (!g) return;
