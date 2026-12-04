@@ -27,6 +27,12 @@ const AUSENTE_MS = 3 * 60_000; // sin aparecer por la sala hace 3 min: se fue
 // Una sala se cierra sola si quedan solo bots (ninguna persona conectada hace 2 min) o si nadie hizo nada en 25 min.
 const SIN_GENTE_MS = 2 * 60_000;
 const INACTIVA_MS = 25 * 60_000;
+// AFK: quien pasa 8 minutos sin jugar de verdad (sin tocar una tecla, un botón o la pantalla con la sala a la vista)
+// sale de la sala y vuelve a la lobby. No cuenta para tener la sala abierta ni suma horas (había quien dejaba
+// el personaje sentado en la mesa de Dobro horas enteras para sumar tiempo de juego).
+export const AFK_MS = 8 * 60_000;
+// las cuentas sin actividad anotada (salas de antes de esto) arrancan a contar desde que se prendió el servidor
+const ARRANQUE = Date.now();
 // Tiempo jugado por cuenta y por juego, en segundos (hash tiempo:<uid> → juego: segundos)
 // Se junta en memoria y se guarda de a un minuto (para no escribir cada 5 segundos por jugador).
 const tiempoPendiente = new Map();
@@ -70,6 +76,7 @@ export function crearJuego(def) {
   const clave = (code) => `sala:${id}:${code}`;
   const candado = (code) => `lock:${id}:${code}`;
   const presKey = (code) => `pres:${id}:${code}`;
+  const actKey = (code) => `actv:${id}:${code}`;
   const LOBBY = `lobby:${id}`;
   const TTL = def.ttl || 3 * 24 * 3600;
   const MAX_EV = def.maxEventos || 200;
@@ -89,6 +96,15 @@ export function crearJuego(def) {
   const enLinea = (pres, now) => new Set(Object.entries(pres).filter(([, ts]) => now - ts < ONLINE_MS).map(([p]) => p));
   // la presencia se renueva cada 5 s (no en cada consulta); el vencimiento de la lista, solo de vez en cuando
   const REFRESCO_PRES = 5000;
+  async function actividad(code) {
+    const all = await getStore().hgetall(actKey(code));
+    const out = {};
+    for (const [p, ts] of Object.entries(all)) out[p] = Number(ts);
+    return out;
+  }
+  // ¿hace 8 minutos que no juega? (sin dato: desde que entró, o desde que arrancó el servidor)
+  const quietoDesde = (r, actv, p) => Math.max(actv[p] || 0, r.jugadores[p]?.unido || 0, ARRANQUE);
+  const estaQuieto = (r, actv, p, now) => !String(p).startsWith('bot') && now - quietoDesde(r, actv, p) > AFK_MS;
   const tocar = (code, pid, nuevo) => getStore().hset(presKey(code), pid, String(Date.now()), nuevo || azar() < 0.05 ? 3600 : 0);
 
   function contexto(r, extra) {
@@ -197,15 +213,18 @@ export function crearJuego(def) {
 
   // ---------------------------------------------------------- salas abandonadas
   // Solo bots (ninguna persona conectada) o nadie hizo nada en 25 min (un partido en juego cuenta desde que empezó).
-  function abandonada(r, pres, now = Date.now()) {
+  // Las personas AFK (8 min sin jugar) no cuentan: una sala con solo bots y gente AFK es una sala abandonada.
+  function abandonada(r, pres, now = Date.now(), actv = {}) {
     const desde = Math.max(r.act || r.creada || 0, r.inicio || 0);
-    const gente = Object.keys(r.jugadores || {}).some((p) => now - (pres[p] || 0) < SIN_GENTE_MS);
+    const gente = Object.keys(r.jugadores || {}).some((p) => now - (pres[p] || 0) < SIN_GENTE_MS && !estaQuieto(r, actv, p, now));
+    if (r.publica) return !gente && now - (r.creada || 0) > SIN_GENTE_MS;
     return (!gente && now - (r.creada || 0) > SIN_GENTE_MS) || (!!desde && now - desde > INACTIVA_MS);
   }
   async function cerrarSala(code) {
     const store = getStore();
     await store.del(clave(code));
     await store.del(presKey(code));
+    await store.del(actKey(code));
     await store.hdel(LOBBY, [code]);
   }
 
@@ -258,6 +277,7 @@ export function crearJuego(def) {
     return { estado: primera || hs !== h ? estado : null, eventos, cursor: r.evSeq || 0, h: hs, now };
   }
 
+  const now0 = () => Date.now();
   async function encuesta(request, code, body, url) {
     const q = body || Object.fromEntries(url.searchParams);
     const pid = limpiarPid(q.pid);
@@ -268,6 +288,31 @@ export function crearJuego(def) {
     if (!r && def.publicas?.[code]) r = await crear({ code, opciones: { ...def.publicas[code], publica: true } });
     if (!r) return json({ noExiste: true }, 404);
     let pres = await presencia(code);
+    // actividad de verdad: una acción (apostar, chatear, entrar) o el aviso del navegador de que la persona juega
+    let actv = await actividad(code);
+    // una mesa pública que quedó sola (sin nadie jugando hace 2 min) arranca de cero antes de que entre alguien:
+    // nada de bots ni lugares ocupados por gente que se fue
+    if (def.publicas?.[code] && !(pid && now0() - (pres[pid] || 0) < SIN_GENTE_MS) && abandonada(r, pres, now0(), actv)) {
+      const estaba = pid && r.jugadores[pid] && msg?.t !== 'join', afk = estaba && estaQuieto(r, actv, pid, now0());
+      await cerrarSala(code);
+      r = await crear({ code, opciones: { ...def.publicas[code], publica: true } });
+      // quien seguía "adentro" de la mesa vieja se entera de que ya no está (y si era por AFK, vuelve a la lobby)
+      if (estaba) return json({ noExiste: true, cerrada: true, ...(afk ? { afk: true } : {}) }, 404);
+      pres = await presencia(code);
+      actv = {};
+    }
+    if (pid && (msg || q.act) && Date.now() - (actv[pid] || 0) > 20_000) {
+      actv[pid] = Date.now();
+      await getStore().hset(actKey(code), pid, String(actv[pid]), !Object.keys(actv).length || azar() < 0.05 ? 3600 * 24 : 0);
+    }
+    // AFK: 8 minutos sin jugar → afuera de la sala (el navegador vuelve a la lobby). Se borra su presencia, así
+    // deja de contar como conectado, la sala lo saca y, si no queda nadie más, se cierra (nada de salas de bots).
+    if (pid && r.jugadores[pid] && estaQuieto(r, actv, pid, Date.now())) {
+      await getStore().hdel(presKey(code), [pid]);
+      delete pres[pid];
+      if (abandonada(r, pres, Date.now(), actv)) await cerrarSala(code);
+      return json({ noExiste: true, afk: true }, 404);
+    }
     if (pid && (q.ping || msg) && !(Date.now() - (pres[pid] || 0) < REFRESCO_PRES)) {
       const antes = pres[pid] || 0;
       await tocar(code, pid, !antes);
@@ -309,9 +354,18 @@ export function crearJuego(def) {
     }
 
     const now = Date.now();
-    if (abandonada(r, pres, now) && !def.publicas?.[code]) {
+    // los AFK que todavía figuran conectados dejan de figurar (los saca la poda de abajo y el juego libera su lugar)
+    const dormidos = Object.keys(r.jugadores).filter((p) => p !== pid && pres[p] && estaQuieto(r, actv, p, now));
+    if (dormidos.length) {
+      await getStore().hdel(presKey(code), dormidos);
+      for (const p of dormidos) delete pres[p];
+    }
+    if (abandonada(r, pres, now, actv)) {
       await cerrarSala(code);
-      return json({ noExiste: true, cerrada: true }, 404);
+      // una mesa pública vuelve a arrancar de cero (sin bots ni gente vieja) para quien llega
+      if (!def.publicas?.[code] || (pid && r.jugadores[pid])) return json({ noExiste: true, cerrada: true }, 404);
+      r = await crear({ code, opciones: { ...def.publicas[code], publica: true } });
+      pres = await presencia(code);
     }
     // Los que se fueron (más de 3 min sin aparecer) salen de la sala, si el juego lo permite en ese momento
     // (así no quedan salas "llenas" de fantasmas ni con un anfitrión que ya no está).
