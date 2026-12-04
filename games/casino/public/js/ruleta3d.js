@@ -15,6 +15,14 @@ const R = 0.92; // radio de la rueda entera (104 unidades del SVG de ruleta.js)
 const U = R / 104; // una unidad del SVG en metros
 const ARRIBA = MESA_Y + 0.11; // altura de la cara de la rueda
 const LUGARES = 10;
+// Los lugares de la mesa: sillas alrededor del óvalo, alternando izquierda y derecha, primero los de atrás
+// (frente a la cámara; en el medio de atrás está Dobro). Ángulo desde el frente (+z), en grados.
+const ANGULOS = [146, 124, 102, 80, 58];
+function lugarMesa(lugar, extra = 0) {
+  const lado = lugar % 2 ? 1 : -1, a = ANGULOS[Math.floor(lugar / 2)] * (Math.PI / 180) * lado;
+  const x = Math.sin(a) * (2.62 + extra), z = Math.cos(a) * (1.94 + extra);
+  return { x, z, rot: Math.atan2(x, z) }; // mirando al centro de la mesa (los personajes miran hacia -z)
+}
 
 const pol = (r, a) => [Math.sin((a * Math.PI) / 180) * r, -Math.cos((a * Math.PI) / 180) * r];
 
@@ -136,7 +144,7 @@ export class MesaRuleta {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
     this.camara = new THREE.PerspectiveCamera(40, 1, 0.05, 60);
-    this.vista = { yaw: 0, pitch: 0.78, dist: 4.1, yawObj: 0, pitchObj: 0.78, distObj: 4.1 };
+    this.vista = { yaw: 0, pitch: 0.82, dist: 5.4, yawObj: 0, pitchObj: 0.82, distObj: 5.4 };
     this.reloj = 0;
     this.personas = new Map(); // id → { persona, lugar }
 
@@ -243,7 +251,27 @@ export class MesaRuleta {
     // Dobro, el crupier, del otro lado de la rueda
     this.dobro = crearPersona(THREE, { ...POR_ID.dobro.look, smoking: true }, { nombre: 'Dobro', colorNombre: '#f2c94c', tamCartel: 0.3, tamGlobo: 0.26 });
     this.dobro.grupo.position.set(0, 0, -1.75);
+    this.dobro.grupo.rotation.y = Math.PI; // de frente a la mesa (y a la cámara)
     this.scene.add(this.dobro.grupo);
+
+    // las sillas (como en la mesa de blackjack): asiento rojo, pata dorada y respaldo
+    const tela = new THREE.MeshStandardMaterial({ color: 0x7a1f2b, roughness: 0.6 });
+    const metal = new THREE.MeshStandardMaterial({ color: 0xb8902c, metalness: 0.7, roughness: 0.3 });
+    for (let i = 0; i < LUGARES; i++) {
+      const { x, z, rot } = lugarMesa(i);
+      const silla = new THREE.Group();
+      const asiento = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 24), tela);
+      asiento.position.y = 0.52;
+      const pata = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8), metal);
+      pata.position.y = 0.25;
+      const respaldo = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.06), tela);
+      respaldo.position.set(0, 0.8, 0.27);
+      silla.add(asiento, pata, respaldo);
+      silla.position.set(x, 0, z);
+      silla.rotation.y = rot;
+      silla.traverse((o) => (o.castShadow = true));
+      this.scene.add(silla);
+    }
 
     this.redimensionar();
     this._resize = () => this.redimensionar();
@@ -264,6 +292,10 @@ export class MesaRuleta {
     this.renderer.setSize(w, h, false);
     this.camara.aspect = w / h;
     this.camara.updateProjectionMatrix();
+    // en pantallas angostas (el celular) la cámara se aleja para que entre la mesa con la gente
+    const lejos = 5.4 * Math.min(1.7, Math.max(1, 1.5 / (w / h)));
+    if (Math.abs(this.vista.distObj - (this.distBase || 5.4)) < 0.01) this.vista.distObj = this.vista.dist = lejos;
+    this.distBase = lejos;
   }
 
   controlesCamara() {
@@ -303,13 +335,11 @@ export class MesaRuleta {
       ocupados.add(lugar);
       const npc = x.bot ? npcPorNombre(x.nombre) : null;
       const l = npc ? { ...npc.look } : look?.(x.id) || lookDeId(x.id, color?.(x.id) || '#7aa2ff');
-      const p = crearPersona(THREE, l, { nombre: x.nombre + (x.yo ? ' (vos)' : ''), colorNombre: x.yo ? '#c5f04a' : '#fff', tamCartel: 0.26, tamGlobo: 0.24 });
-      // lugares alternados izquierda/derecha del lado de atrás de la mesa (adelante queda la cámara; en el medio, Dobro)
-      const lado = lugar % 2 ? 1 : -1, fila = Math.floor(lugar / 2);
-      const a = [128, 108, 148, 92, 162][fila] * (Math.PI / 180) * lado;
-      const px = Math.sin(a) * 2.55, pz = Math.cos(a) * 1.85;
-      p.grupo.position.set(px, 0, pz);
-      p.grupo.rotation.y = Math.atan2(-px, -pz);
+      const p = crearPersona(THREE, l, { nombre: x.nombre + (x.yo ? ' (vos)' : ''), colorNombre: x.yo ? '#c5f04a' : '#fff', tamCartel: 0.26, tamGlobo: 0.18 });
+      // sentado en su silla, mirando a la rueda (los modelos de Meshy son más anchos: un poco más atrás)
+      const silla = lugarMesa(lugar, l.modelo ? 0.17 : -0.03);
+      p.grupo.position.set(silla.x, 0.06, silla.z); // la cadera queda apoyada en el asiento
+      p.grupo.rotation.y = silla.rot;
       this.scene.add(p.grupo);
       this.personas.set(x.id, { persona: p, lugar, nombre: x.nombre });
     }
@@ -329,7 +359,7 @@ export class MesaRuleta {
     const objetivo = new THREE.Vector3(0, ARRIBA + 0.2, -0.1);
     this.camara.position.set(Math.sin(v.yaw) * Math.cos(v.pitch) * v.dist, objetivo.y + Math.sin(v.pitch) * v.dist, Math.cos(v.yaw) * Math.cos(v.pitch) * v.dist + objetivo.z);
     this.camara.lookAt(objetivo);
-    for (const p of this.personas.values()) p.persona.animar('quieto', dt);
+    for (const p of this.personas.values()) p.persona.animar('sentado', dt);
     this.dobro.animar('quieto', dt);
     this.salon?.animar(this.reloj);
     this.renderer.render(this.scene, this.camara);
