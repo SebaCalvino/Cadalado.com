@@ -27,6 +27,8 @@ export const BANNERS = {
   bosque: { nombre: 'Bosque', css: 'linear-gradient(180deg, transparent 55%, #0b1a0e 55%), conic-gradient(from 150deg at 15% 30%, transparent 0 60deg, #1f4a26 0 80deg, transparent 0), conic-gradient(from 150deg at 45% 25%, transparent 0 60deg, #23552b 0 80deg, transparent 0), conic-gradient(from 150deg at 78% 32%, transparent 0 60deg, #1f4a26 0 80deg, transparent 0), linear-gradient(180deg, #ffb36b, #5a8acb)' },
 };
 export const IDS_BANNER = Object.keys(BANNERS);
+// El banner que se ve de un perfil: el elegido; si eligió "igual que tu perfil", la portada que subió (si tiene) o el fondo.
+export const bannerDePerfil = (p = {}) => p.banner || (p.portada ? 'portada' : p.fondo) || 'lima';
 
 // Estilos compartidos para las tarjetas de jugador en los juegos (se agregan una sola vez)
 function estilos() {

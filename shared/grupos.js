@@ -3,8 +3,9 @@
 // Funciona con y sin cuenta: la clave de cada uno es su cuenta ('u:<id>') o su dispositivo ('p:<pid>').
 import { getStore } from './store.js';
 import { ErrorCuenta, anotarJuntos, tieneInsignia, tieneVerde, esVerificado, limpiarPerfil } from './cuenta.js';
+import { bannerDePerfil } from './public/banners.js';
 // el banner de las partidas (el elegido, o el del fondo del perfil) y la versión de la portada
-const bannerDe = (u) => { const p = limpiarPerfil(u.perfil); return { banner: p.banner || p.fondo || 'lima', portada: p.portada || 0 }; };
+const bannerDe = (u) => { const p = limpiarPerfil(u.perfil); return { banner: bannerDePerfil(p), portada: p.portada || 0 }; };
 import { limpiarLook } from './public/look.js';
 
 const TTL = 3 * 3600;
