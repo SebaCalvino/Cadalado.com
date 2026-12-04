@@ -71,7 +71,8 @@ test('tienda: se compra una skin en venta con las fichas del casino y no se pued
   assert.ok(!r.data.skins.some((s) => s.id === 'esteban' || s.id === 'poppy'), 'Steve (su misión se borró) solo lo ve quien lo tiene, y Poppy se borró');
   assert.equal(r.data.destacadas.length, 7);
   assert.deepEqual(r.data.fijas, ['guardian', 'pedro'], 'Warden y Peter Griffin, siempre a la venta en su fila');
-  assert.ok(r.data.skins.filter((s) => s.fija).every((s) => s.precio >= 15_000), 'las fijas son caras');
+  assert.equal(r.data.skins.find((s) => s.id === 'guardian')?.precio, 10_000, 'el Warden sale 10.000');
+  assert.ok(r.data.skins.filter((s) => s.fija && s.id !== 'guardian').every((s) => s.precio >= 15_000), 'las otras fijas son caras');
   assert.equal(r.data.skins.find((s) => s.id === 'guardian')?.rareza, 'epica', 'el Warden es épico');
   assert.ok(['glinsky', 'julo', 'faur', 'marti', 'sandra', 'angeles'].every((id) => r.data.skins.find((s) => s.id === id)?.rareza === 'legendaria'), 'los que volvieron son legendarios');
   assert.equal(r.data.diarias.length, 5);

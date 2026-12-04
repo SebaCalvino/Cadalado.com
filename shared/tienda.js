@@ -19,7 +19,7 @@ export const PRECIO_RAREZA = { comun: 4_000, rara: 6_000, epica: 10_000, legenda
 export const SKINS = [
   // Fijas (siempre a la venta, aparte de la rotación) y bastante caras. El Guardián además es el premio
   // del 1º puesto del torneo de truco (ver shared/ranking-truco.js).
-  { id: 'guardian', rareza: 'epica', precio: 50_000, frase: 'Yo… defenderé… el labo.', nuevo: true, fija: true },
+  { id: 'guardian', rareza: 'epica', precio: 10_000, frase: 'Yo… defenderé… el labo.', nuevo: true, fija: true },
   { id: 'pedro', rareza: 'mitica', precio: 35_000, frase: '¡La paloma es la palabra!', nuevo: true, fija: true },
   { id: 'brunorot', rareza: 'mitica', precio: 25_000, frase: 'Le debo un palo a Dobro. Ya se lo pago.', nuevo: true },
   { id: 'bigjeff', rareza: 'legendaria', precio: 15_000, frase: 'Toto dibujó el mapa del tesoro de la isla.', nuevo: true },
