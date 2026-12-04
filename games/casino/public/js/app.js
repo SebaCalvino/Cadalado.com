@@ -62,20 +62,41 @@ const arte = {
   slots: `<div style="display:flex;gap:6px;background:#fff;border-radius:12px;padding:8px 10px;box-shadow:0 0 0 4px #e9b949">${['siete', 'siete', 'siete'].map((s) => `<span style="width:50px;height:50px;display:block">${SIMBOLO[s]}</span>`).join('')}</div>`,
 };
 
+// las lamparitas de la marquesina, repartidas por el borde
+const LAMPARITAS = [
+  ...Array.from({ length: 34 }, (_, i) => [[`left:${(i / 33) * 100}%;top:0`, i], [`left:${100 - (i / 33) * 100}%;top:100%`, i + 1]]).flat(),
+  ...Array.from({ length: 11 }, (_, i) => [[`left:100%;top:${((i + 1) / 12) * 100}%`, i + 1], [`left:0;top:${100 - ((i + 1) / 12) * 100}%`, i]]).flat(),
+].map(([st, i]) => `<b style="${st}"${i % 2 ? ' class="b"' : ''}></b>`).join('');
+
 async function salon() {
   document.title = 'El casino de Dobro · cadalado';
   app.innerHTML = `
-  <div class="salon">
-    <div class="salon-hero">
-      <div><span class="etq">Fichas de mentira · emoción de verdad</span><h1>El casino <em>de Dobro.</em></h1>
-      <p>Ruleta, blackjack y tragamonedas en mesas compartidas: todos apuestan al mismo tiempo, en la misma partida.</p></div>
-      <div class="saldo-grande"><span class="etq">Tus fichas</span><b data-saldo>—</b><button class="btn btn-chico hidden" data-regalo style="margin-top:8px;background:#c5f04a;color:#141712">Regalo de Dobro: +5.000</button><button class="btn btn-chico hidden" data-ayuda style="margin-top:8px">Pedirle a la casa</button><a class="btn btn-chico" href="/tienda" style="margin-top:8px;background:#ffd36a;color:#2a1a04">Gastalas en la tienda</a></div>
-    </div>
+  <div class="salon salon-epico">
+    <section class="marq">
+      <span class="marq-luces" aria-hidden="true">${LAMPARITAS}</span>
+      <img class="marq-poster" src="/img/casino-salon.webp?v=1" alt="" aria-hidden="true">
+      <span class="marq-lluvia" aria-hidden="true">${'<u></u>'.repeat(12)}</span>
+      <span class="marq-chispas" aria-hidden="true">${'<b></b>'.repeat(10)}</span>
+      <div class="marq-txt">
+        <span class="etq marq-etq">Fichas de mentira · emoción de verdad</span>
+        <h1 class="titulo-oro">El casino <em>de Dobro.</em></h1>
+        <p>Ruleta, blackjack y tragamonedas en mesas compartidas: todos apuestan al mismo tiempo, en la misma partida.</p>
+        <div class="marq-acc"><a class="btn-oro" href="/casino/mesa/RULETA" data-ir data-jugar-ya>Jugar ya</a><span class="marq-vivo" data-vivo><i></i> Mesas abiertas</span></div>
+      </div>
+      <div class="saldo-grande saldo-oro">
+        <span class="saldo-pila" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="etq">Tus fichas</span><b data-saldo>—</b>
+        <div class="saldo-btns"><button class="btn btn-chico hidden" data-regalo style="background:#c5f04a;color:#141712">Regalo de Dobro: +5.000</button><button class="btn btn-chico hidden" data-ayuda>Pedirle a la casa</button><a class="btn btn-chico" href="/fichas" style="background:#ffd36a;color:#2a1a04">Comprar fichas</a><a class="btn btn-chico" href="/tienda">Tienda</a></div>
+      </div>
+    </section>
+    <div class="cinta-oro" aria-hidden="true"><div>${Array(2).fill('<span>★ Ruleta europea, un solo cero</span><span>★ Blackjack paga 3 a 2</span><span>★ El pozo de las tragamonedas arranca en 25.000</span><span>★ Regalo de Dobro todos los días</span><span>★ Todos juegan en la misma mesa</span><span>★ La casa siempre gana. La casa es él.</span>').join('')}</div></div>
     <div class="mesas-grid">
-      ${Object.entries(TIPO).map(([tipo, t]) => {
+      ${Object.entries(TIPO).map(([tipo, t], k) => {
         const mesas = PUBLICAS.filter((m) => m.tipo === tipo);
-        return `<a class="mesa-card ${t.clase}" href="/casino/mesa/${mesas[0].code}" data-ir data-card="${tipo}">
-          <div class="arte">${arte[tipo]}</div>
+        return `<a class="mesa-card ${t.clase}" href="/casino/mesa/${mesas[0].code}" data-ir data-card="${tipo}" style="--k:${k}">
+          <span class="mc-foco" aria-hidden="true"></span><span class="mc-brillo" aria-hidden="true"></span>
+          <span class="mc-top hidden" data-top="${tipo}">Más jugado</span>
+          <div class="arte arte-${tipo}">${arte[tipo]}</div>
           <h2>${t.nombre}</h2><p>${t.texto}</p>
           <div class="pie"><span class="chip" data-gente="${tipo}">Mesa abierta</span><span class="btn btn-lima">Jugar</span></div>
         </a>`;
@@ -101,10 +122,24 @@ async function salon() {
   </div>`;
   limpiar.push(fondoMenu(app.querySelector('.salon'), { dibujar: fondoCasino }));
   const $ = (s) => app.querySelector(s);
+  // el saldo sube contando, como en una máquina
+  let saldoVisto = 0, rafSaldo = 0;
+  const ponerSaldo = (n) => {
+    cancelAnimationFrame(rafSaldo);
+    const el = $('[data-saldo]'); if (!el) return;
+    const desde = saldoVisto, t0 = performance.now(), dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1100;
+    const paso = (ms) => {
+      const k = dur ? Math.min(1, (ms - t0) / dur) : 1, v = Math.round(desde + (n - desde) * (1 - (1 - k) ** 3));
+      el.textContent = fmt(v);
+      if (k < 1) rafSaldo = requestAnimationFrame(paso); else { saldoVisto = n; if (n > desde) { el.classList.remove('sube'); void el.offsetWidth; el.classList.add('sube'); } }
+    };
+    rafSaldo = requestAnimationFrame(paso);
+  };
+  limpiar.push(() => cancelAnimationFrame(rafSaldo));
   const cargarSaldo = async () => {
     try {
       const { saldo, regaloHoy, regalo } = await api(`/api/casino/saldo?pid=${pid()}`);
-      $('[data-saldo]').textContent = fmt(saldo);
+      ponerSaldo(saldo);
       $('[data-ayuda]').classList.toggle('hidden', saldo >= 1000);
       $('[data-regalo]').classList.toggle('hidden', !regaloHoy);
       if (regalo) $('[data-regalo]').textContent = `Regalo de Dobro: +${fmt(regalo)}`;
@@ -113,7 +148,7 @@ async function salon() {
   $('[data-regalo]').onclick = async (e) => {
     try {
       const { saldo, regalo } = await api('/api/casino/regalo', { pid: pid() });
-      $('[data-saldo]').textContent = fmt(saldo);
+      ponerSaldo(saldo);
       e.target.classList.add('hidden');
       toast(`Dobro te regaló ${fmt(regalo)} fichas. Volvé mañana por más.`);
     } catch (err) { toast(err.message, true); }
@@ -122,7 +157,7 @@ async function salon() {
   $('[data-ayuda]').onclick = async () => {
     try {
       const { saldo } = await api('/api/casino/ayuda', { pid: pid() });
-      $('[data-saldo]').textContent = fmt(saldo);
+      ponerSaldo(saldo);
       toast('La casa te prestó fichas. ¡Suerte!');
     } catch (e) {
       toast(e.message, true);
@@ -153,6 +188,12 @@ async function salon() {
         const n = enMesa(m.code), lleno = LUGARES[m.tipo] && n >= LUGARES[m.tipo];
         if (el) el.textContent = lleno ? '· llena' : n ? `· ${n}` : '';
       }
+      const total = salas.filter((x) => PUBLICAS.some((m) => m.code === x.code)).reduce((a, x) => a + (x.online || 0), 0);
+      const vivo = app.querySelector('[data-vivo]');
+      if (vivo) vivo.innerHTML = `<i></i> ${total ? `${total} ${total === 1 ? 'persona jugando' : 'personas jugando'} ahora` : `${PUBLICAS.length} mesas abiertas`}`;
+      const porTipo = Object.keys(TIPO).map((tipo) => [tipo, PUBLICAS.filter((m) => m.tipo === tipo).reduce((a, m) => a + enMesa(m.code), 0)]);
+      const top = porTipo.reduce((a, b) => (b[1] > a[1] ? b : a));
+      app.querySelectorAll('[data-top]').forEach((el) => el.classList.toggle('hidden', !(top[1] > 0 && el.dataset.top === top[0])));
       for (const tipo of Object.keys(TIPO)) {
         const mesas = PUBLICAS.filter((m) => m.tipo === tipo);
         const n = mesas.reduce((a, m) => a + enMesa(m.code), 0);
@@ -164,6 +205,9 @@ async function salon() {
         const card = app.querySelector(`[data-card="${tipo}"]`);
         if (card && mejor) card.href = `/casino/mesa/${mejor.code}`;
       }
+      // "Jugar ya" te manda a la mesa con más gente (si no hay nadie, a la ruleta)
+      const ya = app.querySelector('[data-jugar-ya]'), carta = app.querySelector(`[data-card="${top[1] > 0 ? top[0] : 'ruleta'}"]`);
+      if (ya && carta) ya.href = carta.getAttribute('href');
     } catch {}
   };
   gente();
