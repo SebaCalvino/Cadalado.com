@@ -2,29 +2,130 @@
 <html lang="es-AR">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#131522"><title>CadaDash · cadalado</title>
-  <link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="./dash.css">
-<script src="/comun/activo.js" defer></script>
+  <meta name="theme-color" content="#0a0626"><title>CadaDash · cadalado</title>
+  <meta name="description" content="CadaDash: un juego de plataformas al ritmo de la música. Saltá pinchos, cruzá portales y volá con las caras del club en cinco niveles.">
+  <link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="./dash.css?v=4">
+  <script src="/comun/activo.js" defer></script>
 </head>
 <body>
-<header><a href="/" class="brand"><img src="/marca.svg" alt="">cadalado</a><b>CadaDash</b><button id="sound" aria-pressed="true">Sonido activo</button></header>
-<main>
-  <section id="stage" aria-label="Pista de CadaDash">
-    <canvas id="game" tabindex="-1" aria-label="Pista. Usá espacio, flecha arriba o tocá para jugar."></canvas>
-    <div id="hud" hidden><span id="attempt"></span><progress id="bar" aria-label="Pista completada" max="100" value="0"></progress><span id="coins" title="Monedas de este intento"></span><b id="pct">0%</b><button id="pause" aria-label="Pausar partida">Ⅱ</button></div>
-    <div id="guide" hidden></div>
-    <div id="tools" hidden><button id="mark">Guardar punto</button><button id="back">Quitar punto</button><span id="points"></span></div>
-    <section id="panel">
-      <h1>Cada<span>Dash</span></h1><p id="message"></p>
-      <div id="choices">
-        <label>Pista<select id="track"></select></label>
-        <label class="character"><canvas id="head" width="72" height="72" aria-hidden="true"></canvas><span>Cara del club<select id="skin"></select></span></label>
+<canvas id="lienzo" aria-label="CadaDash. Usá espacio, flecha arriba, clic o tocá la pantalla para saltar."></canvas>
+
+<!-- menú principal -->
+<section class="pantalla" id="p-menu">
+  <a class="al-club" href="/">← cadalado</a>
+  <h1 class="logo">Cada<span>Dash</span></h1>
+  <div class="menu-botones">
+    <button class="b-cuad" id="b-garaje"><canvas id="mini-cubo" width="96" height="96"></canvas><span>Garaje</span></button>
+    <button class="b-jugar" id="b-jugar" aria-label="Jugar" data-foco><i></i></button>
+    <button class="b-cuad" id="b-ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.6 5-.1-3 2-1.6-2-3.4-2.4.9a8 8 0 0 0-2.6-1.5L15 1.4h-4l-.5 2.5A8 8 0 0 0 7.9 5.4l-2.4-.9-2 3.4 2 1.6-.1 3-2 1.6 2 3.4 2.4-.9a8 8 0 0 0 2.6 1.5l.5 2.5h4l.5-2.5a8 8 0 0 0 2.6-1.5l2.4.9 2-3.4Z"/></svg><span>Ajustes</span></button>
+  </div>
+  <p class="menu-pie"><kbd>Espacio</kbd> <kbd>↑</kbd> clic o tocar para saltar · <kbd>Esc</kbd> pausa</p>
+</section>
+
+<!-- selector de niveles -->
+<section class="pantalla" id="p-niveles" hidden>
+  <button class="b-atras" data-volver="menu" aria-label="Volver al menú">‹</button>
+  <div class="nv-centro">
+    <button class="nv-flecha" id="nv-izq" aria-label="Nivel anterior">‹</button>
+    <div class="nv-col">
+      <div class="nv-tarjeta" id="nv-tarjeta" role="button" tabindex="0" aria-label="Jugar este nivel">
+        <canvas id="nv-dif" width="120" height="120" aria-hidden="true"></canvas>
+        <div class="nv-texto"><h2 id="nv-nombre"></h2><p id="nv-info"></p><div class="monedas" id="nv-monedas"></div></div>
       </div>
-      <p id="record"></p>
-      <div class="buttons"><button id="play">Jugar</button><button id="practice">Practicar</button><button id="menu" hidden>Elegir pista</button></div>
-    </section>
-  </section>
-  <footer><span><kbd>Espacio</kbd> / <kbd>↑</kbd> / tocar para jugar</span><span>Orbe amarillo · volvé a tocar en el aire</span><span><kbd>Esc</kbd> Pausa</span></footer>
-</main>
-<script type="module" src="./dash.js"></script>
+      <div class="nv-barras">
+        <div><span>Modo normal</span><div class="barra" id="nv-normal"><i></i><b>0%</b></div></div>
+        <div><span>Modo práctica</span><div class="barra pr" id="nv-practica"><i></i><b>0%</b></div></div>
+      </div>
+      <p class="nv-intentos" id="nv-intentos"></p>
+      <div class="nv-acciones"><button class="b-verde" id="nv-jugar" data-foco>Jugar</button><button class="b-celeste" id="nv-practicar">Practicar</button></div>
+    </div>
+    <button class="nv-flecha" id="nv-der" aria-label="Nivel siguiente">›</button>
+  </div>
+  <div class="nv-puntos" id="nv-puntos"></div>
+</section>
+
+<!-- garaje -->
+<section class="pantalla" id="p-garaje" hidden>
+  <button class="b-atras" data-volver="menu" aria-label="Volver al menú">‹</button>
+  <div class="caja ga">
+    <h2>Garaje <small id="ga-nombre"></small></h2>
+    <div class="ga-vista" id="ga-vista"></div>
+    <h3>Cara del club</h3>
+    <div class="ga-caras" id="ga-caras"></div>
+    <div class="ga-colores">
+      <div><h3>Color 1</h3><div class="ga-col" id="ga-c1"></div></div>
+      <div><h3>Color 2</h3><div class="ga-col" id="ga-c2"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ajustes -->
+<section class="pantalla" id="p-ajustes" hidden>
+  <button class="b-atras" data-volver="menu" aria-label="Volver al menú">‹</button>
+  <div class="caja aj">
+    <h2>Ajustes</h2>
+    <label>Música<input type="range" id="aj-musica" min="0" max="100" data-foco></label>
+    <label>Efectos<input type="range" id="aj-efectos" min="0" max="100"></label>
+    <label class="tilde"><input type="checkbox" id="aj-pct">Mostrar el porcentaje</label>
+    <label class="tilde"><input type="checkbox" id="aj-barra">Mostrar la barra de progreso</label>
+    <label class="tilde"><input type="checkbox" id="aj-luz">Brillos de neón (apagalos si va lento)</label>
+    <div class="aj-ayuda">
+      <h3>Cómo se juega</h3>
+      <p>Un solo botón: <kbd>Espacio</kbd>, <kbd>↑</kbd>, clic o tocar. Cada portal te cambia de vehículo:</p>
+      <ul>
+        <li><b>Cubo</b>: tocá para saltar. <b>Nave</b>: mantené para subir.</li>
+        <li><b>Bola</b>: tocá para dar vuelta la gravedad. <b>OVNI</b>: cada toque es un aletazo.</li>
+        <li><b>Onda</b>: mantené para subir en diagonal. <b>Robot</b>: mantené para saltar más alto.</li>
+        <li><b>Araña</b>: tocá para pasar al otro lado al instante.</li>
+        <li>Orbes: tocá cuando pasás por encima. Pads: te impulsan solos.</li>
+        <li>En <b>práctica</b> ponés puntos con <kbd>Z</kbd> (o el botón) y los sacás con <kbd>X</kbd>.</li>
+      </ul>
+    </div>
+    <button class="b-rojo" id="aj-borrar">Borrar progreso</button>
+  </div>
+</section>
+
+<section class="pantalla" id="p-juego" hidden></section>
+
+<!-- durante la partida -->
+<div id="hud" hidden>
+  <button id="b-pausa" aria-label="Pausa">❚❚</button>
+  <div class="hud-centro"><div class="hud-barra" id="hud-barra"><i></i></div><b id="hud-pct">0%</b></div>
+  <span class="hud-info"><span id="hud-nombre"></span> · <span id="hud-intento"></span></span>
+</div>
+<div id="practica" hidden>
+  <button id="b-punto"><i class="rombo"></i>Poner punto <kbd>Z</kbd></button>
+  <span id="practica-n"></span>
+  <button id="b-sacar">Sacar punto <kbd>X</kbd></button>
+</div>
+<div id="record" hidden></div>
+<p id="girar">Girá el celular: en horizontal se ve mucho más del nivel.</p>
+
+<section class="modal" id="p-pausa" hidden>
+  <div class="caja pa">
+    <h2 id="pa-nombre"></h2>
+    <div class="nv-barras">
+      <div><span>Modo normal</span><div class="barra" id="pa-normal"><i></i><b>0%</b></div></div>
+      <div><span>Modo práctica</span><div class="barra pr" id="pa-practica"><i></i><b>0%</b></div></div>
+    </div>
+    <div class="pa-botones">
+      <button class="b-verde" id="pa-seguir">▶ Seguir</button>
+      <button class="b-celeste" id="pa-reiniciar">↻ Reiniciar</button>
+      <button class="b-celeste" id="pa-practica-b">Modo práctica</button>
+      <button class="b-gris" id="pa-salir">Salir</button>
+    </div>
+  </div>
+</section>
+
+<section class="modal" id="p-fin" hidden>
+  <div class="caja fi">
+    <h2 id="fi-titulo"></h2>
+    <p id="fi-nombre"></p>
+    <div class="fi-datos" id="fi-datos"></div>
+    <div class="monedas grandes" id="fi-monedas"></div>
+    <div class="pa-botones"><button class="b-verde" id="fi-repetir">↻ Otra vez</button><button class="b-gris" id="fi-menu">Niveles</button></div>
+  </div>
+</section>
+
+<script type="module" src="./juego.js?v=4"></script>
 </body></html>

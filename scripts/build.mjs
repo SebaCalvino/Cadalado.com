@@ -21,6 +21,7 @@ export const JUEGOS = [
   { carpeta: 'games/carrera', ruta: 'carrera' },
   { carpeta: 'games/royale', ruta: 'royale' },
   { carpeta: 'games/despacho', ruta: 'despacho' },
+  { carpeta: 'games/cadadash', ruta: 'cadadash' },
 ];
 
 await rm('dist', { recursive: true, force: true });
