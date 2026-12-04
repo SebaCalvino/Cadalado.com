@@ -104,6 +104,17 @@ test('tienda: la rotación es fija por día, cambia entre días y vende solo una
     assert.equal(new Set(v).size, cantidad);
     assert.ok(v.length < SKINS.length); // nunca se vende todo el catálogo
   }
+  // cambia de verdad de un día al otro: la mítica no se repite dos días seguidos, siempre entran al menos 4
+  // skins que ayer no estaban y en promedio se renueva la mitad
+  let nuevas = 0;
+  for (let d = 20800; d < 20900; d++) {
+    const hoy = rotacion(d), man = rotacion(d + 1);
+    assert.notEqual(hoy.destacadas[0], man.destacadas[0], `la mítica se repitió el día ${d}`);
+    const ayer = new Set(enVenta(d)), n = enVenta(d + 1).filter((id) => !ayer.has(id)).length;
+    assert.ok(n >= 4, `el día ${d + 1} casi no cambió`);
+    nuevas += n;
+  }
+  assert.ok(nuevas / 100 >= 6);
 });
 
 test('tienda: regalar una skin de hoy a un amigo y le avisa', async () => {
