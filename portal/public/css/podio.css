@@ -1,6 +1,6 @@
 /* El podio: salón de la fama (izquierda) y podio semanal (derecha). Entra todo en la pantalla, sin scroll. */
 body.pagina-podio{overflow:hidden;background:#07080a}
-.po{position:fixed;inset:64px 0 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,410px);gap:18px;padding:14px 20px 18px;overflow:hidden;color:#f4f1ea}
+.po{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,410px);gap:18px;padding:14px 20px 18px;overflow:hidden;color:#f4f1ea}
 .po-fondo{position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse 70% 55% at 38% 42%,#3b2b07 0,#17120a 45%,#07080a 80%)}
 .po-rayos{position:absolute;left:38%;top:48%;width:190vmax;height:190vmax;margin:-95vmax;background:repeating-conic-gradient(from 0deg,#ffd75e14 0 6deg,transparent 6deg 15deg);animation:po-gira 40s linear infinite;mask:radial-gradient(circle,#000 0,#000 20%,transparent 55%)}
 .po-foco{position:absolute;top:-30%;width:38vw;height:150%;background:linear-gradient(180deg,#fff3c055,transparent 70%);filter:blur(28px);transform-origin:50% 0;mix-blend-mode:screen}
@@ -112,7 +112,7 @@ body.pagina-podio{overflow:hidden;background:#07080a}
 
 @media (max-width:980px){
   body.pagina-podio{overflow:auto}
-  .po{position:relative;inset:auto;grid-template-columns:1fr;min-height:calc(100vh - 64px);overflow:visible}
+  .po{position:relative;inset:auto;grid-template-columns:1fr;min-height:100vh;overflow:visible}
   .po-fondo,.po-chispas{position:fixed}
   .po-hist{grid-template-rows:auto auto auto auto}
   .po-escena{gap:8px;padding-top:44px}

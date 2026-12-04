@@ -1,7 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap");
 /* Lobby de la portada: escenario de noche, muro a la izquierda, entradas de juego a la derecha, cinta abajo.
    Paleta del sitio: carbón (#141413 / #171a16), lima (#c5f04a) y papel (#efede4). */
-.lb{position:relative;height:100vh;min-height:640px;display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr);color:var(--paper);background:#141413;overflow:hidden;font-family:Barlow,Arial,sans-serif}
+.lb{position:relative;height:100vh;min-height:640px;display:grid;grid-template-rows:1fr auto;grid-template-columns:minmax(0,1fr);color:var(--paper);background:#141413;overflow:hidden;font-family:Barlow,Arial,sans-serif}
 .lb::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 60% 55% at 50% 62%,rgba(197,240,74,.10),transparent 70%),radial-gradient(ellipse 100% 60% at 50% 0%,#20251d,transparent 70%)}
 /* barra de arriba */
 .lb-top{position:relative;z-index:3;display:flex;align-items:center;gap:28px;padding:18px 32px;border-bottom:1px solid var(--line)}

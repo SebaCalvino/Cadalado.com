@@ -3,35 +3,36 @@ import { yo, esc, api, pidDe } from './comun.js';
 import { fotoDe, nombreCon } from '/comun/foto.js';
 
 const CSS = `
-.nb{position:relative;z-index:40;display:flex;align-items:center;gap:12px;height:48px;padding:0 14px 0 0;background:linear-gradient(180deg,rgba(5,8,22,.78),rgba(5,8,22,.5));backdrop-filter:blur(8px);font-family:'Barlow Condensed',Barlow,system-ui,sans-serif;color:#fff}
-.nb.fija{position:sticky;top:0}
+:root{--nb-alto:82px}
+.nb{position:absolute;top:0;left:0;right:0;z-index:40;display:flex;align-items:center;gap:16px;height:var(--nb-alto);padding:22px 34px 0;background:none;font-family:'Barlow Condensed',Barlow,system-ui,sans-serif;color:#fff;pointer-events:none;transition:background .25s}
+.nb>*{pointer-events:auto}
+.nb.fija{position:fixed}
+.nb.fija.bajo{background:linear-gradient(180deg,rgba(4,7,20,.92),rgba(4,7,20,.72) 70%,rgba(4,7,20,0))}
 .nb a{color:inherit;text-decoration:none}
-.nb-panel{display:flex;align-items:center;gap:4px;height:100%;padding:0 12px 0 8px;background:rgba(3,6,18,.72);border-radius:0 0 12px 0;box-shadow:0 6px 18px rgba(0,0,0,.25)}
-.nb-ico{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:6px;background:none;color:#fff;cursor:pointer;opacity:.92;transition:background .12s}
-.nb-ico:hover{background:rgba(255,255,255,.14);opacity:1}
-.nb-ico svg{width:19px;height:19px}
-.nb-tabs{display:flex;align-items:center;gap:2px;margin-left:4px}
-.nb-tabs a{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:5px;font:700 16px/1 'Barlow Condensed',sans-serif;letter-spacing:.02em;text-transform:uppercase;color:#fff;white-space:nowrap;transition:background .12s,color .12s}
-.nb-tabs a:hover{background:rgba(255,255,255,.16)}
-.nb-tabs a.on{background:#fff;color:#0b1024}
-.nb-tabs .punto{width:7px;height:7px;border-radius:50%;background:#f5e23a;box-shadow:0 0 6px #f5e23a99}
-.nb-tabs .moneda{width:17px;height:17px;flex:none}
+.nb-panel{display:flex;align-items:center;gap:6px}
+.nb-ico{display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:6px;background:none;color:#fff;cursor:pointer;filter:drop-shadow(0 1px 3px rgba(0,0,0,.7));transition:background .12s}
+.nb-ico:hover{background:rgba(255,255,255,.18)}
+.nb-ico svg{width:21px;height:21px}
+.nb-tabs{display:flex;align-items:center;gap:4px;margin-left:4px}
+.nb-tabs a{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:6px;font:700 19px/1 'Barlow Condensed',sans-serif;letter-spacing:.02em;text-transform:uppercase;color:#fff;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.75),0 0 12px rgba(0,0,0,.35);transition:background .12s,color .12s}
+.nb-tabs a:hover{background:rgba(255,255,255,.18)}
+.nb-tabs a.on{background:#fff;color:#0b1024;text-shadow:none}
+.nb-tabs .moneda{width:19px;height:19px;flex:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
 .nb-oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.nb-der{margin-left:auto;display:flex;align-items:center;gap:14px}
-.nb-saldo,.nb-social{position:relative;display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:#fff;font:700 18px/1 'Barlow Condensed',sans-serif;cursor:pointer;padding:4px 2px;border-radius:6px}
-.nb-saldo:hover,.nb-social:hover{background:rgba(255,255,255,.12)}
-.nb-saldo svg{width:20px;height:20px}
+.nb-der{margin-left:auto;display:flex;align-items:center;gap:16px}
+.nb-saldo,.nb-social{position:relative;display:inline-flex;align-items:center;gap:7px;border:0;background:none;color:#fff;font:700 20px/1 'Barlow Condensed',sans-serif;cursor:pointer;padding:5px 4px;border-radius:6px;text-shadow:0 1px 4px rgba(0,0,0,.75)}
+.nb-saldo:hover,.nb-social:hover{background:rgba(255,255,255,.16)}
+.nb-saldo svg,.nb-social svg{width:22px;height:22px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.7))}
 .nb-saldo[hidden]{display:none}
-.nb-social svg{width:21px;height:21px}
 .nb-social.con-gente{color:#7dff95}
-.nb-badge{position:absolute;top:-5px;right:-9px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;display:grid;place-items:center;background:#ff3b5c;color:#fff;font:800 11px/1 Barlow,sans-serif;box-shadow:0 0 0 2px #070a18}
+.nb-badge{position:absolute;top:-5px;right:-9px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;display:grid;place-items:center;background:#ff3b5c;color:#fff;font:800 11px/1 Barlow,sans-serif;text-shadow:none;box-shadow:0 0 0 2px #070a18}
 .nb-badge[hidden]{display:none}
 .nb-yo{position:relative;display:flex;align-items:center;background:none;border:0;padding:0;cursor:pointer}
-.nb-yo .foto{width:34px;border-radius:7px;background:none}
-.nb-yo .foto>img,.nb-yo .foto>svg{border-radius:7px!important;background:#2b3126;box-shadow:0 0 0 2px rgba(255,255,255,.8)}
+.nb-yo .foto{width:40px;border-radius:8px;background:none}
+.nb-yo .foto>img,.nb-yo .foto>svg{border-radius:8px!important;background:#2b3126;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 2px 10px rgba(0,0,0,.5)}
 .nb-yo .foto.con-estado::after{width:32%;right:-3px;bottom:-3px;box-shadow:0 0 0 2px #070a18}
-.nb-entrar{display:inline-flex;align-items:center;height:32px;padding:0 16px;border-radius:5px;background:#f5e23a;color:#0b1024!important;font:800 17px/1 'Barlow Condensed',sans-serif;letter-spacing:.03em;text-transform:uppercase}
-.nb-menu{position:absolute;top:52px;right:12px;z-index:60;width:250px;padding:8px;border-radius:12px;background:rgba(6,10,26,.96);border:1px solid #ffffff22;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:nb-baja .18s ease-out}
+.nb-entrar{display:inline-flex;align-items:center;height:36px;padding:0 18px;border-radius:6px;background:#f5e23a;color:#0b1024!important;font:800 19px/1 'Barlow Condensed',sans-serif;letter-spacing:.03em;text-transform:uppercase;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.nb-menu{position:absolute;top:calc(var(--nb-alto) + 2px);right:30px;z-index:60;width:250px;padding:8px;border-radius:12px;background:rgba(6,10,26,.96);border:1px solid #ffffff22;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:nb-baja .18s ease-out}
 .nb-menu[hidden]{display:none}
 @keyframes nb-baja{from{opacity:0;transform:translateY(-8px)}}
 .nb-menu header{display:flex;align-items:center;gap:10px;padding:10px 10px 12px;border-bottom:1px solid #ffffff1c;margin-bottom:6px}
@@ -41,13 +42,15 @@ const CSS = `
 .nb-menu a,.nb-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:8px;background:none;color:#fff;font:700 16px 'Barlow Condensed',sans-serif;letter-spacing:.02em;text-transform:uppercase;text-align:left;cursor:pointer}
 .nb-menu a:hover,.nb-menu button:hover{background:#fff;color:#0b1024}
 .nb-menu svg{width:18px;height:18px;flex:none;opacity:.85}
-@media (max-width:1100px) and (min-width:981px){.nb-tabs a{padding:0 8px;font-size:15px}}
+@media (max-width:1180px) and (min-width:981px){.nb{padding:22px 20px 0}.nb-tabs a{padding:0 8px;font-size:17px}.nb-der{gap:10px}}
 @media (max-width:980px){
-  .nb{gap:8px;padding-right:10px}
-  .nb-tabs{display:none;position:absolute;top:48px;left:0;right:0;flex-direction:column;align-items:stretch;gap:2px;margin:0;padding:8px;background:rgba(3,6,18,.96);border-bottom:1px solid #ffffff1c}
+  :root{--nb-alto:62px}
+  .nb{gap:8px;padding:12px 12px 0}
+  .nb-tabs{display:none;position:absolute;top:var(--nb-alto);left:0;right:0;flex-direction:column;align-items:stretch;gap:2px;margin:0;padding:8px;background:rgba(3,6,18,.96);border-bottom:1px solid #ffffff1c}
   .nb-tabs.abierta{display:flex}
-  .nb-tabs a{height:44px;padding:0 14px;font-size:18px}
+  .nb-tabs a{height:44px;padding:0 14px;font-size:19px}
   .nb-der{gap:10px}
+  .nb-yo .foto{width:36px}
 }
 `;
 
@@ -63,13 +66,13 @@ const ICONO = {
   lupa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>',
 };
 
-// [id, enlace, texto, adorno]: 'punto' = el puntito amarillo de "hay algo nuevo", 'moneda' = la ficha delante
+// [id, enlace, texto, adorno]: 'moneda' = la ficha delante del texto
 const TABS = [
   ['lobby', '/', 'Lobby'],
   ['casillero', '/personaje', 'Casillero'],
-  ['tienda', '/tienda', 'Tienda', 'punto'],
+  ['tienda', '/tienda', 'Tienda'],
   ['juegos', '/#juegos', 'Juegos'],
-  ['podio', '/podio', 'Podio', 'punto'],
+  ['podio', '/podio', 'Podio'],
   ['fichas', '/fichas', 'Fichas', 'moneda'],
 ];
 
@@ -87,7 +90,7 @@ export function montarBarra({ activo = null, fija = true } = {}) {
   if (!lugar) return null;
   const nb = document.createElement('header');
   nb.className = 'nb' + (fija ? ' fija' : '');
-  const adorno = (a) => (a === 'punto' ? '<i class="punto" aria-hidden="true"></i>' : a === 'moneda' ? ICONO.fichas.replace('<svg', '<svg class="moneda"') : '');
+  const adorno = (a) => (a === 'moneda' ? ICONO.fichas.replace('<svg', '<svg class="moneda"') : '');
   nb.innerHTML = `
     <div class="nb-panel">
       <button class="nb-ico" data-nb-cuadros title="Menú (Esc)" aria-label="Abrir el menú" aria-expanded="false">${ICONO.cuadros}</button>
@@ -101,6 +104,20 @@ export function montarBarra({ activo = null, fija = true } = {}) {
     </div>
     <div class="nb-menu" data-nb-menu hidden></div>`;
   lugar.replaceWith(nb);
+  // la barra flota encima de la página (transparente, se ve el fondo): lo que sigue arranca más abajo
+  const sig = nb.nextElementSibling;
+  const correr = () => {
+    if (!sig) return;
+    sig.style.paddingTop = '';
+    const pt = parseFloat(getComputedStyle(sig).paddingTop) || 0;
+    sig.style.paddingTop = `calc(${pt}px + var(--nb-alto))`;
+  };
+  correr();
+  addEventListener('resize', correr);
+  // al bajar, le aparece un fondo oscuro para que se lea encima del contenido
+  const bajo = () => nb.classList.toggle('bajo', scrollY > 8);
+  addEventListener('scroll', bajo, { passive: true });
+  bajo();
   nb.querySelector('[data-salas-todas]').onclick = () => import('./salas-todas.js').then((m) => m.abrirSalasTodas());
   const tabs = nb.querySelector('.nb-tabs'), cuadros = nb.querySelector('[data-nb-cuadros]');
   // los cuadraditos: en la compu abren el menú de Esc (amigos, lobbys, ajustes); en el celu, las pestañas

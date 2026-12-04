@@ -1,6 +1,6 @@
 /* Comprar fichas: fondo azul eléctrico, cuatro packs con pilas de fichas doradas y cinta de bonificación. */
 body.pagina-fichas{background:#0a2a6e}
-.fi{position:relative;min-height:calc(100vh - 64px);padding:28px 0 48px;overflow:hidden;color:#fff}
+.fi{position:relative;min-height:100vh;padding:28px 0 48px;overflow:hidden;color:#fff}
 .fi-fondo{position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse 80% 70% at 50% 0%,#2f86ff 0,#1559d6 35%,#0b2f86 75%,#071d58 100%)}
 .fi-fondo i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;animation:fi-nube 14s ease-in-out infinite alternate}
 .fi-fondo i:nth-child(1){left:-10%;top:10%;width:46vw;height:46vw;background:#3fb6ff}
