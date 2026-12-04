@@ -223,9 +223,14 @@
 .lb-carta.on{border-color:var(--c)}
 .lb-carta.oro{border-color:#f2c94c88}
 /* ----- la carta dorada del casino de Dobro: ocupa el lugar de cuatro (2×2) y brilla como un juego de oro ----- */
-.lb-carta.oro{grid-column:span 2;grid-row:span 2;min-height:200px;border:0;padding:4px;background:#2a1d05;box-shadow:0 0 0 1px #7a5a12,0 18px 50px #000c,0 0 60px #f2c94c44;animation:lb-carta .4s cubic-bezier(.2,1.2,.35,1) backwards,oro-late 3.2s ease-in-out infinite}
+.lb-carta.oro{grid-column:1/-1;height:clamp(170px,19vw,250px);border:0;padding:4px;background:#2a1d05;box-shadow:0 0 0 1px #7a5a12,0 18px 50px #000c,0 0 60px #f2c94c44;animation:lb-carta .4s cubic-bezier(.2,1.2,.35,1) backwards,oro-late 3.2s ease-in-out infinite}
 .lb-carta.oro .lb-carta-img{flex:1;aspect-ratio:auto;border-radius:11px;isolation:isolate}
-.lb-carta.oro .lb-carta-img img{position:absolute;inset:0;filter:saturate(1.15) contrast(1.05)}
+.lb-carta.oro .lb-carta-img img{position:absolute;inset:0;object-position:62% 38%;filter:saturate(1.15) contrast(1.05)}
+.lb-carta.oro .lb-carta-img::after{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#12030af2 0%,#2a0610c8 28%,#2a061033 55%,transparent 75%);pointer-events:none}
+.oro-titulo{position:absolute;z-index:4;left:clamp(16px,3vw,40px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;gap:2px;font:900 clamp(22px,2.6vw,38px)/.9 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#fff6dc;text-shadow:0 3px 0 #3a1400,0 8px 20px #000c;text-align:left}
+.oro-titulo b{font-size:1.9em;background:linear-gradient(100deg,#b07a0e 0%,#ffe9a0 22%,#f2c94c 38%,#fff8d8 50%,#d4a21a 62%,#ffe9a0 80%,#b07a0e 100%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 4px 0 #3a1400) drop-shadow(0 0 18px #f2c94c66);animation:oro-tit 4s linear infinite}
+.oro-titulo small{font:800 clamp(11px,1vw,14px)/1.2 'JetBrains Mono',monospace;letter-spacing:.2em;color:#ffe2a0;margin:6px 0 10px;text-shadow:0 2px 6px #000}
+@keyframes oro-tit{to{background-position:-250% 0}}
 .lb-carta.oro:hover,.lb-carta.oro:focus-visible{transform:translateY(-6px) scale(1.01);box-shadow:0 0 0 1px #ffe9a0,0 24px 60px #000d,0 0 90px #f2c94c88}
 .lb-carta.oro::before{content:'';position:absolute;inset:0;border-radius:14px;padding:4px;background:conic-gradient(from var(--a,0deg),#7a5a12,#ffe9a0,#d4a21a,#fff6cf,#a8780c,#ffe9a0,#7a5a12);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:oro-a 4s linear infinite;z-index:3;pointer-events:none}
 @property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
@@ -247,10 +252,10 @@
 .oro-fichas u:nth-child(10){left:74%;animation-delay:-.2s;animation-duration:5.8s}
 @keyframes oro-cae{to{transform:translateY(calc(100cqh + 60px)) rotateY(720deg) rotate(200deg)}}
 .lb-carta.oro .lb-carta-img{container-type:size}
-.oro-cinta{position:absolute;z-index:4;left:50%;top:12px;transform:translateX(-50%);white-space:nowrap;padding:8px 18px;border-radius:999px;background:linear-gradient(180deg,#fff3b0,#f2c94c 45%,#b07a0e);color:#2a1a00;font:900 17px/1 'Barlow Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 4px 0 #6b4606,0 10px 30px #000a,0 0 24px #f2c94c99;animation:oro-cinta 2.4s ease-in-out infinite}
-@keyframes oro-cinta{50%{transform:translateX(-50%) scale(1.06)}}
+.oro-cinta{position:relative;white-space:nowrap;padding:8px 18px;border-radius:999px;background:linear-gradient(180deg,#fff3b0,#f2c94c 45%,#b07a0e);color:#2a1a00;font:900 17px/1 'Barlow Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 4px 0 #6b4606,0 10px 30px #000a,0 0 24px #f2c94c99;animation:oro-cinta 2.4s ease-in-out infinite}
+@keyframes oro-cinta{50%{transform:scale(1.06)}}
 .lb-carta.oro .lb-carta-img i,.lb-carta.oro .lb-carta-img em{z-index:4;top:auto;bottom:12px}
-@media (max-width:720px){.oro-cinta{font-size:12px;padding:6px 12px;top:8px}.lb-carta.oro{min-height:170px}}
+@media (max-width:720px){.oro-cinta{font-size:11px;padding:5px 10px;margin-top:8px}.oro-titulo small{display:none}.lb-carta.oro{height:170px}.lb-carta.oro .lb-carta-img img{object-position:75% 40%}}
 .lb-carta-img{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;background:#262b22}
 .lb-carta-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
 .lb-carta:hover .lb-carta-img img{transform:scale(1.07)}
@@ -273,7 +278,7 @@
   .lb-carta-txt b{font-size:21px}
   .lb-carta-jugar{display:none}
 }
-@media (prefers-reduced-motion:reduce){.lb-carta,.lb-elegir{animation:none}.lb-carta.oro,.lb-carta.oro::before,.oro-brillo,.oro-chispas b,.oro-fichas u,.oro-cinta{animation:none}.oro-fichas{display:none}}
+@media (prefers-reduced-motion:reduce){.lb-carta,.lb-elegir{animation:none}.lb-carta.oro,.lb-carta.oro::before,.oro-brillo,.oro-chispas b,.oro-fichas u,.oro-cinta,.oro-titulo b{animation:none}.oro-fichas{display:none}}
 
 /* selector de juegos: solo la portada completa (sin textos) */
 .lb-carta.solo-portada .lb-carta-jugar{top:auto;bottom:12px}
