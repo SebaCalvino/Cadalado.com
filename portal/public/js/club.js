@@ -1,6 +1,7 @@
 import { JUEGOS } from './datos.js';
 import { api, yo, esc, avatar, avatarDe, toast, hace, pidDe } from './comun.js';
 import { fotoDe, nombreCon } from '/comun/foto.js';
+import { estiloBanner } from '/comun/banners.js';
 // confirmaciones con el estilo del sitio (no el cartel del navegador)
 const pregunta = async (texto) => (await import('/comun/confirmar.js')).confirmar({ titulo: texto, si: 'Sí', peligro: /borrar|eliminar|quitar|denunciar/i.test(texto) });
 
@@ -167,7 +168,7 @@ async function cargarAmigos() {
 
   // conectados arriba, desconectados abajo (apagados)
   const fila = (a) => `
-      <div class="fila amigo ${a.enLinea ? '' : 'desconectado'}"><span ${dato(a)}>${fotoDe(a, { estado: !!a.enLinea })}</span>
+      <div class="fila amigo ${a.enLinea ? '' : 'desconectado'} ${a.banner ? 'con-banner' : ''}" style="${estiloBanner(a)}"><span ${dato(a)}>${fotoDe(a, { estado: !!a.enLinea })}</span>
         <span class="quien" ${dato(a)}><b>${nombreCon(a)}</b>
           <small>@${esc(a.usuario)} · ${a.enLinea ? 'en línea' : a.visto ? 'visto ' + hace(a.visto) : 'sin conexión'}</small></span>
         <span class="acciones">

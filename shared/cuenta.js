@@ -4,7 +4,7 @@ import { scrypt, randomBytes, timingSafeEqual } from 'node:crypto';
 import { nombreFeo } from './nombres.js';
 import { getStore } from './store.js';
 import { limpiarLook } from './public/look.js';
-import { IDS_BANNER } from './public/banners.js';
+import { IDS_BANNER, bannerDePerfil } from './public/banners.js';
 import { sumar as sumarMision } from './misiones.js';
 
 const SESSION_DAYS = 60;
@@ -501,6 +501,7 @@ export async function amigos(u) {
     if (!otro) continue;
     const visto = Number(await store.get(`visto:${id}`)) || 0;
     const item = { ...publico(otro), enLinea: Date.now() - visto < ONLINE_MS, visto };
+    item.banner = bannerDePerfil(item.perfil); item.portada = item.perfil.portada || 0;
     if (estado === 'amigo') {
       const ultimo = parse((await store.lrange(dmKey(u.id, id), 0, 0))[0]);
       const leido = Number(await store.hget(`leido:${u.id}`, id)) || 0;

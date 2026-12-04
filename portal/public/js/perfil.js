@@ -244,8 +244,11 @@ $('[data-colores]').innerHTML = COLORES.map((c) => `<button type="button" class=
 function pintarBanners() {
   const cara = fotoDe(u);
   const placa = (id, nombre, fondo) => `<button type="button" class="pf-banner" data-banner="${id}" style="background:${fondo.replace(/"/g, "'")};background-size:cover;background-position:center"><span class="pf-ban-cara">${cara}</span><b>${esc(borrador?.nombre || u.nombre)}</b><small>${esc(nombre)}</small></button>`;
-  const fondoActual = BANNERS[borrador?.fondo] ? fondoBanner({ banner: borrador.fondo }) : fondoBanner({ banner: 'lima' });
-  $('[data-banners]').innerHTML = placa('', 'Igual que tu fondo', fondoActual)
+  // "igual que tu perfil": la portada que subiste (si tenés y no la estás sacando) o el fondo elegido
+  const conPortada = u.perfil.portada && imagenes.portada !== null;
+  const fondoActual = conPortada ? fondoBanner({ banner: 'portada', usuario: u.usuario, portada: u.perfil.portada })
+    : BANNERS[borrador?.fondo] ? fondoBanner({ banner: borrador.fondo }) : fondoBanner({ banner: 'lima' });
+  $('[data-banners]').innerHTML = placa('', 'Igual que tu perfil', fondoActual)
     + (u.perfil.portada ? placa('portada', 'Tu portada', fondoBanner({ banner: 'portada', usuario: u.usuario, portada: u.perfil.portada })) : '')
     + Object.entries(BANNERS).map(([id, b]) => placa(id, b.nombre, fondoBanner({ banner: id }))).join('');
   document.querySelectorAll('[data-banner]').forEach((b) => b.classList.toggle('on', b.dataset.banner === (borrador?.banner || '')));

@@ -19,6 +19,7 @@
 import { limpiarLook } from './public/look.js';
 import { getStore } from './store.js';
 import { usuarioActual, anotarJuntos, limpiarPerfil } from './cuenta.js';
+import { bannerDePerfil } from './public/banners.js';
 import { json, readJson, serverError, subruta } from './http.js';
 
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -148,7 +149,7 @@ export function crearJuego(def) {
   const fichaDe = (u) => {
     if (!u) return null;
     const p = limpiarPerfil(u.perfil);
-    return { usuario: u.usuario, foto: p.foto || 0, banner: p.banner || p.fondo || 'lima', portada: p.portada || 0 };
+    return { usuario: u.usuario, foto: p.foto || 0, banner: bannerDePerfil(p), portada: p.portada || 0 };
   };
   function agregarJugador(r, pid, { nombre, uid, look, ficha }, ctx) {
     const ya = r.jugadores[pid];
