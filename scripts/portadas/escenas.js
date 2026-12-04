@@ -19,6 +19,81 @@ function estrellas(c, W, Hh, n, hasta, semilla = 5) { const r = rnd(semilla); fo
 function lineasEscaneo(c, W, Hh, alfa = 0.1) { c.fillStyle = '#000'; c.globalAlpha = alfa; for (let y = 0; y < Hh; y += 4) c.fillRect(0, y, W, 2); c.globalAlpha = 1; }
 function tribuna(c, W, y0, y1, colores, semilla = 9) { const r = rnd(semilla); c.fillStyle = '#12091f'; c.fillRect(0, y0, W, y1 - y0); for (let y = y0 + 6; y < y1; y += 9) for (let x = 0; x < W; x += 9) { if (r() < 0.8) { c.fillStyle = colores[Math.floor(r() * colores.length)]; c.globalAlpha = 0.35 + r() * 0.5; c.fillRect(x + r() * 3, y, 5, 5); } } c.globalAlpha = 1; }
 
+// ---------------------------------------------------------------- piezas del casino (las usan las portadas de cada juego del casino)
+function decorCasino(c, W, Hh, tono, semilla = 4) {
+  rayos(c, 800, 300, 30, 1500, tono, 0.13, 0.05, 0.12);
+  brillo(c, 800, 320, 720, 'rgba(255,200,80,.55)');
+  for (let k = 0; k < 2; k++) for (let i = 0; i <= 40; i++) { const x = i * 40, y = 24 + k * 32 + Math.sin(i / 40 * Math.PI) * 54; brillo(c, x, y, 15, 'rgba(255,220,120,.9)'); c.fillStyle = '#fff6d0'; c.beginPath(); c.arc(x, y, 3.2, 0, 7); c.fill(); }
+  const r = rnd(semilla); for (let i = 0; i < 240; i++) { c.fillStyle = r() < 0.75 ? '#ffd56a' : '#ffffff'; c.globalAlpha = 0.2 + r() * 0.7; c.beginPath(); c.arc(r() * 1600, r() * 800, r() * 2.6 + 0.4, 0, 7); c.fill(); } c.globalAlpha = 1;
+}
+function alfombraCasino(L, e, color = '#5a0b1a') {
+  const { plano, tex, THREE } = L;
+  const t = tex(256, 256, (c, w) => { c.fillStyle = color; c.fillRect(0, 0, w, w); c.strokeStyle = '#8a6a22'; c.lineWidth = 3; for (let i = -1; i < 3; i++) { c.beginPath(); c.moveTo(i * 128, 0); c.lineTo(i * 128 + 128, 128); c.lineTo(i * 128, 256); c.stroke(); c.beginPath(); c.moveTo(i * 128 + 128, 0); c.lineTo(i * 128, 128); c.lineTo(i * 128 + 128, 256); c.stroke(); } c.fillStyle = '#d4a21a'; for (const [x, y] of [[128, 128], [0, 0], [256, 0], [0, 256], [256, 256]]) { c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); } });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(34, 34);
+  plano(e, 60, 60, new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 }), 0, 0, 10, -Math.PI / 2);
+}
+const COLORES_FICHA = ['#d6122e', '#1c1c1c', '#2459d6', '#14a85a', '#d6a512', '#7a2fbf'];
+function fichasVolando(L, e, n, [x0, x1], [y0, y1], [z0, z1], semilla = 3, r = 0.17) {
+  const az = rnd(semilla);
+  for (let i = 0; i < n; i++) L.ficha(e, COLORES_FICHA[i % 6], x0 + az() * (x1 - x0), y0 + az() * (y1 - y0), z0 + az() * (z1 - z0), az() * 6, az() * 6, r);
+}
+function monedas(L, e, n, cx, cy, cz, abre = 2.4, alto = 3.4, semilla = 5) {
+  const { THREE, mat } = L; const az = rnd(semilla);
+  const m = mat('#ffcf3a', { metalness: 0.9, roughness: 0.2, emissive: '#5a3a00', emissiveIntensity: 0.7 });
+  for (let i = 0; i < n; i++) { const a = az() * Math.PI * 2, d = az(); const o = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 20), m); L.colocar(o, cx + Math.cos(a) * d * abre, cy + az() * alto, cz + Math.sin(a) * d * abre * 0.6); o.rotation.set(az() * 6, az() * 6, az() * 6); e.add(o); }
+}
+// mesa de blackjack: media luna verde con borde de cuero
+function mesaBlackjack(L, e, x, z, ry = 0, esc = 1) {
+  const { THREE, mat, tex } = L;
+  const oro = mat('#d4a21a', { metalness: 0.85, roughness: 0.25 });
+  const pano = tex(1024, 512, (c, w, h) => {
+    const g = c.createRadialGradient(w / 2, 0, 40, w / 2, 0, 600); g.addColorStop(0, '#1a8a4a'); g.addColorStop(1, '#0b5a2e'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#ffe08a'; c.lineWidth = 6; c.beginPath(); c.arc(w / 2, 0, 420, 0, Math.PI); c.stroke(); c.beginPath(); c.arc(w / 2, 0, 300, 0.2, Math.PI - 0.2); c.stroke();
+    c.fillStyle = '#ffe08a'; c.font = 'bold 54px Georgia'; c.textAlign = 'center'; c.fillText('BLACKJACK PAGA 3 A 2', w / 2, 200);
+    c.font = 'italic 36px Georgia'; c.fillText('La casa es Dobro', w / 2, 250);
+    for (let i = 0; i < 7; i++) { const a = 0.25 + (i / 6) * (Math.PI - 0.5); c.beginPath(); c.arc(w / 2 + Math.cos(a) * 360, Math.sin(a) * 360, 40, 0, 7); c.stroke(); }
+  });
+  const m = new THREE.Group();
+  const tapa = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.14, 64, 1, false, Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ color: '#118040', roughness: 0.95 }));
+  tapa.position.y = 1.0; m.add(tapa);
+  const tela = new THREE.Mesh(new THREE.CircleGeometry(2.5, 64, Math.PI, Math.PI), new THREE.MeshStandardMaterial({ map: pano, roughness: 0.95 }));
+  tela.rotation.x = -Math.PI / 2; tela.position.y = 1.075; m.add(tela);
+  const borde = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.14, 12, 64, Math.PI), new THREE.MeshStandardMaterial({ color: '#4a210c', roughness: 0.45 }));
+  borde.rotation.x = Math.PI / 2; borde.position.y = 1.08; m.add(borde);
+  const pie = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 1.0, 64, 1, false, Math.PI / 2, Math.PI), mat('#2a1206')); pie.position.y = 0.5; m.add(pie);
+  const filete = new THREE.Mesh(new THREE.TorusGeometry(2.54, 0.035, 8, 64, Math.PI), oro); filete.rotation.x = Math.PI / 2; filete.position.y = 0.9; m.add(filete);
+  m.scale.setScalar(esc); L.colocar(m, x, 0, z); m.rotation.y = ry; e.add(m); return m;
+}
+// tragamonedas con cartel de JACKPOT y tres sietes
+function tragamonedas(L, e, x, z, ry, color, esc = 1, simbolo = '7') {
+  const { THREE, mat, tex, caja, cil, esfera } = L;
+  const oro = mat('#d4a21a', { metalness: 0.85, roughness: 0.25 });
+  const pantalla = tex(384, 192, (c, w, h) => {
+    c.fillStyle = '#fffaf0'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 3; i++) { c.fillStyle = i % 2 ? '#fff0d0' : '#fffef8'; c.fillRect(10 + i * 124, 10, 116, h - 20); c.strokeStyle = '#b08a2a'; c.lineWidth = 5; c.strokeRect(10 + i * 124, 10, 116, h - 20); c.fillStyle = '#d4102a'; c.font = 'bold 140px Georgia'; c.textAlign = 'center'; c.fillText(simbolo, 68 + i * 124, 150); }
+    c.strokeStyle = '#ff2244'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke();
+  });
+  const cartel = tex(256, 96, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ff3355'); g.addColorStop(1, '#8a0018'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#fff2a8' : '#ffb020'; c.beginPath(); c.arc(8 + i * 16, 6, 4, 0, 7); c.fill(); c.beginPath(); c.arc(8 + i * 16, h - 6, 4, 0, 7); c.fill(); }
+    c.fillStyle = '#ffe14a'; c.strokeStyle = '#5a1a00'; c.lineWidth = 6; c.font = 'bold 50px Impact, sans-serif'; c.textAlign = 'center'; c.strokeText('JACKPOT', w / 2, 66); c.fillText('JACKPOT', w / 2, 66);
+  });
+  const m = new THREE.Group(); const cuerpo = mat(color, { metalness: 0.45, roughness: 0.3 });
+  caja(m, 1.3, 1.25, 1.0, cuerpo, 0, 0.62, 0);
+  caja(m, 1.36, 0.08, 1.06, oro, 0, 1.27, 0);
+  caja(m, 1.2, 1.0, 0.8, cuerpo, 0, 1.8, 0.1);
+  const vid = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.5), new THREE.MeshBasicMaterial({ map: pantalla })); vid.position.set(0, 1.85, -0.31); vid.rotation.y = Math.PI; m.add(vid);
+  caja(m, 1.12, 0.62, 0.04, oro, 0, 1.85, -0.29);
+  caja(m, 1.3, 0.5, 0.7, mat('#1a0508'), 0, 2.55, 0.15);
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(1.26, 0.47), new THREE.MeshBasicMaterial({ map: cartel })); top.position.set(0, 2.55, -0.21); top.rotation.y = Math.PI; m.add(top);
+  caja(m, 0.9, 0.12, 0.3, oro, 0, 1.0, -0.6);
+  const palanca = cil(m, 0.04, 0.04, 0.9, mat('#cfcfcf', { metalness: 0.9, roughness: 0.2 }), -0.8, 1.9, 0); palanca.rotation.z = -0.25;
+  esfera(m, 0.12, mat('#e01030', { roughness: 0.3 }), -0.92, 2.35, 0);
+  m.scale.setScalar(esc); L.colocar(m, x, 0, z); m.rotation.y = ry; e.add(m);
+  L.glow(e, '#ffd24a', 2.6 * esc, x, 2.0 * esc, z - 0.6, 0.45);
+  return m;
+}
+
 export const ESCENAS = {
   // ================================================================ EL ESCAPE DE JEFFREY
   despacho: {
@@ -266,6 +341,138 @@ export const ESCENAS = {
       { clase: 'lema', html: '¡Blackjack!', x: 150, y: 250, rot: -8, estilo: 'color:#9dffc4;font-size:58px;text-shadow:0 0 18px #0c6,0 4px 0 #063,0 8px 20px #000' },
       { clase: 'lema', html: '¡Jackpot!', x: 1210, y: 230, rot: 7, estilo: 'color:#ffe14a;font-size:66px;text-shadow:0 0 20px #f90,0 4px 0 #7a2a00,0 8px 20px #000' },
       { clase: 'lema', html: 'Ruleta · Blackjack · Tragamonedas', x: 400, y: 612, estilo: 'color:#ffe9b8;width:800px;text-align:center;font-size:28px;letter-spacing:.08em' },
+    ],
+  },
+
+  // ================================================================ CASINO: LA RULETA (portada de la tarjeta)
+  // La rueda gigante vista de arriba en primer plano, la bola blanca cayendo, pilas de fichas,
+  // Dobro de crupier atrás y la gente festejando alrededor.
+  'casino-ruleta': {
+    fondo: 'radial-gradient(ellipse at 50% 38%, #8a1a2c 0%, #3a0815 46%, #0d0207 100%)',
+    grade: 'linear-gradient(180deg, rgba(255,200,70,.22), rgba(120,0,40,.10) 60%, rgba(60,255,140,.10))',
+    exposicion: 1.12,
+    camara: { pos: [0, 4.4, -5.8], mira: [0, 1.8, 2.8], fov: 44 },
+    decor(c, W, Hh) { decorCasino(c, W, Hh, '#ffd37a', 7); brillo(c, 800, 520, 520, 'rgba(60,255,150,.18)'); },
+    luces(L, e) {
+      L.luz(e, 'hemi', '#ffd9a0', 1.0, 0, 5, 0, { suelo: '#2a0a12' });
+      L.luz(e, 'dir', '#ffe6b0', 3.2, 0, 9, -5);
+      L.luz(e, 'dir', '#ff2f5a', 2.0, 7, 3, 4);
+      L.luz(e, 'dir', '#40ff9a', 1.2, -7, 3, 4);
+      L.luz(e, 'punto', '#fff0c0', 90, 0, 4.2, 0.5, { dist: 10, decay: 1.4 });
+    },
+    props(L, e) {
+      const { mat, cil, esfera, glow, THREE } = L;
+      alfombraCasino(L, e);
+      // la mesa: paño verde y el plato de la ruleta hundido en madera
+      const mesa = new THREE.Group();
+      const tapa = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.2, 64), mat('#0f6a36', { roughness: 0.95 })); tapa.position.y = 1.0; mesa.add(tapa);
+      const aro = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.16, 14, 64), mat('#4a210c', { roughness: 0.4 })); aro.rotation.x = Math.PI / 2; aro.position.y = 1.1; mesa.add(aro);
+      const pie = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 3.0, 1.0, 48), mat('#2a1206')); pie.position.y = 0.45; mesa.add(pie);
+      L.colocar(mesa, 0, 0, 2.2); e.add(mesa);
+      const cuenco = new THREE.Mesh(new THREE.CylinderGeometry(2.45, 2.3, 0.4, 64), mat('#5a3214', { roughness: 0.35, metalness: 0.2 })); L.colocar(cuenco, 0, 1.22, 2.2); e.add(cuenco);
+      const filo = new THREE.Mesh(new THREE.TorusGeometry(2.45, 0.07, 10, 64), mat('#d4a21a', { metalness: 0.9, roughness: 0.2 })); filo.rotation.x = Math.PI / 2; L.colocar(filo, 0, 1.42, 2.2); e.add(filo);
+      L.ruleta(e, 0, 1.43, 2.2, 2.3, -Math.PI / 2, 0);
+      // la torreta dorada del centro
+      cil(e, 0.06, 0.16, 0.5, mat('#e8c052', { metalness: 0.9, roughness: 0.15 }), 0, 1.65, 2.2);
+      for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2 + 0.4; const b = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 10), mat('#e8c052', { metalness: 0.9, roughness: 0.15 })); b.rotation.z = Math.PI / 2; b.rotation.y = a; L.colocar(b, 0, 1.85, 2.2); e.add(b); esfera(e, 0.07, mat('#e8c052', { metalness: 0.9, roughness: 0.15 }), Math.cos(a) * 0.35, 1.85, 2.2 + Math.sin(a) * 0.35); }
+      // la bola, con su estela
+      esfera(e, 0.13, mat('#ffffff', { roughness: 0.15, emissive: '#ffffff', emissiveIntensity: 0.3 }), 1.55, 1.62, 1.2);
+      glow(e, '#ffffff', 1.4, 1.55, 1.65, 1.2, 0.7);
+      for (let i = 1; i < 9; i++) { const a = -0.55 - i * 0.16; glow(e, '#fff6d0', 0.7 - i * 0.05, Math.cos(a) * 1.85, 1.62, 2.2 + Math.sin(a) * 1.85, 0.45 - i * 0.045); }
+      // fichas apiladas sobre el paño y volando
+      [[-2.9, 1.0, 6], [-2.6, 2.9, 8], [2.9, 1.3, 7], [2.7, 3.1, 5], [-1.6, 4.4, 4], [1.8, 4.5, 9], [-2.2, 0.0, 5], [2.3, 0.1, 4]].forEach(([x, z, n], i) => L.pila(e, COLORES_FICHA[i % 6], x, 1.12, z, n, 0.24));
+      fichasVolando(L, e, 14, [-5.5, 5.5], [4.4, 6.2], [1, 6], 9);
+      L.confeti(e, 140, ['#ffd24a', '#fff2b0', '#ff3355', '#ffffff', '#3ddc84'], [-6, 6], [1.5, 6], [-2, 7], 0.1, 31);
+      L.chispas(e, 220, '#ffd56a', [-6, 6], [0.5, 6], [-3, 9], 0.09, 0.85, 19);
+      glow(e, '#ffcf6a', 9, 0, 1.6, 2.2, 0.25);
+    },
+    personajes: [
+      { id: 'dobro', x: 0, y: 0, z: 5.6, esc: 2.4, anim: 'g-pavoneo', t: 1.0, rot: 0 },
+      { id: 'milei', x: -4.6, y: 0, z: 2.0, esc: 1.5, anim: 'g-festeja', t: 1.1, rot: 0.7 },
+      { id: 'maica', x: -3.6, y: 0, z: 5.2, esc: 1.4, anim: 'g-salto', t: 0.5, rot: 0.5 },
+      { id: 'trump', x: 4.6, y: 0, z: 2.2, esc: 1.5, anim: 'g-festeja', t: 0.8, rot: -0.7 },
+      { id: 'teo', x: 3.7, y: 0, z: 5.3, esc: 1.4, anim: 'g-salto', t: 0.35, rot: -0.5 },
+    ],
+  },
+
+  // ================================================================ CASINO: EL BLACKJACK
+  // La mesa en media luna desde el lugar del jugador: un blackjack servido (as y rey) en primer plano,
+  // Dobro repartiendo atrás y dos jugadores festejando a los costados.
+  'casino-bj': {
+    fondo: 'radial-gradient(ellipse at 50% 36%, #1d5a8a 0%, #0c2440 48%, #03070f 100%)',
+    grade: 'linear-gradient(180deg, rgba(255,210,90,.18), rgba(0,40,90,.12) 60%, rgba(255,170,40,.14))',
+    exposicion: 1.12,
+    camara: { pos: [0, 3.3, -4.8], mira: [0, 1.7, 2.8], fov: 46 },
+    decor(c, W, Hh) { decorCasino(c, W, Hh, '#a8d8ff', 11); brillo(c, 800, 300, 520, 'rgba(120,200,255,.25)'); },
+    luces(L, e) {
+      L.luz(e, 'hemi', '#d8e8ff', 1.0, 0, 5, 0, { suelo: '#0a1020' });
+      L.luz(e, 'dir', '#fff0c8', 3.4, 0, 9, -5);
+      L.luz(e, 'dir', '#4aa8ff', 1.8, 7, 3, 4);
+      L.luz(e, 'dir', '#ffcf4a', 1.4, -7, 3, 4);
+      L.luz(e, 'punto', '#fff2d0', 45, 0, 3.8, 2.4, { dist: 10, decay: 1.4 });
+    },
+    props(L, e) {
+      const { glow } = L;
+      alfombraCasino(L, e, '#0e2a4a');
+      mesaBlackjack(L, e, 0, 3.6, 0, 1.25);
+      // la mano ganadora, grande y de frente
+      L.carta(e, 'A', '♠', -0.42, 1.55, 1.1, Math.PI / 2 - 0.6, 0, 0.2, 1.1);
+      L.carta(e, 'K', '♥', 0.38, 1.58, 1.15, Math.PI / 2 - 0.6, 0, -0.16, 1.1, true);
+            // las cartas de la banca y de los otros lugares
+      L.carta(e, '10', '♦', -0.35, 1.4, 3.9, Math.PI / 2, 0, 0.08, 0.8, true);
+      L.carta(e, 'Q', '♣', 0.3, 1.402, 3.95, Math.PI / 2, 0, -0.1, 0.8);
+      L.carta(e, '9', '♣', -2.4, 1.4, 2.2, Math.PI / 2, 0, 0.6, 0.75);
+      L.carta(e, '8', '♥', -2.1, 1.402, 2.0, Math.PI / 2, 0, 0.3, 0.75, true);
+      L.carta(e, '7', '♠', 2.3, 1.4, 2.1, Math.PI / 2, 0, -0.5, 0.75);
+      L.carta(e, 'J', '♦', 2.0, 1.402, 1.9, Math.PI / 2, 0, -0.3, 0.75, true);
+      [[-1.1, 1.6, 7], [1.2, 1.7, 5], [-3.0, 2.8, 6], [3.0, 2.9, 8], [-1.3, 4.5, 4], [1.4, 4.6, 6], [0, 4.9, 9]].forEach(([x, z, n], i) => L.pila(e, COLORES_FICHA[(i + 2) % 6], x, 1.36, z, Math.min(n, 5), 0.22));
+      fichasVolando(L, e, 12, [-5.5, 5.5], [3.8, 5.8], [2, 7], 13);
+      const palos = [['A', '♥', true], ['Q', '♠', false], ['7', '♦', true], ['J', '♣', false], ['A', '♦', true], ['K', '♠', false]];
+      palos.forEach(([t, p, r], i) => L.carta(e, t, p, [-5.2, -3.0, -4.4, 3.2, 4.8, 5.4][i], 3.0 + (i % 3) * 0.7, 1.5 + (i % 2) * 2.0, 0.2, 0.3 - i * 0.12, 0.6 - i * 0.25, 0.9, r));
+      L.confeti(e, 120, ['#ffd24a', '#fff2b0', '#6ab8ff', '#ffffff'], [-6, 6], [1.5, 6], [-1, 8], 0.1, 37);
+      L.chispas(e, 200, '#ffe9a0', [-6, 6], [0.5, 6], [-2, 9], 0.09, 0.8, 23);
+    },
+    personajes: [
+      { id: 'dobro', x: 0, y: 0, z: 5.6, esc: 2.3, anim: 'g-saluda', t: 0.8, rot: 0 },
+      { id: 'ferchus', x: -3.7, y: 0, z: 1.9, esc: 1.55, anim: 'g-festeja', t: 1.1, rot: 0.6 },
+      { id: 'vicky', x: 3.7, y: 0, z: 1.9, esc: 1.5, anim: 'g-festeja', t: 0.9, rot: -0.6 },
+    ],
+  },
+
+  // ================================================================ CASINO: LAS TRAGAMONEDAS
+  // Una fila de máquinas en arco; la del medio larga el jackpot y escupe monedas por todos lados.
+  'casino-slots': {
+    fondo: 'radial-gradient(ellipse at 50% 36%, #9a1a6a 0%, #3a0830 48%, #0d020a 100%)',
+    grade: 'linear-gradient(180deg, rgba(255,210,70,.24), rgba(120,0,80,.12) 60%, rgba(255,170,40,.16))',
+    exposicion: 1.15,
+    camara: { pos: [0, 2.0, -4.6], mira: [0, 2.0, 2.6], fov: 50 },
+    decor(c, W, Hh) { decorCasino(c, W, Hh, '#ffb3e0', 15); brillo(c, 800, 260, 560, 'rgba(255,220,80,.5)'); },
+    luces(L, e) {
+      L.luz(e, 'hemi', '#ffd9e8', 1.0, 0, 5, 0, { suelo: '#2a0a20' });
+      L.luz(e, 'dir', '#ffe6b0', 3.0, 0, 8, -6);
+      L.luz(e, 'dir', '#ff40a0', 2.2, 7, 3, 4);
+      L.luz(e, 'dir', '#40d0ff', 1.4, -7, 3, 4);
+      L.luz(e, 'punto', '#fff0c0', 110, 0, 3.0, 0.2, { dist: 9, decay: 1.4 });
+    },
+    props(L, e) {
+      const { glow } = L;
+      alfombraCasino(L, e, '#4a0a3a');
+      tragamonedas(L, e, 0, 2.2, 0, '#c8102e', 1.35);
+      tragamonedas(L, e, -1.95, 2.55, 0.35, '#5a1aa8', 1.25, '★');
+      tragamonedas(L, e, 1.95, 2.55, -0.35, '#0e5aa8', 1.25, '$');
+      tragamonedas(L, e, -3.7, 3.4, 0.7, '#0e8a5a', 1.2, '♦');
+      tragamonedas(L, e, 3.7, 3.4, -0.7, '#d68a12', 1.2, '♥');
+      glow(e, '#ffe14a', 6, 0, 2.6, 1.6, 0.55);
+      monedas(L, e, 70, 0, 2.6, 1.4, 3.8, 3.4, 5);
+      monedas(L, e, 40, 0, 0.02, 0.6, 2.4, 0.05, 8);
+      fichasVolando(L, e, 8, [-5, 5], [3.5, 5], [1, 5], 17);
+      L.confeti(e, 160, ['#ffd24a', '#fff2b0', '#ff3399', '#ffffff', '#40d0ff'], [-6, 6], [0.5, 6], [-1, 7], 0.1, 41);
+      L.chispas(e, 260, '#ffd56a', [-6, 6], [0.3, 6], [-2, 8], 0.1, 0.9, 29);
+      for (const [x, c] of [[-2.6, '#ff8fd0'], [2.6, '#8fe0ff'], [0, '#fff0c0']]) L.haz(e, c, 2.2, 12, x, 6.5, 3, x * 0.05, 0.16);
+    },
+    personajes: [
+      { id: 'suti', x: -1.1, y: 0, z: 0.2, esc: 1.3, anim: 'g-festeja', t: 1.1, rot: 0.3 },
+      { id: 'dorin', x: 1.1, y: 0, z: 0.3, esc: 1.3, anim: 'g-baila', t: 0.9, rot: -0.3 },
     ],
   },
 

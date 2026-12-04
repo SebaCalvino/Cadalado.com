@@ -19,7 +19,6 @@
 .mesa-card p { opacity: .85; font-size: 15px; margin: 4px 0 14px; }
 .mesa-card .pie { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .mesas-chicas { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-.privada { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 
 /* ---------- mesa (común) ---------- */
 .mesa { max-width: 1280px; margin: 0 auto; padding: 14px 14px 40px; }
@@ -185,7 +184,7 @@ button.lugar:hover { border-color: var(--oro); color: var(--oro); }
 
 @media (max-width: 1000px) {
   .mesa-cuerpo, .slots-zona, .ruleta-zona { grid-template-columns: 1fr; }
-  .mesas-grid, .privada { grid-template-columns: 1fr; }
+  .mesas-grid { grid-template-columns: 1fr; }
   .chat { height: 320px; }
 }
 @media (max-width: 700px) {
@@ -327,7 +326,9 @@ body.casino-full { overflow: hidden; }
 .marq-luces b { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, #fff2b0 45%, #ffb020); box-shadow: 0 0 8px 2px #ffc23acc; animation: marq-luz 1s steps(1) infinite; }
 .marq-luces b.b { animation-delay: -.5s; }
 @keyframes marq-luz { 0% { opacity: 1; } 50% { opacity: .25; box-shadow: none; } }
-.marq-txt { position: relative; z-index: 2; max-width: 620px; }
+.marq-lluvia, .marq-chispas { position: absolute; inset: 0; pointer-events: none; }
+.marq-txt { position: relative; z-index: 2; max-width: 620px; grid-column: 1; grid-row: 1; padding: 6px 0; }
+.marq-txt::before { content: ''; position: absolute; z-index: -1; inset: -30px -60px -30px -40px; background: radial-gradient(closest-side, #12030acc, #12030a88 60%, transparent); pointer-events: none; }
 .marq-etq { color: #ffe2a0; letter-spacing: .3em; }
 .titulo-oro { font-size: clamp(48px, 7.4vw, 104px); line-height: .9; margin-top: 8px; color: #fff6dc; text-shadow: 0 5px 0 #3a1400, 0 10px 30px #000c; }
 .titulo-oro em { font-style: normal; display: inline-block; background: linear-gradient(100deg, #b07a0e 0%, #ffe9a0 22%, #f2c94c 38%, #fff8d8 50%, #d4a21a 62%, #ffe9a0 80%, #b07a0e 100%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 5px 0 #3a1400) drop-shadow(0 0 24px #f2c94c66); animation: oro-tit 4s linear infinite; }
@@ -344,7 +345,7 @@ body.casino-full { overflow: hidden; }
 .marq-vivo i { width: 9px; height: 9px; border-radius: 50%; background: #ff3355; box-shadow: 0 0 0 0 #ff3355aa; animation: vivo 1.4s ease-out infinite; }
 @keyframes vivo { 70% { box-shadow: 0 0 0 9px #ff335500; } 100% { box-shadow: 0 0 0 0 #ff335500; } }
 /* saldo con su pila de fichas de oro */
-.saldo-oro { position: relative; z-index: 2; min-width: 250px; padding: 18px 22px 16px; border-radius: 20px; background: linear-gradient(160deg, #3a2a08ee, #1b1208ee); box-shadow: inset 0 0 0 2px #d4a21a, 0 0 40px #f2c94c44, 0 18px 40px #000b; backdrop-filter: blur(4px); }
+.saldo-oro { position: relative; z-index: 2; grid-column: 2; grid-row: 1; min-width: 250px; padding: 18px 22px 16px; border-radius: 20px; background: linear-gradient(160deg, #3a2a08ee, #1b1208ee); box-shadow: inset 0 0 0 2px #d4a21a, 0 0 40px #f2c94c44, 0 18px 40px #000b; backdrop-filter: blur(4px); }
 .saldo-oro b { font-size: 46px; line-height: 1; margin: 2px 0 10px; color: #ffd24a; text-shadow: 0 3px 0 #5a3a00, 0 0 22px #f2c94c88; }
 .saldo-oro b.sube { animation: saldo-sube .7s ease-out; }
 @keyframes saldo-sube { 30% { transform: scale(1.18); color: #fff6c8; } }
@@ -396,11 +397,10 @@ body.casino-full { overflow: hidden; }
 .mesa-card:hover .arte-slots span { animation: arte-rodillo .35s linear 3; }
 .arte-slots span:nth-child(2) { animation-delay: .12s; } .arte-slots span:nth-child(3) { animation-delay: .24s; }
 @keyframes arte-rodillo { from { transform: translateY(-40%); opacity: .2; } }
-.salon-epico .privada .panel { box-shadow: inset 0 0 0 1px #d4a21a88, 0 18px 40px -20px #000; background: linear-gradient(160deg, #2a1a0ccc, #160d0acc); }
 @media (max-width: 800px) {
   .marq { grid-template-columns: 1fr; min-height: 0; padding: 30px 22px 24px; }
   .marq-poster { object-position: 62% 0; opacity: .55; }
-  .saldo-oro { justify-self: stretch; text-align: left; }
+  .saldo-oro { justify-self: stretch; text-align: left; grid-column: 1; grid-row: 2; }
   .saldo-oro .saldo-btns { justify-content: flex-start; }
   .saldo-pila { left: auto; right: 20px; }
   .btn-jugar-oro { font-size: 22px; padding: 13px 26px; }
@@ -413,6 +413,47 @@ body.casino-full { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .marq-poster, .marq-luces b, .titulo-oro em, .btn-jugar-oro, .btn-jugar-oro::after, .marq-lluvia u, .marq-chispas b, .cinta-oro div, .salon-epico .mesa-card, .salon-epico .mesa-card::after, .mc-top, .arte-ruleta svg, .arte-blackjack > div, .arte-slots > div, .arte-slots span, .saldo-pila i, .marq-vivo i { animation: none; }
   .marq-lluvia { display: none; }
+}
+
+/* ---------- salón sin scroll: la marquesina compacta arriba y las tres mesas con su portada ocupando el resto ---------- */
+.salon-fijo { box-sizing: border-box; max-width: 1320px; height: calc(100dvh - 56px); min-height: 540px; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 14px; }
+.salon-fijo .marq { flex: none; min-height: 0; padding: 22px 34px 22px; align-items: center; }
+.salon-fijo .titulo-oro { font-size: clamp(38px, 4.6vw, 66px); margin-top: 4px; }
+.salon-fijo .marq-txt p { font-size: 16px; margin-top: 8px; }
+.salon-fijo .marq-acc { margin-top: 14px; }
+.salon-fijo .btn-jugar-oro { font-size: 22px; padding: 12px 28px; }
+.salon-fijo .saldo-oro { padding: 14px 18px 12px; }
+.salon-fijo .saldo-oro b { font-size: 40px; margin: 2px 0 8px; }
+.salon-fijo .mesas-grid { flex: 1; min-height: 0; }
+.salon-fijo .mesa-card { min-height: 0; height: 100%; padding: 22px; justify-content: flex-end; }
+.salon-fijo .mesa-card::before { z-index: -1; background: linear-gradient(180deg, #0000 0%, #0000 36%, #000a 66%, #000e 100%) !important; }
+.mc-img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; transform: scale(1.02); transition: transform .8s cubic-bezier(.2, .8, .3, 1), filter .4s; }
+.mesa-card:hover .mc-img { transform: scale(1.1); filter: saturate(1.25) brightness(1.08); }
+.mc-txt { position: relative; }
+.salon-fijo .mesa-card h2 { font-size: clamp(30px, 3vw, 42px); }
+.salon-fijo .mesa-card p { font-size: 14px; margin: 4px 0 12px; text-shadow: 0 2px 6px #000; }
+@media (max-width: 800px) {
+  .salon-fijo { min-height: 0; padding: 10px 10px 12px; gap: 10px; }
+  .salon-fijo .marq { grid-template-columns: 1fr auto; padding: 16px 18px; gap: 10px; }
+  .salon-fijo .marq-etq, .salon-fijo .marq-txt p, .salon-fijo .saldo-pila, .salon-fijo .marq-vivo { display: none; }
+  .salon-fijo .titulo-oro { font-size: 30px; }
+  .salon-fijo .marq-acc { margin-top: 10px; }
+  .salon-fijo .btn-jugar-oro { font-size: 17px; padding: 9px 18px; }
+  .salon-fijo .saldo-oro { grid-column: 2; grid-row: 1; min-width: 0; padding: 10px 12px; text-align: right; }
+  .salon-fijo .saldo-oro b { font-size: 26px; margin: 2px 0 6px; }
+  .salon-fijo .saldo-oro .saldo-btns { flex-direction: column; align-items: stretch; gap: 4px; }
+  .salon-fijo .saldo-oro .saldo-btns .btn { padding: 6px 10px; font-size: 11px; }
+  .salon-fijo .mesas-grid { grid-template-columns: 1fr; grid-template-rows: repeat(3, 1fr); gap: 10px; }
+  .salon-fijo .mesa-card { padding: 12px 16px; justify-content: flex-end; align-items: stretch; }
+  .salon-fijo .mc-txt { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+  .salon-fijo .mesa-card .pie { flex-direction: column; align-items: flex-end; }
+  .salon-fijo .mesa-card .pie .chip { font-size: 11px; padding: 4px 8px; }
+  .salon-fijo .mesa-card .pie .btn { padding: 8px 18px; font-size: 16px; }
+  .salon-fijo .mesa-card h2 { font-size: 28px; }
+  .salon-fijo .mesa-card p { display: none; }
+  .salon-fijo .mesa-card .pie { gap: 8px; }
+  .mc-img { object-position: 50% 30%; }
+  .salon-fijo .mesa-card::before { background: linear-gradient(180deg, #0000 30%, #000c 100%) !important; }
 }
 
 /* ---------- ruleta a pantalla completa: la mesa 3D grande, abajo el paño y al costado la rueda 2D y la charla ---------- */
