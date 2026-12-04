@@ -46,6 +46,10 @@ export async function handle(request) {
       await c.salir(request);
       return json({ ok: true }, 200, { 'set-cookie': c.cookieSesion(request, null) });
     }
+    if (ruta === '/activo' && metodo === 'POST') {
+      const u = await c.usuarioActual(request);
+      return json({ ok: !!u && (await c.marcarActivo(u), true) });
+    }
     if (ruta === '/yo' && metodo === 'GET') {
       const u = await c.usuarioActual(request);
       // el mail es solo para vos: no va en lo público (lo que ven los demás)

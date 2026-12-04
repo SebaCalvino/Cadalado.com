@@ -217,7 +217,7 @@ export async function listarGrupos(yo) {
       if (!u) continue;
       const visto = Number(await s.get(`visto:${id}`)) || 0;
       const r = await resumen(await s.get(`grupo-de:u:${id}`));
-      amigos.push({ nombre: u.nombre, usuario: u.usuario, look: u.look || null, foto: limpiarPerfil(u.perfil).foto || 0, admin: tieneInsignia(u), verde: tieneVerde(u), colorNombre: esVerificado(u) ? limpiarPerfil(u.perfil).colorNombre : '', ...bannerDe(u), enLinea: Date.now() - visto < 5 * 60_000 || !!r, visto: visto || null, grupo: r });
+      amigos.push({ nombre: u.nombre, usuario: u.usuario, look: u.look || null, foto: limpiarPerfil(u.perfil).foto || 0, admin: tieneInsignia(u), verde: tieneVerde(u), colorNombre: esVerificado(u) ? limpiarPerfil(u.perfil).colorNombre : '', ...bannerDe(u), enLinea: Date.now() - visto < 3 * 60_000, visto: visto || null, grupo: r });
     }
     amigos.sort((a, b) => !!b.grupo - !!a.grupo || b.enLinea - a.enLinea);
   }

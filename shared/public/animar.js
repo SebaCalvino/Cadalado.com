@@ -1,5 +1,7 @@
 // Script común de animaciones (clásico, en el <head>, para llegar a tiempo a los eventos de transición).
 (() => {
+// el aviso de "en línea" (solo con actividad real) va en todas las páginas que cargan este script
+if (!document.querySelector('script[src^="/comun/activo.js"]')) { const sc = document.createElement('script'); sc.src = '/comun/activo.js'; sc.defer = true; document.head.appendChild(sc); }
 // Si una transición entre páginas se corta (por ejemplo, una página que redirige enseguida),
 // el navegador rechaza sus promesas: no es un error, así que no ensucia la consola.
 const callar = (e) => { const vt = e.viewTransition; if (!vt) return; for (const k of ['ready', 'finished', 'updateCallbackDone']) vt[k]?.catch?.(() => {}); };
