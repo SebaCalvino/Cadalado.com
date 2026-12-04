@@ -20,7 +20,11 @@ export const PACKS = [
   { id: 'cofre', pesos: 10_000, fichas: 475_000, extra: 36 },
 ];
 // Donaciones: monto libre. La meta (en pesos) es para pagar el modelado 3D de 20 skins nuevas que elige la gente.
+// Donar con cuenta también carga fichas, al mismo precio que el pack chico (1.000 pesos = 35.000 fichas), y las
+// compras de packs también suman a la meta.
 export const META_DONAR = 30_000;
+export const FICHAS_POR_PESO = 35;
+export const fichasPorDonar = (pesos) => Math.round(Math.max(0, Number(pesos) || 0) * FICHAS_POR_PESO);
 export const DONAR_MIN = 500, DONAR_MAX = 1_000_000;
 const MP = 'https://api.mercadopago.com';
 const DOMINIO = 'https://cadalado.com';
@@ -48,13 +52,14 @@ export function packs() {
   return { habilitado: habilitado(), packs: PACKS };
 }
 
-// Lo juntado con donaciones (cada pago aprobado una sola vez, guardado por id de pago).
+// Lo juntado para la meta: donaciones y compras de packs (cada pago aprobado una sola vez, guardado por id de pago).
 export async function donaciones() {
-  const todas = Object.values(await getStore().hgetall('donaciones')).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean);
-  return { meta: META_DONAR, juntado: todas.reduce((a, d) => a + (Number(d.pesos) || 0), 0), donantes: new Set(todas.map((d) => d.uid || d.pago)).size, min: DONAR_MIN };
+  const s = getStore(), leer = (x) => { try { return JSON.parse(x); } catch { return null; } };
+  const todas = [...Object.values(await s.hgetall('donaciones')), ...Object.values(await s.hgetall('meta-compras'))].map(leer).filter(Boolean);
+  return { meta: META_DONAR, juntado: todas.reduce((a, d) => a + (Number(d.pesos) || 0), 0), donantes: new Set(todas.map((d) => d.uid || d.pago)).size, min: DONAR_MIN, fichasPorPeso: FICHAS_POR_PESO };
 }
 
-// Donar: monto libre en pesos (con o sin cuenta). No da fichas; queda anotado quién donó para las recompensas.
+// Donar: monto libre en pesos (con o sin cuenta). Con cuenta, carga fichas (35 por peso); sin cuenta, solo suma a la meta.
 export async function donar(request, u, monto) {
   if (!habilitado()) throw err('Las donaciones todavía no están habilitadas.', 503);
   const pesos = Math.round(Number(monto));
@@ -118,19 +123,26 @@ export async function acreditar(pagoId) {
   if (!(await store.setNX(`pago:mp:${id}`, JSON.stringify(dato), 10 * 365 * 86400 * 1000))) return { ...JSON.parse(await store.get(`pago:mp:${id}`)), ya: true };
   const saldo = await mover(quien(null, uid), pack.fichas);
   await store.lpush(`compras:${uid}`, JSON.stringify({ pago: id, ...dato }), 200, 10 * 365 * 86400);
+  await store.hset('meta-compras', id, JSON.stringify({ pago: id, uid, pesos: pack.pesos, ts: dato.ts }));
   return { ...dato, saldo };
 }
 
-// Una donación aprobada: suma a la meta una sola vez (no da fichas).
+// Una donación aprobada: suma a la meta y, si se donó con cuenta, carga las fichas (todo una sola vez).
 async function acreditarDonacion(store, id, p) {
   const pref = JSON.parse((await store.get(`pago-pref:${p.external_reference}`)) || 'null');
   if (!pref?.donacion) throw err('Ese pago no es de una donación.', 400);
   if (p.currency_id !== 'ARS' || !(Number(p.transaction_amount) > 0)) throw err('El pago no es válido.', 400);
-  const dato = { estado: 'approved', donacion: true, uid: pref.uid || '', pesos: Math.round(Number(p.transaction_amount)), ts: Date.now() };
-  if (!(await store.setNX(`pago:mp:${id}`, JSON.stringify(dato), 10 * 365 * 86400 * 1000))) return { ...JSON.parse(await store.get(`pago:mp:${id}`)), ya: true };
+  const pesos = Math.round(Number(p.transaction_amount)), uid = pref.uid || '';
+  const dato = { estado: 'approved', donacion: true, uid, pesos, fichas: uid ? fichasPorDonar(pesos) : 0, ts: Date.now() };
+  if (!(await store.setNX(`pago:mp:${id}`, JSON.stringify(dato), 10 * 365 * 86400 * 1000))) { const { uid: _, ...ya } = JSON.parse(await store.get(`pago:mp:${id}`)); return { ...ya, ya: true }; }
   await store.hset('donaciones', id, JSON.stringify({ pago: id, ...dato }));
-  const { uid, ...publico } = dato;
-  return publico;
+  let saldo;
+  if (dato.fichas) {
+    saldo = await mover(quien(null, uid), dato.fichas);
+    await store.lpush(`compras:${uid}`, JSON.stringify({ pago: id, ...dato }), 200, 10 * 365 * 86400);
+  }
+  const { uid: _, ...publico } = dato;
+  return saldo === undefined ? publico : { ...publico, saldo };
 }
 
 // Aviso de Mercado Pago (webhook). Llega como ?type=payment&data.id=… o con el cuerpo { type, data: { id } }.

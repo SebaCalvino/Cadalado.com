@@ -135,3 +135,8 @@ body.pagina-fichas{background:#0a2a6e}
 @media (prefers-reduced-motion:reduce){
   .fi *,.fi-modal *{animation:none!important}
 }
+.fd-boton{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.fd-fichas{font:normal 800 14px/1 'Barlow Condensed',sans-serif;padding:4px 8px;border-radius:999px;background:#2a1400;color:#ffd75e;letter-spacing:.02em}
+.fd-fichas:empty{display:none}
+.fd-nota b{color:#ffe08a}
+.fd-nota a{color:#c5f04a}

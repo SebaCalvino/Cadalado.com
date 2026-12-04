@@ -44,6 +44,7 @@ test('pagos: comprar un pack, volver, y las fichas se acreditan una sola vez', a
   await a('POST', '/registro', { usuario: 'compra' + rnd(), nombre: 'Compradora', clave: 'clave123' });
   const pid = 'pidcompra' + rnd();
   const antes = (await a('GET', `/fichas?pid=${pid}`)).data.saldo;
+  const metaAntes = (await a('GET', '/pagos/packs')).data.donar.juntado;
   let r = await a('POST', '/pagos/crear', { pack: 'mediano' });
   assert.equal(r.status, 200);
   assert.match(r.data.url, /^https:\/\/www\.mercadopago\.com\.ar\//);
@@ -69,6 +70,7 @@ test('pagos: comprar un pack, volver, y las fichas se acreditan una sola vez', a
   const packs = await a('GET', '/pagos/packs');
   assert.equal(packs.data.compras.length, 1);
   assert.equal(packs.data.compras[0].fichas, 100000);
+  assert.equal(packs.data.donar.juntado, metaAntes + 2500, 'la compra también suma a la meta, una sola vez');
 });
 
 test('pagos: un pago que no es nuestro o con otro monto no acredita', async () => {
@@ -93,7 +95,7 @@ test('pagos: un pago que no es nuestro o con otro monto no acredita', async () =
   assert.equal((await a('GET', `/fichas?pid=${pid}`)).data.saldo, antes);
 });
 
-test('pagos: donar un monto libre suma a la meta una sola vez y no da fichas', async () => {
+test('pagos: donar un monto libre suma a la meta una sola vez; sin cuenta no da fichas', async () => {
   process.env.MP_ACCESS_TOKEN = 'clave-de-prueba';
   const a = cliente('41.0.0.9');
   let r = await a('GET', '/pagos/packs');
@@ -110,11 +112,32 @@ test('pagos: donar un monto libre suma a la meta una sola vez y no da fichas', a
   const c1 = await a('POST', '/pagos/confirmar', { pago: '7001' });
   assert.equal(c1.data.estado, 'approved');
   assert.equal(c1.data.donacion, true);
-  assert.ok(!('fichas' in c1.data));
+  assert.equal(c1.data.fichas, 0, 'sin cuenta no hay a quién cargarle fichas');
   await a('POST', '/pagos/aviso', { type: 'payment', data: { id: '7001' } });
   assert.equal((await a('GET', '/pagos/packs')).data.donar.juntado, antes + 1500, 'el aviso y la vuelta suman una sola vez');
   // una donación que no armamos nosotros no suma
   pagosMP.set('7002', { id: 7002, status: 'approved', external_reference: 'don.anon.99999.xx', currency_id: 'ARS', transaction_amount: 99999 });
   assert.equal((await a('POST', '/pagos/confirmar', { pago: '7002' })).status, 400);
   assert.equal((await a('GET', '/pagos/packs')).data.donar.juntado, antes + 1500);
+});
+
+test('pagos: donar con cuenta carga 35 fichas por peso (1.500 pesos = 52.500 fichas), una sola vez', async () => {
+  process.env.MP_ACCESS_TOKEN = 'clave-de-prueba';
+  const a = cliente('41.0.0.10');
+  await a('POST', '/registro', { usuario: 'dona' + rnd(), nombre: 'Dona', clave: 'clave123' });
+  const pid = 'piddona' + rnd();
+  const antes = (await a('GET', `/fichas?pid=${pid}`)).data.saldo;
+  const meta = (await a('GET', '/pagos/packs')).data.donar;
+  assert.equal(meta.fichasPorPeso, 35);
+  const r = await a('POST', '/pagos/donar', { monto: 1500 });
+  pagosMP.set('7101', { id: 7101, status: 'approved', external_reference: r.data.ref, currency_id: 'ARS', transaction_amount: 1500 });
+  const c = await a('POST', '/pagos/confirmar', { pago: '7101' });
+  assert.equal(c.data.fichas, 52500);
+  assert.ok(!('uid' in c.data));
+  await a('POST', '/pagos/aviso', { type: 'payment', data: { id: '7101' } });
+  assert.equal((await a('POST', '/pagos/confirmar', { pago: '7101' })).data.ya, true);
+  assert.equal((await a('GET', `/fichas?pid=${pid}`)).data.saldo, antes + 52500, 'se cargan una sola vez');
+  const despues = (await a('GET', '/pagos/packs')).data;
+  assert.equal(despues.donar.juntado, meta.juntado + 1500);
+  assert.equal(despues.compras[0].fichas, 52500, 'figura en tus compras');
 });
