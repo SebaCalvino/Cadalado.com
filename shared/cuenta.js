@@ -1,6 +1,7 @@
 // Cuentas de cadalado: registro, sesión, historial de partidas, amigos y chats.
 // Todo vive en Redis (shared/store.js). Las contraseñas se guardan con scrypt (nunca en texto plano).
 import { scrypt, randomBytes, timingSafeEqual } from 'node:crypto';
+import { nombreFeo } from './nombres.js';
 import { getStore } from './store.js';
 import { limpiarLook } from './public/look.js';
 import { IDS_BANNER } from './public/banners.js';
@@ -27,6 +28,7 @@ const scryptAsync = (pass, salt) =>
 const randomId = (bytes = 9) => randomBytes(bytes).toString('base64url');
 export const limpiarUsuario = (u) => String(u ?? '').trim().toLowerCase();
 const usuarioValido = (u) => /^[a-z0-9_.]{3,20}$/.test(u);
+const NOMBRE_FEO = 'Ese nombre no se puede usar: nada de insultos ni cosas sexuales. Probá con otro.';
 const limpiarNombre = (n) => String(n ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24);
 const limpiarTexto = (t, max = 500) => String(t ?? '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, max);
 const parse = (raw) => {
@@ -173,6 +175,7 @@ export async function registrar(request, { usuario, nombre, clave, email }) {
   await limitar(request, 'registro', 8);
   usuario = limpiarUsuario(usuario);
   if (!usuarioValido(usuario)) throw new ErrorCuenta('El usuario tiene que tener de 3 a 20 letras, números, punto o guion bajo.');
+  if (nombreFeo(usuario) || nombreFeo(nombre)) throw new ErrorCuenta(NOMBRE_FEO);
   if (String(clave ?? '').length < 6) throw new ErrorCuenta('La contraseña tiene que tener al menos 6 caracteres.');
   if (String(clave).length > 200) throw new ErrorCuenta('La contraseña es demasiado larga.');
   const store = getStore();
@@ -238,7 +241,9 @@ export async function cuentaGoogle(request, { sub, email, nombre }, uidVincular 
   const id = randomId();
   let usuario = '';
   for (let i = 0; i < 5 && !usuario; i++) {
-    const quiero = await usuarioLibre(i === 0 ? String(email || '').split('@')[0] || nombre : nombre || 'jugador');
+    if (nombreFeo(nombre)) nombre = '';
+    const mailUsuario = String(email || '').split('@')[0];
+    const quiero = await usuarioLibre(i === 0 && !nombreFeo(mailUsuario) ? mailUsuario || nombre : nombre || 'jugador');
     if (await store.setNX(`uname:${quiero}`, id, 10 * 365 * 86400 * 1000)) usuario = quiero;
   }
   if (!usuario) throw new ErrorCuenta('No se pudo crear la cuenta. Probá de nuevo.', 500);
@@ -304,6 +309,7 @@ export async function salir(request) {
 export async function cambiarNombre(u, nombre) {
   const n = limpiarNombre(nombre);
   if (!n) throw new ErrorCuenta('Poné un nombre.');
+  if (nombreFeo(n)) throw new ErrorCuenta(NOMBRE_FEO);
   u.nombre = n;
   await getStore().set(`u:${u.id}`, JSON.stringify(u));
   return publico(u);
@@ -371,6 +377,7 @@ export async function guardarPerfil(u, datos) {
   if (datos.nombre !== undefined) {
     const n = limpiarNombre(datos.nombre);
     if (!n) throw new ErrorCuenta('Poné un nombre.');
+    if (nombreFeo(n)) throw new ErrorCuenta(NOMBRE_FEO);
     u.nombre = n;
   }
   await getStore().set(`u:${u.id}`, JSON.stringify(u));
@@ -633,4 +640,34 @@ export async function escribirChat(request, u, con, texto) {
   if (t.includes('@')) await (await import('./muro.js')).avisarMenciones(u, t, { con: con === 'general' ? 'general' : u.usuario }).catch(() => null);
   const { de, ...pub } = msg;
   return { ...pub, mio: true };
+}
+
+// Arreglo de una sola vez (4/12/2026): las cuentas que ya tenían un nombre o usuario feo (se ven en el podio) pasan
+// a uno neutro. El usuario nuevo se reserva antes de soltar el viejo; la sesión y todo lo demás siguen por id.
+const nombresListos = new Set();
+export async function limpiarNombresFeos(marca = 'arreglo:nombres-feos:2026-12-04') {
+  if (nombresListos.has(marca)) return 0;
+  const store = getStore();
+  if (!(await store.setNX(marca, String(Date.now()), 3650 * 86400 * 1000))) { nombresListos.add(marca); return 0; }
+  let cambiadas = 0;
+  try {
+    for (const k of await store.claves('u:')) {
+      const u = parse(await store.get(k));
+      if (!u?.id || (!nombreFeo(u.nombre) && !nombreFeo(u.usuario))) continue;
+      if (nombreFeo(u.usuario)) {
+        const nuevo = await usuarioLibre('jugador' + randomBytes(2).toString('hex'));
+        if (await store.setNX(`uname:${nuevo}`, u.id, 10 * 365 * 86400 * 1000)) {
+          if ((await store.get(`uname:${u.usuario}`)) === u.id) await store.del(`uname:${u.usuario}`);
+          u.usuario = nuevo;
+        }
+      }
+      if (nombreFeo(u.nombre)) u.nombre = u.usuario;
+      if (nombreFeo(u.nombre)) u.nombre = 'Jugador';
+      await store.set(`u:${u.id}`, JSON.stringify(u));
+      olvidarCuenta(u.id);
+      cambiadas++;
+    }
+    nombresListos.add(marca);
+  } catch (e) { await store.del(marca).catch(() => {}); throw e; }
+  return cambiadas;
 }

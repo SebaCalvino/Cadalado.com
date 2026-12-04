@@ -8,7 +8,7 @@
 // Los verificados (verde o azul) pueden elegir el color de su nombre desde el perfil.
 // No hay reloj que cierre la semana: la primera consulta después del cierre paga una sola vez (setNX).
 import { getStore } from './store.js';
-import { fichaChica, historial } from './cuenta.js';
+import { fichaChica, historial, limpiarNombresFeos } from './cuenta.js';
 
 const ARG = 3 * 3_600_000; // Argentina: UTC-3
 const DIA = 86_400_000;
@@ -267,6 +267,7 @@ export async function igualarSemana(marca = 'arreglo:semana-historico:2026-11-30
 export async function verPodio(uid, ahora = Date.now(), { cuantos = 10 } = {}) {
   await sacarHorasInactivas().catch(() => {});
   await igualarSemana().catch(() => {});
+  if (await limpiarNombresFeos().catch(() => 0)) cacheHist = null;
   await recoronarLeyenda().catch(() => {});
   await cerrarSiToca(ahora);
   const s = getStore();
