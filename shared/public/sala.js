@@ -83,11 +83,13 @@ export async function api(ruta, body) {
 
 // Horas de juego: solo cuentan si la persona está jugando de verdad (tocó una tecla, el mouse o la pantalla
 // hace poco, la pestaña está a la vista y la ventana es la que está usando). Una pestaña abierta sin nadie no suma horas.
+// Mover el mouse solo no cuenta (un programa que lo mueve solo no es jugar): hay que tocar una tecla, un botón o la pantalla.
+// Con 8 minutos sin jugar, el servidor te saca de la sala y volvés a la lobby (ver AFK_MS en shared/salas.js).
 const ACTIVO_MS = 2 * 60_000;
 let ultimaActividad = Date.now();
 if (typeof window !== 'undefined') {
   const marcar = () => { ultimaActividad = Date.now(); };
-  for (const ev of ['keydown', 'pointerdown', 'pointermove', 'touchstart', 'wheel']) window.addEventListener(ev, marcar, { passive: true, capture: true });
+  for (const ev of ['keydown', 'pointerdown', 'touchstart', 'wheel']) window.addEventListener(ev, marcar, { passive: true, capture: true });
 }
 export const activo = () => typeof document !== 'undefined' && !document.hidden && document.hasFocus() && Date.now() - ultimaActividad < ACTIVO_MS;
 
@@ -195,6 +197,13 @@ export class Sala {
   }
 
   resultado(status, data, n) {
+    if (status === 404 && data.afk) {
+      // 8 minutos sin jugar: afuera de la sala, de vuelta a la lobby (con el aviso de por qué)
+      this.cerrar();
+      try { sessionStorage.setItem('cadalado.afk', String(Date.now())); } catch {}
+      location.href = '/';
+      return null;
+    }
     if (status === 404 && data.noExiste) {
       this.cerrar();
       this.o.onNoExiste?.(data); // data.cerrada: la sala se cerró sola (abandonada o sin actividad)

@@ -81,7 +81,7 @@ async function salon() {
         <span class="etq marq-etq">Fichas de mentira · emoción de verdad</span>
         <h1 class="titulo-oro">El casino <em>de Dobro.</em></h1>
         <p>Ruleta, blackjack y tragamonedas en mesas compartidas: todos apuestan al mismo tiempo, en la misma partida.</p>
-        <div class="marq-acc"><a class="btn-oro" href="/casino/mesa/RULETA" data-ir data-jugar-ya>Jugar ya</a><span class="marq-vivo" data-vivo><i></i> Mesas abiertas</span></div>
+        <div class="marq-acc"><a class="btn-oro" href="/casino/mesa/RULETA" data-ir data-jugar-ya>Jugar ya</a><span class="marq-vivo" data-vivo><i></i> Buscando gente…</span></div>
       </div>
       <div class="saldo-grande saldo-oro">
         <span class="saldo-pila" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
@@ -98,7 +98,7 @@ async function salon() {
           <span class="mc-top hidden" data-top="${tipo}">Más jugado</span>
           <div class="arte arte-${tipo}">${arte[tipo]}</div>
           <h2>${t.nombre}</h2><p>${t.texto}</p>
-          <div class="pie"><span class="chip" data-gente="${tipo}">Mesa abierta</span><span class="btn btn-lima">Jugar</span></div>
+          <div class="pie"><span class="chip" data-gente="${tipo}">Mesa libre</span><span class="btn btn-lima">Jugar</span></div>
         </a>`;
       }).join('')}
     </div>
@@ -190,7 +190,7 @@ async function salon() {
       }
       const total = salas.filter((x) => PUBLICAS.some((m) => m.code === x.code)).reduce((a, x) => a + (x.online || 0), 0);
       const vivo = app.querySelector('[data-vivo]');
-      if (vivo) vivo.innerHTML = `<i></i> ${total ? `${total} ${total === 1 ? 'persona jugando' : 'personas jugando'} ahora` : `${PUBLICAS.length} mesas abiertas`}`;
+      if (vivo) vivo.innerHTML = `<i></i> ${total ? `${total} ${total === 1 ? 'persona jugando' : 'personas jugando'} ahora` : 'Nadie jugando: arrancá vos'}`;
       const porTipo = Object.keys(TIPO).map((tipo) => [tipo, PUBLICAS.filter((m) => m.tipo === tipo).reduce((a, m) => a + enMesa(m.code), 0)]);
       const top = porTipo.reduce((a, b) => (b[1] > a[1] ? b : a));
       app.querySelectorAll('[data-top]').forEach((el) => el.classList.toggle('hidden', !(top[1] > 0 && el.dataset.top === top[0])));
@@ -198,7 +198,7 @@ async function salon() {
         const mesas = PUBLICAS.filter((m) => m.tipo === tipo);
         const n = mesas.reduce((a, m) => a + enMesa(m.code), 0);
         const el = app.querySelector(`[data-gente="${tipo}"]`);
-        if (el) el.textContent = n ? `${n} ${n === 1 ? 'persona jugando' : 'personas jugando'}` : `${mesas.length} mesas abiertas`;
+        if (el) el.textContent = n ? `${n} ${n === 1 ? 'persona jugando' : 'personas jugando'}` : 'Mesa libre';
         // la tarjeta te lleva a la mesa con gente pero con lugar (o a la más vacía)
         const cap = LUGARES[tipo] || 99;
         const mejor = [...mesas].sort((a, b) => { const na = enMesa(a.code), nb = enMesa(b.code); return (na >= cap) - (nb >= cap) || nb - na; })[0];
@@ -330,8 +330,10 @@ function mesa(code) {
       toast(m, true);
       if (/alcanzan/.test(m)) sonar('pierde');
     },
-    onNoExiste: () => {
-      toast('Esa mesa no existe.', true);
+    onNoExiste: (d) => {
+      // una mesa pública que se cerró por quedar sola vuelve a arrancar de cero: se entra de nuevo
+      if (d?.cerrada && PUBLICAS.some((m) => m.code === code)) { toast('La mesa arrancó de nuevo.'); return void setTimeout(ruteo, 300); }
+      toast(d?.cerrada ? 'La mesa se cerró porque no quedaba nadie jugando.' : 'Esa mesa no existe.', true);
       ir('/casino/');
     },
     onConexion: (ok) => !ok && toast('Se cortó la conexión. Reintentando…', true),

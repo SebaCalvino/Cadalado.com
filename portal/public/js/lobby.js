@@ -80,6 +80,11 @@ export async function montarLobby(raiz) {
     });
   }
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && pantalla) { e.stopPropagation(); cerrarElegir(); } }, true);
+  // volviste porque estuviste 8 minutos sin jugar (AFK): se avisa una vez
+  try {
+    const afk = Number(sessionStorage.getItem('cadalado.afk'));
+    if (afk) { sessionStorage.removeItem('cadalado.afk'); if (Date.now() - afk < 60_000) setTimeout(() => toast('Te sacamos de la sala por estar 8 minutos sin jugar.'), 600); }
+  } catch {}
 
   // ---------------- salas abiertas y cinta con el chat del club
   async function salas() {
