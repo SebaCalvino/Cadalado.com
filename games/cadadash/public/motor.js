@@ -8,16 +8,22 @@ export const TECHO = 10 * B;
 export const FILAS = 10;
 export const TAM = B; // el jugador es un cuadrado de un bloque
 
-// velocidades (unidades por segundo) de los portales de velocidad
-export const VELOCIDADES = { 1: 251, 2: 311, 3: 387, 4: 467, 5: 576 };
+// Todo el juego corre un 12 % más rápido que al principio (T). Escalar todas las velocidades por T y las
+// aceleraciones por T² deja las trayectorias iguales (los niveles se siguen pudiendo pasar), solo que más rápido.
+// El cubo además pesa un poco más (PESO): salta a la misma altura pero sube y baja más rápido.
+const T = 1.12, T2 = T * T, PESO = 1.15;
 
-const SALTO = 616, GRAV = 2800, CAIDA_MAX = 960;
-const ROBOT_SALTO = 470, ROBOT_EMPUJE = 0.24;
-const NAVE_SUBE = 1750, NAVE_BAJA = 1500, NAVE_MAX = 430;
-const OVNI_SALTO = 520, OVNI_GRAV = 2150;
-const BOLA_GRAV = 2600, BOLA_PATADA = 160;
-const PAD = { amarillo: 880, rosa: 690 };
-const ORBE = { amarillo: 640, rosa: 470, verde: 640 };
+// velocidades (unidades por segundo) de los portales de velocidad
+export const VELOCIDADES = Object.fromEntries(Object.entries({ 1: 251, 2: 311, 3: 387, 4: 467, 5: 576 }).map(([k, v]) => [k, Math.round(v * T)]));
+
+const SALTO = 616 * T * Math.sqrt(PESO), GRAV = 2800 * T2 * PESO, CAIDA_MAX = 960 * T * Math.sqrt(PESO);
+const ROBOT_SALTO = 470 * T, ROBOT_EMPUJE = 0.24 / T;
+const NAVE_SUBE = 1750 * T2, NAVE_BAJA = 1500 * T2, NAVE_MAX = 430 * T;
+const OVNI_SALTO = 520 * T, OVNI_GRAV = 2150 * T2;
+const BOLA_GRAV = 2600 * T2, BOLA_PATADA = 160 * T;
+const PAD = { amarillo: 880 * T, rosa: 690 * T };
+const ORBE = { amarillo: 640 * T, rosa: 470 * T, verde: 640 * T };
+const ORBE_AZUL = 260 * T, PAD_AZUL = 420 * T;
 const BUFFER = 0.09; // un toque un poquito antes de llegar a un orbe o al piso también vale
 
 export const MODOS = {
@@ -35,7 +41,8 @@ const CON_TECHO_BLANDO = new Set(['nave', 'bola', 'ovni', 'onda', 'arana']); // 
 // Cada nivel es una tira de "partes" dibujadas en texto: cada carácter es un casillero de un bloque, la última
 // línea es la fila que está sobre el piso y como mucho hay FILAS líneas. Lo que significa cada carácter:
 //   #  bloque sólido          _  medio bloque (losa)        ^ pincho      v pincho colgado     , pinchito
-//   S  sierra                 *  moneda secreta (3 por nivel)
+//   S  sierra                 *  moneda (3 por nivel)        $ moneda escondida adentro de un bloque falso (se atraviesa)
+//   |  cadena (adorno: de ella cuelgan bloques con pinchos; no choca)
 //   o  orbe amarillo (salto)  p  orbe rosa (salto corto)   b orbe azul (invierte la gravedad)  g orbe verde (invierte y salta)
 //   =  pad amarillo           -  pad rosa                  ~ pad azul (invierte la gravedad)
 //   portales (tocarlos):  C cubo  N nave  O bola  U OVNI  W onda  R robot  A araña
@@ -75,6 +82,8 @@ export function armarNivel(def) {
       else if (ch === ',') objetos.push({ tipo: 'pincho', x, y, w: B, h: B / 2, arriba: true, chico: true, hit: { x: x + 11, y, w: 8, h: 8 } });
       else if (ch === 'S') objetos.push({ tipo: 'sierra', x, y, w: B, h: B, cx: x + B / 2, cy: y + B / 2, r: 13 });
       else if (ch === '*') { objetos.push({ tipo: 'moneda', x, y, w: B, h: B }); monedas++; }
+      else if (ch === '$') { objetos.push({ tipo: 'moneda', x, y, w: B, h: B, escondida: true }, { tipo: 'falso', x, y, w: B, h: B }); monedas++; }
+      else if (ch === '|') objetos.push({ tipo: 'cadena', x, y, w: B, h: B });
       else if (ORBES[ch]) objetos.push({ tipo: 'orbe', color: ORBES[ch], x: x - 3, y: y - 3, w: B + 6, h: B + 6 });
       else if (PADS[ch]) objetos.push({ tipo: 'pad', color: PADS[ch], x: x + 2, y, w: B - 4, h: 6 });
       else if (PORTAL_MODO[ch]) objetos.push({ tipo: 'portal', modo: PORTAL_MODO[ch], ...portal(x, y) });
@@ -140,7 +149,7 @@ export function paso(p, nivel, mantiene, toco) {
       if (o.tipo !== 'orbe' || p.usados.has(o.i) || !solapa(caja(), o)) continue;
       p.usados.add(o.i);
       p.buffer = 0;
-      if (o.color === 'azul') { p.grav = -p.grav; p.vy = -p.grav * 260; }
+      if (o.color === 'azul') { p.grav = -p.grav; p.vy = -p.grav * ORBE_AZUL; }
       else if (o.color === 'verde') { p.grav = -p.grav; p.vy = p.grav * ORBE.verde; }
       else p.vy = g * (p.modo === 'nave' || p.modo === 'onda' ? ORBE[o.color] * 0.7 : ORBE[o.color]);
       if (p.modo === 'robot') p.empuje = 0;
@@ -235,7 +244,7 @@ export function paso(p, nivel, mantiene, toco) {
   for (const o of cerca) {
     if (o.tipo === 'pad' && !p.usados.has(o.i) && solapa(caja(), o)) {
       p.usados.add(o.i);
-      if (o.color === 'azul') { p.grav = -p.grav; p.vy = -p.grav * 420; }
+      if (o.color === 'azul') { p.grav = -p.grav; p.vy = -p.grav * PAD_AZUL; }
       else p.vy = p.grav * (p.modo === 'nave' || p.modo === 'onda' ? PAD[o.color] * 0.6 : PAD[o.color]);
       p.enPiso = false; p.empuje = 0;
     } else if (o.tipo === 'portal' && !p.usados.has(o.i) && solapa(caja(), o)) {
@@ -282,7 +291,7 @@ function girar(p, dt, velX) {
     if (p.enPiso || p.modo === 'robot') {
       const meta = Math.round(p.rot / (PI / 2)) * (PI / 2);
       p.rot += (meta - p.rot) * Math.min(1, dt * 30);
-    } else p.rot += p.grav * dt * (PI / 0.44);
+    } else p.rot += p.grav * dt * (PI / (0.44 / T / Math.sqrt(PESO)));
   } else if (p.modo === 'nave' || p.modo === 'onda' || p.modo === 'ovni') {
     const meta = p.modo === 'ovni' ? p.vy / velX * 0.15 : Math.atan2(p.vy, velX);
     p.rot += (meta - p.rot) * Math.min(1, dt * (p.modo === 'onda' ? 60 : 14));

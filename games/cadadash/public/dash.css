@@ -81,8 +81,13 @@ kbd{display:inline-block;padding:1px 6px;border-radius:6px;background:#ffffff22;
 .estrella{color:#ffe23d;margin-left:8px}
 .ok{margin-left:8px;padding:2px 8px;border-radius:8px;background:#0b0b12aa;color:#c5f04a;font-size:13px}
 .monedas{display:flex;gap:8px}
-.monedas i{width:26px;height:26px;border-radius:50%;border:3px solid #0b0b12;background:#0b0b1255;display:block}
-.monedas i.si{background:radial-gradient(circle at 35% 35%,#fff6b0,#ffcf33 50%,#b07800);box-shadow:0 0 12px #ffd13d}
+.monedas i{position:relative;width:28px;height:28px;border-radius:50%;border:3px solid #0b0b12;background:#0b0b1255;display:block}
+.monedas i::after{content:"";position:absolute;inset:18%;background:#ffffff22;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.monedas i.si{background:radial-gradient(circle at 50% 30%,#ffe36a,#ffbf1a 55%,#e08a00);box-shadow:0 0 12px #ffd13d,inset 0 0 0 2px #a85f00}
+.monedas i.si::after{background:#b86e00}
+.fi-fichas{display:flex;flex-direction:column;align-items:center;gap:2px;margin:-2px 0 12px;font-weight:700}
+.fi-fichas b{font-size:26px;color:#ffd13d;text-shadow:0 0 14px #ffd13d88}
+.fi-fichas span{font-size:13px;color:#ffffffb0}
 .monedas.grandes{justify-content:center;margin:10px 0}
 .monedas.grandes i{width:46px;height:46px}
 .monedas small{color:#ffffffaa}
