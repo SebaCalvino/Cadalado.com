@@ -92,3 +92,29 @@ test('pagos: un pago que no es nuestro o con otro monto no acredita', async () =
   assert.equal(aviso.status, 200);
   assert.equal((await a('GET', `/fichas?pid=${pid}`)).data.saldo, antes);
 });
+
+test('pagos: donar un monto libre suma a la meta una sola vez y no da fichas', async () => {
+  process.env.MP_ACCESS_TOKEN = 'clave-de-prueba';
+  const a = cliente('41.0.0.9');
+  let r = await a('GET', '/pagos/packs');
+  assert.equal(r.data.donar.meta, 30000);
+  const antes = r.data.donar.juntado;
+  assert.equal((await a('POST', '/pagos/donar', { monto: 100 })).status, 400, 'hay un mínimo');
+  // sin cuenta también se puede donar
+  r = await a('POST', '/pagos/donar', { monto: 1500 });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const pref = preferencias.at(-1);
+  assert.equal(pref.items[0].unit_price, 1500);
+  assert.match(pref.back_urls.success, /don=1/);
+  pagosMP.set('7001', { id: 7001, status: 'approved', external_reference: r.data.ref, currency_id: 'ARS', transaction_amount: 1500 });
+  const c1 = await a('POST', '/pagos/confirmar', { pago: '7001' });
+  assert.equal(c1.data.estado, 'approved');
+  assert.equal(c1.data.donacion, true);
+  assert.ok(!('fichas' in c1.data));
+  await a('POST', '/pagos/aviso', { type: 'payment', data: { id: '7001' } });
+  assert.equal((await a('GET', '/pagos/packs')).data.donar.juntado, antes + 1500, 'el aviso y la vuelta suman una sola vez');
+  // una donación que no armamos nosotros no suma
+  pagosMP.set('7002', { id: 7002, status: 'approved', external_reference: 'don.anon.99999.xx', currency_id: 'ARS', transaction_amount: 99999 });
+  assert.equal((await a('POST', '/pagos/confirmar', { pago: '7002' })).status, 400);
+  assert.equal((await a('GET', '/pagos/packs')).data.donar.juntado, antes + 1500);
+});
