@@ -1108,3 +1108,43 @@ ESCENAS.concurso3d = {
   ],
 };
 
+// Portada 16:9 de todo el club: un muro con el arte de los 14 juegos, los personajes al frente y el título.
+const _juegos = ['gta/portada', 'cadadash-poster', 'despacho-poster', 'royale-poster', 'picada-poster', 'casino-poster', 'carrera-poster', 'futbol-poster', 'basket-poster', 'pelea-poster', 'haxball-poster', 'memes-poster', 'truco-poster', 'ajedrez-poster', 'gta/carga-vicky', 'gta/carga-ferchus'];
+const _ext = { 'basket-poster': 'jpg', 'picada-poster': 'jpg', 'futbol-poster': 'jpg', 'pelea-poster': 'jpg' };
+const _tiles = _juegos.map((n, i) => `url(/img/${n}.${_ext[n] || 'webp'}) ${(i % 4) * 400}px ${Math.floor(i / 4) * 225}px/400px 225px no-repeat`);
+ESCENAS.club = {
+  fondo: [
+    'radial-gradient(ellipse 60% 55% at 50% 62%, rgba(10,4,30,.05), rgba(10,4,30,.55) 100%)',
+    'linear-gradient(180deg, rgba(24,6,60,.66) 0%, rgba(40,10,90,.18) 34%, rgba(8,3,20,.42) 100%)',
+    'repeating-linear-gradient(90deg, transparent 0 396px, #07030f 396px 400px)',
+    'repeating-linear-gradient(0deg, transparent 0 221px, #07030f 221px 225px)',
+    ..._tiles,
+  ].join(', ') + ' #07030f',
+  exposicion: 1.2,
+  camara: { pos: [0, 1.0, -6.4], mira: [0, 1.5, 0], fov: 38 },
+  decor(c, W, Hh) {
+    brillo(c, 800, 560, 620, 'rgba(190,110,255,.5)');
+    brillo(c, 800, 470, 300, 'rgba(200,244,73,.28)');
+    // rayos de luz que salen de atrás de los personajes
+    c.save(); c.translate(800, 520); c.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 18; k++) { const a = (k / 18) * Math.PI * 2, w = 0.05 + (k % 3) * 0.02; const g = c.createLinearGradient(0, 0, Math.cos(a) * 900, Math.sin(a) * 900); g.addColorStop(0, 'rgba(255,200,255,.16)'); g.addColorStop(1, 'rgba(255,200,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 900, a - w, a + w); c.closePath(); c.fill(); }
+    c.restore();
+  },
+  luces(L, e) { L.luz(e, 'hemi', '#ffe8ff', 1.5, 0, 6, 0, { suelo: '#3a2060' }); L.luz(e, 'dir', '#ffffff', 2.6, 0, 4, -6); L.luz(e, 'dir', '#ff5ad8', 2.4, -6, 3, 3); L.luz(e, 'dir', '#4fe8ff', 2.2, 6, 3, 3); },
+  personajes: [
+    { id: 'dobro', x: -3.4, y: 0, z: 1.0, esc: 1.0, anim: 'g-musculos', t: 0.5, rot: 0.35 },
+    { id: 'elidiprimio', x: -2.0, y: 0, z: 0.5, esc: 1.0, anim: 'g-saluda', t: 0.4, rot: 0.2 },
+    { id: 'batata', x: 2.0, y: 0, z: 0.5, esc: 1.0, anim: 'g-baila', t: 0.5, rot: -0.2 },
+    { id: 'franba', x: 3.4, y: 0, z: 1.0, esc: 1.0, anim: 'g-pavoneo', t: 0.5, rot: -0.35 },
+    { id: 'ferchus', x: -0.85, y: 0, z: -0.8, esc: 1.08, anim: 'g-pavoneo', t: 0.5, rot: 0.3 },
+    { id: 'vicky', x: 0.9, y: 0, z: -0.8, esc: 1.08, anim: 'g-festeja', t: 0.45, rot: -0.3 },
+  ],
+  titulo: { x: 0, arriba: 26, alinear: 'center', estilo: 'left:0;width:1600px;', lineas: [
+    { txt: 'Cadalado', tam: 200, grad: 'to bottom,#f2ffc0,#c8f449 55%,#6fb81a', ext: '#1a0a40', prof: 14 },
+  ] },
+  textos: [
+    { clase: 'lema', html: 'Todos los juegos del club, en un solo lugar.', x: 0, y: 222, estilo: 'width:1600px;text-align:center;color:#ffffff;font-size:40px' },
+    { clase: 'sello', html: 'ciudad abierta · casino · fútbol · carreras · cartas · y más', x: 0, y: 842, estilo: 'width:1600px;text-align:center;color:#f2ffc0' },
+  ],
+};
+
