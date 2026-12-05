@@ -1256,8 +1256,6 @@ ESCENAS['club-infinity'] = {
   decor(c, W, Hh) {
     const r = rnd(11);
     brillo(c, 800, 300, 560, 'rgba(255,120,40,.5)'); brillo(c, 180, 330, 420, 'rgba(150,60,255,.45)'); brillo(c, 1420, 330, 420, 'rgba(255,70,120,.45)'); brillo(c, 800, 780, 700, 'rgba(255,90,30,.35)');
-    // planetas arriba, como en el póster
-    for (const [px, py, pr, c1, c2] of [[90, 70, 60, '#7a8cc8', '#1a2050'], [1500, 80, 95, '#9ab0b8', '#26343c'], [1300, 40, 26, '#a89080', '#30241c']]) { const g = c.createRadialGradient(px - pr * .35, py - pr * .35, pr * .1, px, py, pr); g.addColorStop(0, c1); g.addColorStop(1, c2); c.fillStyle = g; c.beginPath(); c.arc(px, py, pr, 0, 7); c.fill(); }
     // aros naranjas (hechicero) y brillo rojo (bruja)
     c.save(); c.globalCompositeOperation = 'lighter';
     for (const [ax, ay, ar] of [[1420, 260, 105], [1380, 400, 80]]) for (let k = 0; k < 3; k++) { c.strokeStyle = `rgba(255,${150 + k * 30},50,${0.9 - k * 0.2})`; c.shadowColor = '#ff8a20'; c.shadowBlur = 24; c.lineWidth = 6 - k * 1.5; c.beginPath(); c.ellipse(ax, ay, ar - k * 22, (ar - k * 22) * .8, -0.3, 0, 7); c.stroke(); }
