@@ -1,4 +1,4 @@
-// Saca las fotos de las portadas: node scripts/portadas/generar.cjs <id> [<id> ...]   (necesita el servidor de desarrollo en :8787)
+// Saca las fotos de las portadas (ESCALA=2 para sacarlas al doble de resolución): node scripts/portadas/generar.cjs <id> [<id> ...]   (necesita el servidor de desarrollo en :8787)
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const salida = process.env.SALIDA || path.join(__dirname, 'salida');
@@ -10,7 +10,7 @@ const TIPOS = { js: 'text/javascript', html: 'text/html', css: 'text/css' };
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   for (const arg of ids) {
     const [id, modo] = arg.split(':'); const sin = modo === 'sin';
-    const ctx = await b.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+    const ctx = await b.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: +(process.env.ESCALA || 1) });
     await ctx.route(BASE + '/__portada/**', (r) => {
       const f = path.join(__dirname, new URL(r.request().url()).pathname.replace('/__portada/', ''));
       if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: 'no' });
@@ -21,7 +21,7 @@ const TIPOS = { js: 'text/javascript', html: 'text/html', css: 'text/css' };
     p.on('response', (r) => { if (r.status() >= 400) errs.push(r.status() + ' ' + r.url()); });
     await p.route((u) => u.pathname === '/__portada.html', (r) => r.fulfill({ body: fs.readFileSync(path.join(__dirname, 'portada.html')), contentType: 'text/html' }));
     const t0 = Date.now();
-    await p.goto(`${BASE}/__portada.html?j=${id}${sin ? '&sin=1' : ''}`);
+    await p.goto(`${BASE}/__portada.html?j=${id}${sin ? '&sin=1' : ''}&e=${process.env.ESCALA || 1}`);
     await p.waitForFunction(() => window.__listo === true, null, { timeout: +(process.env.ESPERA || 150000) }).catch(() => errs.push('no llegó a estar listo'));
     await p.waitForTimeout(600);
     await p.screenshot({ path: path.join(salida, id + (sin ? '-sin' : '') + '.png') });
