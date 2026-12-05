@@ -1088,3 +1088,23 @@ export const ESCENAS = {
     ],
   },
 };
+
+// Portada 16:9 para el formulario de un concurso de 3D: Ferchus y Vicky, los personajes 3D del club, en la costanera.
+ESCENAS.concurso3d = {
+  ...ESCENAS['carga-vicky'],
+  personajes: [
+    { id: 'ferchus', x: 0.1, y: 0, z: 0.2, esc: 1.0, anim: 'g-pavoneo', t: 0.5, rot: 0.35 },
+    { id: 'vicky', x: 1.45, y: 0, z: 0, esc: 1.0, anim: 'g-saluda', t: 0.3, rot: -0.3 },
+  ],
+  despues: undefined,
+  titulo: { x: 70, abajo: 90, lineas: [
+    { txt: 'Ferchus', tam: 140, grad: 'to bottom,#ffffff,#ffe3f4', ext: '#3a0a4a', prof: 10 },
+    { txt: 'City 6', tam: 230, grad: 'to bottom,#f2ffc0,#c8f449 55%,#6fb81a', ext: '#1a2a06', prof: 14, margen: -10 },
+  ] },
+  textos: [
+    { clase: 'peque', html: 'cadalado presenta', x: 74, y: 56, estilo: 'color:#f2ffc0' },
+    { clase: 'lema', html: 'Una ciudad abierta en 3D,<br>directo en el navegador.', x: 76, y: 94, estilo: 'color:#ffffff' },
+    { clase: 'sello', html: 'multijugador · hasta 8 jugadores', x: 1010, y: 842, estilo: 'color:#f2ffc0' },
+  ],
+};
+
