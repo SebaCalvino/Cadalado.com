@@ -1212,45 +1212,43 @@ const _fig = (lista) => lista.map(([id, cx, pie, alto, anim, rot = 0, t = 0.5, e
 });
 // [id, cx, pie, alto, gesto, giro]
 const _INF = [
-  ['alfred', 340, 389, 300, 'g-saluda', 0.2],
-  ['paloma', 1245, 360, 290, 'g-habla', -0.2],
-  ['brunorot', 470, 371, 270, 'g-saluda', 0.2],
-  ['faur', 1120, 351, 270, 'g-habla', -0.2],
-  ['bigjeff', 800, 654, 660, 'g-musculos', 0.0],
+  ['alfred', 340, 389, 300, 'g-festeja', 0.2],
+  ['paloma', 1245, 360, 290, 'g-festeja', -0.2],
+  ['brunorot', 470, 371, 270, 'g-festeja', 0.2],
+  ['bigjeff', 800, 681, 700, 'g-musculos', 0],
   ['angie', 200, 561, 420, 'g-festeja', 0.3],
-  ['claude', 1340, 550, 430, 'g-festeja', -0.3],
-  ['olcho', 150, 752, 400, 'g-pavoneo', 0.3],
-  ['guardian', 1440, 739, 440, 'g-musculos', -0.3],
-  ['ferchus', 800, 735, 500, 'g-festeja', 0.0],
-  ['batata', 440, 740, 430, 'g-pavoneo', 0.3],
-  ['teo', 1170, 740, 430, 'g-habla', -0.3],
-  ['capitan', 620, 797, 470, 'g-musculos', 0.15],
-  ['chapa', 990, 787, 470, 'g-musculos', -0.15],
-  ['vicky', 800, 800, 430, 'g-habla', 0.0],
-  ['milei', 270, 822, 400, 'g-musculos', 0.3],
-  ['trump', 1310, 851, 410, 'g-habla', -0.3],
-  ['netanyahu', 540, 833, 390, 'g-pavoneo', 0.2],
-  ['charliekirk', 1060, 833, 390, 'g-saluda', -0.2],
-  ['esteban', 700, 873, 380, 'g-musculos', 0.1],
-  ['mati', 910, 873, 380, 'g-pavoneo', -0.1],
+  ['faur', 1340, 550, 430, 'g-festeja', -0.3],
+  ['olcho', 150, 752, 400, 'g-festeja', 0.3],
+  ['guardian', 1440, 739, 440, 'g-festeja', -0.3],
+  ['ferchus', 800, 767, 470, 'g-festeja', 0],
+  ['batata', 440, 740, 430, 'g-festeja', 0.3],
+  ['teo', 1170, 740, 430, 'g-festeja', -0.3],
+  ['elidiprimio', 625, 787, 470, 'g-festeja', 0.15],
+  ['franba', 985, 782, 470, 'g-festeja', -0.15],
+  ['vicky', 800, 800, 430, 'g-festeja', 0],
+  ['milei', 270, 822, 400, 'g-festeja', 0.3],
+  ['trump', 1310, 851, 410, 'g-festeja', -0.3],
+  ['netanyahu', 540, 833, 390, 'g-festeja', 0.2],
+  ['charliekirk', 1060, 833, 390, 'g-festeja', -0.2],
+  ['esteban', 700, 873, 380, 'g-festeja', 0.1],
+  ['mati', 910, 873, 380, 'g-festeja', -0.1],
   ['angeles', 400, 892, 400, 'g-festeja', 0.3],
-  ['sandra', 1230, 892, 400, 'g-saluda', -0.3],
-  ['maica', 200, 867, 330, 'g-baila', 0.4],
-  ['marti', 1400, 887, 330, 'g-baila', -0.4],
-  ['dobro', 340, 996, 490, 'g-musculos', 0.4],
-  ['franba', 1110, 987, 470, 'g-pavoneo', -0.4],
-  ['suti', 1560, 882, 260, 'g-saluda', -0.3],
-  ['glinsky', 40, 919, 300, 'g-saluda', 0.3],
-  ['pedro', 800, 968, 450, 'g-baila', 0.0],
-  ['trosman', 530, 907, 330, 'g-pavoneo', 0.2],
-  ['julo', 1080, 907, 330, 'g-pavoneo', -0.2],
-  ['volcho', 110, 896, 340, 'g-habla', 0.3],
-  ['dorin', 1490, 854, 370, 'g-pavoneo', -0.3],
+  ['sandra', 1230, 892, 400, 'g-festeja', -0.3],
+  ['maica', 200, 867, 330, 'g-festeja', 0.4],
+  ['marti', 1400, 887, 330, 'g-festeja', -0.4],
+  ['dobro', 340, 996, 490, 'g-festeja', 0.4],
+  ['suti', 1560, 882, 260, 'g-festeja', -0.3],
+  ['glinsky', 40, 919, 300, 'g-festeja', 0.3],
+  ['pedro', 800, 968, 450, 'g-festeja', 0],
+  ['trosman', 530, 907, 330, 'g-festeja', 0.2],
+  ['julo', 1080, 907, 330, 'g-festeja', -0.2],
+  ['volcho', 110, 896, 340, 'g-festeja', 0.3],
+  ['dorin', 1490, 854, 370, 'g-festeja', -0.3],
 ];
 ESCENAS['club-infinity'] = {
   fondo: [
-    'radial-gradient(ellipse 55% 50% at 50% 40%, rgba(255,150,60,.55), rgba(190,50,40,.25) 55%, rgba(20,4,30,.35) 100%)',
-    'linear-gradient(180deg, rgba(40,6,60,.55) 0%, rgba(60,10,40,.12) 40%, rgba(8,2,14,.55) 100%)',
+    'radial-gradient(ellipse 60% 55% at 50% 38%, rgba(255,140,40,.7), rgba(210,50,30,.4) 55%, rgba(30,6,30,.35) 100%)',
+    'linear-gradient(180deg, rgba(20,10,70,.6) 0%, rgba(120,20,30,.2) 45%, rgba(40,6,10,.6) 100%)',
     'repeating-linear-gradient(90deg, transparent 0 396px, #07030f 396px 400px)',
     'repeating-linear-gradient(0deg, transparent 0 221px, #07030f 221px 225px)',
     ..._tiles,
@@ -1260,6 +1258,13 @@ ESCENAS['club-infinity'] = {
   decor(c, W, Hh) {
     const r = rnd(11);
     brillo(c, 800, 300, 560, 'rgba(255,120,40,.5)'); brillo(c, 180, 330, 420, 'rgba(150,60,255,.45)'); brillo(c, 1420, 330, 420, 'rgba(255,70,120,.45)'); brillo(c, 800, 780, 700, 'rgba(255,90,30,.35)');
+    // planetas arriba, como en el póster
+    for (const [px, py, pr, c1, c2] of [[90, 70, 60, '#7a8cc8', '#1a2050'], [1500, 80, 95, '#9ab0b8', '#26343c'], [1300, 40, 26, '#a89080', '#30241c']]) { const g = c.createRadialGradient(px - pr * .35, py - pr * .35, pr * .1, px, py, pr); g.addColorStop(0, c1); g.addColorStop(1, c2); c.fillStyle = g; c.beginPath(); c.arc(px, py, pr, 0, 7); c.fill(); }
+    // aros naranjas (hechicero) y brillo rojo (bruja)
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const [ax, ay, ar] of [[1420, 260, 105], [1380, 400, 80]]) for (let k = 0; k < 3; k++) { c.strokeStyle = `rgba(255,${150 + k * 30},50,${0.9 - k * 0.2})`; c.shadowColor = '#ff8a20'; c.shadowBlur = 24; c.lineWidth = 6 - k * 1.5; c.beginPath(); c.ellipse(ax, ay, ar - k * 22, (ar - k * 22) * .8, -0.3, 0, 7); c.stroke(); }
+    brillo(c, 120, 300, 180, 'rgba(255,40,60,.7)');
+    c.restore();
     // rayos
     c.save(); c.translate(800, 250); c.globalCompositeOperation = 'lighter';
     for (let k = 0; k < 28; k++) { const a = (k / 28) * Math.PI * 2, w = 0.022 + (k % 4) * 0.012; const g = c.createLinearGradient(0, 0, Math.cos(a) * 1200, Math.sin(a) * 1200); g.addColorStop(0, 'rgba(255,210,150,.26)'); g.addColorStop(1, 'rgba(255,210,150,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 1200, a - w, a + w); c.closePath(); c.fill(); }
