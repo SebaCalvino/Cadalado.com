@@ -1,7 +1,7 @@
 // Artwork from Cadalado's own game catalogue, shared with the portal.
 export const AFICHES = [
   ['Battle Shmitz','royale-poster-chico.webp','EL COLECTIVO NO TE ESPERA'],
-  ['Full Gays','carrera-poster-chico.webp','LA VEREDA NO ELIMINA. LA FINAL SÍ.'],
+  ['Fall Pibes','carrera-poster-chico.webp','LA VEREDA NO ELIMINA. LA FINAL SÍ.'],
   ['Haxball','haxball-poster-chico.webp','ACÁ NO VALE ESTACIONAR EL ARCO'],
   ['Casino de Dobro','casino-poster-chico.webp','DOBRO DICE: UNA MÁS Y ME VOY'],
   ['Make it Meme','memes-poster-chico.webp','ESTE CARTEL TAMBIÉN ES UNA PLANTILLA'],

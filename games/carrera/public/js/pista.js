@@ -1,4 +1,4 @@
-// Los mapas de Full Gays: geometría, obstáculos en movimiento y la ruta de los bots.
+// Los mapas de Fall Pibes: geometría, obstáculos en movimiento y la ruta de los bots.
 // Todo es determinístico (depende de la "semilla" de la ronda y del tiempo): todos los navegadores
 // ven lo mismo sin mandarse nada, y el servidor sabe cuándo llega cada bot.
 // Unidades: metros y segundos. La pista avanza hacia -Z. El piso arranca en y = 0.

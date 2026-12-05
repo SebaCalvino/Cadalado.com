@@ -1,4 +1,4 @@
-// La sala del show de Full Gays: entre rondas (los eliminados se caen al vacío de a uno y los
+// La sala del show de Fall Pibes: entre rondas (los eliminados se caen al vacío de a uno y los
 // clasificados festejan) y el podio final (los tres mejores arriba, fuegos artificiales y luces).
 import * as THREE from '/comun/vendor/three.module.min.js';
 import { crearPersona } from '/comun/persona3d.js';

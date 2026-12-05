@@ -132,9 +132,9 @@ export const ESCENAS = {
     },
     personajes: [
       { id: 'bigjeff', x: 1.7, y: 0, z: -1.3, esc: 1.5, anim: 'g-corre', t: 0.42, rot: -0.1 },
-      { id: 'trump', x: 0, y: 0, z: 10.5, esc: 2.7, anim: 'g-quieto', t: 0.2 },
-      { id: 'milei', x: -2.1, y: 0, z: 7.2, esc: 2.5, anim: 'g-quieto', t: 0.2, rot: 0.15 },
-      { id: 'netanyahu', x: 2.1, y: 0, z: 7.2, esc: 2.5, anim: 'g-quieto', t: 0.2, rot: -0.15 },
+      { id: 'franba', x: 0, y: 0, z: 10.5, esc: 2.7, anim: 'g-quieto', t: 0.2 },
+      { id: 'teo', x: -2.1, y: 0, z: 7.2, esc: 2.5, anim: 'g-quieto', t: 0.2, rot: 0.15 },
+      { id: 'maica', x: 2.1, y: 0, z: 7.2, esc: 2.5, anim: 'g-quieto', t: 0.2, rot: -0.15 },
       { id: 'vicky', x: -1.0, y: 0, z: 15, esc: 3.2, anim: 'g-quieto', t: 0.2 },
     ],
     titulo: { x: 70, abajo: 64, lineas: [
@@ -196,10 +196,10 @@ export const ESCENAS = {
     },
     personajes: [
       { id: 'elidiprimio', x: 0.1, y: 0.18, z: -1.1, esc: 1.35, anim: 'sentado', t: 0.5, rot: 0.22 },
-      { id: 'trump', x: 3.7, y: 0.18, z: 3.5, esc: 1.15, anim: 'sentado', t: 0.5, rot: -0.3 },
-      { id: 'milei', x: -3.7, y: 0.18, z: 4.3, esc: 1.15, anim: 'sentado', t: 0.5, rot: 0.35 },
+      { id: 'franba', x: 3.7, y: 0.18, z: 3.5, esc: 1.15, anim: 'sentado', t: 0.5, rot: -0.3 },
+      { id: 'teo', x: -3.7, y: 0.18, z: 4.3, esc: 1.15, anim: 'sentado', t: 0.5, rot: 0.35 },
       { id: 'mati', x: 1.5, y: 0.18, z: 9.6, esc: 1.15, anim: 'sentado', t: 0.5, rot: -0.12 },
-      { id: 'netanyahu', x: -1.8, y: 0.18, z: 12.6, esc: 1.15, anim: 'sentado', t: 0.5, rot: 0.1 },
+      { id: 'maica', x: -1.8, y: 0.18, z: 12.6, esc: 1.15, anim: 'sentado', t: 0.5, rot: 0.1 },
     ],
     titulo: { x: 70, abajo: 56, lineas: [
       { txt: 'La carrera de', tam: 86, grad: 'to bottom,#ffffff,#ffe9a8', ext: '#6a1d0a', prof: 8 },
@@ -324,11 +324,11 @@ export const ESCENAS = {
       // en la mesa de blackjack
       { id: 'ferchus', x: -4.0, y: 0, z: 4.2, esc: 1.4, anim: 'g-salto', t: 0.45, rot: 0.25 },
       { id: 'maica', x: -2.2, y: 0, z: 3.2, esc: 1.35, anim: 'g-festeja', t: 0.9, rot: 0.1 },
-      { id: 'milei', x: -6.0, y: 0, z: 1.2, esc: 1.45, anim: 'g-festeja', t: 1.1, rot: 0.7 },
+      { id: 'angie', x: -6.0, y: 0, z: 1.2, esc: 1.45, anim: 'g-festeja', t: 1.1, rot: 0.7 },
       // en las tragamonedas
       { id: 'suti', x: 2.4, y: 0, z: 2.6, esc: 1.35, anim: 'g-salto', t: 0.5, rot: -0.35 },
       { id: 'teo', x: 4.3, y: 0, z: 2.6, esc: 1.35, anim: 'g-festeja', t: 0.7, rot: -0.5 },
-      { id: 'trump', x: 6.0, y: 0, z: 0.9, esc: 1.5, anim: 'g-pavoneo', t: 1.0, rot: -0.6 },
+      { id: 'franba', x: 6.0, y: 0, z: 0.9, esc: 1.5, anim: 'g-pavoneo', t: 1.0, rot: -0.6 },
       // atrás, frente a la ruleta
       { id: 'vicky', x: -1.2, y: 0, z: 7.4, esc: 1.25, anim: 'g-festeja', t: 0.4, rot: 0.1 },
       { id: 'dorin', x: 1.1, y: 0, z: 7.6, esc: 1.25, anim: 'g-saluda', t: 0.8, rot: -0.1 },
@@ -389,9 +389,9 @@ export const ESCENAS = {
     },
     personajes: [
       { id: 'dobro', x: 0, y: 0, z: 5.6, esc: 2.4, anim: 'g-pavoneo', t: 1.0, rot: 0 },
-      { id: 'milei', x: -4.6, y: 0, z: 2.0, esc: 1.5, anim: 'g-festeja', t: 1.1, rot: 0.7 },
+      { id: 'olcho', x: -4.6, y: 0, z: 2.0, esc: 1.5, anim: 'g-festeja', t: 1.1, rot: 0.7 },
       { id: 'maica', x: -3.6, y: 0, z: 5.2, esc: 1.4, anim: 'g-salto', t: 0.5, rot: 0.5 },
-      { id: 'trump', x: 4.6, y: 0, z: 2.2, esc: 1.5, anim: 'g-festeja', t: 0.8, rot: -0.7 },
+      { id: 'franba', x: 4.6, y: 0, z: 2.2, esc: 1.5, anim: 'g-festeja', t: 0.8, rot: -0.7 },
       { id: 'teo', x: 3.7, y: 0, z: 5.3, esc: 1.4, anim: 'g-salto', t: 0.35, rot: -0.5 },
     ],
   },
@@ -628,7 +628,7 @@ export const ESCENAS = {
     ],
   },
 
-  // ================================================================ FULL GAYS
+  // ================================================================ FALL PIBES
   carrera: {
     fondo: 'linear-gradient(180deg,#54c8ff 0%,#9aa6ff 40%,#ff9ad5 78%,#ffd1ea 100%)',
     grade: 'linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,90,180,.10))',
@@ -669,7 +669,7 @@ export const ESCENAS = {
       { id: 'dobro', x: 5.0, y: 0.1, z: 3.4, esc: 1.2, anim: 'g-corre', t: 0.2, rot: -0.3 },
     ],
     titulo: { x: 800, abajo: 44, alinear: 'center', estilo: 'transform:translateX(-50%);', lineas: [
-      { txt: 'Full Gays', tam: 220, grad: 'to right,#ff3b6b,#ff9a2f 22%,#ffe63b 40%,#4ce05a 58%,#2fb8ff 76%,#8a5cff', ext: '#2a0a5a', prof: 14 },
+      { txt: 'Fall Pibes', tam: 220, grad: 'to right,#ff3b6b,#ff9a2f 22%,#ffe63b 40%,#4ce05a 58%,#2fb8ff 76%,#8a5cff', ext: '#2a0a5a', prof: 14 },
     ] },
     textos: [
       { clase: 'peque', html: 'cadalado presenta', x: 640, y: 40, estilo: 'color:#ffffff;width:320px;text-align:center' },
@@ -708,7 +708,7 @@ export const ESCENAS = {
     personajes: [
       { id: 'dorin', x: 1.3, y: 0, z: -1.2, esc: 1.55, anim: 'g-patada', t: 0.55, rot: -0.45 },
       { id: 'dobro', x: -0.8, y: 1.3, z: 18.2, esc: 1.5, anim: 'g-salto', t: 0.4 },
-      { id: 'milei', x: -4.2, y: 0, z: 3.0, esc: 1.3, anim: 'g-festeja', t: 1.0, rot: 0.3 },
+      { id: 'teo', x: -4.2, y: 0, z: 3.0, esc: 1.3, anim: 'g-festeja', t: 1.0, rot: 0.3 },
       { id: 'maica', x: 4.6, y: 0, z: 3.4, esc: 1.25, anim: 'g-corre', t: 0.4, rot: -0.4 },
       { id: 'ferchus', x: -6.8, y: 0, z: 6.5, esc: 1.25, anim: 'g-corre', t: 0.2, rot: 0.5 },
     ],
@@ -719,6 +719,76 @@ export const ESCENAS = {
     textos: [
       { clase: 'peque', html: 'cadalado presenta', x: 74, y: 44, estilo: 'color:#d8f0ff' },
       { clase: 'lema', html: 'Fútbol 5 a fútbol 8. El arquero vuela.', x: 1000, y: 800, estilo: 'color:#ffffff;font-size:30px;width:560px;text-align:right' },
+    ],
+  },
+
+  // ================================================================ EL BASKET DEL CLUB
+  basket: {
+    fondo: 'linear-gradient(180deg,#07040f 0%,#1a0b2a 40%,#3a1a10 56%,#6a3a14 100%)',
+    grade: 'linear-gradient(180deg, rgba(255,190,90,.10), rgba(60,0,40,.16))',
+    exposicion: 1.15,
+    camara: { pos: [0, 1.2, -8.4], mira: [0, 1.6, 0], fov: 40 },
+    decor(c, W, Hh) {
+      tribuna(c, W, 180, 470, ['#ff6a1a', '#ffffff', '#ffd23f', '#d6122e', '#2459d6'], 31);
+      for (const x of [180, 620, 980, 1420]) { brillo(c, x, 120, 300, 'rgba(255,236,200,1)'); c.fillStyle = '#fff'; c.fillRect(x - 50, 106, 100, 28); }
+      rayos(c, 1060, 300, 26, 1400, '#ffd08a', 0.08, 0.05, 0.2);
+      brillo(c, 1060, 300, 420, 'rgba(255,150,40,.45)');
+    },
+    luces(L, e) {
+      L.luz(e, 'hemi', '#ffe2c0', 1.0, 0, 6, 0, { suelo: '#6a3a14' });
+      L.luz(e, 'dir', '#fff3d0', 3.4, -5, 8, -4);
+      L.luz(e, 'dir', '#ff9a4a', 1.6, 6, 3, 6);
+      L.luz(e, 'punto', '#ff8a1a', 60, 2.2, 3.6, 3.6, { dist: 8, decay: 1.5 });
+    },
+    props(L, e) {
+      const { THREE, tex, mat, caja, cil, esfera } = L;
+      const parquet = tex(512, 512, (c, w) => {
+        for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#c98a4a' : '#d89a58'; c.fillRect(i * 32, 0, 32, w); c.fillStyle = 'rgba(80,40,10,.25)'; c.fillRect(i * 32, 0, 2, w); for (let y = (i * 97) % 128; y < w; y += 128) c.fillRect(i * 32, y, 32, 2); }
+      });
+      parquet.wrapS = parquet.wrapT = THREE.RepeatWrapping; parquet.repeat.set(10, 10);
+      L.plano(e, 60, 60, new THREE.MeshStandardMaterial({ map: parquet, roughness: 0.35, metalness: 0.05 }), 0, 0, 10, -Math.PI / 2);
+      // la llave pintada y las líneas
+      const llave = new THREE.Mesh(new THREE.PlaneGeometry(4.9, 5.8), new THREE.MeshStandardMaterial({ color: '#c42a1a', roughness: 0.4 }));
+      llave.rotation.x = -Math.PI / 2; L.colocar(llave, 2.2, 0.01, 7.6); e.add(llave);
+      const linea = new THREE.Mesh(new THREE.RingGeometry(1.78, 1.86, 48), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+      linea.rotation.x = -Math.PI / 2; L.colocar(linea, 2.2, 0.02, 4.7); e.add(linea);
+      // aro: poste, tablero, rectángulo, aro y red
+      const blanco = mat('#f4f4f4', { roughness: 0.3 }), naranja = mat('#ff5a10', { metalness: 0.6, roughness: 0.3 });
+      cil(e, 0.14, 0.14, 4.2, mat('#2a2a30', { metalness: 0.7 }), 2.2, 2.1, 11.4);
+      caja(e, 0.2, 0.2, 1.6, mat('#2a2a30', { metalness: 0.7 }), 2.2, 4.0, 10.6);
+      caja(e, 2.2, 1.35, 0.08, new THREE.MeshStandardMaterial({ color: '#dff4ff', transparent: true, opacity: 0.55, roughness: 0.1 }), 2.2, 4.1, 9.8);
+      caja(e, 2.3, 0.07, 0.1, blanco, 2.2, 4.78, 9.78); caja(e, 2.3, 0.07, 0.1, blanco, 2.2, 3.42, 9.78);
+      caja(e, 0.07, 1.4, 0.1, blanco, 1.05, 4.1, 9.78); caja(e, 0.07, 1.4, 0.1, blanco, 3.35, 4.1, 9.78);
+      caja(e, 0.7, 0.05, 0.1, naranja, 2.2, 3.66, 9.74); caja(e, 0.7, 0.05, 0.1, naranja, 2.2, 4.12, 9.74);
+      caja(e, 0.05, 0.5, 0.1, naranja, 1.85, 3.89, 9.74); caja(e, 0.05, 0.5, 0.1, naranja, 2.55, 3.89, 9.74);
+      const aro = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.03, 10, 40), naranja); aro.rotation.x = Math.PI / 2; L.colocar(aro, 2.2, 3.45, 9.35); e.add(aro);
+      const red = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.22, 0.5, 16, 3, true), new THREE.MeshStandardMaterial({ color: '#ffffff', wireframe: true }));
+      L.colocar(red, 2.2, 3.2, 9.35); e.add(red);
+      // la pelota entrando, con fuego
+      const piel = tex(256, 128, (c, w, h) => { c.fillStyle = '#e8651a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#2a1206'; c.lineWidth = 5; c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke(); for (const x of [w / 4, w * 3 / 4]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } c.beginPath(); c.ellipse(w / 2, h / 2, w / 6, h / 2, 0, 0, 7); c.stroke(); });
+      const bola = new THREE.Mesh(new THREE.SphereGeometry(0.3, 32, 20), new THREE.MeshStandardMaterial({ map: piel, roughness: 0.6 }));
+      L.colocar(bola, 2.75, 3.95, 8.7); bola.rotation.set(0.4, 0.8, 0.2); e.add(bola);
+      L.glow(e, '#ff7a1a', 1.6, 2.75, 3.95, 8.9, 0.6); L.glow(e, '#ffc04a', 1.0, 3.0, 4.1, 8.9, 0.5);
+      L.chispas(e, 90, '#ffb84a', [0, 4], [2.4, 5.4], [7, 10], 0.1, 0.9, 43);
+      L.confeti(e, 120, ['#ff5a10', '#ffd23f', '#ffffff', '#d6122e'], [-8, 8], [1, 7], [0, 14], 0.1, 19);
+      void esfera;
+    },
+    personajes: [
+      { id: 'elidiprimio', x: 1.9, y: 1.7, z: 8.4, esc: 1.35, anim: 'g-salto', t: 0.45, rot: 2.8 },
+      { id: 'teo', x: -0.9, y: 0.5, z: 1.4, esc: 1.35, anim: 'g-salto', t: 0.4, rot: 0.4 },
+      { id: 'vicky', x: 4.6, y: 0, z: 2.6, esc: 1.3, anim: 'g-festeja', t: 1.0, rot: -0.4 },
+      { id: 'franba', x: -3.8, y: 0, z: 5.6, esc: 1.25, anim: 'g-corre', t: 0.6, rot: 0.7 },
+      { id: 'dobro', x: 0.2, y: 1.0, z: 6.4, esc: 1.25, anim: 'g-salto', t: 0.35, rot: 0.2 },
+      { id: 'maica', x: 5.8, y: 0, z: 7.5, esc: 1.2, anim: 'g-corre', t: 0.2, rot: -0.9 },
+      { id: 'ferchus', x: -6.2, y: 0, z: 8.5, esc: 1.2, anim: 'g-festeja', t: 0.6, rot: 0.5 },
+    ],
+    titulo: { x: 70, abajo: 56, lineas: [
+      { txt: 'El basket', tam: 120, grad: 'to bottom,#ffffff,#ffe8d0', ext: '#2a0c04', prof: 10 },
+      { txt: 'del club', tam: 150, grad: 'to bottom,#ffd23f,#ff8a1a 55%,#d6421a', ext: '#2a0804', prof: 14 },
+    ] },
+    textos: [
+      { clase: 'peque', html: 'cadalado presenta', x: 74, y: 44, estilo: 'color:#ffe8d0' },
+      { clase: 'lema', html: 'Cinco contra cinco. Volcadas y triples.', x: 1000, y: 800, estilo: 'color:#ffffff;font-size:28px;width:560px;text-align:right' },
     ],
   },
 
@@ -936,7 +1006,7 @@ export const ESCENAS = {
       L.chispas(e, 130, '#cfe0ff', [-7, 7], [0.5, 6], [-4, 14], 0.09, 0.7, 91);
     },
     personajes: [
-      { id: 'charliekirk', x: -3.0, y: 0, z: -0.6, esc: 1.8, anim: 'g-habla', t: 1.3, rot: 0.55 },
+      { id: 'sandra', x: -3.0, y: 0, z: -0.6, esc: 1.8, anim: 'g-habla', t: 1.3, rot: 0.55 },
       { id: 'bigjeff', x: 3.0, y: 0, z: -0.6, esc: 1.8, anim: 'g-pavoneo', t: 1.0, rot: -0.55 },
     ],
     titulo: { x: 800, abajo: 40, alinear: 'center', estilo: 'transform:translateX(-50%);', lineas: [
