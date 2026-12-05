@@ -1200,3 +1200,85 @@ ESCENAS['club-epica'] = {
   ],
 };
 
+
+// Portada 16:9 calcada del póster de "Infinity War": el gigante arriba al centro dentro del anillo de fuego, el de los brazos
+// abiertos abajo, la fila de tres, los costados, los chiquitos a lo lejos y el del frente sobre el montículo. Los juegos del
+// club quedan de fondo (el mismo muro que en 'club'). Cada personaje se ubica por dónde apoya los pies (cx, pie) y cuánto mide
+// (alto, en píxeles de la portada); la lista va de atrás hacia adelante y la cámara es casi ortográfica para que el tamaño mande.
+const _D = 24, _FOV = 11, _PXU = 900 / (2 * _D * Math.tan(_FOV * Math.PI / 360)), _H1 = 1.75;
+const _fig = (lista) => lista.map(([id, cx, pie, alto, anim, rot = 0, t = 0.5, extra = {}], i) => {
+  const z = (lista.length - i) * 0.25, s = (_D + z) / _D;
+  return { id, x: (cx - 800) / _PXU * s, y: 1.75 - (pie - 450) / _PXU * s, z, esc: alto / (_H1 * _PXU) * s, anim, t, rot, ...extra };
+});
+// [id, cx, pie, alto, gesto, giro]
+const _INF = [
+  ['alfred', 340, 389, 300, 'g-saluda', 0.2],
+  ['paloma', 1245, 360, 290, 'g-habla', -0.2],
+  ['brunorot', 470, 371, 270, 'g-saluda', 0.2],
+  ['faur', 1120, 351, 270, 'g-habla', -0.2],
+  ['bigjeff', 800, 654, 660, 'g-musculos', 0.0],
+  ['angie', 200, 561, 420, 'g-festeja', 0.3],
+  ['claude', 1340, 550, 430, 'g-festeja', -0.3],
+  ['olcho', 150, 752, 400, 'g-pavoneo', 0.3],
+  ['guardian', 1440, 739, 440, 'g-musculos', -0.3],
+  ['ferchus', 800, 735, 500, 'g-festeja', 0.0],
+  ['batata', 440, 740, 430, 'g-pavoneo', 0.3],
+  ['teo', 1170, 740, 430, 'g-habla', -0.3],
+  ['capitan', 620, 797, 470, 'g-musculos', 0.15],
+  ['chapa', 990, 787, 470, 'g-musculos', -0.15],
+  ['vicky', 800, 800, 430, 'g-habla', 0.0],
+  ['milei', 270, 822, 400, 'g-musculos', 0.3],
+  ['trump', 1310, 851, 410, 'g-habla', -0.3],
+  ['netanyahu', 540, 833, 390, 'g-pavoneo', 0.2],
+  ['charliekirk', 1060, 833, 390, 'g-saluda', -0.2],
+  ['esteban', 700, 873, 380, 'g-musculos', 0.1],
+  ['mati', 910, 873, 380, 'g-pavoneo', -0.1],
+  ['angeles', 400, 892, 400, 'g-festeja', 0.3],
+  ['sandra', 1230, 892, 400, 'g-saluda', -0.3],
+  ['maica', 200, 867, 330, 'g-baila', 0.4],
+  ['marti', 1400, 887, 330, 'g-baila', -0.4],
+  ['dobro', 340, 996, 490, 'g-musculos', 0.4],
+  ['franba', 1110, 987, 470, 'g-pavoneo', -0.4],
+  ['suti', 1560, 882, 260, 'g-saluda', -0.3],
+  ['glinsky', 40, 919, 300, 'g-saluda', 0.3],
+  ['pedro', 800, 968, 450, 'g-baila', 0.0],
+  ['trosman', 530, 907, 330, 'g-pavoneo', 0.2],
+  ['julo', 1080, 907, 330, 'g-pavoneo', -0.2],
+  ['volcho', 110, 896, 340, 'g-habla', 0.3],
+  ['dorin', 1490, 854, 370, 'g-pavoneo', -0.3],
+];
+ESCENAS['club-infinity'] = {
+  fondo: [
+    'radial-gradient(ellipse 55% 50% at 50% 40%, rgba(255,150,60,.55), rgba(190,50,40,.25) 55%, rgba(20,4,30,.35) 100%)',
+    'linear-gradient(180deg, rgba(40,6,60,.55) 0%, rgba(60,10,40,.12) 40%, rgba(8,2,14,.55) 100%)',
+    'repeating-linear-gradient(90deg, transparent 0 396px, #07030f 396px 400px)',
+    'repeating-linear-gradient(0deg, transparent 0 221px, #07030f 221px 225px)',
+    ..._tiles,
+  ].join(', ') + ' #07030f',
+  exposicion: 1.25,
+  camara: { pos: [0, 1.75, -_D], mira: [0, 1.75, 0], fov: _FOV },
+  decor(c, W, Hh) {
+    const r = rnd(11);
+    brillo(c, 800, 300, 560, 'rgba(255,120,40,.5)'); brillo(c, 180, 330, 420, 'rgba(150,60,255,.45)'); brillo(c, 1420, 330, 420, 'rgba(255,70,120,.45)'); brillo(c, 800, 780, 700, 'rgba(255,90,30,.35)');
+    // rayos
+    c.save(); c.translate(800, 250); c.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 28; k++) { const a = (k / 28) * Math.PI * 2, w = 0.022 + (k % 4) * 0.012; const g = c.createLinearGradient(0, 0, Math.cos(a) * 1200, Math.sin(a) * 1200); g.addColorStop(0, 'rgba(255,210,150,.26)'); g.addColorStop(1, 'rgba(255,210,150,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 1200, a - w, a + w); c.closePath(); c.fill(); }
+    // el anillo de fuego (como el del póster) detrás del gigante
+    for (const [rad, ancho, col, blur] of [[330, 40, 'rgba(255,110,30,.6)', 60], [330, 12, 'rgba(255,225,150,1)', 26], [262, 7, 'rgba(255,170,90,.8)', 20], [392, 5, 'rgba(255,200,150,.6)', 18]]) {
+      c.shadowColor = col; c.shadowBlur = blur; c.strokeStyle = col; c.lineWidth = ancho; c.beginPath(); c.arc(0, 40, rad, Math.PI * 0.03, Math.PI * 0.97, true); c.stroke(); }
+    c.restore();
+    // montículo oscuro del frente
+    c.fillStyle = '#0a0410'; c.beginPath(); c.moveTo(0, 900); c.lineTo(0, 760); c.quadraticCurveTo(300, 740, 560, 690); c.quadraticCurveTo(800, 600, 1040, 690); c.quadraticCurveTo(1300, 740, 1600, 760); c.lineTo(1600, 900); c.closePath(); c.fill();
+    // brasas
+    for (let i = 0; i < 200; i++) { const x = r() * W, y = r() * Hh, t = r(); c.fillStyle = `rgba(255,${120 + t * 110 | 0},60,${0.35 + t * 0.5})`; c.beginPath(); c.arc(x, y, 0.8 + t * 2.4, 0, 7); c.fill(); }
+  },
+  luces(L, e) { L.luz(e, 'hemi', '#ffd8c0', 1.4, 0, 6, 0, { suelo: '#5a2030' }); L.luz(e, 'dir', '#ffffff', 2.4, 0, 5, -8); L.luz(e, 'dir', '#ff7a30', 3.2, 0, 3, 8); L.luz(e, 'dir', '#5a8aff', 2.2, -8, 3, 2); L.luz(e, 'dir', '#ff4a8a', 2.0, 8, 3, 2); },
+  personajes: _fig(_INF),
+  titulo: { x: 0, abajo: 22, alinear: 'center', estilo: 'left:0;width:1600px;', lineas: [
+    { txt: 'Cadalado', tam: 150, grad: 'to bottom,#fff6d0,#ffc94a 55%,#d9791a', ext: '#2a0a10', prof: 11 },
+  ] },
+  textos: [],
+};
+
+// (solo para acomodar: la misma portada con el nombre de cada personaje sobre la cabeza)
+ESCENAS['club-infinity-dbg'] = { ...ESCENAS['club-infinity'], html: _INF.map(([id, cx, pie, alto]) => `<div style="position:absolute;left:${cx - 60}px;top:${pie - alto * 0.93}px;width:120px;text-align:center;font:700 16px monospace;color:#0f0;background:#000a;z-index:9">${id}</div>`) };
