@@ -368,7 +368,7 @@ test('Agregar bots: personajes repetidos + al azar, con el tope del juego', asyn
   assert.ok(v.botNombres ? new Set(v.botNombres).size === 6 : true, 'nombres distintos para los repetidos');
   await req('POST', `/salas/${code}`, { pid: A, msg: { t: 'npcs', ids: [], azar: 40 } });
   v = (await req('POST', `/salas/${code}`, { pid: A, ping: 1 })).data.estado;
-  assert.equal(v.bots, 16, 'no pasa del tope (16 en Full Gays)');
+  assert.equal(v.bots, 16, 'no pasa del tope (16 en Fall Pibes)');
   await req('POST', `/salas/${code}`, { pid: A, msg: { t: 'npcs', ids: [], azar: 0 } });
   v = (await req('POST', `/salas/${code}`, { pid: A, ping: 1 })).data.estado;
   assert.equal(v.bots, 0, 'sin bots');

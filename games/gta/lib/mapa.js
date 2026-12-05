@@ -45,18 +45,18 @@ export const TIENDAS = [
   { id: 'farmacia', nombre: 'Farmacia Paloma', npc: 'paloma', color: '#3fb27f', manzana: [3, 2], lote: [1, -1], frente: 'e' },
   { id: 'pizzeria', nombre: 'Pizzería Batata', npc: 'batata', color: '#f0a33c', manzana: [1, 3], lote: [1, 1], frente: 's' },
   { id: 'taller', nombre: 'Taller Volcho', npc: 'volcho', color: '#4f8fd6', manzana: [2, 4], lote: [-1, -1], frente: 'n', auto: true },
-  { id: 'concesionaria', nombre: 'Autos Trump', npc: 'trump', color: '#e8c04a', manzana: [3, 2], lote: [1, 1], frente: 'e', auto: true },
+  { id: 'concesionaria', nombre: 'Autos Alfred', npc: 'alfred', color: '#e8c04a', manzana: [3, 2], lote: [1, 1], frente: 'e', auto: true },
   { id: 'bar', nombre: 'Bar El Olcho', npc: 'olcho', color: '#a05ad6', manzana: [2, 4], lote: [1, -1], frente: 'n' },
 ];
 
 // Quienes dan misiones (parados en la vereda, con un círculo amarillo en el piso)
 export const DADORES = [
   { id: 'delivery', npc: 'batata', x: -74, z: 109.8 },
-  { id: 'taxi', npc: 'milei', x: 20, z: 29.8 },
+  { id: 'taxi', npc: 'dorin', x: 20, z: 29.8 },
   { id: 'carrera', npc: 'ferchus', x: 109.8, z: -30 },
   { id: 'ajuste', npc: 'glinsky', x: -109.8, z: -60 },
   { id: 'robado', npc: 'volcho', x: 20, z: 130.2 },
-  { id: 'escape', npc: 'netanyahu', x: 130.2, z: 70 },
+  { id: 'escape', npc: 'franba', x: 130.2, z: 70 },
   { id: 'caos', npc: 'mati', x: -20, z: -29.8 },
   { id: 'pelea', npc: 'olcho', x: 150, z: -109.8 },
 ];

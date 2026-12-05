@@ -16,7 +16,7 @@ import { rutaBot, posBot, ordenLargada, posLargada, puedeMoverAhora, COLORES, MA
 
 const app = document.querySelector('#app');
 const COLOR = '#c5f04a';
-const cuenta = await marco({ juego: 'Full Gays', color: COLOR, volver: '/carrera/' });
+const cuenta = await marco({ juego: 'Fall Pibes', color: COLOR, volver: '/carrera/' });
 let limpiar = [];
 
 function ir(ruta) {
@@ -63,7 +63,7 @@ function carreraDeFondo(canvas) {
 }
 
 function menu() {
-  document.title = 'Full Gays · cadalado';
+  document.title = 'Fall Pibes · cadalado';
   app.innerHTML = `
   <div class="menu">
     <div class="menu-hero"><div><span class="etq">Carrera de obstáculos 3D · rondas con eliminación · hasta 16</span><h1>Full <em>Gays.</em></h1>
@@ -139,7 +139,7 @@ const lookBot = (npc) => ({ ...POR_ID[npc]?.look });
 
 // ---------------------------------------------------------------- sala y partida
 function abrirSala(code) {
-  document.title = `Full Gays ${code} · cadalado`;
+  document.title = `Fall Pibes ${code} · cadalado`;
   document.body.classList.add('en-carrera');
   app.innerHTML = `
   <div class="juego">
@@ -237,7 +237,7 @@ function abrirSala(code) {
       ir('/carrera/');
     },
   });
-  recordar('carrera', `/carrera/sala/${code}`, `Full Gays ${code}`);
+  recordar('carrera', `/carrera/sala/${code}`, `Fall Pibes ${code}`);
   limpiar.push(() => {
     sala.cerrar();
     red.actual?.cerrar();
@@ -325,7 +325,7 @@ function abrirSala(code) {
 
   function mostrarEliminacion(lista, sub = 'La pista sigue sin vos') {
     const el = $('[data-eliminacion]');
-    el.innerHTML = `<div class="elim-cinta"><small>Full Gays · ronda ${est.ronda}</small><strong>¡ELIMINADO!</strong><span>${sub}</span></div>
+    el.innerHTML = `<div class="elim-cinta"><small>Fall Pibes · ronda ${est.ronda}</small><strong>¡ELIMINADO!</strong><span>${sub}</span></div>
       ${lista.length ? `<div class="elim-lista"><b>Quedaron afuera</b>` : '<div hidden>'}${lista.slice(0, 6).map(x => `<span>${esc(x.nombre)}</span>`).join('')}</div>`;
     el.classList.remove('hidden');
     clearTimeout(mostrarEliminacion.t);
@@ -378,7 +378,7 @@ function abrirSala(code) {
       const det = (x) => (x.paso ? (x.tiempo != null ? `${(x.tiempo / 1000).toFixed(2)} s` : 'final') : `afuera en ronda ${x.ronda}`);
       const miPuesto = r.findIndex((x) => x.id === e.yo) + 1;
       const gane = miPuesto === 1 && r[0]?.paso;
-      pod.innerHTML = `<div class="podio-titulo"><small>Full Gays · final</small><h2>${gane ? '¡SOS EL CAMPEÓN!' : `¡GANÓ ${esc(r[0]?.nombre || 'ALGUIEN').toUpperCase()}!`}</h2><span>${miPuesto ? `Tu puesto: ${miPuesto}º` : 'Así terminó la partida'}</span></div>
+      pod.innerHTML = `<div class="podio-titulo"><small>Fall Pibes · final</small><h2>${gane ? '¡SOS EL CAMPEÓN!' : `¡GANÓ ${esc(r[0]?.nombre || 'ALGUIEN').toUpperCase()}!`}</h2><span>${miPuesto ? `Tu puesto: ${miPuesto}º` : 'Así terminó la partida'}</span></div>
         <div class="podio-nombres">${top.map((x, i) => x ? `<div class="p${[2, 1, 3][i]}"><strong>${['2º', '1º', '3º'][i]}</strong><b>${esc(x.nombre)}</b><small>${det(x)}</small></div>` : '<div></div>').join('')}</div>
         <div class="podio-acciones"><details class="podio-resultados"><summary>Ver clasificación completa</summary><div class="tabla-res">${r.map((x, i) => `<div class="${x.id === e.yo ? 'yo' : ''}"><b>${i + 1}º</b><span>${esc(x.nombre)}</span><span class="mono">${det(x)}</span></div>`).join('')}</div></details>
         ${esHost ? '<button class="btn btn-lima" data-otra>Otra partida</button>' : '<span>Vuelven a la largada en unos segundos</span>'}</div>`;

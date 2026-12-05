@@ -1,4 +1,4 @@
-// Posiciones en tiempo real entre jugadores de Full Gays. Usa la red común de los juegos (/comun/red.js):
+// Posiciones en tiempo real entre jugadores de Fall Pibes. Usa la red común de los juegos (/comun/red.js):
 // 1) directo navegador a navegador (WebRTC), unas 15 veces por segundo;
 // 2) si dos navegadores no se pueden conectar directo, plan B por el servidor: por el WebSocket de la sala
 //    (también ~15 por segundo) o, si no hay, por HTTP unas 3 veces por segundo.
