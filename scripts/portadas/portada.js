@@ -10,17 +10,18 @@ const W = 1600, Hh = 900;
 const $ = (s) => document.querySelector(s);
 const id = new URLSearchParams(location.search).get('j');
 const SIN_TEXTO = new URLSearchParams(location.search).has('sin'); // versión para miniaturas: solo la imagen, sin títulos
+const ESC = Math.max(1, +(new URLSearchParams(location.search).get('e') || 1)); // escala de salida (2 = 3200x1800)
 const cfg = ESCENAS[id];
 if (!cfg) throw new Error('No existe la portada ' + id);
 
 // ---------------------------------------------------------------- fondo y decorado 2D
 $('#fondo').style.background = cfg.fondo || '#000';
 $('#grade').style.background = cfg.grade || 'transparent';
-cfg.decor?.($('#bg').getContext('2d'), W, Hh);
+{ const cv = $('#bg'); cv.width = W * ESC; cv.height = Hh * ESC; const cx = cv.getContext('2d'); cx.scale(ESC, ESC); cfg.decor?.(cx, W, Hh); }
 
 // ---------------------------------------------------------------- escena 3D
 const renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: true, alpha: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(1); renderer.setSize(W, Hh, false); renderer.setClearColor(0x000000, 0);
+renderer.setPixelRatio(ESC); renderer.setSize(W, Hh, false); renderer.setClearColor(0x000000, 0);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = cfg.exposicion ?? 1.1;
 const escena = new THREE.Scene();
