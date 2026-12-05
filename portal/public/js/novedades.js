@@ -266,7 +266,7 @@ export async function abrirRankingTruco() {
     <div class="mis-info" style="grid-column:1/-1">
       <span class="nv-tag" style="--c:#f2c94c">Torneo · ${esc(estado)}</span>
       <h2>${esc(t.nombre)}</h2>
-      <p class="mis-sub">Premios: <b>${t.premios.map((pr, i) => `${i + 1}º ${fmt(pr)}`).join(' · ')}</b> fichas, y el 1º se lleva la skin mítica de <b>Warden</b>. Ganar contra personas suma ${d.puntos.contraPersonas} puntos; contra bots, ${d.puntos.contraBots} (hasta ${d.puntos.topeBotsDia} por día).</p>
+      <p class="mis-sub">Premios: <b>${t.premios.map((pr, i) => `${i + 1}º ${fmt(pr)}`).join(' · ')}</b> fichas, y el 1º se lleva la skin mítica de <b>Dobro</b> (si ya la tiene, otra mítica que le falte). Ganar contra personas suma ${d.puntos.contraPersonas} puntos; contra bots, ${d.puntos.contraBots} (hasta ${d.puntos.topeBotsDia} por día).</p>
       ${d.cuenta ? '' : '<p class="mis-aviso"><a href="/entrar">Entrá con tu cuenta</a> para sumar puntos: sin cuenta no se puede guardar.</p>'}
       ${d.lista.length ? `<ol class="mis-lista">${d.lista.map(fila).join('')}</ol>` : '<p class="mis-pod-nadie">Todavía nadie sumó puntos. ¡El primero que gane una partida se pone arriba!</p>'}
       ${d.yo && d.yo.puesto > 20 ? `<ol class="mis-lista">${fila(d.yo)}</ol>` : ''}

@@ -1,7 +1,9 @@
 // Torneo de Truco: puntos, tope diario contra bots y pago del podio una sola vez.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { anotarTruco, verRanking, TORNEO, PUNTOS } from '../ranking-truco.js';
+import { anotarTruco, verRanking, TORNEO, PUNTOS, skinDelCampeon } from '../ranking-truco.js';
+import { OCULTOS } from '../public/npcs-retirados.js';
+import { SKINS } from '../tienda.js';
 import { saldo, quien } from '../../games/casino/lib/fichas.js';
 
 const dentro = TORNEO.desde + 3_600_000;
@@ -34,4 +36,14 @@ test('torneo de truco: al terminar se paga el podio (60k, 30k, 10k) una sola vez
   assert.equal(await saldo(quien(null, 'x')), antes);
   assert.deepEqual(TORNEO.premios, [60_000, 30_000, 10_000]);
   assert.equal(TORNEO.premios.reduce((a, b) => a + b, 0), 100_000);
+});
+
+test('torneo de truco: el campeón se lleva la mítica de Dobro, u otra si ya la tiene, y nunca un personaje retirado', () => {
+  assert.equal(skinDelCampeon([]), 'dobro');
+  assert.equal(skinDelCampeon(['dobro']), 'batata');
+  assert.equal(skinDelCampeon(TORNEO.skinsCampeon), null);
+  for (const id of TORNEO.skinsCampeon) {
+    assert.ok(!OCULTOS.has(id), `${id} está retirado`);
+    assert.equal(SKINS.find((x) => x.id === id)?.rareza, 'mitica', `${id} tiene que ser mítica`);
+  }
 });
