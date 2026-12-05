@@ -1148,3 +1148,55 @@ ESCENAS.club = {
   ],
 };
 
+// Portada 16:9 estilo "película de superhéroes": un gigante arriba al centro, el anillo de fuego detrás y todos los
+// personajes del juego (famosos y del club) apilados en capas hacia el frente.
+ESCENAS['club-epica'] = {
+  fondo: 'radial-gradient(ellipse 70% 60% at 50% 38%, #ff9a3a 0%, #e2481f 22%, #8a1a3a 48%, #2a0a45 72%, #07030f 100%)',
+  exposicion: 1.25,
+  camara: { pos: [0, 1.7, -6.2], mira: [0, 1.75, 0], fov: 40 },
+  decor(c, W, Hh) {
+    const r = rnd(7);
+    // nebulosas
+    brillo(c, 260, 220, 520, 'rgba(120,60,255,.55)'); brillo(c, 1380, 300, 560, 'rgba(255,70,120,.5)'); brillo(c, 800, 120, 420, 'rgba(255,200,120,.55)'); brillo(c, 200, 760, 460, 'rgba(255,90,40,.4)'); brillo(c, 1450, 780, 460, 'rgba(90,60,255,.4)');
+    // estrellas
+    for (let i = 0; i < 380; i++) { const x = r() * W, y = r() * Hh, t = r(); c.fillStyle = `rgba(255,${230 + r() * 25 | 0},${200 + r() * 55 | 0},${0.25 + t * 0.7})`; c.beginPath(); c.arc(x, y, 0.5 + t * t * 2.2, 0, 7); c.fill(); }
+    // el anillo de fuego detrás de todos
+    c.save(); c.translate(800, 420); c.globalCompositeOperation = 'lighter';
+    for (const [rad, ancho, col, blur] of [[470, 46, 'rgba(255,120,30,.55)', 70], [470, 16, 'rgba(255,220,140,.95)', 30], [380, 8, 'rgba(255,170,90,.7)', 24], [545, 5, 'rgba(255,200,150,.55)', 20]]) {
+      c.shadowColor = col; c.shadowBlur = blur; c.strokeStyle = col; c.lineWidth = ancho; c.beginPath(); c.arc(0, 0, rad, Math.PI * 0.02, Math.PI * 0.98, true); c.stroke(); }
+    // rayos
+    c.shadowBlur = 0;
+    for (let k = 0; k < 26; k++) { const a = (k / 26) * Math.PI * 2, w = 0.025 + (k % 4) * 0.012; const g = c.createLinearGradient(0, 0, Math.cos(a) * 1100, Math.sin(a) * 1100); g.addColorStop(0, 'rgba(255,210,150,.22)'); g.addColorStop(1, 'rgba(255,210,150,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 1100, a - w, a + w); c.closePath(); c.fill(); }
+    c.restore();
+    // brasas
+    for (let i = 0; i < 160; i++) { const x = r() * W, y = r() * Hh, t = r(); c.fillStyle = `rgba(255,${120 + t * 110 | 0},60,${0.4 + t * 0.5})`; c.beginPath(); c.arc(x, y, 0.8 + t * 2.4, 0, 7); c.fill(); }
+  },
+  luces(L, e) { L.luz(e, 'hemi', '#ffd8c0', 1.3, 0, 6, 0, { suelo: '#5a2030' }); L.luz(e, 'dir', '#ffffff', 2.4, 0, 5, -6); L.luz(e, 'dir', '#ff7a30', 3.4, 0, 3, 7); L.luz(e, 'dir', '#5a8aff', 2.2, -7, 3, 2); L.luz(e, 'dir', '#ff4a8a', 2.0, 7, 3, 2); },
+  personajes: [
+    // el gigante de arriba
+    { id: 'ferchus', x: 0, y: 0.75, z: 3.6, esc: 2.5, anim: 'g-musculos', t: 0.5, rot: 0 },
+    // fila de atrás
+    { id: 'esteban', x: -4.0, y: 1.3, z: 2.4, esc: 1.3, anim: 'g-musculos', t: 0.5, rot: 0.35 },
+    { id: 'guardian', x: 4.5, y: 0.55, z: 2.6, esc: 1.3, anim: 'g-festeja', t: 0.5, rot: -0.3 },
+    { id: 'charliekirk', x: -3.0, y: 1.2, z: 1.9, esc: 1.3, anim: 'g-pavoneo', t: 0.5, rot: 0.3 },
+    { id: 'pedro', x: 3.2, y: 1.2, z: 1.9, esc: 1.3, anim: 'g-baila', t: 0.5, rot: -0.3 },
+    // fila del medio: los tres del centro
+    { id: 'milei', x: -1.75, y: 0.75, z: 0.9, esc: 1.3, anim: 'g-musculos', t: 0.5, rot: 0.2 },
+    { id: 'netanyahu', x: 1.75, y: 0.75, z: 0.9, esc: 1.3, anim: 'g-pavoneo', t: 0.5, rot: -0.2 },
+    { id: 'trump', x: 0, y: 0.0, z: 0.2, esc: 1.4, anim: 'g-habla', t: 0.5, rot: 0 },
+    // al frente: los del club
+    { id: 'dobro', x: -3.2, y: 0.0, z: -0.4, esc: 1.25, anim: 'g-pavoneo', t: 0.5, rot: 0.35 },
+    { id: 'elidiprimio', x: 3.2, y: 0.0, z: -0.4, esc: 1.25, anim: 'g-saluda', t: 0.4, rot: -0.35 },
+    { id: 'teo', x: -1.5, y: -0.1, z: -0.9, esc: 1.3, anim: 'g-pavoneo', t: 0.5, rot: 0.25 },
+    { id: 'vicky', x: 1.5, y: -0.1, z: -0.9, esc: 1.3, anim: 'g-festeja', t: 0.45, rot: -0.25 },
+    { id: 'batata', x: -4.3, y: -0.1, z: -0.8, esc: 1.3, anim: 'g-baila', t: 0.5, rot: 0.4 },
+    { id: 'franba', x: 4.3, y: -0.1, z: -0.8, esc: 1.3, anim: 'g-musculos', t: 0.5, rot: -0.4 },
+  ],
+  titulo: { x: 0, abajo: 34, alinear: 'center', estilo: 'left:0;width:1600px;', lineas: [
+    { txt: 'Cadalado', tam: 170, grad: 'to bottom,#fff6d0,#ffc94a 55%,#d9791a', ext: '#2a0a10', prof: 12 },
+  ] },
+  textos: [
+    { clase: 'sello', html: 'todos los juegos del club · en un solo lugar', x: 0, y: 24, estilo: 'width:1600px;text-align:center;color:#ffe3b0' },
+  ],
+};
+
