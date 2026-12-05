@@ -1283,3 +1283,43 @@ ESCENAS['club-infinity'] = {
 
 // (solo para acomodar: la misma portada con el nombre de cada personaje sobre la cabeza)
 ESCENAS['club-infinity-dbg'] = { ...ESCENAS['club-infinity'], html: _INF.map(([id, cx, pie, alto]) => `<div style="position:absolute;left:${cx - 60}px;top:${pie - alto * 0.93}px;width:120px;text-align:center;font:700 16px monospace;color:#0f0;background:#000a;z-index:9">${id}</div>`) };
+
+// ---------------------------------------------------------------- para el concurso de Meshy (Z-Axis Awards)
+// Versión de la portada solo con personajes propios: sin los de otras franquicias (Peter Griffin, Steve y el Warden).
+// Dobro pasa al frente, al lugar del montículo.
+ESCENAS['club-infinity-concurso'] = { ...ESCENAS['club-infinity'], personajes: _fig(_INF
+  .filter(([id]) => !['esteban', 'guardian', 'dobro'].includes(id))
+  .map((f) => (f[0] === 'pedro' ? ['dobro', ...f.slice(1)] : f))) };
+
+// Estudio para mostrar los modelos: fondo oscuro, luz de recorte verde y magenta, nombres abajo.
+const _estudio = {
+  fondo: 'radial-gradient(ellipse 70% 60% at 50% 45%, #2a1550 0%, #140a2c 45%, #07030f 100%)',
+  exposicion: 1.2,
+  camara: ESCENAS['club-infinity'].camara,
+  decor(c, W, Hh) {
+    brillo(c, 800, 520, 700, 'rgba(200,244,73,.16)'); brillo(c, 250, 300, 420, 'rgba(255,90,216,.22)'); brillo(c, 1350, 300, 420, 'rgba(79,232,255,.22)');
+    c.strokeStyle = 'rgba(200,244,73,.10)'; c.lineWidth = 1;
+    for (let x = 0; x <= W; x += 64) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, Hh); c.stroke(); }
+    for (let y = 0; y <= Hh; y += 64) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+  },
+  luces(L, e) { L.luz(e, 'hemi', '#fff4ec', 1.5, 0, 6, 0, { suelo: '#2a1840' }); L.luz(e, 'dir', '#ffffff', 2.6, 2, 5, -8); L.luz(e, 'dir', '#c8f449', 2.6, -8, 3, 4); L.luz(e, 'dir', '#ff5ad8', 2.2, 8, 3, 4); },
+};
+const _NOMBRES = { bigjeff: 'Big Jeff', ferchus: 'Ferchus', vicky: 'Vicky', dobro: 'Dobro', elidiprimio: 'Elidiprimio', maica: 'Maica', teo: 'Teo', olcho: 'El Olcho', franba: 'Franba', dorin: 'Dorin', suti: 'Suti', angeles: 'Ángeles', sandra: 'Sandra', marti: 'Marti', alfred: 'Alfred', brunorot: 'Bruno', volcho: 'El Volcho', angie: 'Angie' };
+const _fila = (ids, titulo) => ({
+  ..._estudio,
+  personajes: _fig(ids.map((id, i) => [id, 100 + i * 175, 820, 560, id === 'franba' ? 'g-quieto' : 'g-habla', 0, [0.5, 0.8, 1.1, 0.65, 0.95][i % 5]])),
+  titulo: { x: 0, arriba: 28, alinear: 'center', estilo: 'left:0;width:1600px;', lineas: [{ txt: titulo, tam: 92, grad: 'to bottom,#f2ffc0,#c8f449 55%,#6fb81a', ext: '#1a0a40', prof: 8 }] },
+  textos: [
+    ...ids.map((id, i) => ({ clase: 'sello', html: _NOMBRES[id], x: 100 + i * 175 - 90, y: 840, estilo: 'width:180px;text-align:center;color:#f2ffc0;letter-spacing:.12em' })),
+    { clase: 'peque', html: 'modelos 3D hechos con Meshy · animados en el navegador', x: 0, y: 140, estilo: 'width:1600px;text-align:center;color:#ffffff;font-size:17px' },
+  ],
+});
+ESCENAS['elenco-1'] = _fila(['bigjeff', 'ferchus', 'vicky', 'dobro', 'elidiprimio', 'maica', 'teo', 'olcho', 'franba'], 'El elenco del club');
+ESCENAS['elenco-2'] = _fila(['dorin', 'suti', 'angeles', 'sandra', 'marti', 'alfred', 'brunorot', 'volcho', 'angie'], 'Más del elenco');
+
+// Primeros planos: tres caras grandes, una al lado de la otra.
+ESCENAS['primeros-planos'] = {
+  ..._estudio,
+  personajes: _fig([['bigjeff', 280, 1290, 1250, 'g-habla', 0.15, 0.5], ['ferchus', 800, 1290, 1250, 'g-habla', 0, 0.8], ['vicky', 1320, 1290, 1250, 'g-habla', -0.15, 1.1]]),
+  textos: ['Big Jeff', 'Ferchus', 'Vicky'].map((n, i) => ({ clase: 'sello', html: n, x: 280 + i * 520 - 150, y: 846, estilo: 'width:300px;text-align:center;color:#f2ffc0;font-size:22px' })),
+};
