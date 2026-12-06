@@ -6,8 +6,8 @@
 
 > **Cada juego, en cada lado.**
 
-Es el eslogan del sitio: va en la portada (`/presentacion`), en el título de las pestañas
-(`cadalado · Cada juego, en cada lado`) y en el pie de página.
+Es el eslogan del sitio: va en la portada (`/presentacion`), como lema grande y en el pie de página.
+El título de la pestaña de la portada y de la lobby es solo `cadalado`.
 
 El nombre sale de "cada lado": cada lado del tablero, cada lado de la mesa. Jugamos con amigos a distancia,
 cada uno desde su casa, pero en la misma partida.

@@ -7,15 +7,16 @@ const leer = (ruta) => readFileSync(new URL('../../' + ruta, import.meta.url), '
 const ESLOGAN = 'Cada juego, en cada lado';
 const VIEJO = new RegExp(['como', 'nunca'].join(' '), 'i'); // armado así para que el grep del repo quede limpio
 
-test('eslogan: la portada lo usa en el título, el lema y el pie', () => {
+test('eslogan: la portada lo usa en el lema y el pie', () => {
   const html = leer('portal/public/presentacion.html');
-  assert.match(html, /<title>cadalado · Cada juego, en cada lado<\/title>/);
   assert.match(html, /<p class="lema">Cada juego, <b>en cada lado\.<\/b><\/p>/);
   assert.match(html, /<footer><span>cadalado · Cada juego, en cada lado\.<\/span>/);
 });
 
-test('eslogan: la lobby lo usa en el título de la pestaña', () => {
-  assert.match(leer('portal/public/index.html'), /<title>cadalado · Cada juego, en cada lado<\/title>/);
+test('la pestaña de la portada y de la lobby dice solo "cadalado"', () => {
+  for (const ruta of ['portal/public/presentacion.html', 'portal/public/index.html']) {
+    assert.match(leer(ruta), /<title>cadalado<\/title>/, ruta);
+  }
 });
 
 test('eslogan: MARCA.md lo destaca', () => {
