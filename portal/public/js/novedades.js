@@ -4,12 +4,15 @@
 import { api, esc } from './comun.js';
 import { visorSkin } from './visor-skin.js';
 import { fotoDe } from '/comun/foto.js';
+import { novedadCuenta, arteCuenta, arrancarReloj, montarPanelLobby, quitarPanelLobby, ID_NOVEDAD } from './cuenta-regresiva.js';
 
 // La primera es la más nueva. Cambiar VERSION cuando se agreguen novedades (así se vuelve a mostrar).
 // El creador puede borrar cualquiera desde la pantalla de novedades (queda oculta para todos).
-const VERSION = '2026-12-04';
+const VERSION = '2026-12-06';
 const CLAVE = 'cadalado.novedades.vistas';
 let NOVEDADES = [
+  // la cuenta regresiva de los 10 personajes nuevos (el texto cambia solo cuando llegan; ver cuenta-regresiva.js)
+  novedadCuenta(),
   {
     id: 'stanca-dash-fichas', etiqueta: 'Juego renovado', color: '#39e4d4',
     titulo: 'Stanca Dash da fichas',
@@ -80,7 +83,9 @@ const marcarVisto = () => { try { localStorage.setItem(CLAVE, VERSION); } catch 
 export const hayNovedades = () => !visto();
 
 // el arte de cada novedad: collage, imagen, la skin en 3D (se monta aparte) o avisos de ejemplo
-const arte = (n, chico = false) => chico && n.mini
+const arte = (n, chico = false) => n.cuenta
+  ? arteCuenta(chico)
+  : chico && n.mini
   ? `<img class="nv-img" src="${n.mini}" alt="" loading="lazy">`
   : n.modelo
   ? `<img class="nv-img nv-fondo-img" src="${n.fondo}" alt=""><div class="nv-3d" data-3d><span class="nv-girar">Arrastrá para girarla</span></div>`
@@ -93,14 +98,16 @@ const arte = (n, chico = false) => chico && n.mini
   : `<img class="nv-img" src="${n.imagenes[0]}" alt="" loading="lazy">`;
 
 let abierta = null;
-export async function abrirNovedades() {
+export async function abrirNovedades(desde) {
   if (abierta) return;
   await quitarOcultas();
+  if (!document.querySelector('link[href*="cuenta-regresiva.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="/css/cuenta-regresiva.css?v=1">');
   const soyCreador = (await import('./comun.js').then((m) => m.yo()).catch(() => null))?.usuario === 'elcreador';
   if (!NOVEDADES.length) return;
   marcarVisto();
   document.querySelectorAll('[data-novedades-abrir]').forEach((b) => b.classList.remove('hay'));
-  let i = 0, t0 = performance.now(), pausa = false, raf = 0;
+  // se puede abrir directo en una novedad (por ejemplo, tocando el panel de la cuenta regresiva)
+  let i = Math.max(0, typeof desde === 'string' ? NOVEDADES.findIndex((n) => n.id === desde) : 0), t0 = performance.now(), pausa = false, raf = 0;
   const DUR = 8000;
   const capa = document.createElement('div');
   capa.className = 'nv';
@@ -134,6 +141,7 @@ export async function abrirNovedades() {
       try {
         await api('/api/club/novedades', { ocultar: n.id });
         NOVEDADES = NOVEDADES.filter((x) => x.id !== n.id);
+        if (n.id === ID_NOVEDAD) quitarPanelLobby();
         capa.querySelector(`[data-ir="${i}"]`)?.remove();
         capa.querySelectorAll('[data-ir]').forEach((b, k) => (b.dataset.ir = k));
         if (!NOVEDADES.length) return cerrar();
@@ -178,6 +186,7 @@ export async function abrirNovedades() {
   document.body.append(capa);
   abierta = capa;
   pintar();
+  arrancarReloj();
   raf = requestAnimationFrame(animar);
   capa.querySelector('[data-seguir]').focus({ preventScroll: true });
 }
@@ -231,14 +240,18 @@ export async function montarNovedades() {
   const top = NOVEDADES[0];
   document.querySelectorAll('[data-novedades-abrir]').forEach((b) => {
     b.classList.toggle('hay', hayNovedades());
-    b.onclick = abrirNovedades;
+    b.onclick = () => abrirNovedades();
     // un cartel grande con la novedad más nueva (no un botoncito)
     if (top) {
       b.classList.add('lb-nov-grande');
       b.style.setProperty('--c', top.color);
-      b.innerHTML = `<span class="lb-nov-img">${top.imagenes?.[0] ? `<img src="${top.imagenes[0]}" alt="">` : top.mini ? `<img src="${top.mini}" alt="">` : top.podio ? arte(top, true) : ''}</span><span class="lb-nov-tx"><small>Novedades · ${NOVEDADES.length}</small><b>${esc(top.titulo)}</b><em>Ver todo lo nuevo</em></span>`;
+      b.innerHTML = `<span class="lb-nov-img">${top.imagenes?.[0] ? `<img src="${top.imagenes[0]}" alt="">` : top.mini ? `<img src="${top.mini}" alt="">` : top.podio || top.cuenta ? arte(top, true) : ''}</span><span class="lb-nov-tx"><small>Novedades · ${NOVEDADES.length}</small><b>${esc(top.titulo)}</b><em>Ver todo lo nuevo</em></span>`;
     } else b.hidden = true;
   });
+  // el panel holográfico de la cuenta regresiva en la escena (si el creador ocultó la novedad, tampoco va)
+  if (NOVEDADES.some((n) => n.id === ID_NOVEDAD)) montarPanelLobby(document.querySelector('.lb-centro'), { alAbrir: abrirNovedades });
+  else quitarPanelLobby();
+  arrancarReloj();
   let auto = true;
   try { auto = localStorage.getItem('cadalado.novedades.auto') !== 'no'; } catch {}
   if (auto && hayNovedades()) setTimeout(abrirNovedades, 700);

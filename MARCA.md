@@ -4,7 +4,10 @@
 
 **cadalado es un club de juegos online**: con personalidad, competitivo y social. Los juegos son los protagonistas.
 
-> **Cada uno de su lado. Todos en la misma partida.**
+> **Cada juego, en cada lado.**
+
+Es el eslogan del sitio: va en la portada (`/presentacion`), en el título de las pestañas
+(`cadalado · Cada juego, en cada lado`) y en el pie de página.
 
 El nombre sale de "cada lado": cada lado del tablero, cada lado de la mesa. Jugamos con amigos a distancia,
 cada uno desde su casa, pero en la misma partida.
