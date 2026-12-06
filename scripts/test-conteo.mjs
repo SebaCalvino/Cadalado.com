@@ -7,6 +7,7 @@
 // Cada archivo, al terminar, manda su propio resumen con cuántos tests corrió. Acá se compara eso con los
 // tests que llegaron de verdad, archivo por archivo, y se revisa que hayan contestado todos los archivos
 // pedidos. Si algo no coincide, `npm test` falla. No hay un número fijo que actualizar al sumar tests.
+import { globSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 
 const rel = (f) => relative(process.cwd(), f);
@@ -31,8 +32,11 @@ export default async function* conteo(source) {
   }
 
   const problemas = [];
-  // los archivos que se pidieron por línea de comandos (el shell ya expandió games/*/test/*.test.js)
-  const pedidos = process.argv.slice(2).filter((a) => /\.[cm]?[jt]s$/.test(a)).map((a) => resolve(a));
+  // En Windows, npm deja los patrones con * sin expandir. Node sí los expande al ejecutar los tests.
+  const patrones = process.argv.slice(2).filter((a) => /\.[cm]?[jt]s$/.test(a));
+  const pedidos = patrones.flatMap((a) => /[*?]/.test(a) ? globSync(a) : [a]).map((a) => resolve(a));
+  const sinCoincidencias = patrones.filter((a) => /[*?]/.test(a) && globSync(a).length === 0);
+  for (const patron of sinCoincidencias) problemas.push(`${patron}: no coincide con ningún archivo de tests`);
   for (const f of pedidos) if (!resumen.has(f)) problemas.push(`${rel(f)}: no mandó su resumen (el proceso se cortó antes de terminar)`);
   for (const [f, counts] of resumen) {
     const n = llegaron.get(f) || 0;
