@@ -201,3 +201,8 @@ Abrí http://localhost:3000 (portal), http://localhost:3000/ajedrez/ y http://lo
 Sin Redis, las partidas se guardan en memoria. Los tests: `npm test`.
 Al final, `npm test` controla que hayan llegado todos los tests de cada archivo (si se pierde alguno en el
 camino, falla); por eso no se usa `--test-force-exit`, que cortaba procesos con la salida a medio mandar.
+
+## Colaboradores
+
+- [SebaCalvino](https://github.com/SebaCalvino), creador y desarrollador de cadalado.
+- [OpenAI Codex](https://openai.com/codex/), asistente de IA que colaboró en el desarrollo, las correcciones y las pruebas del proyecto.
