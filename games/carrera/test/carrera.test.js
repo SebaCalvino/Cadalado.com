@@ -387,3 +387,14 @@ test('E alterna: primero piña, después patada, y así', async () => {
   assert.equal(j.golpear(), false, 'con el enfriamiento no se puede de nuevo');
   assert.ok(ENFRIAR_GOLPE > 0);
 });
+
+test('el nombre viejo ya no aparece en lo que ve la gente (menú del juego y créditos del GTA)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const visibles = ['games/carrera/public/js/app.js', 'games/carrera/public/index.html', 'games/gta/client/public/creditos.html'];
+  for (const f of visibles) {
+    const texto = await readFile(new URL(`../../../${f}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(texto, /full\s*(<[^>]+>\s*)?gays|gays\s+city/i, f);
+  }
+  const menu = await readFile(new URL('../public/js/app.js', import.meta.url), 'utf8');
+  assert.match(menu, /<h1>Fall <em>Pibes\.<\/em><\/h1>/);
+});
