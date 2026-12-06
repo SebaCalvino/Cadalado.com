@@ -665,6 +665,7 @@ export class Escena {
       g.add(cajon);
       const p = crearPersona(THREE, t.look || {}, { nombre: t.nombre, colorNombre: i === 0 ? '#f2c94c' : '#ffffff', sombras: false, tamCartel: 0.7 });
       p.grupo.position.set(xs[i], alturas[i] + 0.12, 0);
+      p.grupo.rotation.y = Math.PI; // los personajes miran a -Z: se dan vuelta para mirar a la cámara (del lado de los números)
       p.grupo.scale.setScalar(1.25);
       g.add(p.grupo);
       pilotos.push({ p, anim: i === 0 ? 'festeja' : 'saluda', t: Math.random() * 2 });
