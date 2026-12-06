@@ -1,5 +1,6 @@
 // La Carrera de Elidiprimio: carrera de karts con los personajes de cadalado. Menú, sala, carrera, ítems y charla de los NPC.
 import { estiloBanner, avatarJugador } from '/comun/banners.js';
+import { avatarSvg } from '/comun/avatar.js';
 import { Sala, marco, api, pid, esc, toast, sonar, recordar, nombreGuardado, guardarNombre } from '/comun/sala.js';
 import { POR_ID } from '/comun/npcs.js';
 import { lookParaDibujo } from '/comun/look.js';
@@ -190,6 +191,7 @@ function abrirSala(code) {
     <div class="capa cuenta" data-cuenta></div>
     <div class="capa aviso" data-aviso></div>
     <div class="capa pk-banda hidden" data-banda></div>
+    <div class="capa pk-llegada hidden" data-llegada></div>
     <div class="capa panel-flota podio-flota hidden" data-podio></div>
     <div class="capa chat-mini"><div class="log" data-log aria-live="polite"></div><form data-chat><input class="entrada" maxlength="200" placeholder="Escribí y pulsá Enter · Esc cierra" autocomplete="off"></form><button type="button" class="chat-ayuda" data-chat-abrir>T para hablar</button></div>
     <div class="capa tactil ${tactil ? '' : 'hidden'}" data-tactil>
@@ -480,6 +482,7 @@ function abrirSala(code) {
       kart = crearKart(pista, lugarLobby());
       miItem = null;
     }
+    if (nueva !== 'carrera') cerrarLlegada();
     if (nueva !== 'podio') escena.quitarPodio();
     if (nueva === 'podio') {
       const res = est.resultados || [];
@@ -565,6 +568,57 @@ function abrirSala(code) {
     const s = Math.max(0, ms) / 1000;
     return `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}`;
   };
+
+  // ---------------------------------------------------------------- pantalla de llegada
+  // Al cruzar la meta: arriba de todo, el puesto gigante y la tabla de la carrera, que se va completando en vivo
+  // a medida que llegan los demás. Cuando termina la carrera para todos, se pasa al podio.
+  let llegada = null, llegadaT2 = 0;
+  function abrirLlegada(puesto) {
+    const el = $('[data-llegada]');
+    const total = ordenCarrera().length;
+    const medalla = ['oro', 'plata', 'bronce'][puesto - 1] || 'resto';
+    const frase = puesto === 1 ? '¡Ganaste la carrera!' : puesto <= 3 ? '¡Al podio!' : puesto === total && total > 3 ? 'Último. WOOOP.' : `Llegaste ${puesto}º de ${total}`;
+    llegada = { puesto, firma: '', primera: true };
+    const papelitos = puesto <= 3 ? Array.from({ length: 36 }, (_, i) => `<i style="--x:${(i * 37) % 100};--d:${(i * 0.13) % 2.4}s;--r:${(i * 47) % 360}deg;--c:${['#c8f449', '#f2c94c', '#ff4fa3', '#3fd0ff', '#fff'][i % 5]}"></i>`).join('') : '';
+    el.innerHTML = `<div class="pll-fondo"></div><div class="pll-bandera"></div><div class="pll-papelitos">${papelitos}</div>
+      <div class="pll-cartel"><span class="pll-meta">¡Llegaste!</span><div class="pll-puesto ${medalla}">${puesto}</div><b class="pll-frase">${esc(frase)}</b><span class="pll-crono mono">${tiempoTxt(kart.tiempo)}</span></div>
+      <div class="pll-tabla"><div class="pll-cab"><span class="etq">Resultado · ${esc(pista.nombre)}</span><small data-pll-faltan></small></div><ol data-pll-filas></ol><button type="button" class="btn btn-borde btn-chico" data-pll-ver>Mirar la carrera</button></div>`;
+    el.querySelector('[data-pll-ver]').onclick = () => cerrarLlegada();
+    el.classList.remove('hidden');
+    $('.juego').classList.add('llegue');
+    pintarLlegada();
+  }
+  function cerrarLlegada() {
+    if (!llegada) return;
+    llegada = null;
+    const el = $('[data-llegada]');
+    el.classList.add('hidden');
+    el.innerHTML = '';
+    $('.juego').classList.remove('llegue');
+  }
+  function pintarLlegada() {
+    if (!llegada) return;
+    const lleg = est?.llegadas || {};
+    const filas = ordenCarrera().map((x, i) => {
+      const mio = x.id === yo(), llego = !!x.k.llego || lleg[x.id] != null;
+      return { id: x.id, puesto: i + 1, mio, llego, tiempo: lleg[x.id] ?? (mio ? kart.tiempo : null), nombre: nombreDe(x.id) || 'Alguien' };
+    });
+    const firma = JSON.stringify(filas.map((f) => [f.id, f.llego, f.tiempo]));
+    if (firma === llegada.firma) return;
+    llegada.firma = firma;
+    const entra = llegada.primera;
+    llegada.primera = false;
+    const av = (id) => {
+      if (id.startsWith('bot')) return avatarSvg(lookDe(id));
+      const j = est?.jugadores.find((x) => x.id === id);
+      return j ? avatarJugador(j, id, colorDe(id)) : avatarSvg(lookDe(id));
+    };
+    $('[data-pll-filas]').innerHTML = filas.map((f, i) => `<li class="${f.mio ? 'yo' : ''} ${f.llego ? '' : 'corre'} ${entra ? 'entra' : ''}" style="--i:${i};--c:${colorDe(f.id)}">
+      <span class="pll-n">${f.puesto}</span><span class="pll-av">${av(f.id)}</span><span class="pll-nom">${esc(f.nombre)}${f.mio ? ' <small>vos</small>' : ''}</span>
+      <span class="pll-t mono">${f.llego ? (f.tiempo != null ? tiempoTxt(f.tiempo) : 'llegó') : 'en carrera'}</span></li>`).join('');
+    const faltan = filas.filter((f) => !f.llego).length;
+    $('[data-pll-faltan]').textContent = faltan ? `Faltan ${faltan} · después, el podio` : 'Llegaron todos · ya viene el podio';
+  }
 
   function aviso(texto, malo = false) {
     const el = $('[data-aviso]');
@@ -1007,7 +1061,7 @@ function abrirSala(code) {
     const sigo = participo || fase === 'lobby' ? kart : (ordenCarrera()[0]?.k || kart);
     const desdeMeta = llegadaT ? (performance.now() - llegadaT) / 1000 : Infinity;
     if (fase === 'podio' && escena.podio) escena.camaraPodio(dt);
-    else if (desdeMeta < 5) escena.camaraMeta(kart, dt, desdeMeta); // crucé la meta: la cámara gira y me mira de frente
+    else if (desdeMeta < 5 || (llegada && fase === 'carrera')) escena.camaraMeta(kart, dt, desdeMeta); // crucé la meta: la cámara gira y me mira de frente
     else escena.seguir(sigo, dt, { mirarAtras, turbo: sigo.turbo > 0 || sigo.wooop > 0 });
     // pantallas gigantes del estadio
     pantallaT -= dt;
@@ -1018,7 +1072,9 @@ function abrirSala(code) {
       else if (fase === 'podio') escena.pantallas('RESULTADO', (est.resultados || []).map((x) => ({ nombre: x.nombre, color: colorDe(x.id), yo: x.id === yo(), dato: x.tiempo != null ? tiempoTxt(x.tiempo) : '—' })));
       else escena.pantallas('EN LA GRILLA', est.jugadores.filter((j) => j.online).map((j) => ({ nombre: j.nombre, color: colorDe(j.id), yo: j.id === yo(), dato: j.id === est.host ? 'ARMA' : '' })).concat(Array.from({ length: est.bots }, (_, i) => ({ nombre: nombreBot(i), color: COLORES[(i + humanosLobby()) % COLORES.length], dato: 'BOT' }))));
     }
-    motor.ajustar(kart.v, corre && document.visibilityState === 'visible');
+    llegadaT2 -= dt;
+    if (llegada && llegadaT2 <= 0) { llegadaT2 = 0.25; pintarLlegada(); }
+        motor.ajustar(kart.v, corre && document.visibilityState === 'visible');
 
     // HUD
     if (corriendo()) {
@@ -1093,8 +1149,8 @@ function abrirSala(code) {
         }
         const p = puestoDe(yo());
         llegadaT = performance.now();
-        banda(`¡LLEGASTE ${p}º!`);
-        sonar(p === 1 ? 'gana' : 'aviso');
+        abrirLlegada(p);
+        sonar(p === 1 ? 'gana' : p <= 3 ? 'jackpot' : 'aviso');
       } else if (kart.cruces === est.vueltas && est.vueltas > 1) {
         banda('¡ÚLTIMA VUELTA!');
         sonar('jackpot');
