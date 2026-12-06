@@ -57,10 +57,14 @@ export const ultimoRevisor = () => ultimo;
 // 'ok' | 'mal' | null (sin revisor o no pudo decidir)
 export async function revisarImagen(dataUrl) {
   if (!revisor) return null;
+  let espera;
   try {
-    return await Promise.race([revisor(dataUrl), new Promise((ok) => setTimeout(() => ok(null), 20_000))]);
+    return await Promise.race([revisor(dataUrl), new Promise((ok) => { espera = setTimeout(() => ok(null), 20_000); })]);
   } catch {
     return null;
+  } finally {
+    // si el revisor contesta antes, el reloj de 20 s no tiene que quedar andando (dejaba el proceso vivo)
+    clearTimeout(espera);
   }
 }
 
