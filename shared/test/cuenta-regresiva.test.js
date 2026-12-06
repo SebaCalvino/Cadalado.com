@@ -90,3 +90,13 @@ test('cuenta regresiva: diez siluetas con los colores de rareza de la tienda', (
   for (const r of SILUETAS) assert.ok(RAREZAS[r], `rareza ${r}`);
   for (const [r, color] of Object.entries(COLOR_RAREZA)) assert.equal(color, RAREZAS[r].color, r);
 });
+
+test('cuenta regresiva: la lobby carga su estilo y la novedad va primera en Novedades', async () => {
+  const { readFileSync } = await import('node:fs');
+  const leer = (ruta) => readFileSync(new URL('../../' + ruta, import.meta.url), 'utf8');
+  assert.match(leer('portal/public/index.html'), /href="\/css\/cuenta-regresiva\.css\?v=\d+"/);
+  const nov = leer('portal/public/js/novedades.js');
+  const lista = nov.slice(nov.indexOf('let NOVEDADES = ['));
+  assert.ok(lista.indexOf('novedadCuenta()') > 0, 'la novedad de la cuenta regresiva está en la lista');
+  assert.ok(lista.indexOf('novedadCuenta()') < lista.indexOf("id: '"), 'y va antes que las demás');
+});
