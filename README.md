@@ -199,3 +199,5 @@ npm run dev
 
 Abrí http://localhost:3000 (portal), http://localhost:3000/ajedrez/ y http://localhost:3000/truco/.
 Sin Redis, las partidas se guardan en memoria. Los tests: `npm test`.
+Al final, `npm test` controla que hayan llegado todos los tests de cada archivo (si se pierde alguno en el
+camino, falla); por eso no se usa `--test-force-exit`, que cortaba procesos con la salida a medio mandar.
