@@ -1,5 +1,7 @@
 # cadalado.com
 
+> **Cada juego, en cada lado.**
+
 **¿A qué jugamos hoy?** Club de juegos online con amigos: sin descargas, mandás un link y se juega.
 
 La identidad (logo, colores, tipografía, tono) está en [`MARCA.md`](MARCA.md).
