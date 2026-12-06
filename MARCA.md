@@ -32,6 +32,7 @@ Dos piezas enfrentadas: una grande, color blanco cálido, y una ficha lima. **El
 | Gris | `#9a948a` | Texto secundario |
 | **Lima** | `#c5f04a` | Acento principal: botón "Jugar", estados activos, la ficha del logo |
 | Rojo vivo | `#ff6b5b` | Solo para "En vivo" |
+| Celeste holograma | `#5ef2ff` | Solo para eventos y cuentas regresivas (paneles holográficos) |
 
 Cada juego tiene **su color** para identificarlo (borde de su tarjeta, etiquetas, filas del lobby):
 Ajedrez `#7aa2ff` · Truco `#ff7a45`. El lima no se usa como color de un juego.
