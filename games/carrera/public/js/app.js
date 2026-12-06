@@ -66,7 +66,7 @@ function menu() {
   document.title = 'Fall Pibes · cadalado';
   app.innerHTML = `
   <div class="menu">
-    <div class="menu-hero"><div><span class="etq">Carrera de obstáculos 3D · rondas con eliminación · hasta 16</span><h1>Full <em>Gays.</em></h1>
+    <div class="menu-hero"><div><span class="etq">Carrera de obstáculos 3D · rondas con eliminación · hasta 16</span><h1>Fall <em>Pibes.</em></h1>
       <p>Cinco mapas con barras, martillos, molinos, pistones, cintas, baldosas y huecos de doble salto. Las <b>placas rosas</b> te dan turbo y los <b>trampolines celestes</b> te hacen volar por arriba de los huecos. El recorrido cambia en cada partida. En cada ronda clasifican los primeros; con <b>E</b> le pegás una piña al de al lado.</p></div></div>
     <section class="panel">
       <h2>Armar una partida</h2>
