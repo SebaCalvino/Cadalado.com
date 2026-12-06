@@ -205,4 +205,4 @@ camino, falla); por eso no se usa `--test-force-exit`, que cortaba procesos con 
 ## Colaboradores
 
 - [SebaCalvino](https://github.com/SebaCalvino), creador y desarrollador de cadalado.
-- [OpenAI Codex](https://openai.com/codex/), asistente de IA que colaboró en el desarrollo, las correcciones y las pruebas del proyecto.
+- [OpenAI Codex (@codex)](https://github.com/codex), asistente de IA que colaboró en el desarrollo, las correcciones y las pruebas del proyecto.
