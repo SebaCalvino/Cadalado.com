@@ -1,6 +1,5 @@
 // Stanca Dash: las pantallas (menú, niveles, garaje, ajustes), el bucle del juego, la práctica y el guardado.
 import { NPCS } from '/comun/npcs.js';
-import { OCULTOS } from '/comun/npcs-retirados.js';
 import { B, TAM, PASO, TECHO, MODOS, nuevoJugador, copiar, paso, porcentaje, tiempoEn } from './motor.js';
 import { NIVELES } from './niveles.js';
 import { nivelDemo, demoDecide } from './demo.js';
@@ -28,7 +27,7 @@ const datos = (() => {
 const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch {} };
 const prog = (id) => (datos.progreso[id] ||= { normal: 0, practica: 0, monedas: 0, intentos: 0, saltos: 0, completo: false });
 const contar = (bits) => [1, 2, 4].filter((b) => bits & b).length;
-if (!faces.includes(datos.aspecto.cara) || OCULTOS.has(datos.aspecto.cara)) datos.aspecto.cara = 'ferchus';
+if (!faces.includes(datos.aspecto.cara)) datos.aspecto.cara = 'ferchus';
 
 function aplicarAjustes() {
   const a = datos.ajustes;
@@ -115,7 +114,6 @@ const MODOS_VISTA = ['cubo', 'nave', 'bola', 'ovni', 'onda', 'robot', 'arana'];
 $('#ga-vista').innerHTML = MODOS_VISTA.map((m) => `<figure><canvas width="120" height="120" data-modo="${m}"></canvas><figcaption>${MODOS[m].nombre}</figcaption></figure>`).join('');
 const nombreDe = Object.fromEntries(NPCS.map((n) => [n.id, n.nombre]));
 $('#ga-caras').innerHTML = faces.map((id, i) => {
-  if (OCULTOS.has(id)) return '';
   const k = 60 / 84;
   return `<button data-cara="${id}" title="${nombreDe[id] || id}" aria-label="${nombreDe[id] || id}" style="background-size:${576 * k}px;background-position:-${((i % 6) * 96 + 6) * k}px -${(Math.floor(i / 6) * 96 + 4) * k}px"></button>`;
 }).join('');

@@ -132,9 +132,9 @@ export const ESCENAS = {
     },
     personajes: [
       { id: 'bigjeff', x: 1.7, y: 0, z: -1.3, esc: 1.5, anim: 'g-corre', t: 0.42, rot: -0.1 },
-      { id: 'franba', x: 0, y: 0, z: 10.5, esc: 2.7, anim: 'g-quieto', t: 0.2 },
-      { id: 'teo', x: -2.1, y: 0, z: 7.2, esc: 2.5, anim: 'g-quieto', t: 0.2, rot: 0.15 },
-      { id: 'maica', x: 2.1, y: 0, z: 7.2, esc: 2.5, anim: 'g-quieto', t: 0.2, rot: -0.15 },
+      { id: 'trump', x: 0, y: 0, z: 10.5, esc: 2.7, anim: 'g-quieto', t: 0.2 },
+      { id: 'milei', x: -2.1, y: 0, z: 7.2, esc: 2.5, anim: 'g-quieto', t: 0.2, rot: 0.15 },
+      { id: 'netanyahu', x: 2.1, y: 0, z: 7.2, esc: 2.5, anim: 'g-quieto', t: 0.2, rot: -0.15 },
       { id: 'vicky', x: -1.0, y: 0, z: 15, esc: 3.2, anim: 'g-quieto', t: 0.2 },
     ],
     titulo: { x: 70, abajo: 64, lineas: [
@@ -196,10 +196,10 @@ export const ESCENAS = {
     },
     personajes: [
       { id: 'elidiprimio', x: 0.1, y: 0.18, z: -1.1, esc: 1.35, anim: 'sentado', t: 0.5, rot: 0.22 },
-      { id: 'franba', x: 3.7, y: 0.18, z: 3.5, esc: 1.15, anim: 'sentado', t: 0.5, rot: -0.3 },
-      { id: 'teo', x: -3.7, y: 0.18, z: 4.3, esc: 1.15, anim: 'sentado', t: 0.5, rot: 0.35 },
+      { id: 'trump', x: 3.7, y: 0.18, z: 3.5, esc: 1.15, anim: 'sentado', t: 0.5, rot: -0.3 },
+      { id: 'milei', x: -3.7, y: 0.18, z: 4.3, esc: 1.15, anim: 'sentado', t: 0.5, rot: 0.35 },
       { id: 'mati', x: 1.5, y: 0.18, z: 9.6, esc: 1.15, anim: 'sentado', t: 0.5, rot: -0.12 },
-      { id: 'maica', x: -1.8, y: 0.18, z: 12.6, esc: 1.15, anim: 'sentado', t: 0.5, rot: 0.1 },
+      { id: 'netanyahu', x: -1.8, y: 0.18, z: 12.6, esc: 1.15, anim: 'sentado', t: 0.5, rot: 0.1 },
     ],
     titulo: { x: 70, abajo: 56, lineas: [
       { txt: 'La carrera de', tam: 86, grad: 'to bottom,#ffffff,#ffe9a8', ext: '#6a1d0a', prof: 8 },
@@ -324,11 +324,11 @@ export const ESCENAS = {
       // en la mesa de blackjack
       { id: 'ferchus', x: -4.0, y: 0, z: 4.2, esc: 1.4, anim: 'g-salto', t: 0.45, rot: 0.25 },
       { id: 'maica', x: -2.2, y: 0, z: 3.2, esc: 1.35, anim: 'g-festeja', t: 0.9, rot: 0.1 },
-      { id: 'angie', x: -6.0, y: 0, z: 1.2, esc: 1.45, anim: 'g-festeja', t: 1.1, rot: 0.7 },
+      { id: 'milei', x: -6.0, y: 0, z: 1.2, esc: 1.45, anim: 'g-festeja', t: 1.1, rot: 0.7 },
       // en las tragamonedas
       { id: 'suti', x: 2.4, y: 0, z: 2.6, esc: 1.35, anim: 'g-salto', t: 0.5, rot: -0.35 },
       { id: 'teo', x: 4.3, y: 0, z: 2.6, esc: 1.35, anim: 'g-festeja', t: 0.7, rot: -0.5 },
-      { id: 'franba', x: 6.0, y: 0, z: 0.9, esc: 1.5, anim: 'g-pavoneo', t: 1.0, rot: -0.6 },
+      { id: 'trump', x: 6.0, y: 0, z: 0.9, esc: 1.5, anim: 'g-pavoneo', t: 1.0, rot: -0.6 },
       // atrás, frente a la ruleta
       { id: 'vicky', x: -1.2, y: 0, z: 7.4, esc: 1.25, anim: 'g-festeja', t: 0.4, rot: 0.1 },
       { id: 'dorin', x: 1.1, y: 0, z: 7.6, esc: 1.25, anim: 'g-saluda', t: 0.8, rot: -0.1 },
@@ -389,9 +389,9 @@ export const ESCENAS = {
     },
     personajes: [
       { id: 'dobro', x: 0, y: 0, z: 5.6, esc: 2.4, anim: 'g-pavoneo', t: 1.0, rot: 0 },
-      { id: 'olcho', x: -4.6, y: 0, z: 2.0, esc: 1.5, anim: 'g-festeja', t: 1.1, rot: 0.7 },
+      { id: 'milei', x: -4.6, y: 0, z: 2.0, esc: 1.5, anim: 'g-festeja', t: 1.1, rot: 0.7 },
       { id: 'maica', x: -3.6, y: 0, z: 5.2, esc: 1.4, anim: 'g-salto', t: 0.5, rot: 0.5 },
-      { id: 'franba', x: 4.6, y: 0, z: 2.2, esc: 1.5, anim: 'g-festeja', t: 0.8, rot: -0.7 },
+      { id: 'trump', x: 4.6, y: 0, z: 2.2, esc: 1.5, anim: 'g-festeja', t: 0.8, rot: -0.7 },
       { id: 'teo', x: 3.7, y: 0, z: 5.3, esc: 1.4, anim: 'g-salto', t: 0.35, rot: -0.5 },
     ],
   },
@@ -708,7 +708,7 @@ export const ESCENAS = {
     personajes: [
       { id: 'dorin', x: 1.3, y: 0, z: -1.2, esc: 1.55, anim: 'g-patada', t: 0.55, rot: -0.45 },
       { id: 'dobro', x: -0.8, y: 1.3, z: 18.2, esc: 1.5, anim: 'g-salto', t: 0.4 },
-      { id: 'teo', x: -4.2, y: 0, z: 3.0, esc: 1.3, anim: 'g-festeja', t: 1.0, rot: 0.3 },
+      { id: 'milei', x: -4.2, y: 0, z: 3.0, esc: 1.3, anim: 'g-festeja', t: 1.0, rot: 0.3 },
       { id: 'maica', x: 4.6, y: 0, z: 3.4, esc: 1.25, anim: 'g-corre', t: 0.4, rot: -0.4 },
       { id: 'ferchus', x: -6.8, y: 0, z: 6.5, esc: 1.25, anim: 'g-corre', t: 0.2, rot: 0.5 },
     ],
@@ -1006,7 +1006,7 @@ export const ESCENAS = {
       L.chispas(e, 130, '#cfe0ff', [-7, 7], [0.5, 6], [-4, 14], 0.09, 0.7, 91);
     },
     personajes: [
-      { id: 'sandra', x: -3.0, y: 0, z: -0.6, esc: 1.8, anim: 'g-habla', t: 1.3, rot: 0.55 },
+      { id: 'charliekirk', x: -3.0, y: 0, z: -0.6, esc: 1.8, anim: 'g-habla', t: 1.3, rot: 0.55 },
       { id: 'bigjeff', x: 3.0, y: 0, z: -0.6, esc: 1.8, anim: 'g-pavoneo', t: 1.0, rot: -0.55 },
     ],
     titulo: { x: 800, abajo: 40, alinear: 'center', estilo: 'transform:translateX(-50%);', lineas: [
