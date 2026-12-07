@@ -8,10 +8,10 @@ import { RAREZAS } from '../tienda.js';
 const S = 1000, M = 60 * S, H = 60 * M, D = 24 * H;
 const LLEGA = Date.parse(LLEGADA_PERSONAJES);
 
-test('cuenta regresiva: la fecha por defecto es el viernes 11/12/2026 a las 00:00 de Argentina', () => {
-  assert.equal(LLEGADA_PERSONAJES, '2026-12-11T00:00:00-03:00');
-  assert.equal(new Date(LLEGA).toISOString(), '2026-12-11T03:00:00.000Z');
-  assert.equal(fechaLarga(), 'viernes 11 de diciembre a las 00:00');
+test('cuenta regresiva: la fecha por defecto es el viernes 11/12/2026 a las 21:00 de Argentina', () => {
+  assert.equal(LLEGADA_PERSONAJES, '2026-12-11T21:00:00-03:00');
+  assert.equal(new Date(LLEGA).toISOString(), '2026-12-12T00:00:00.000Z');
+  assert.equal(fechaLarga(), 'viernes 11 de diciembre a las 21:00');
 });
 
 test('cuenta regresiva: parte los ms en días, horas, minutos y segundos', () => {

@@ -3,7 +3,7 @@
 // DOM, así se prueba con node:test (shared/test/cuenta-regresiva.test.js).
 
 // ---- LA FECHA: cambiala acá y se mueve todo (panel, novedad, textos). Hora argentina (-03:00).
-export const LLEGADA_PERSONAJES = '2026-12-11T00:00:00-03:00';
+export const LLEGADA_PERSONAJES = '2026-12-11T21:00:00-03:00';
 
 export const ID_NOVEDAD = 'llegan-10-personajes';
 export const CANTIDAD = 10;
@@ -33,7 +33,7 @@ export function estadoCuenta(ahora = Date.now(), fecha = LLEGADA_PERSONAJES) {
   return { estado, faltaMs: falta, partes: partirTiempo(falta), urgente: estado === 'antes' && falta <= URGENTE_MS, mostrarPanel: estado !== 'terminado' };
 }
 
-// "viernes 11 de diciembre a las 00:00", siempre en hora argentina
+// "viernes 11 de diciembre a las 21:00", siempre en hora argentina
 export function fechaLarga(fecha = LLEGADA_PERSONAJES) {
   const f = new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const p = Object.fromEntries(f.formatToParts(new Date(llegada(fecha))).map((x) => [x.type, x.value]));
