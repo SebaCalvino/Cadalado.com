@@ -208,3 +208,7 @@ camino, falla); por eso no se usa `--test-force-exit`, que cortaba procesos con 
 
 - [SebaCalvino](https://github.com/SebaCalvino), creador y desarrollador de cadalado.
 - [OpenAI Codex (@codex)](https://github.com/codex), asistente de IA que colaboró en el desarrollo, las correcciones y las pruebas del proyecto.
+
+## Licencia
+
+El código es open source bajo licencia [MIT](LICENSE). Los modelos 3D (hechos con Meshy), las imágenes, el audio y la marca Cadalado tienen todos los derechos reservados: el detalle está en [ASSETS.md](ASSETS.md).
