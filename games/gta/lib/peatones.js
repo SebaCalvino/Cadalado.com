@@ -3,13 +3,13 @@
 //   pasea (camina) · charla (habla/quieto) · huye (corre) · golpe (golpe) · enojado (enojado)
 //   pelea (corre/piña o apunta) · vuela (vuela) · tirado (tumba) · levanta (levanta) · muerto (muerto)
 import { NPCS, SECRETOS } from '../../../shared/public/npcs.js';
-import { RETIRADOS, OCULTOS } from '../../../shared/public/npcs-retirados.js';
+import { RETIRADOS } from '../../../shared/public/npcs-retirados.js';
 import { HISTORICOS } from './elenco-historico.js';
 import { NODOS, mover, libre, alturaSuelo, seVen, distanciaRayo, nodoCercano, AUTOS, azar } from './mapa.js';
 import { ARMAS } from './armas.js';
 import { MODELOS } from '../client/src/modelos-ligeros.js';
 
-export const ELENCO = [...new Map([...NPCS, ...SECRETOS, ...RETIRADOS, ...HISTORICOS].map((n) => [n.id, n])).values()].filter((n) => !OCULTOS.has(n.id));
+export const ELENCO = [...new Map([...NPCS, ...SECRETOS, ...RETIRADOS, ...HISTORICOS].map((n) => [n.id, n])).values()];
 export const IDS = ELENCO.map((n) => n.id);
 // los que tienen modelo 3D con esqueleto compatible con las animaciones (el resto se vería rígido)
 // todos los que tienen modelo (Esteban, el Guardián y Pedro usan sus animaciones propias: ver client/src/juego/especiales.js).

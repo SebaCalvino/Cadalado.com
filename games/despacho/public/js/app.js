@@ -1,5 +1,5 @@
 // El escape de Jeffrey: Jeffrey se quedó encerrado en la dirección del colegio y de noche la escuela se llena
-// de gente del club. Aguantá de 00:00 a 06:00 (cuando el portero abre) con dos puertas, dos luces, las
+// de presidentes. Aguantá de 00:00 a 06:00 (cuando el portero abre) con dos puertas, dos luces, las
 // cámaras del colegio y una batería que no alcanza para todo.
 import { crearEscena, CAMARAS } from './escena.js?v=3';
 import * as son from './sonido.js?v=3';
@@ -12,39 +12,39 @@ const leerNoche = () => { try { return Math.max(1, Math.min(6, Number(localStora
 const guardarNoche = (n) => { try { if (n > leerNoche()) localStorage.setItem(PROGRESO, String(Math.min(6, n))); } catch {} };
 
 // Qué tan activo está cada uno cada noche (0 = quieto, 20 = imparable)
-// Noche 2 se suma Sandra, noche 3 el Olcho por los ductos y noche 4 Dobro, que te roba batería.
+// Noche 2 se suma Charlie Kirk, noche 3 el Olcho por los ductos y noche 4 Dobro, que te roba batería.
 const NIVELES = [
-  { teo: 3, vicky: 2, maica: 1, franba: 0, sandra: 0, olcho: 0, dobro: 0 },
-  { teo: 7, vicky: 6, maica: 5, franba: 2, sandra: 4, olcho: 0, dobro: 0 },
-  { teo: 10, vicky: 9, maica: 8, franba: 4, sandra: 7, olcho: 5, dobro: 0 },
-  { teo: 13, vicky: 12, maica: 11, franba: 8, sandra: 10, olcho: 9, dobro: 7 },
-  { teo: 16, vicky: 15, maica: 14, franba: 12, sandra: 14, olcho: 13, dobro: 12 },
-  { teo: 20, vicky: 20, maica: 20, franba: 20, sandra: 20, olcho: 20, dobro: 20 },
+  { milei: 3, vicky: 2, netanyahu: 1, trump: 0, charliekirk: 0, olcho: 0, dobro: 0 },
+  { milei: 7, vicky: 6, netanyahu: 5, trump: 2, charliekirk: 4, olcho: 0, dobro: 0 },
+  { milei: 10, vicky: 9, netanyahu: 8, trump: 4, charliekirk: 7, olcho: 5, dobro: 0 },
+  { milei: 13, vicky: 12, netanyahu: 11, trump: 8, charliekirk: 10, olcho: 9, dobro: 7 },
+  { milei: 16, vicky: 15, netanyahu: 14, trump: 12, charliekirk: 14, olcho: 13, dobro: 12 },
+  { milei: 20, vicky: 20, netanyahu: 20, trump: 20, charliekirk: 20, olcho: 20, dobro: 20 },
 ];
-const CADA = { teo: 4.6, vicky: 4.8, maica: 4.7, franba: 3.0, sandra: 4.2, olcho: 4.0, dobro: 4.5 }; // segundos entre intentos de moverse
-const NOMBRES = { teo: 'Teo', vicky: 'Vicky', maica: 'Maica', franba: 'Franba', sandra: 'Sandra', olcho: 'el Olcho', dobro: 'Dobro' };
+const CADA = { milei: 4.6, vicky: 4.8, netanyahu: 4.7, trump: 3.0, charliekirk: 4.2, olcho: 4.0, dobro: 4.5 }; // segundos entre intentos de moverse
+const NOMBRES = { milei: 'Milei', vicky: 'Vicky', netanyahu: 'Netanyahu', trump: 'Trump', charliekirk: 'Charlie Kirk', olcho: 'el Olcho', dobro: 'Dobro' };
 const FRASE_FINAL = {
-  teo: 'Teo te invitó a su cumpleaños. No había salida.',
+  milei: 'Milei te gritó “¡Viva la libertad, carajo!” en la cara. Andá a dormir.',
   vicky: 'Vicky te cobró la noche. Solo tarjeta o efectivo.',
-  maica: 'Maica te pidió el resumen. No lo tenías. Nunca lo tenés.',
-  franba: 'Franba te llevó al ciber. Media hora, después otra media hora…',
-  sandra: 'Sandra te contó el caso Bernstein. De nuevo. Completo.',
+  netanyahu: 'Netanyahu te dio un discurso de cuarenta minutos. Y pidió el bis.',
+  trump: 'Trump te dijo “You’re fired!”. Y cerrá la puerta al salir.',
+  charliekirk: 'Charlie Kirk te ganó el debate. Con cronómetro y todo.',
   olcho: 'El Olcho salió por la rejilla. Hola, soy la rata. Jaja.',
   dobro: 'Dobro se quedó con todo. La casa siempre gana.',
 };
 
 // Los caminos: de cada lugar, a dónde puede ir
 const CAMINOS = {
-  teo: { profes: ['patio', 'biblio'], patio: ['biblio', 'pasOeste:lejos'], biblio: ['patio', 'pasOeste:lejos'], 'pasOeste:lejos': ['pasOeste:cerca', 'patio'], 'pasOeste:cerca': ['puertaIzq'] },
+  milei: { profes: ['patio', 'biblio'], patio: ['biblio', 'pasOeste:lejos'], biblio: ['patio', 'pasOeste:lejos'], 'pasOeste:lejos': ['pasOeste:cerca', 'patio'], 'pasOeste:cerca': ['puertaIzq'] },
   vicky: { profes: ['comedor'], comedor: ['cocina', 'banos'], cocina: ['banos', 'comedor'], banos: ['pasEste:lejos', 'comedor'], 'pasEste:lejos': ['pasEste:cerca', 'cocina'], 'pasEste:cerca': ['puertaDer'] },
-  franba: { profes: ['comedor'], comedor: ['banos'], banos: ['pasEste:lejos'], 'pasEste:lejos': ['pasEste:cerca'], 'pasEste:cerca': ['puertaDer'] },
-  // Sandra: de la sala de profes a la biblioteca y derecho por el pasillo oeste (no da vueltas)
-  sandra: { profes: ['biblio'], biblio: ['pasOeste:lejos'], 'pasOeste:lejos': ['pasOeste:cerca'], 'pasOeste:cerca': ['puertaIzq'] },
+  trump: { profes: ['comedor'], comedor: ['banos'], banos: ['pasEste:lejos'], 'pasEste:lejos': ['pasEste:cerca'], 'pasEste:cerca': ['puertaDer'] },
+  // Charlie Kirk: de la sala de profes a la biblioteca y derecho por el pasillo oeste (no da vueltas)
+  charliekirk: { profes: ['biblio'], biblio: ['pasOeste:lejos'], 'pasOeste:lejos': ['pasOeste:cerca'], 'pasOeste:cerca': ['puertaIzq'] },
   // Dobro: viene por el comedor; si la puerta este está abierta no te mata: te saca batería y se va
   dobro: { profes: ['comedor'], comedor: ['pasEste:lejos', 'banos'], banos: ['pasEste:lejos'], 'pasEste:lejos': ['pasEste:cerca'], 'pasEste:cerca': ['puertaDer'] },
 };
-const VUELTA = { teo: 'patio', vicky: 'comedor', franba: 'banos', sandra: 'biblio', dobro: 'comedor' }; // a dónde vuelven si encuentran la puerta cerrada
-const CAMINANTES = ['teo', 'vicky', 'franba', 'sandra', 'dobro'];
+const VUELTA = { milei: 'patio', vicky: 'comedor', trump: 'banos', charliekirk: 'biblio', dobro: 'comedor' }; // a dónde vuelven si encuentran la puerta cerrada
+const CAMINANTES = ['milei', 'vicky', 'trump', 'charliekirk', 'dobro'];
 const LADO = { puertaIzq: 'izq', puertaDer: 'der' };
 const camDe = (lugar) => String(lugar).split(':')[0];
 
@@ -57,12 +57,12 @@ function nuevaPartida(noche) {
     puertas: { izq: false, der: false }, luces: { izq: false, der: false, rejilla: false },
     tablet: false, cam: 'profes', yaw: 0, yawMeta: 0,
     p: {
-      teo: { lugar: 'profes', reloj: 0 },
+      milei: { lugar: 'profes', reloj: 0 },
       vicky: { lugar: 'profes', reloj: 0 },
-      franba: { lugar: 'profes', reloj: 0 },
-      sandra: { lugar: 'profes', reloj: 0 },
+      trump: { lugar: 'profes', reloj: 0 },
+      charliekirk: { lugar: 'profes', reloj: 0 },
       dobro: { lugar: 'profes', reloj: 0 },
-      maica: { etapa: 0, reloj: 0, corriendo: 0, sale: null },
+      netanyahu: { etapa: 0, reloj: 0, corriendo: 0, sale: null },
       // el Olcho avanza por el ducto (0 lejos, 1, 2 cerca, 3 en la rejilla del despacho)
       olcho: { etapa: 0, reloj: 0, enRejilla: 0, alumbrado: 0 },
     },
@@ -89,13 +89,13 @@ function moverA(id, dt) {
   if (P.reloj < CADA[id]) return;
   P.reloj = 0;
   if (!tira(id)) return;
-  // Franba no se mueve si lo estás mirando
-  if (id === 'franba' && mirando(camDe(P.lugar))) return;
+  // Trump no se mueve si lo estás mirando
+  if (id === 'trump' && mirando(camDe(P.lugar))) return;
   if (P.lugar === 'puertaIzq' || P.lugar === 'puertaDer') {
     const lado = LADO[P.lugar];
     if (J.puertas[lado]) { // puerta cerrada: se va
       P.lugar = VUELTA[id]; son.pasos(lado === 'izq' ? -0.6 : 0.6, 3);
-      if (id === 'franba') son.risa(0.5);
+      if (id === 'trump') son.risa(0.5);
     } else if (id === 'dobro') { // Dobro no entra: mete la mano y se lleva batería ("la casa siempre gana")
       const roba = 4 + J.noche * 1.5;
       J.energia = Math.max(0, J.energia - roba);
@@ -112,28 +112,28 @@ function moverA(id, dt) {
   if (!opciones.length) return;
   const antes = P.lugar;
   P.lugar = opciones[Math.floor(Math.random() * opciones.length)];
-  // ruido: pasos cerca, ollas en la cocina, la risa de Franba
+  // ruido: pasos cerca, ollas en la cocina, la risa de Trump
   if (/cerca|puerta/.test(P.lugar)) son.pasos(/Oeste|Izq/.test(P.lugar) ? -0.7 : 0.7);
   if (P.lugar === 'cocina' && mirando('cocina')) son.ollas();
-  if (id === 'franba') son.risa(0.4);
+  if (id === 'trump') son.risa(0.4);
   // si justo estabas mirando esa cámara, se corta un segundo
   if (J.tablet && (camDe(antes) === J.cam || camDe(P.lugar) === J.cam)) cortarCamara(0.7);
 }
-// Maica arma su resumen en el laboratorio; cuando lo termina, sale corriendo por el pasillo oeste
-function maica(dt) {
-  const G = J.p.maica;
+// Netanyahu prepara su discurso en el laboratorio; cuando termina, sale corriendo por el pasillo oeste
+function netanyahu(dt) {
+  const G = J.p.netanyahu;
   if (G.corriendo) {
     G.corriendo += dt;
     // si lo ves en el pasillo, acelera
     const llega = 24.5 - (J.noche - 1) * 1.6; // las últimas noches corre más rápido
     if (mirando('pasOeste') && G.corriendo < llega - 2.5) G.corriendo = llega - 2.5;
-    if (G.corriendo >= llega) llegaMaica();
+    if (G.corriendo >= llega) llegaNetanyahu();
     return;
   }
   G.reloj += dt;
-  if (G.reloj < CADA.maica) return;
+  if (G.reloj < CADA.netanyahu) return;
   G.reloj = 0;
-  if (mirando('lab') || !tira('maica')) return;
+  if (mirando('lab') || !tira('netanyahu')) return;
   G.etapa += 1;
   if (G.etapa >= 3) { G.corriendo = 0.001; son.pasos(-0.4, 6); }
 }
@@ -169,23 +169,23 @@ function ambienteNoche(dt) {
   if (E.parpadeo <= 0) { E.parpadeo = Math.max(6, 26 - J.noche * 3) + Math.random() * 18; esc.parpadear(0.6 + Math.random() * 0.4); son.estatica(0.2, 0.05); }
   if (J.noche >= 2) { E.susurro -= dt; if (E.susurro <= 0) { E.susurro = 40 + Math.random() * 50; son.susurro(); } }
   // alguien en una puerta (o la rata en la rejilla): se te acelera el corazón
-  const cerca = CAMINANTES.some((id) => /^puerta/.test(J.p[id].lugar)) || J.p.olcho.etapa >= 3 || J.p.maica.corriendo > 0;
+  const cerca = CAMINANTES.some((id) => /^puerta/.test(J.p[id].lugar)) || J.p.olcho.etapa >= 3 || J.p.netanyahu.corriendo > 0;
   E.latido -= dt;
-  if (cerca && E.latido <= 0) { E.latido = 0.95; son.latido(J.p.olcho.etapa >= 3 || J.p.maica.corriendo ? 0.9 : 0.5); }
-  // los ojos del retrato: se prenden cuando Franba anda cerca de la puerta este (o, a veces, porque sí)
-  const franbaCerca = /pasEste:cerca|puertaDer/.test(J.p.franba.lugar);
-  esc.ojosRetrato(franbaCerca ? 1 : J.noche >= 3 && Math.sin(J.t * 0.37) > 0.985 ? 0.6 : 0);
+  if (cerca && E.latido <= 0) { E.latido = 0.95; son.latido(J.p.olcho.etapa >= 3 || J.p.netanyahu.corriendo ? 0.9 : 0.5); }
+  // los ojos del retrato: se prenden cuando Trump anda cerca de la puerta este (o, a veces, porque sí)
+  const trumpCerca = /pasEste:cerca|puertaDer/.test(J.p.trump.lugar);
+  esc.ojosRetrato(trumpCerca ? 1 : J.noche >= 3 && Math.sin(J.t * 0.37) > 0.985 ? 0.6 : 0);
 }
-function llegaMaica() {
-  const G = J.p.maica;
+function llegaNetanyahu() {
+  const G = J.p.netanyahu;
   G.corriendo = 0;
   if (J.puertas.izq) {
     son.golpes(3); esc.temblar(0.04);
     const pierde = [1, 6, 11, 16][Math.min(3, J.golpes)];
     J.golpes += 1; J.energia = Math.max(0, J.energia - pierde);
     G.etapa = Math.random() < 0.5 ? 0 : 1;
-    aviso(`Maica golpeó la puerta: −${pierde}% de batería`);
-  } else perder('maica');
+    aviso(`Netanyahu golpeó la puerta: −${pierde}% de batería`);
+  } else perder('netanyahu');
 }
 
 // ---------------------------------------------------------------- energía, hora, apagón
@@ -198,7 +198,7 @@ function paso(dt) {
     J.energia -= dt * (0.1 * consumo() + 0.03 * (J.noche - 1));
     if (J.energia <= 0) return empezarApagon();
     for (const id of CAMINANTES) if (nivel(id) > 0) moverA(id, dt);
-    if (nivel('maica') > 0) maica(dt);
+    if (nivel('netanyahu') > 0) netanyahu(dt);
     if (nivel('olcho') > 0) { olcho(dt); if (J.fin) return; }
     ambienteNoche(dt);
     // alguien entró al despacho: te agarra cuando bajás la tablet (o a los pocos segundos)
@@ -217,15 +217,15 @@ function empezarApagon() {
 }
 function apagonPaso(dt) {
   const A = J.apagon; A.t += dt;
-  if (!A.canta && A.t > A.aparece) { // Franba aparece en la puerta oeste, con su linterna
+  if (!A.canta && A.t > A.aparece) { // Trump aparece en la puerta oeste, con su linterna
     A.canta = A.t; A.dura = 5 + Math.random() * 12; son.melodia(true);
-    esc.ubicar('franba', 'puertaIzq');
+    esc.ubicar('trump', 'puertaIzq');
   }
   if (A.canta) {
     const luzOn = A.t - A.canta < A.dura && Math.sin(A.t * 9) > 0.2;
     esc.despacho.puertas.izq.luz.intensity = luzOn ? 3 : 0;
-    if (!A.oscuro && A.t - A.canta > A.dura) { A.oscuro = A.t; A.espera = 2 + Math.random() * 3; son.melodia(false); esc.ubicar('franba', 'oculto'); }
-    if (A.oscuro && A.t - A.oscuro > A.espera) perder('franba');
+    if (!A.oscuro && A.t - A.canta > A.dura) { A.oscuro = A.t; A.espera = 2 + Math.random() * 3; son.melodia(false); esc.ubicar('trump', 'oculto'); }
+    if (A.oscuro && A.t - A.oscuro > A.espera) perder('trump');
   }
 }
 
@@ -296,20 +296,20 @@ function cortarCamara(seg = 0.35) { corte = Math.max(corte, seg); son.estatica(s
 function ubicarTodos() {
   for (const id of CAMINANTES) {
     const l = J.p[id].lugar;
-    if (J.apagon && id === 'franba') continue;
+    if (J.apagon && id === 'trump') continue;
     if (l === 'puertaIzq' || l === 'puertaDer') esc.ubicar(id, J.luces[LADO[l]] && !J.tablet ? l : 'oculto');
     else if (J.tablet && camDe(l) === J.cam && !CAMARAS.find((c) => c.id === J.cam)?.soloAudio) esc.ubicar(id, l);
     else esc.ubicar(id, 'oculto');
   }
-  const G = J.p.maica;
+  const G = J.p.netanyahu;
   if (G.corriendo && J.tablet && J.cam === 'pasOeste') {
     const llega = 24.5 - (J.noche - 1) * 1.6;
     const k = Math.min(1, Math.max(0, (G.corriendo - (llega - 2.5)) / 2.5));
-    esc.ubicar('maica', 'pasOeste:lejos', { anim: 'corre' });
-    const c = esc.cuartos.pasOeste, gr = esc.pjs.maica.grupo;
+    esc.ubicar('netanyahu', 'pasOeste:lejos', { anim: 'corre' });
+    const c = esc.cuartos.pasOeste, gr = esc.pjs.netanyahu.grupo;
     gr.position.z = c.g.position.z + (-6 + k * 9.5); gr.rotation.y = Math.PI; // corriendo hacia la cámara
-  } else if (!G.corriendo && J.tablet && J.cam === 'lab') esc.ubicar('maica', `lab:maica${Math.min(2, G.etapa)}`);
-  else esc.ubicar('maica', 'oculto');
+  } else if (!G.corriendo && J.tablet && J.cam === 'lab') esc.ubicar('netanyahu', `lab:netanyahu${Math.min(2, G.etapa)}`);
+  else esc.ubicar('netanyahu', 'oculto');
   // la rata: en la cámara del ducto (arrastrándose) y, cuando llega, detrás de la rejilla del despacho
   const O = J.p.olcho;
   if (J.tablet && J.cam === 'ducto' && O.etapa < 3 && nivel('olcho') > 0) esc.ubicar('olcho', `ducto:olcho${O.etapa}`, { anim: 'tirado' });
@@ -358,15 +358,15 @@ function luz(lado, on) {
 const LLAMADA = [
   'Hola, ¿hola? Habla Raúl, el portero. Si escuchás esto, sos Jeffrey y te quedaste encerrado en la dirección. Mala suerte.',
   'Yo abro a las seis de la mañana. Hasta entonces, tranquilo. Bueno, más o menos tranquilo.',
-  'De noche el colegio no está vacío. Teo anda por el patio y la biblioteca, Vicky da vueltas por el comedor y Maica arma un resumen en el laboratorio. Nadie sabe por qué.',
+  'De noche el colegio no está vacío. Milei anda por el patio y la biblioteca, Vicky da vueltas por el comedor y Netanyahu prepara su discurso en el laboratorio. Nadie sabe por qué.',
   'Si alguno llega a una puerta del despacho, cerrala. Para saber si hay alguien, prendé la luz del pasillo.',
   'Pero ojo: puertas, luces y cámaras gastan batería, y la batería no se recarga. Si se acaba, se apaga todo.',
-  'Mirá seguido la cámara del laboratorio. Maica odia que la miren, y cuando termina el resumen sale corriendo por el pasillo oeste.',
-  'Y a Franba, mejor ni nombrarlo. Si lo escuchás reírse cerca, cerrá la puerta derecha. Bueno, me voy a dormir. Suerte.',
+  'Mirá seguido la cámara del laboratorio. Netanyahu odia que lo miren, y cuando termina su discurso sale corriendo por el pasillo oeste.',
+  'Y a Trump, mejor ni nombrarlo. Si lo escuchás reírse cerca, cerrá la puerta derecha. Bueno, me voy a dormir. Suerte.',
 ];
 const LLAMADAS = {
   1: LLAMADA,
-  2: ['Hola, soy Raúl otra vez. ¿Sobreviviste? Bien. Malas noticias: Sandra se quedó a contar el caso Bernstein.', 'Viene derecho desde la biblioteca por el pasillo oeste. No da vueltas: cuando lo ves en el pasillo, cerrá la izquierda.'],
+  2: ['Hola, soy Raúl otra vez. ¿Sobreviviste? Bien. Malas noticias: Charlie Kirk se quedó a preparar un debate.', 'Viene derecho desde la biblioteca por el pasillo oeste. No da vueltas: cuando lo ves en el pasillo, cerrá la izquierda.'],
   3: ['Raúl de nuevo. Escuché rasguños en los ductos. Es el Olcho, la rata.', 'Las puertas no lo frenan. Cuando llegue a la rejilla del despacho, alumbralo con la linterna de la rejilla: mantené W hasta que se vaya chillando.', 'Mirá la cámara 10, la de los ductos, para saber cuándo viene.'],
   4: ['Raúl. Dobro anda suelto por el comedor contando fichas.', 'Si la puerta este está abierta cuando llega, no te mata: te cobra batería. Y la batería no vuelve.', 'A partir de hoy todos se mueven más rápido. Suerte, la vas a necesitar.'],
   5: ['…', 'No me llames más. Yo ya me fui a casa.'],
@@ -390,7 +390,7 @@ function empezar(noche) {
   clearInterval(llamadaT); $('[data-llamada]').hidden = true; corte = 0;
   esc.calmar(); esc.verCamara(null);
   esc.luzDespacho(true); esc.pizarra(0);
-  for (const id of ['teo', 'vicky', 'franba', 'maica', 'sandra', 'dobro', 'olcho']) esc.ubicar(id, 'oculto');
+  for (const id of ['milei', 'vicky', 'trump', 'netanyahu', 'charliekirk', 'dobro', 'olcho']) esc.ubicar(id, 'oculto');
   esc.ojosRetrato(0); esc.rejilla(false, false);
   $('[data-fin]').hidden = true; $('[data-menu-principal]').hidden = true; $('[data-pausa]').hidden = true;
   document.body.classList.remove('sin-luz', 'susto', 'tablet-arriba', 'en-menu');
@@ -402,8 +402,8 @@ function empezar(noche) {
 }
 function menu() {
   J = null; son.cortarTodo(); esc.calmar(); clearInterval(llamadaT);
-  for (const id of ['teo', 'vicky', 'maica', 'sandra', 'dobro', 'olcho']) esc.ubicar(id, 'oculto');
-  esc.ubicar('franba', 'puertaDer'); esc.ojosRetrato(1); esc.despacho.puertas.der.luz.intensity = 4; esc.luzDespacho(true);
+  for (const id of ['milei', 'vicky', 'netanyahu', 'charliekirk', 'dobro', 'olcho']) esc.ubicar(id, 'oculto');
+  esc.ubicar('trump', 'puertaDer'); esc.ojosRetrato(1); esc.despacho.puertas.der.luz.intensity = 4; esc.luzDespacho(true);
   $('[data-fin]').hidden = true; $('[data-pausa]').hidden = true; $('[data-llamada]').hidden = true;
   document.body.classList.remove('sin-luz', 'susto', 'tablet-arriba');
   document.body.classList.add('en-menu');
@@ -507,7 +507,7 @@ async function arrancar() {
         J.yaw += (J.yawMeta - J.yaw) * Math.min(1, dt * 4);
         esc.mirar(J.yaw);
         ubicarTodos(); revisarPuertas();
-        esc.pizarra(Math.min(3, J.p.maica.corriendo ? 3 : J.p.maica.etapa));
+        esc.pizarra(Math.min(3, J.p.netanyahu.corriendo ? 3 : J.p.netanyahu.etapa));
         pintarHud();
       }
       puertas = J.puertas; luces = J.luces;

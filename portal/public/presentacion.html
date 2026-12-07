@@ -149,8 +149,8 @@
 <body>
   <header class="hero">
     <div class="nebulosa" aria-hidden="true"></div>
-    <img class="cara-gigante izq" src="/img/personajes/dobro.webp" alt="" aria-hidden="true">
-    <img class="cara-gigante der" src="/img/personajes/bigjeff.webp" alt="" aria-hidden="true">
+    <img class="cara-gigante izq" src="/img/personajes/trump.webp" alt="" aria-hidden="true">
+    <img class="cara-gigante der" src="/img/personajes/netanyahu.webp" alt="" aria-hidden="true">
     <canvas class="poster3d" data-poster aria-label="El elenco de cadalado en 3D, posando como en un póster de película"></canvas>
     <div class="velo"></div>
 
@@ -228,7 +228,7 @@
     const personajes = NPCS.filter((n) => !['capitan', 'claude'].includes(n.id));
 
     // arriba, como en los pósters: los nombres del reparto
-    const reparto = ['glinsky', 'julo', 'paloma', 'ferchus', 'vicky', 'elidiprimio', 'bigjeff', 'franba', 'dobro', 'teo', 'faur', 'marti'];
+    const reparto = ['glinsky', 'julo', 'paloma', 'trump', 'netanyahu', 'milei', 'bigjeff', 'charliekirk', 'dobro', 'teo', 'faur', 'marti'];
     const POR = Object.fromEntries(NPCS.map((n) => [n.id, n]));
     $('[data-reparto]').innerHTML = reparto.filter((id) => POR[id]).map((id, i) => `<span style="animation-delay:${(0.2 + i * 0.06).toFixed(2)}s">${esc(POR[id].nombre)}</span>`).join('');
     // abajo, el bloque de créditos

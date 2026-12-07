@@ -29,7 +29,7 @@ let NOVEDADES = [
     id: 'basket-del-club', etiqueta: 'Juego renovado', color: '#ff8a3d',
     titulo: 'El basket del club',
     puntos: ['Ahora es basket normal, sin modos raros', 'Contra bots o online con amigos', 'Cancha nueva con el logo del club'],
-    imagenes: ['/img/basket-poster.jpg?v=3'], accion: { texto: 'Jugar', href: '/basket/' },
+    imagenes: ['/img/basket-poster.jpg?v=2'], accion: { texto: 'Jugar', href: '/basket/' },
   },
   {
     id: 'vuelven-legendarias', etiqueta: 'Tienda', color: '#ffc43a',
@@ -66,7 +66,7 @@ let NOVEDADES = [
     id: 'dobro-regala', etiqueta: 'Casino', color: '#f2c94c',
     titulo: 'Dobro regala fichas',
     puntos: ['5.000 fichas gratis todos los días', 'Si te quedás seco, la casa te deja en 5.000', 'Más premio por jugar: 1.500 si ganás'],
-    imagenes: ['/img/casino-poster.webp?v=6'], accion: { texto: 'Ir al casino', href: '/casino/' },
+    imagenes: ['/img/casino-poster.webp?v=5'], accion: { texto: 'Ir al casino', href: '/casino/' },
   },
 
 ];
