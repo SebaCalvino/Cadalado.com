@@ -268,11 +268,26 @@ function bibliotecaPasada(lib, propias, pasar) {
   };
 }
 
+// Cada cuadro de una pista tiene que traer sus valores completos (4 por giro, 3 por posición o escala).
+export function pistaSana(t) {
+  const n = t.times?.length || 0, v = t.values?.length || 0;
+  if (!n) return false;
+  const tam = t.ValueTypeName === 'quaternion' ? 4 : t.ValueTypeName === 'vector' ? 3 : 0;
+  return tam ? v === n * tam : v % n === 0;
+}
+
 function cargar(url) {
   if (!cache.has(url)) {
     cache.set(url, new Promise((ok, mal) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(url, (g) => {
       // Esteban: su corrida empuja el cuerpo hacia adelante (el juego ya lo mueve): queda en el lugar
       for (const clip of g.animations) clip.tracks = clip.tracks.filter((t) => !/^Principal[^.]*\.position$/.test(t.name));
+      // Una pista con más (o menos) valores que tiempos deja a three.js en un bucle infinito al animarla y
+      // se cuelga la pestaña (le pasó a Bruno Rot al caminar en La Canchita). Esas pistas no se usan.
+      for (const clip of g.animations) clip.tracks = clip.tracks.filter((t) => {
+        const ok = pistaSana(t);
+        if (!ok) console.warn(`[modelo3d] pista rota en ${url.replace(/.*\//, '')} (${clip.name}): ${t.name}`);
+        return ok;
+      });
       // Animaciones "en el lugar": la cadera no se desplaza (el juego mueve al personaje).
       for (const clip of g.animations) for (const t of clip.tracks) {
         if (!/Hips\.position$/.test(t.name)) continue;
