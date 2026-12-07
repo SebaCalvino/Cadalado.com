@@ -1,6 +1,7 @@
 {
   "name": "cadalado",
   "version": "1.0.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "description": "cadalado.com: juegos online entre amigos",
