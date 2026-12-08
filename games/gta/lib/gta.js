@@ -354,13 +354,14 @@ export const reglasCiudad = {
     }
     if (m.t === 'minijuego') {
       const max = { tiro: 1500, baile: 1000 }[m.tipo];
-      if (!max || !Number.isFinite(m.puntos) || now - (r.ultimos[id + ':mini'] || 0) < 25000) return {};
+      if (!max || !Number.isFinite(m.puntos)) return { error: 'Puntaje inválido.' };
+      if (now - (r.ultimos[id + ':mini'] || 0) < 25000) return { error: 'Esperá un poco para volver a jugar.' };
       const tienda = TIENDAS.find((t) => t.id === (m.tipo === 'tiro' ? 'armeria' : 'bar'));
-      if (d2(tienda.puerta, p) > 12) return {};
+      if (d2(tienda.puerta, p) > 12) return { error: 'Volvé al local para cobrar.' };
       r.ultimos[id + ':mini'] = now;
       const premio = Math.max(0, Math.min(max, Math.round(m.puntos)));
       if (premio) pagar(r, ctx, id, premio, m.tipo);
-      return {};
+      return { premio };
     }
     if (m.t === 'misionEmpezar') return empezarMision(r, ctx, id, m.id);
     if (m.t === 'misionPaso') return pasoMision(r, ctx, id, m);
