@@ -268,22 +268,41 @@ async function autoEntrarSalir() {
   try {
     if (manejo) {
       if (Math.abs(manejo.a.speed) > 14) return hud.aviso('Frená un poco para bajarte.');
-      const a = manejo.a, s = tipoDe(a.tipo);
-      const lx = a.x - Math.cos(a.yaw) * (s.w / 2 + .9), lz = a.z + Math.sin(a.yaw) * (s.w / 2 + .9);
-      const sale = libre(lx, lz, .4) ? { x: lx, z: lz } : { x: a.x + Math.cos(a.yaw) * (s.w / 2 + .9), z: a.z - Math.sin(a.yaw) * (s.w / 2 + .9) };
-      p.x = sale.x; p.z = sale.z; p.y = alturaSuelo(p.x, p.z); p.yaw = a.yaw;
-      const id = a.id; manejo = null; bajeEn = performance.now(); yoCuerpo.pose.auto = null; poner('quieto');
-      const au = autos.get(id); if (au) { au.x = a.x; au.z = a.z; au.yaw = a.yaw; au.speed = 0; au.local = performance.now(); }
-      await moverServidor(true); await enviar({ t: 'soltar' });
+      const actual = manejo, a = actual.a, s = tipoDe(a.tipo);
+      const lateral = s.w / 2 + .9, longitudinal = s.l / 2 + .9;
+      const dx = Math.cos(a.yaw), dz = -Math.sin(a.yaw);
+      const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
+      const opciones = [
+        [a.x - dx * lateral, a.z - dz * lateral],
+        [a.x + dx * lateral, a.z + dz * lateral],
+        [a.x - fx * longitudinal, a.z - fz * longitudinal],
+        [a.x + fx * longitudinal, a.z + fz * longitudinal],
+      ];
+      const salida = opciones.find(([x, z]) => libre(x, z, .45));
+      if (!salida || actual.aire) return hud.aviso('Buscá un lugar libre para bajar.');
+      const mov = await moverServidor(true);
+      if (!mov || mov.error || manejo !== actual || !p.vivo) return;
+      const r = await enviar({ t: 'soltar' });
+      if (!r || r.error || manejo !== actual || !p.vivo) return;
+      [p.x, p.z] = salida;
+      p.y = alturaSuelo(p.x, p.z);
+      p.yaw = a.yaw;
+      p.vx = p.vz = p.vy = 0;
+      p.enSuelo = true;
+      manejo = null; bajeEn = performance.now(); yoCuerpo.pose.auto = null; poner('quieto');
+      const au = autos.get(a.id);
+      if (au) { au.x = a.x; au.z = a.z; au.yaw = a.yaw; au.speed = 0; au.local = performance.now(); }
+      await moverServidor(true);
       return;
     }
     // el auto de la sala más cercano
     let mejor = null, dm = 5.2;
     for (const [id, a] of autos) { const d = d2(a, p); if (d < dm && !a.datos.roto && (!a.datos.owner || a.datos.owner === YO)) { dm = d; mejor = id; } }
-    if (mejor != null) { await moverServidor(true); const r = await enviar({ t: 'tomar', id: mejor }); if (r && !r.error) subirA(mejor); return; }
+    if (mejor != null) { const mov = await moverServidor(true); if (!mov || mov.error || !p.vivo) return; const r = await enviar({ t: 'tomar', id: mejor }); if (r && !r.error) subirA(mejor); return; }
     const t = transito.cercano(p, 5.5);
     if (t) {
-      await moverServidor(true);
+      const mov = await moverServidor(true);
+      if (!mov || mov.error || !p.vivo) return;
       const datos = { t: 'robarTransito', tipo: t.tipo, color: t.color, x: t.x, z: t.z, yaw: t.yaw };
       const r = await enviar(datos);
       if (r && !r.error) {
@@ -502,7 +521,7 @@ function actualizar(nuevo) {
   // auto: me lo sacaron (explotó, o el servidor me bajó)
   if (manejo) {
     const v = e.vehiculos?.[manejo.a.id];
-    if (v && v.owner !== YO && !autoOcupado) { manejo = null; yoCuerpo.pose.auto = null; if (p.vivo) poner('quieto'); }
+    if ((!v || v.owner !== YO) && !autoOcupado) { manejo = null; yoCuerpo.pose.auto = null; if (p.vivo) poner('quieto'); }
     else if (v) { manejo.a.hp = v.hp; manejo.a.color = v.color; }
   } else if (!autoOcupado && performance.now() - bajeEn > 2500 && p.vivo) {
     const v = Object.values(e.vehiculos || {}).find((x) => x.owner === YO && !x.roto);
@@ -707,7 +726,7 @@ function pasoAPie(dt) {
 const atropellados = new Map();
 function pasoManejo(dt) {
   const a = manejo.a;
-  const inp = enJuego() && p.vivo ? {
+  const inp = enJuego() && p.vivo && !autoOcupado ? {
     acel: teclas.has('KeyW') || teclas.has('ArrowUp'), freno: teclas.has('KeyS') || teclas.has('ArrowDown'),
     giro: (teclas.has('KeyA') || teclas.has('ArrowLeft') ? 1 : 0) - (teclas.has('KeyD') || teclas.has('ArrowRight') ? 1 : 0),
     mano: teclas.has('Space'), nitro: teclas.has('ShiftLeft') || teclas.has('ShiftRight'),
