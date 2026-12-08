@@ -16,7 +16,13 @@ const ALTO_HAZ = { comun: 0, poco_comun: 0, rara: 26, epica: 40, legendaria: 58 
 export class Isla3D {
   constructor(canvas) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+    this.pixelIdeal = Math.min(devicePixelRatio, 1.75);
+    this.renderer.setPixelRatio(this.pixelIdeal);
+    this.fotogramasLentos = 0;
+    this.fotogramasRapidos = 0;
+    this.frustum = new THREE.Frustum();
+    this.matrizCamara = new THREE.Matrix4();
+    this.volumenPersona = new THREE.Sphere(new THREE.Vector3(), 24);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -516,10 +522,30 @@ export class Isla3D {
     return this.texPiezas[mat];
   }
 
+  ajustarResolucion(ms) {
+    const intervalo = ms - this.ultimoCuadro;
+    this.ultimoCuadro = ms;
+    if (!(intervalo > 0 && intervalo < 200) || document.hidden) return;
+    if (intervalo > 33) this.fotogramasLentos++;
+    else this.fotogramasLentos = Math.max(0, this.fotogramasLentos - 1);
+    if (intervalo < 22) this.fotogramasRapidos++;
+    else this.fotogramasRapidos = 0;
+    const actual = this.renderer.getPixelRatio();
+    const piso = Math.min(.85, this.pixelIdeal);
+    if (this.fotogramasLentos >= 36 && actual > piso) {
+      this.renderer.setPixelRatio(Math.max(piso, actual - .25));
+      this.fotogramasLentos = 0;
+    } else if (this.fotogramasRapidos >= 240 && actual < this.pixelIdeal) {
+      this.renderer.setPixelRatio(Math.min(this.pixelIdeal, actual + .25));
+      this.fotogramasRapidos = 0;
+    }
+  }
+
   // ---------------------------------------------------------------- dibujar un cuadro
   dibujar({ mundo, gente, balas, tomados, abiertos = new Set(), foco, W, H, dt, ms, zona, granadas = [], colectivo = null, marca = null }) {
     const width = this.renderer.domElement.clientWidth, height = this.renderer.domElement.clientHeight;
     if (this.w !== width || this.h !== height) { this.w = width; this.h = height; this.renderer.setSize(width, height, false); }
+    if (!foco.orbita) this.ajustarResolucion(ms);
     this.agua.uniforms.t.value = ms / 1000;
     this.camera = this.campeon || foco.orbita || this.modoCamara === 'tercera' ? this.tercera : this.ortho;
     for (const m of this.pistasFaro || []) m.visible = this.camera === this.tercera; // desde arriba no se ven
@@ -576,6 +602,8 @@ export class Isla3D {
       lista.forEach((p, i) => { const altura = tipo === 'pared' ? 24 : 7, progreso = Math.max(0.05, Math.min(1, (Date.now() - p.inicio) / 1000)); dummy.position.set(p.x, (altura * progreso) / 2, p.y); dummy.rotation.set(tipo === 'escalera' ? 0.24 : 0, p.rotacion * Math.PI / 2, 0); dummy.scale.set(1, progreso, 1); dummy.updateMatrix(); inst.setMatrixAt(i, dummy.matrix); });
       inst.instanceMatrix.needsUpdate = true;
     }
+    this.camera.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(this.matrizCamara.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     this.dibujarGente(gente, balas, mundo, dt, ms);
     this.dibujarBotin(tomados, abiertos, foco, ms, dt);
     this.dibujarBalas(balas, granadas);
@@ -650,8 +678,16 @@ export class Isla3D {
         if (anterior) anterior.raiz.visible = anterior.sombraAire.visible = false;
         continue;
       }
-      if (!p.vivo && !this.people.has(p.id)) continue;
       let a = this.people.get(p.id);
+      if (!p.vivo && !a) continue;
+      this.volumenPersona.center.set(p.x, (p.altura || p.vuelo || 0) + (p.brinco || 0) + 10, p.y);
+      if (p.vivo && !p.yo && !this.frustum.intersectsSphere(this.volumenPersona)) {
+        if (a) {
+          a.raiz.visible = a.sombraAire.visible = false;
+          a.alive = true;
+        }
+        continue;
+      }
       if (!a) {
         const persona = crearPersona(THREE, p.look, { sombras: true });
         persona.grupo.scale.setScalar(10);
