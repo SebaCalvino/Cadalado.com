@@ -19,6 +19,14 @@ export function crearAgarre(THREE, persona, soporte) {
   const punto = new THREE.Vector3(), palma = new THREE.Vector3(), derecha = new THREE.Vector3(), izquierda = new THREE.Vector3();
   const arriba = new THREE.Vector3(), frente = new THREE.Vector3(), rotacion = new THREE.Quaternion();
   const grupo = persona.grupo;
+  const apoyoLocal = new THREE.Vector3(), apoyoMundo = new THREE.Vector3(), ajuste = new THREE.Vector3();
+  const alcance = (b) => {
+    pos(b.hombro, hombro);
+    pos(b.mano, mano);
+    if (!b.codo) return hombro.distanceTo(mano);
+    pos(b.codo, codo);
+    return hombro.distanceTo(codo) + codo.distanceTo(mano);
+  };
   const pos = (h, v) => h.getWorldPosition(v);
 
   function girar(hueso, origen, actual, objetivo) {
@@ -70,19 +78,29 @@ export function crearAgarre(THREE, persona, soporte) {
     },
     posar(arma, { elev = 0, recargando = false, pulso = 0 } = {}) {
       const der = persona.brazos?.derecha, izq = persona.brazos?.izquierda;
+      soporte.rotation.set(elev - (recargando ? .2 : 0), recargando ? .12 : 0, pulso);
+      if (arma.apoyo) apoyoLocal.fromArray(arma.apoyo).sub(palma.fromArray(arma.mango)).multiplyScalar(arma.escala);
       if (der) {
         grupo.getWorldQuaternion(rotacion);
         arriba.set(0, 1, 0).applyQuaternion(rotacion);
         frente.set(0, 0, -1).applyQuaternion(rotacion);
         derecha.set(1, 0, 0).applyQuaternion(rotacion);
-        pos(der.hombro, punto);
-        const largo = der.codo
-          ? punto.distanceTo(pos(der.codo, codo)) + codo.distanceTo(pos(der.mano, mano))
-          : punto.distanceTo(pos(der.mano, mano));
+        const largo = alcance(der);
+        punto.copy(hombro);
         // Un alcance relativo funciona con brazos cortos, modelos grandes y la pose agachada.
-        punto.addScaledVector(frente, largo * .61)
+        punto.addScaledVector(frente, largo * (arma.apoyo ? .19 : .61))
           .addScaledVector(arriba, largo * (-.29 + elev * .32 - (recargando ? .13 : 0)))
-          .addScaledVector(derecha, -largo * .19);
+          .addScaledVector(derecha, -largo * (arma.apoyo ? .32 : .19));
+        if (izq && arma.apoyo) {
+          // Acerca el arma lo suficiente para que el segundo punto de apoyo
+          // quede al alcance de la otra mano incluso con el caño elevado.
+          const radio = alcance(izq) * .92;
+          soporte.position.copy(grupo.worldToLocal(ajuste.copy(punto)));
+          soporte.localToWorld(apoyoMundo.copy(apoyoLocal));
+          ajuste.subVectors(apoyoMundo, hombro);
+          const distancia = ajuste.length();
+          if (distancia > radio) punto.addScaledVector(ajuste, (radio - distancia) / distancia);
+        }
         resolver(der, punto, 1);
         pos(der.mano, punto);
         if (der.dedo) punto.lerp(pos(der.dedo, palma), .45);
@@ -91,10 +109,8 @@ export function crearAgarre(THREE, persona, soporte) {
         pos(persona.manos.derecha, punto);
       }
       soporte.position.copy(grupo.worldToLocal(punto));
-      soporte.rotation.set(elev - (recargando ? .2 : 0), recargando ? .12 : 0, pulso);
       if (izq && arma.apoyo) {
-        izquierda.fromArray(arma.apoyo).sub(palma.fromArray(arma.mango)).multiplyScalar(arma.escala);
-        soporte.localToWorld(izquierda);
+        soporte.localToWorld(izquierda.copy(apoyoLocal));
         if (izq.dedo) izquierda.addScaledVector(arriba, pos(izq.mano, mano).distanceTo(pos(izq.dedo, palma)) * .4);
         resolver(izq, izquierda, -1);
       }

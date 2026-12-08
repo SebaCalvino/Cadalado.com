@@ -417,10 +417,11 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
     if (look.modelo === 'esteban' || look.modelo === 'guardian') {
       const esteban = look.modelo === 'esteban';
       for (const [lado, gancho, nombre] of [
-        ['izquierda', manoI, esteban ? 'Braco.L_5' : 'left_elbow_58'],
-        ['derecha', manoD, esteban ? 'Braco.R_8' : 'right_elbow_55'],
+        ['izquierda', manoI, esteban ? /^Braco\.?L/ : /^left_elbow_58$/],
+        ['derecha', manoD, esteban ? /^Braco\.?R/ : /^right_elbow_55$/],
       ]) {
-        const articulacion = m.getObjectByName(nombre);
+        let articulacion;
+        m.traverse((o) => { if (!articulacion && nombre.test(o.name)) articulacion = o; });
         if (!articulacion) continue;
         const punto = articulacion.getWorldPosition(new THREE.Vector3());
         const abajo = new THREE.Vector3(0, -1, 0);
