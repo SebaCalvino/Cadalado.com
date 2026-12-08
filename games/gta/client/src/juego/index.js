@@ -101,7 +101,7 @@ let arma = 'punos', apunta = false, clic = false, ataqueHasta = 0, combo = 0, ul
 let manejo = null, autoOcupado = false, bajeEn = 0;
 const teclas = new Set();
 const lote = { arma: null, gastadas: 0, golpes: [] };
-let seq = Date.now(), movimientoEnCurso = null, ultimoMover = 0, vidaAntes = e.vida?.[YO] ?? 100, muertoDesde = 0, muertePierde = 0;
+let seq = Date.now(), movimientoEnCurso = null, ultimoMover = 0, reapareciendo = false, vidaAntes = e.vida?.[YO] ?? 100, muertoDesde = 0, muertePierde = 0;
 
 // mi cuerpo
 let miPersonaje = identidad(YO), yoCuerpo = new Cuerpo(miPersonaje, { sombras: true });
@@ -494,14 +494,14 @@ function enviarLote() {
 setInterval(enviarLote, 200);
 
 // ------------------------------------------------------------------ servidor: posición cada ~300 ms
-async function moverServidor(forzar = false, reaparecio = false) {
+async function moverServidor(forzar = false) {
   if (movimientoEnCurso && !forzar) return null;
   // Las interacciones esperan la posición en curso y después mandan la más reciente.
   while (movimientoEnCurso) await movimientoEnCurso;
   ultimoMover = performance.now();
   const a = manejo?.a;
   const envio = enviar({
-    t: 'mover', seq: ++seq, p: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, reaparecio },
+    t: 'mover', seq: ++seq, p: { x: p.x, y: p.y, z: p.z, yaw: p.yaw },
     auto: a ? { x: a.x, z: a.z, yaw: a.yaw, speed: a.speed } : undefined,
   });
   movimientoEnCurso = envio;
@@ -620,7 +620,8 @@ club.evento = (ev) => { try { evento(ev); } catch (err) { console.error(err); } 
 
 function volarYo(vx, vy, vz) { p.volando = { vx, vy, vz }; p.enSuelo = false; poner('vuela'); }
 function morirme() {
-  p.vivo = false; muertoDesde = performance.now(); clic = false; apunta = false;
+  p.vivo = false; muertoDesde = performance.now(); soltarControles(); hud.abrirMapa(false);
+  if (chat) abrirChat(false);
   if (manejo) { manejo = null; yoCuerpo.pose.auto = null; }
   poner(Math.random() < .5 ? 'muerto' : 'muerto2');
   cartelMuerte(true);
@@ -628,14 +629,27 @@ function morirme() {
   setTimeout(() => { if (!p.vivo) { document.exitPointerLock?.(); paneles.muerte(muertePierde, reaparecer); } }, 2300);
 }
 async function reaparecer() {
-  const r = await enviar({ t: 'reaparecer' });
-  if (!r || r.error) return;
-  const pos = e.poses?.[YO];
-  if (pos) { p.x = pos.x; p.z = pos.z; p.y = alturaSuelo(p.x, p.z); }
-  revivir();
-  moverServidor(true, true);
+  if (reapareciendo) return;
+  reapareciendo = true;
+  try {
+    const r = await enviar({ t: 'reaparecer' });
+    if (!r || r.error) return;
+    if (!p.vivo) revivir();
+    moverServidor(true);
+  } finally { reapareciendo = false; }
 }
-function revivir() { p.vivo = true; p.volando = null; p.vy = 0; poner('levanta'); cartelMuerte(false); if (paneles.actual === 'muerte') paneles.cerrar(); }
+function revivir() {
+  const pos = e.poses?.[YO];
+  if (pos) {
+    p.x = pos.x; p.z = pos.z; p.y = alturaSuelo(pos.x, pos.z); p.yaw = pos.yaw;
+    camYaw = p.yaw;
+  }
+  p.vivo = true; p.volando = null;
+  p.vx = p.vz = p.vy = p.aire = 0;
+  p.enSuelo = true;
+  poner('levanta'); cartelMuerte(false);
+  if (paneles.actual === 'muerte') paneles.cerrar();
+}
 // el cartel al morir: la pantalla pasa a blanco y negro, la cámara se acerca y cruza una franja con "wasted"
 function cartelMuerte(si) {
   document.body.classList.toggle('muriendo', si);
@@ -1084,7 +1098,7 @@ function cuadro() {
       const r2 = (v) => Math.round(v * 100) / 100;
       red.enviar([r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), p.anim, arma, ap ? 1 : 0, ap ? r2(ap.x) : 0, ap ? r2(ap.y) : 0, ap ? r2(ap.z) : 0, a ? a.id : '', a ? r2(a.x) : 0, a ? r2(a.z) : 0, a ? r2(a.yaw) : 0, a ? r2(a.speed) : 0, a ? r2(manejo.y) : 0, p.n].join(','));
     }
-    if (ahoraMs - ultimoMover > (manejo ? 250 : 320)) moverServidor();
+    if (p.vivo && ahoraMs - ultimoMover > (manejo ? 250 : 320)) moverServidor();
     // HUD
     hud.estado({
       plata: e.plata?.[YO] ?? 0, vida: e.vida?.[YO] ?? 100, chaleco: e.chaleco?.[YO] || 0, arma, balas: municion() - (lote.arma === arma ? lote.gastadas : 0),

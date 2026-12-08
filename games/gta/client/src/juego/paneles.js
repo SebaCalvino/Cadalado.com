@@ -132,7 +132,11 @@ export class Paneles {
   // ------------------------------------------------------------------ muerte
   muerte(pierde, alReaparecer) {
     const p = this.mostrar('muerte', `<h2>WASTED</h2><p>${pierde ? `Perdiste ${plata(pierde)} en el hospital.` : 'La ciudad siempre da revancha.'}</p><button class="p-primario" id="p-volver">Volver a la calle</button>`);
-    p.querySelector('#p-volver').onclick = () => { alReaparecer(); };
+    p.querySelector('#p-volver').onclick = async ({ currentTarget }) => {
+      currentTarget.disabled = true;
+      try { await alReaparecer(); }
+      finally { if (currentTarget.isConnected) currentTarget.disabled = false; }
+    };
   }
 
   // ------------------------------------------------------------------ minijuegos

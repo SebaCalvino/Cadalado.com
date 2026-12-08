@@ -256,6 +256,7 @@ export const reglasCiudad = {
     const miAuto = () => Object.values(r.vehiculos).find((v) => v.owner === id);
 
     if (m.t === 'mover') {
+      if (!vivo) return { error: 'Estás fuera de combate.' };
       if (!pose(m.p) || !Number.isSafeInteger(m.seq) || m.seq <= (r.secuencias[id] ?? -1)) return { error: 'Posición inválida.' };
       const prev = r.poses[id], elapsed = prev ? Math.min(5, Math.max(.15, (now - prev.ts) / 1000)) : 5;
       const car = miAuto();
@@ -271,7 +272,7 @@ export const reglasCiudad = {
       if (vivo) return { error: 'Todavía estás en pie.' };
       r.vida[id] = VIDA_MAX; r.chaleco[id] = 0;
       const a = APARECER[Math.floor(Math.random() * APARECER.length)];
-      r.poses[id] = { x: a.x, y: .3, z: a.z, yaw: 0, car: null, ts: now };
+      r.poses[id] = { x: a.x, y: alturaSuelo(a.x, a.z), z: a.z, yaw: 0, car: null, ts: now };
       return { aparecer: a };
     }
     if (!vivo) return { error: 'Estás fuera de combate.' };
