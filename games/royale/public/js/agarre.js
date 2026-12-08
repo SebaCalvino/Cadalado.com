@@ -34,8 +34,12 @@ export function crearAgarre(THREE, persona, soporte) {
 
   function resolver(brazo, objetivo, lado) {
     pos(brazo.hombro, hombro);
-    pos(brazo.codo, codo);
     pos(brazo.mano, mano);
+    if (!brazo.codo) {
+      girar(brazo.hombro, hombro, mano, objetivo);
+      return;
+    }
+    pos(brazo.codo, codo);
     const superior = codo.distanceTo(hombro), inferior = mano.distanceTo(codo);
     if (Math.min(superior, inferior) < .0001) return;
     eje.subVectors(objetivo, hombro);
@@ -72,7 +76,9 @@ export function crearAgarre(THREE, persona, soporte) {
         frente.set(0, 0, -1).applyQuaternion(rotacion);
         derecha.set(1, 0, 0).applyQuaternion(rotacion);
         pos(der.hombro, punto);
-        const largo = punto.distanceTo(pos(der.codo, codo)) + codo.distanceTo(pos(der.mano, mano));
+        const largo = der.codo
+          ? punto.distanceTo(pos(der.codo, codo)) + codo.distanceTo(pos(der.mano, mano))
+          : punto.distanceTo(pos(der.mano, mano));
         // Un alcance relativo funciona con brazos cortos, modelos grandes y la pose agachada.
         punto.addScaledVector(frente, largo * .61)
           .addScaledVector(arriba, largo * (-.29 + elev * .32 - (recargando ? .13 : 0)))
