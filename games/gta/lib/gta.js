@@ -86,7 +86,11 @@ function terminarMision(r, ctx, id, ok, motivo = '') {
   const m = r.mision[id];
   if (!m) return;
   delete r.mision[id];
-  for (const n of r.peatones) if (n.tipo === 'mision' && n.duenio === id && (n.rol === 'pasajero' || n.hp > 0 && !ok)) n.borrar = true;
+  for (const n of r.peatones) {
+    if (n.tipo !== 'mision' || n.duenio !== id) continue;
+    n.borrar = true;
+    n.objetivo = null;
+  }
   const def = MISIONES[m.id];
   let pago = 0;
   if (ok) {
@@ -103,6 +107,10 @@ function terminarMision(r, ctx, id, ok, motivo = '') {
 function pasoMision(r, ctx, id, msg) {
   const m = r.mision[id], p = r.poses[id];
   if (!m || !p) return { error: 'No estás en una misión.' };
+  if (m.hasta && ctx.now >= m.hasta) {
+    terminarMision(r, ctx, id, false, 'Se acabó el tiempo.');
+    return {};
+  }
   const auto = Object.values(r.vehiculos).find((v) => v.owner === id);
   if (m.id === 'delivery' || m.id === 'carrera') {
     if (!auto) return { error: 'Volvé al auto para seguir.' };
@@ -117,7 +125,7 @@ function pasoMision(r, ctx, id, msg) {
     if (auto?.tipo !== 'taxi') return { error: 'Tenés que estar en el taxi.' };
     if (m.fase === 'buscar') {
       const n = r.peatones.find((x) => x.id === m.pasajero);
-      if (!n || d2(n, p) > 10 || Math.abs(auto.speed || 0) > 4) return {};
+      if (!n || n.borrar || n.hp <= 0 || d2(n, p) > 10 || Math.abs(auto.speed || 0) > 4) return {};
       n.borrar = true; m.fase = 'llevar';
       m.destino = puntoTaxi(m.seed + m.viajes * 17, p, 110, 300);
       m.dist = d2(m.destino, p); m.hasta = ctx.now + (m.dist / 8.5 + 22) * 1000; m.puntos = [m.destino];
@@ -144,8 +152,12 @@ function pasoMision(r, ctx, id, msg) {
 function tickMisiones(r, ctx) {
   const now = ctx.now;
   for (const [id, m] of Object.entries(r.mision)) {
-    if (m.hasta && now > m.hasta) { terminarMision(r, ctx, id, m.id === 'taxi' && m.viajes > 0, 'Se acabó el tiempo.'); continue; }
+    if (m.hasta && now >= m.hasta) { terminarMision(r, ctx, id, false, 'Se acabó el tiempo.'); continue; }
     const p = r.poses[id];
+    if (m.id === 'taxi' && m.fase === 'buscar') {
+      const pasajero = r.peatones.find((n) => n.id === m.pasajero && n.hp > 0 && !n.borrar);
+      if (!pasajero) terminarMision(r, ctx, id, false, 'El pasajero se fue.');
+    }
     if (m.id === 'ajuste') {
       const b = r.peatones.find((n) => n.id === m.blanco);
       if (!b || b.hp <= 0) { terminarMision(r, ctx, id, true); continue; }
