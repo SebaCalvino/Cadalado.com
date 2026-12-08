@@ -91,7 +91,16 @@ export class Isla3D {
     m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
   }
   clear(group) {
-    group.traverse((o) => { if (o.isMesh || o.isPoints || o.isLineSegments) { if (!o.geometry?.userData?.compartida) o.geometry?.dispose(); } });
+    const geometrias = new Set(), materiales = new Set();
+    group.traverse((o) => {
+      if (o.isInstancedMesh) o.dispose();
+      if (o.geometry && !o.geometry.userData.compartida) geometrias.add(o.geometry);
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (m && !m.userData.compartida) materiales.add(m);
+      }
+    });
+    for (const g of geometrias) g.dispose();
+    for (const m of materiales) m.dispose();
     group.clear();
   }
   // Una tanda de piezas iguales (InstancedMesh). lista: [{x,y,z,sx,sy,sz,ry,rx,color}]
@@ -113,7 +122,16 @@ export class Isla3D {
 
   // ---------------------------------------------------------------- armar la isla (una vez por mapa)
   preparar(m) {
-    this.clear(this.world); this.clear(this.botinGrupo); this.loot.clear();
+    this.clear(this.world);
+    this.clear(this.edificios);
+    this.piezasInst = [];
+    this.clear(this.botinGrupo);
+    this.loot.clear();
+    this.yaRotos = new Set();
+    this.claveRaleo = undefined;
+    this.cortada = -1;
+    for (const e of this.effects) { e.m.removeFromParent(); e.m.material.dispose(); }
+    this.effects = [];
     for (const p of this.people.values()) this.liberarPersona(p);
     this.people.clear();
     this.mundo = m;
@@ -369,7 +387,13 @@ export class Isla3D {
     setTimeout(() => this.golpe(p.x, p.y, color), 220);
   }
   soltarAgarrado(id) { const g = this.loot.get(id); if (g) delete g.userData.agarrado; }
-  quitarBotin(id) { const g = this.loot.get(id); if (g) { this.botinGrupo.remove(g); this.loot.delete(id); } }
+  quitarBotin(id) {
+    const g = this.loot.get(id);
+    if (!g) return;
+    this.clear(g);
+    g.removeFromParent();
+    this.loot.delete(id);
+  }
   // Lo que se rompió con el pico (árboles, rocas, autos o paredes)
   actualizarFuentes(m) {
     const rotos = new Set(m.obstaculos.filter((o) => o.roto).map((o) => o.id));
@@ -609,6 +633,7 @@ export class Isla3D {
     a.raiz.removeFromParent();
     a.sombraAire.removeFromParent();
     a.sombraAire.material.dispose();
+    this.clear(a.paracaidas);
     a.flash.geometry.dispose();
     a.flash.material.dispose();
     a.anillo.geometry.dispose();
@@ -828,6 +853,12 @@ export class Isla3D {
   dispose() {
     for (const a of this.people.values()) this.liberarPersona(a);
     this.people.clear();
+    this.clear(this.scene);
+    this.loot.clear();
+    this.texTormenta.dispose();
+    for (const t of Object.values(this.texPiezas || {})) t.dispose();
+    for (const g of [this.geoPart, this.geoSombra, this.geoTraza, this.geoChispa, this.geoHumo]) g?.dispose();
+    this.sun.shadow.dispose();
     this.renderer.dispose();
   }
 }
