@@ -240,9 +240,14 @@ function abrirSala(code) {
     if (libre && dp < 34 && performance.now() > avisoSala) { avisoSala = performance.now() + 2600; aviso('Tocá E para tomar EL CATALIZADOR DE WOPS'); }
     if (libre && dp < 34 && quiereAgarrar && !tomandoCat) {
       tomandoCat = true;
+      const jugador = yo;
       sala.enviar({ t: 'catalizador' }).then((r) => {
+        if (sala.cerrada || jugador !== yo) return;
         tomandoCat = false;
-        if (!r || r.error) { cat.marcarTomada(); return aviso(r?.error || 'No se pudo. Probá de nuevo.', true); }
+        if (!r || r.error) {
+          if (est.catalizador && est.catalizador !== yoId()) cat.marcarTomada();
+          return aviso(r?.error || 'No se pudo. Probá de nuevo.', true);
+        }
         // ¡es tuya!
         cat.estallidoSala(); cat.marcarTomada(); cartelCatalizador(); sonidoCat('agarrar');
         yo.recoger('catalizador', { id: 'catalizador-' + yoId(), rareza: 'legendaria' });
@@ -740,23 +745,35 @@ function abrirSala(code) {
   let soltando = null;
   let cofreActual = null;
   const ABRIR_COFRE_MS = 1500;
-  // Al completarse la barra el cofre se abre en el acto (en tu pantalla); el aviso al servidor se reintenta
-  // solo hasta que lo confirma (antes, si la respuesta tardaba, quedaba "Abriendo el cofre…" para siempre).
-  const cofresPorConfirmar = new Map(); // id → último envío
+  // La tapa y el contenido cambian juntos cuando la sala confirma la apertura.
+  const cofresPorConfirmar = new Map();
   function abrirCofreYa(a) {
-    a.enviado = true;
-    if (!abiertos.has(a.id)) { abiertos.add(a.id); aviso('¡Abriste un cofre!'); }
-    if (cofreActual === a) cofreActual = null;
-    cofresPorConfirmar.set(a.id, 0);
+    cofreActual = null;
+    cofresPorConfirmar.set(a.id, { ultimo: -Infinity, intentos: 0, enviando: false });
   }
   function confirmarCofres(ms) {
-    for (const [id, ultimo] of cofresPorConfirmar) {
-      if (est?.abiertos?.includes(id) || fase !== 'partida') { cofresPorConfirmar.delete(id); continue; }
-      if (ms - ultimo < 1500) continue;
-      cofresPorConfirmar.set(id, ms);
+    for (const [id, pedido] of cofresPorConfirmar) {
+      if (abiertos.has(id) || fase !== 'partida' || !yo?.vivo) {
+        cofresPorConfirmar.delete(id);
+        continue;
+      }
+      if (pedido.enviando || ms - pedido.ultimo < 1000) continue;
+      if (pedido.intentos >= 3) {
+        cofresPorConfirmar.delete(id);
+        aviso('El cofre no respondió. Volvé a pulsar E.', true);
+        continue;
+      }
+      pedido.ultimo = ms;
+      pedido.intentos++;
+      pedido.enviando = true;
       sala.enviar({ t: 'abrirCofre', id }).then((r) => {
-        if (!r) return; // sin respuesta: se reintenta en el próximo turno
-        if (!r.error || /no está disponible/.test(r.error)) cofresPorConfirmar.delete(id);
+        if (sala.cerrada || cofresPorConfirmar.get(id) !== pedido) return;
+        pedido.enviando = false;
+        if (!r) return;
+        cofresPorConfirmar.delete(id);
+        if (r.error) { aviso(r.error, true); return; }
+        abiertos.add(id);
+        aviso('¡Abriste un cofre!');
       });
     }
   }
@@ -775,6 +792,7 @@ function abrirSala(code) {
     if (e.code === 'Tab') { if (e.repeat) return e.preventDefault(); inventarioAbierto = !inventarioAbierto; invElegido = -1; teclas.clear(); if (inventarioAbierto) liberar(); else capturar(); return e.preventDefault(); }
     if (e.code === 'Escape' && mapa.abierto) { mapa.cerrar(); e.stopImmediatePropagation(); return; }
     if (inventarioAbierto) {
+      if (/^Digit[1-5]$/.test(e.code) && !e.repeat) { yo?.cambiar(Number(e.code.slice(-1)) - 1); picoActivo = false; }
       if (e.code === 'Escape') {
         inventarioAbierto = false;
         invElegido = -1;
@@ -818,9 +836,10 @@ function abrirSala(code) {
       const r = await sala.enviar({ t: 'soltar', b });
       if (sala.cerrada || jugador !== yo || !r || r.error) return;
       agregarBotin(b);
-      if (jugador.slots[slot] === item) {
-        jugador.slots[slot] = null;
-        if (jugador.actual === slot) { jugador.usando = null; jugador.recargando = 0; }
+      const origen = jugador.slots.indexOf(item);
+      if (origen >= 0) {
+        jugador.slots[origen] = null;
+        if (jugador.actual === origen) { jugador.usando = null; jugador.recargando = 0; }
       }
       red.actual?.todos({ k: 'drop', b, n: Math.random() });
     } finally {
@@ -1052,7 +1071,7 @@ function abrirSala(code) {
     const obra = `<button class="ranura obra ${tipoPieza === 'pared' ? 'on' : ''}" data-pieza="pared"><i>${ICONOS.pared}</i><small>F</small><span>Pared</span></button><button class="ranura obra ${tipoPieza === 'escalera' ? 'on' : ''}" data-pieza="escalera"><i>${ICONOS.escalera}</i><small>F</small><span>Escalera</span></button><span class="ranura-sep"></span>` +
       ['madera', 'piedra', 'metal'].map((k, i) => `<button class="ranura mat m-${k} ${materialPieza === k ? 'on' : ''} ${(mats[k] || 0) < COSTO_PIEZA ? 'falta' : ''}" data-material="${k}"><i>${ICONOS[k]}</i><small>${i + 1}</small><span>${mats[k] || 0}</span></button>`).join('');
     poner('[data-slots]', modoConstruccion ? obra : slots);
-    if (inventarioAbierto) poner('[data-inventario-panel]', `<div class="bs-inv-caja"><header><div><small>Battle Shmitz · mochila</small><h2>Tu inventario</h2></div><button data-cerrar-inv aria-label="Cerrar inventario">×</button></header><div class="bs-inv-grid">${yo.slots.map((s, i) => `<button data-inv-slot="${i}" class="bs-inv-item ${s?.tipo === 'catalizador' ? 'wops' : ''} ${i === yo.actual ? 'activo' : ''} ${i === invElegido ? 'mover' : ''}" style="--r:${RAREZAS[s?.rareza || OBJETOS[s?.tipo]?.rareza || 'comun'].color}"><small>CASILLERO ${i + 1}</small><i>${s ? imagenItem(s.tipo) : ''}</i><b>${esc(s ? nombreItem(s.tipo) : 'Libre')}</b><span>${s ? OBJETOS[s.tipo] ? `×${s.cantidad}` : s.tipo === 'catalizador' ? 'Balas infinitas · Única' : `${s.bala} balas · ${RAREZAS[s.rareza || 'comun'].nombre}` : '—'}</span></button>`).join('')}</div><footer><div><b>Materiales</b>${['madera','piedra','metal'].map(k => `<span>${ICONOS[k]} ${yo.materiales?.[k] || 0}</span>`).join('')}</div><div><b>Munición</b>${Object.entries(yo.municion).map(([k,n]) => `<span>${esc(k)} ${n}</span>`).join('')}</div></footer><p>${invElegido >= 0 ? '<b>Ahora tocá el casillero donde lo querés poner</b> (o el mismo para equiparlo)' : 'Tocá un casillero y después otro para cambiarlos de lugar, o arrastralo'} · <kbd>1–5</kbd> equipar · <kbd>F</kbd> usar · <kbd>Tab</kbd> cerrar</p></div>`);
+    if (inventarioAbierto) poner('[data-inventario-panel]', `<div class="bs-inv-caja"><header><div><small>Battle Shmitz · mochila</small><h2>Tu inventario</h2></div><button data-cerrar-inv aria-label="Cerrar inventario">×</button></header><div class="bs-inv-grid">${yo.slots.map((s, i) => `<button data-inv-slot="${i}" class="bs-inv-item ${s?.tipo === 'catalizador' ? 'wops' : ''} ${i === yo.actual ? 'activo' : ''} ${i === invElegido ? 'mover' : ''}" style="--r:${RAREZAS[s?.rareza || OBJETOS[s?.tipo]?.rareza || 'comun'].color}"><small>CASILLERO ${i + 1}</small><i>${s ? imagenItem(s.tipo) : ''}</i><b>${esc(s ? nombreItem(s.tipo) : 'Libre')}</b><span>${s ? OBJETOS[s.tipo] ? `×${s.cantidad}` : s.tipo === 'catalizador' ? 'Balas infinitas · Única' : `${s.bala} balas · ${RAREZAS[s.rareza || 'comun'].nombre}` : '—'}</span></button>`).join('')}</div><footer><div><b>Materiales</b>${['madera','piedra','metal'].map(k => `<span>${ICONOS[k]} ${yo.materiales?.[k] || 0}</span>`).join('')}</div><div><b>Munición</b>${Object.entries(yo.municion).map(([k,n]) => `<span>${esc(k)} ${n}</span>`).join('')}</div></footer><p>${invElegido >= 0 ? '<b>Ahora tocá el casillero donde lo querés poner</b> (o el mismo para equiparlo)' : 'Tocá un casillero y después otro para cambiarlos de lugar, o arrastralo'} · <kbd>1–5</kbd> equipar · <kbd>Tab</kbd> cerrar</p></div>`);
     const nombreArma = picoActivo ? 'Pico' : modoConstruccion ? `Construir ${tipoPieza}` : d ? `${d.nombre}` : OBJETOS[yo.arma.tipo]?.nombre || 'Mano vacía';
     poner('[data-arma-n]', `${esc(nombreArma)}${d && !picoActivo && !modoConstruccion ? yo.arma.tipo === 'catalizador' ? ' <em class="wops-txt">Única</em>' : ` <em style="color:${RAREZAS[yo.arma.rareza || 'comun'].color}">${RAREZAS[yo.arma.rareza || 'comun'].nombre}</em>` : ''}`);
     poner('[data-arma-balas]', d && !picoActivo && !modoConstruccion ? (yo.recargando > 0 ? '<b class="recarga">Recargando…</b>' : `<b>${yo.arma.bala}</b><small>${d.municion === 'wops' ? '∞' : yo.municion[d.municion] || 0}</small>`) : OBJETOS[yo.arma.tipo] ? `<b>×${yo.arma.cantidad}</b><small>F usar</small>` : '');
@@ -1259,19 +1278,18 @@ function abrirSala(code) {
           red.actual?.todos({ k: 'agarre', id: b.id, n: Math.random() });
           sala.enviar({ t: 'agarrar', id: b.id }).then((r) => { if (r?.error) { tomados.delete(b.id); if (c) yo.municion[c.municion] = Math.max(0, yo.municion[c.municion] - c.cantidad); } });
         }
-        const cercaCofre = mundo.botin.find((b) => b.tipo === 'cofre' && !abiertos.has(b.id) && Math.hypot(b.x - yo.x, b.y - yo.y) < 22);
+        const cercaCofre = mundo.botin.find((b) => b.tipo === 'cofre' && !abiertos.has(b.id) && !cofresPorConfirmar.has(b.id) && Math.hypot(b.x - yo.x, b.y - yo.y) < 22);
         // Cofres: tocás E una vez y arranca la barra; al llenarse se abre solo (mantengas E o no).
         // Si te alejás, se corta. Si el servidor no contesta bien, reintenta un par de veces y no se queda trabado.
         if (cercaCofre && !cofreActual && (pedirAgarrar || teclas.has('KeyE') || tactilE)) {
-          cofreActual = { id: cercaCofre.id, desde: ms, enviado: false, intentos: 0 };
-          sala.enviar({ t: 'iniciarCofre', id: cercaCofre.id });
+          cofreActual = { id: cercaCofre.id, desde: ms };
         }
         if (cofreActual) {
           const c = mundo.botin.find((b) => b.id === cofreActual.id);
           if (!c || abiertos.has(c.id) || Math.hypot(c.x - yo.x, c.y - yo.y) > 45) cofreActual = null;
-          else if (ms - cofreActual.desde >= ABRIR_COFRE_MS && !cofreActual.enviado) abrirCofreYa(cofreActual);
+          else if (ms - cofreActual.desde >= ABRIR_COFRE_MS) abrirCofreYa(cofreActual);
         }
-        confirmarCofres(ms);
+
         // Los objetos de inventario se agarran con E (el más cercano). Si estás lleno, cambia el de la mano.
         // Mantener E junta solo lo que entra sin cambiar nada; cambiar el arma de la mano pide apretar E de nuevo.
         // Lo que acabás de soltar no se vuelve a agarrar enseguida (antes iba y venía y te cambiaba el arma).
@@ -1305,6 +1323,8 @@ function abrirSala(code) {
       // si el aviso de mi muerte se perdió, se manda de nuevo (si no, la partida no termina nunca)
       if (yo.vivo === false && reportado && fase === 'partida' && vivosIds.has(yoId()) && ms - (reenvio.yo || 0) > 2500) { reenvio.yo = ms; sala.enviar({ t: 'muerte', victima: yoId(), por: muertePor || 'zona' }); }
     }
+
+    confirmarCofres(ms);
 
     // bots: el anfitrión los mueve; el resto los ve por la red
     const anfitrion = soyAnfitrion() && (fase === 'partida' || fase === 'cuenta');
@@ -1600,7 +1620,7 @@ function abrirSala(code) {
       if ((lugar?.id || null) !== ultimoLugar) { ultimoLugar = lugar?.id || null; if (lugar) anunciarLugar(lugar); }
     }
     // pista de la acción (abajo, al centro)
-    const cercaCofre = yo?.vivo && mundo.botin.find((b) => b.tipo === 'cofre' && !abiertos.has(b.id) && Math.hypot(b.x - yo.x, b.y - yo.y) < 22);
+    const cercaCofre = yo?.vivo && mundo.botin.find((b) => b.tipo === 'cofre' && !abiertos.has(b.id) && !cofresPorConfirmar.has(b.id) && Math.hypot(b.x - yo.x, b.y - yo.y) < 22);
     const pista = !yo?.vivo || fase !== 'partida' ? '' : yo.enColectivo ? '' : yo.altura > 0 ? (yo.paracaidas ? 'Dirigí el planeador con <kbd>W A S D</kbd>' : '<kbd>Espacio</kbd> abrí el planeador') : cercaCofre ? (cofreActual ? 'Abriendo el cofre…' : `<kbd>E</kbd> Pulsá para abrir el cofre`) : '';
     poner('[data-pista]', pista); ver('[data-pista]', !!pista);
     pintarHud(t, z, ms, colectivo);
