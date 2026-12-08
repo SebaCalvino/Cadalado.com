@@ -37,7 +37,7 @@ export function iniciarCarga() {
       <p id="boot-msg" role="status">Preparando la ciudad…</p>
       <div id="boot-bar"><div id="boot-fill"></div></div>
     </div>`;
-  inicio = performance.now(); i = 0;
+  inicio = performance.now(); i = 0; ultimo = 0;
   clearInterval(timer);
   timer = setInterval(() => {
     i++;
@@ -68,4 +68,20 @@ export async function terminarCarga() {
   const boot = document.querySelector('#boot');
   boot.classList.add('done');
   setTimeout(() => { boot.style.display = 'none'; boot.innerHTML = ''; }, 650);
+}
+
+export function fallarCarga() {
+  clearInterval(timer);
+  const boot = document.querySelector('#boot');
+  const mensaje = boot.querySelector('#boot-msg');
+  if (!mensaje || mensaje.querySelector('a')) return;
+  if (!mensaje.textContent.startsWith('Tu navegador')) mensaje.textContent = 'No se pudo cargar la ciudad. ';
+  const volver = document.createElement('a');
+  volver.href = location.href;
+  volver.textContent = 'Reintentar';
+  const menu = document.createElement('a');
+  menu.href = '/gta/';
+  menu.textContent = 'Volver a la entrada';
+  mensaje.append(' ', volver, ' · ', menu);
+  boot.querySelector('#boot-bar')?.remove();
 }
