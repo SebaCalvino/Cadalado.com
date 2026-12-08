@@ -92,16 +92,16 @@ club.error = (m) => { hud.aviso(m); sonar.error(); };
 const p = { x: 0, y: .3, z: 22, yaw: Math.PI, vy: 0, enSuelo: true, aire: 0, vivo: true, vx: 0, vz: 0, volando: null, anim: 'quieto', n: 0 };
 {
   const guardada = e.poses?.[YO];
-  const a = guardada && Math.abs(guardada.x) < LIMITE ? guardada : APARECER[Math.floor(Math.random() * APARECER.length)];
+  const a = guardada && libre(guardada.x, guardada.z, .4, guardada.y) ? guardada : APARECER[Math.floor(Math.random() * APARECER.length)];
   p.x = a.x; p.z = a.z; p.y = alturaSuelo(p.x, p.z);
-  if (guardada?.car != null) enviar({ t: 'soltar' });
+  if (Number.isFinite(a.yaw)) p.yaw = a.yaw;
 }
 let camYaw = p.yaw, camPitch = .25, camLejos = false, camGolpe = 0;
 let arma = 'punos', apunta = false, clic = false, ataqueHasta = 0, combo = 0, ultimoTiro = 0, chat = false, bailando = false, mareo = 0;
 let manejo = null, autoOcupado = false, bajeEn = 0;
 const teclas = new Set();
 const lote = { arma: null, gastadas: 0, golpes: [] };
-let seq = Date.now(), enviando = false, ultimoMover = 0, vidaAntes = e.vida?.[YO] ?? 100, muertoDesde = 0, muertePierde = 0;
+let seq = Date.now(), movimientoEnCurso = null, ultimoMover = 0, vidaAntes = e.vida?.[YO] ?? 100, muertoDesde = 0, muertePierde = 0;
 
 // mi cuerpo
 let miPersonaje = identidad(YO), yoCuerpo = new Cuerpo(miPersonaje, { sombras: true });
@@ -469,12 +469,18 @@ setInterval(enviarLote, 200);
 
 // ------------------------------------------------------------------ servidor: posición cada ~300 ms
 async function moverServidor(forzar = false, reaparecio = false) {
-  if (enviando && !forzar) return;
-  enviando = true; ultimoMover = performance.now();
-  try {
-    const a = manejo?.a;
-    await enviar({ t: 'mover', seq: ++seq, p: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, reaparecio }, auto: a ? { x: a.x, z: a.z, yaw: a.yaw, speed: a.speed } : undefined });
-  } finally { enviando = false; }
+  if (movimientoEnCurso && !forzar) return null;
+  // Las interacciones esperan la posición en curso y después mandan la más reciente.
+  while (movimientoEnCurso) await movimientoEnCurso;
+  ultimoMover = performance.now();
+  const a = manejo?.a;
+  const envio = enviar({
+    t: 'mover', seq: ++seq, p: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, reaparecio },
+    auto: a ? { x: a.x, z: a.z, yaw: a.yaw, speed: a.speed } : undefined,
+  });
+  movimientoEnCurso = envio;
+  try { return await envio; }
+  finally { if (movimientoEnCurso === envio) movimientoEnCurso = null; }
 }
 
 // ------------------------------------------------------------------ estado del servidor
