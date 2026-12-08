@@ -6,7 +6,7 @@ import { NPCS, SECRETOS } from '/comun/npcs.js';
 import { RETIRADOS } from '/comun/npcs-retirados.js';
 import { Red } from '/comun/red.js';
 import { HISTORICOS } from '../../../lib/elenco-historico.js';
-import { AUTOS, TIENDAS, DADORES, FICHAS, APARECER, LIMITE, alturaSuelo, mover, libre, distanciaRayo } from '../../../lib/mapa.js';
+import { AUTOS, TIENDAS, DADORES, FICHAS, APARECER, alturaSuelo, mover, libre, distanciaRayo } from '../../../lib/mapa.js';
 import { ARMAS, ORDEN_ARMAS } from '../../../lib/armas.js';
 import { MISIONES, ZONA_PELEA, TALLER } from '../../../lib/misiones.js';
 import { progreso, terminarCarga } from '../carga.js';
@@ -92,16 +92,16 @@ club.error = (m) => { hud.aviso(m); sonar.error(); };
 const p = { x: 0, y: .3, z: 22, yaw: Math.PI, vy: 0, enSuelo: true, aire: 0, vivo: true, vx: 0, vz: 0, volando: null, anim: 'quieto', n: 0 };
 {
   const guardada = e.poses?.[YO];
-  const a = guardada && Math.abs(guardada.x) < LIMITE ? guardada : APARECER[Math.floor(Math.random() * APARECER.length)];
+  const a = guardada && libre(guardada.x, guardada.z, .4, guardada.y) ? guardada : APARECER[Math.floor(Math.random() * APARECER.length)];
   p.x = a.x; p.z = a.z; p.y = alturaSuelo(p.x, p.z);
-  if (guardada?.car != null) enviar({ t: 'soltar' });
+  if (Number.isFinite(a.yaw)) p.yaw = a.yaw;
 }
 let camYaw = p.yaw, camPitch = .25, camLejos = false, camGolpe = 0;
 let arma = 'punos', apunta = false, clic = false, ataqueHasta = 0, combo = 0, ultimoTiro = 0, chat = false, bailando = false, mareo = 0;
 let manejo = null, autoOcupado = false, bajeEn = 0;
 const teclas = new Set();
 const lote = { arma: null, gastadas: 0, golpes: [] };
-let seq = Date.now(), enviando = false, ultimoMover = 0, vidaAntes = e.vida?.[YO] ?? 100, muertoDesde = 0, muertePierde = 0;
+let seq = Date.now(), movimientoEnCurso = null, ultimoMover = 0, reapareciendo = false, vidaAntes = e.vida?.[YO] ?? 100, muertoDesde = 0, muertePierde = 0;
 
 // mi cuerpo
 let miPersonaje = identidad(YO), yoCuerpo = new Cuerpo(miPersonaje, { sombras: true });
@@ -199,7 +199,12 @@ addEventListener('resize', aplicarGraficos);
 aplicarGraficos();
 
 // ------------------------------------------------------------------ controles
-const enJuego = () => !paneles.abierto() && !chat && !hud.mapaAbierto;
+const enJuego = () => !paneles.abierto() && !chat && !hud.mapaAbierto && !document.hidden;
+function soltarControles() {
+  teclas.clear();
+  clic = false;
+  apunta = false;
+}
 const capturar = () => { if (enJuego() && document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {}); };
 canvas.addEventListener('click', () => { iniciarAudio(); capturar(); });
 canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
@@ -223,18 +228,20 @@ addEventListener('mousemove', (ev) => {
   arrastre = true;
 });
 addEventListener('wheel', (ev) => { if (!enJuego() || manejo) return; cambiarArma(ev.deltaY > 0 ? 1 : -1); }, { passive: true });
-addEventListener('blur', () => { teclas.clear(); clic = false; apunta = false; });
-document.addEventListener('pointerlockchange', () => { ignorarMouse = 2; if (!document.pointerLockElement) { clic = false; } });
+addEventListener('blur', soltarControles);
+document.addEventListener('visibilitychange', () => { if (document.hidden) soltarControles(); });
+document.addEventListener('pointerlockchange', () => { ignorarMouse = 2; if (!document.pointerLockElement) soltarControles(); });
 
-function misArmas() { const inv = e.armas?.[YO] || { punos: 1 }; return ORDEN_ARMAS.filter((k) => inv[k] > 0 || k === 'punos'); }
+function misArmas() { const inv = e.armas?.[YO] || { punos: 1 }; return ORDEN_ARMAS.filter((k) => k === 'punos' || (Object.hasOwn(inv, k) && (ARMAS[k].tipo !== 'lanzar' || inv[k] > 0))); }
 function cambiarArma(dir) { const l = misArmas(); arma = l[(l.indexOf(arma) + dir + l.length) % l.length]; sonar.clic(); }
 
 addEventListener('keydown', (ev) => {
   iniciarAudio();
+  if (ev.repeat && ['Escape', 'KeyM', 'KeyT'].includes(ev.code)) return;
   if (chat) { if (ev.code === 'Escape') { ev.preventDefault(); abrirChat(false); } return; }
   if (paneles.abierto()) { if (ev.code === 'Escape' && paneles.actual !== 'muerte') { ev.preventDefault(); paneles.cerrar(); } return; }
-  if (ev.code === 'Escape') { ev.preventDefault(); if (hud.mapaAbierto) return hud.abrirMapa(false); paneles.pausa(); document.exitPointerLock?.(); return; }
-  if (ev.code === 'KeyM') { hud.abrirMapa(!hud.mapaAbierto); return; }
+  if (ev.code === 'Escape') { ev.preventDefault(); soltarControles(); if (hud.mapaAbierto) return hud.abrirMapa(false); paneles.pausa(); document.exitPointerLock?.(); return; }
+  if (ev.code === 'KeyM') { soltarControles(); if (!hud.mapaAbierto) document.exitPointerLock?.(); hud.abrirMapa(!hud.mapaAbierto); return; }
   if (hud.mapaAbierto) return;
   if (ev.code === 'KeyT') { ev.preventDefault(); abrirChat(true); return; }
   if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(ev.code)) ev.preventDefault();
@@ -252,7 +259,7 @@ addEventListener('keydown', (ev) => {
 addEventListener('keyup', (ev) => teclas.delete(ev.code));
 function abrirChat(si) {
   chat = si; const f = document.querySelector('#g-chat'), inp = f.querySelector('input');
-  f.hidden = !si; teclas.clear(); clic = false;
+  f.hidden = !si; soltarControles();
   if (si) { document.exitPointerLock?.(); inp.focus(); } else inp.blur();
 }
 document.querySelector('#g-chat').onsubmit = (ev) => { ev.preventDefault(); const inp = ev.target.querySelector('input'); if (inp.value.trim()) enviar({ t: 'chat', texto: inp.value }); inp.value = ''; abrirChat(false); };
@@ -268,22 +275,41 @@ async function autoEntrarSalir() {
   try {
     if (manejo) {
       if (Math.abs(manejo.a.speed) > 14) return hud.aviso('Frená un poco para bajarte.');
-      const a = manejo.a, s = tipoDe(a.tipo);
-      const lx = a.x - Math.cos(a.yaw) * (s.w / 2 + .9), lz = a.z + Math.sin(a.yaw) * (s.w / 2 + .9);
-      const sale = libre(lx, lz, .4) ? { x: lx, z: lz } : { x: a.x + Math.cos(a.yaw) * (s.w / 2 + .9), z: a.z - Math.sin(a.yaw) * (s.w / 2 + .9) };
-      p.x = sale.x; p.z = sale.z; p.y = alturaSuelo(p.x, p.z); p.yaw = a.yaw;
-      const id = a.id; manejo = null; bajeEn = performance.now(); yoCuerpo.pose.auto = null; poner('quieto');
-      const au = autos.get(id); if (au) { au.x = a.x; au.z = a.z; au.yaw = a.yaw; au.speed = 0; au.local = performance.now(); }
-      await moverServidor(true); await enviar({ t: 'soltar' });
+      const actual = manejo, a = actual.a, s = tipoDe(a.tipo);
+      const lateral = s.w / 2 + .9, longitudinal = s.l / 2 + .9;
+      const dx = Math.cos(a.yaw), dz = -Math.sin(a.yaw);
+      const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
+      const opciones = [
+        [a.x - dx * lateral, a.z - dz * lateral],
+        [a.x + dx * lateral, a.z + dz * lateral],
+        [a.x - fx * longitudinal, a.z - fz * longitudinal],
+        [a.x + fx * longitudinal, a.z + fz * longitudinal],
+      ];
+      const salida = opciones.find(([x, z]) => libre(x, z, .45));
+      if (!salida || actual.aire) return hud.aviso('Buscá un lugar libre para bajar.');
+      const mov = await moverServidor(true);
+      if (!mov || mov.error || manejo !== actual || !p.vivo) return;
+      const r = await enviar({ t: 'soltar' });
+      if (!r || r.error || manejo !== actual || !p.vivo) return;
+      [p.x, p.z] = salida;
+      p.y = alturaSuelo(p.x, p.z);
+      p.yaw = a.yaw;
+      p.vx = p.vz = p.vy = 0;
+      p.enSuelo = true;
+      manejo = null; bajeEn = performance.now(); yoCuerpo.pose.auto = null; poner('quieto');
+      const au = autos.get(a.id);
+      if (au) { au.x = a.x; au.z = a.z; au.yaw = a.yaw; au.speed = 0; au.local = performance.now(); }
+      await moverServidor(true);
       return;
     }
     // el auto de la sala más cercano
     let mejor = null, dm = 5.2;
     for (const [id, a] of autos) { const d = d2(a, p); if (d < dm && !a.datos.roto && (!a.datos.owner || a.datos.owner === YO)) { dm = d; mejor = id; } }
-    if (mejor != null) { await moverServidor(true); const r = await enviar({ t: 'tomar', id: mejor }); if (r && !r.error) subirA(mejor); return; }
+    if (mejor != null) { const mov = await moverServidor(true); if (!mov || mov.error || !p.vivo) return; const r = await enviar({ t: 'tomar', id: mejor }); if (r && !r.error) subirA(mejor); return; }
     const t = transito.cercano(p, 5.5);
     if (t) {
-      await moverServidor(true);
+      const mov = await moverServidor(true);
+      if (!mov || mov.error || !p.vivo) return;
       const datos = { t: 'robarTransito', tipo: t.tipo, color: t.color, x: t.x, z: t.z, yaw: t.yaw };
       const r = await enviar(datos);
       if (r && !r.error) {
@@ -310,12 +336,16 @@ function subirA(id) {
 // ------------------------------------------------------------------ interacción (E)
 function cercaDeAlgo() {
   for (const t of TIENDAS) { const d = d2(t.puerta, p); if (d < (t.auto ? 9 : 3.2) && (!manejo || t.auto)) return { tienda: t }; }
-  if (!manejo) for (const dd of DADORES) if (d2(dd, p) < 3) return { dador: dd };
+  for (const dd of DADORES) {
+    const requiereAuto = MISIONES[dd.id].requiere;
+    if (manejo && !requiereAuto) continue;
+    if (d2(dd, p) < (manejo ? 6.5 : 3)) return { dador: dd };
+  }
   return null;
 }
 function interactuar() {
   const c = cercaDeAlgo(); if (!c) return;
-  document.exitPointerLock?.(); teclas.clear(); clic = false;
+  document.exitPointerLock?.(); soltarControles();
   if (c.tienda) paneles.tienda(c.tienda);
   if (c.dador) paneles.mision(c.dador, { hecha: e.hechas?.[YO]?.[c.dador.id] || 0, ocupado: !!e.mision?.[YO] });
 }
@@ -464,13 +494,19 @@ function enviarLote() {
 setInterval(enviarLote, 200);
 
 // ------------------------------------------------------------------ servidor: posición cada ~300 ms
-async function moverServidor(forzar = false, reaparecio = false) {
-  if (enviando && !forzar) return;
-  enviando = true; ultimoMover = performance.now();
-  try {
-    const a = manejo?.a;
-    await enviar({ t: 'mover', seq: ++seq, p: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, reaparecio }, auto: a ? { x: a.x, z: a.z, yaw: a.yaw, speed: a.speed } : undefined });
-  } finally { enviando = false; }
+async function moverServidor(forzar = false) {
+  if (movimientoEnCurso && !forzar) return null;
+  // Las interacciones esperan la posición en curso y después mandan la más reciente.
+  while (movimientoEnCurso) await movimientoEnCurso;
+  ultimoMover = performance.now();
+  const a = manejo?.a;
+  const envio = enviar({
+    t: 'mover', seq: ++seq, p: { x: p.x, y: p.y, z: p.z, yaw: p.yaw },
+    auto: a ? { x: a.x, z: a.z, yaw: a.yaw, speed: a.speed } : undefined,
+  });
+  movimientoEnCurso = envio;
+  try { return await envio; }
+  finally { if (movimientoEnCurso === envio) movimientoEnCurso = null; }
 }
 
 // ------------------------------------------------------------------ estado del servidor
@@ -492,7 +528,7 @@ function actualizar(nuevo) {
   // auto: me lo sacaron (explotó, o el servidor me bajó)
   if (manejo) {
     const v = e.vehiculos?.[manejo.a.id];
-    if (v && v.owner !== YO && !autoOcupado) { manejo = null; yoCuerpo.pose.auto = null; if (p.vivo) poner('quieto'); }
+    if ((!v || v.owner !== YO) && !autoOcupado) { manejo = null; yoCuerpo.pose.auto = null; if (p.vivo) poner('quieto'); }
     else if (v) { manejo.a.hp = v.hp; manejo.a.color = v.color; }
   } else if (!autoOcupado && performance.now() - bajeEn > 2500 && p.vivo) {
     const v = Object.values(e.vehiculos || {}).find((x) => x.owner === YO && !x.roto);
@@ -584,7 +620,8 @@ club.evento = (ev) => { try { evento(ev); } catch (err) { console.error(err); } 
 
 function volarYo(vx, vy, vz) { p.volando = { vx, vy, vz }; p.enSuelo = false; poner('vuela'); }
 function morirme() {
-  p.vivo = false; muertoDesde = performance.now(); clic = false; apunta = false;
+  p.vivo = false; muertoDesde = performance.now(); soltarControles(); hud.abrirMapa(false);
+  if (chat) abrirChat(false);
   if (manejo) { manejo = null; yoCuerpo.pose.auto = null; }
   poner(Math.random() < .5 ? 'muerto' : 'muerto2');
   cartelMuerte(true);
@@ -592,14 +629,27 @@ function morirme() {
   setTimeout(() => { if (!p.vivo) { document.exitPointerLock?.(); paneles.muerte(muertePierde, reaparecer); } }, 2300);
 }
 async function reaparecer() {
-  const r = await enviar({ t: 'reaparecer' });
-  if (!r || r.error) return;
-  const pos = e.poses?.[YO];
-  if (pos) { p.x = pos.x; p.z = pos.z; p.y = alturaSuelo(p.x, p.z); }
-  revivir();
-  moverServidor(true, true);
+  if (reapareciendo) return;
+  reapareciendo = true;
+  try {
+    const r = await enviar({ t: 'reaparecer' });
+    if (!r || r.error) return;
+    if (!p.vivo) revivir();
+    moverServidor(true);
+  } finally { reapareciendo = false; }
 }
-function revivir() { p.vivo = true; p.volando = null; p.vy = 0; poner('levanta'); cartelMuerte(false); if (paneles.actual === 'muerte') paneles.cerrar(); }
+function revivir() {
+  const pos = e.poses?.[YO];
+  if (pos) {
+    p.x = pos.x; p.z = pos.z; p.y = alturaSuelo(pos.x, pos.z); p.yaw = pos.yaw;
+    camYaw = p.yaw;
+  }
+  p.vivo = true; p.volando = null;
+  p.vx = p.vz = p.vy = p.aire = 0;
+  p.enSuelo = true;
+  poner('levanta'); cartelMuerte(false);
+  if (paneles.actual === 'muerte') paneles.cerrar();
+}
 // el cartel al morir: la pantalla pasa a blanco y negro, la cámara se acerca y cruza una franja con "wasted"
 function cartelMuerte(si) {
   document.body.classList.toggle('muriendo', si);
@@ -697,7 +747,7 @@ function pasoAPie(dt) {
 const atropellados = new Map();
 function pasoManejo(dt) {
   const a = manejo.a;
-  const inp = enJuego() && p.vivo ? {
+  const inp = enJuego() && p.vivo && !autoOcupado ? {
     acel: teclas.has('KeyW') || teclas.has('ArrowUp'), freno: teclas.has('KeyS') || teclas.has('ArrowDown'),
     giro: (teclas.has('KeyA') || teclas.has('ArrowLeft') ? 1 : 0) - (teclas.has('KeyD') || teclas.has('ArrowRight') ? 1 : 0),
     mano: teclas.has('Space'), nitro: teclas.has('ShiftLeft') || teclas.has('ShiftRight'),
@@ -922,25 +972,47 @@ function revisarMision() {
   const def = MISIONES[m.id];
   const falta = m.hasta ? Math.max(0, Math.ceil((m.hasta - ahora()) / 1000)) : null;
   const reloj = falta != null ? ` · <b class="${falta < 15 ? 'g-apurado' : ''}">${Math.floor(falta / 60)}:${String(falta % 60).padStart(2, '0')}</b>` : '';
-  const txt = {
+  const meta = metasMision()[0];
+  const requiereVehiculo = (def.requiere === 'auto' && !manejo)
+    || (def.requiere === 'taxi' && manejo?.a.tipo !== 'taxi');
+  const txt = requiereVehiculo ? (def.requiere === 'taxi' ? 'Volvé al taxi' : 'Subite a un auto para seguir') : {
     delivery: `Pizzas ${m.paso}/${m.puntos?.length || 3}`, carrera: `Control ${m.paso + 1}/${m.puntos?.length}`,
     taxi: m.fase === 'buscar' ? `Buscá al pasajero · viaje ${m.viajes + 1}/${def.viajes}` : `Llevalo · $${m.ganado}`,
     ajuste: 'Bajá al buchón', robado: manejo?.a.id === m.auto ? 'Llevalo al taller' : 'Robá el auto marcado',
     escape: `Perdé a la policía`, caos: `Caos ${m.cuenta}/${def.meta}`, pelea: m.fase === 'ir' ? 'Andá a la cancha' : `Ronda ${m.ronda}/${def.rondas} · solo piñas`,
   }[m.id] || '';
-  hud.objetivo(`<small>${def.nombre.toUpperCase()}</small><span>${txt}${reloj}</span><kbd>Q</kbd>`);
-  // avisarle al servidor que llegué (él decide)
-  if (performance.now() - ultimoPaso < 700) return;
-  const metas = metasMision(), meta = metas[0];
-  const cerca = meta && d2(meta, p) < (m.id === 'carrera' ? 15 : 9);
-  if (cerca || (m.id === 'robado' && manejo?.a.id === m.auto) || (m.id === 'taxi' && meta && d2(meta, p) < 10)) { ultimoPaso = performance.now(); moverServidor(true).then(() => enviar({ t: 'misionPaso' })); }
+  const distancia = meta && !requiereVehiculo ? ` · ${Math.round(d2(meta, p))} m` : '';
+  hud.objetivo(`<small>${def.nombre.toUpperCase()}</small><span>${txt}${distancia}${reloj}</span><kbd>Q</kbd>`);
+  if (requiereVehiculo || !p.vivo || performance.now() - ultimoPaso < 700) return;
+  const radio = m.id === 'carrera' ? 15 : m.id === 'taxi' ? 10 : 8;
+  const cerca = meta && d2(meta, p) < radio;
+  const mismoAuto = m.id === 'robado' && manejo?.a.id === m.auto;
+  if (cerca || mismoAuto && m.puntos?.[0]?.x !== TALLER().x) {
+    ultimoPaso = performance.now();
+    moverServidor(true).then((r) => {
+      if (r && !r.error && p.vivo && e.mision?.[YO]?.desde === m.desde) enviar({ t: 'misionPaso' });
+    });
+  }
 }
 
 // ------------------------------------------------------------------ fichas
-const recogidas = new Set();
+const fichasEnCurso = new Set();
+const reintentarFicha = new Map();
+async function recogerFicha(f) {
+  fichasEnCurso.add(f.id);
+  try {
+    const mov = await moverServidor(true);
+    if (mov && !mov.error && p.vivo && d2(f, p) <= 3) await enviar({ t: 'recoger', id: f.id });
+  } finally {
+    fichasEnCurso.delete(f.id);
+    if (!(e.fichas?.[YO] || []).includes(f.id)) reintentarFicha.set(f.id, performance.now() + 1000);
+    else reintentarFicha.delete(f.id);
+  }
+}
 function fichasPendientes() { const mias = new Set(e.fichas?.[YO] || []); return FICHAS.filter((f) => !mias.has(f.id)); }
 
 // ------------------------------------------------------------------ loop
+let ultimoMapa = -Infinity;
 let ultimo = performance.now(), cuadros = 0, tFps = performance.now(), fpsVista = null, lentos = 0, ultimaPose = 0;
 const reloj = { t: 0 };
 await terminarCarga();
@@ -995,7 +1067,10 @@ function cuadro() {
     // fichas y billetes
     const pendientes = fichasPendientes();
     recolectables.actualizar(pendientes, e.billetes || [], reloj.t, alturaSuelo);
-    for (const f of pendientes) if (!recogidas.has(f.id) && d2(f, p) < 2.2 && Math.abs(p.y + 1 - (alturaSuelo(f.x, f.z) + 1.1)) < 2) { recogidas.add(f.id); moverServidor(true).then(() => enviar({ t: 'recoger', id: f.id })); }
+    if (p.vivo) for (const f of pendientes) {
+      if (fichasEnCurso.has(f.id) || (reintentarFicha.get(f.id) || 0) > ahoraMs) continue;
+      if (d2(f, p) < 2.2 && Math.abs(p.y - alturaSuelo(f.x, f.z)) < 2) recogerFicha(f);
+    }
     // marcadores: misión, dadores (si no estoy en una) y locales
     const metas = metasMision(), vivos = new Set();
     metas.forEach((m, i) => { fx.marcador('meta' + i, m.x, m.z, m.tipo, m.c || '#ffd21f'); vivos.add('meta' + i); });
@@ -1011,7 +1086,7 @@ function cuadro() {
       let cerca = false; for (const a of autos.values()) if (d2(a, p) < 5.2 && !a.datos.roto && (!a.datos.owner || a.datos.owner === YO)) cerca = true;
       if (cerca) accion = '<kbd>F</kbd> Subir'; else if (transito.cercano(p, 5.5)) accion = '<kbd>F</kbd> Robar el auto';
     }
-    if (manejo && !accion && Math.abs(manejo.a.speed) < 14) accion = '';
+    if (manejo && !accion && Math.abs(manejo.a.speed) < 14) accion = '<kbd>F</kbd> Bajar';
     hud.accion(p.vivo && enJuego() ? accion : '');
     // sirena: patrullero o policía cerca
     let dp = 999; for (const a of patrullas.values()) dp = Math.min(dp, d2(a, p));
@@ -1023,21 +1098,24 @@ function cuadro() {
       const r2 = (v) => Math.round(v * 100) / 100;
       red.enviar([r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), p.anim, arma, ap ? 1 : 0, ap ? r2(ap.x) : 0, ap ? r2(ap.y) : 0, ap ? r2(ap.z) : 0, a ? a.id : '', a ? r2(a.x) : 0, a ? r2(a.z) : 0, a ? r2(a.yaw) : 0, a ? r2(a.speed) : 0, a ? r2(manejo.y) : 0, p.n].join(','));
     }
-    if (ahoraMs - ultimoMover > (manejo ? 250 : 320)) moverServidor();
+    if (p.vivo && ahoraMs - ultimoMover > (manejo ? 250 : 320)) moverServidor();
     // HUD
     hud.estado({
       plata: e.plata?.[YO] ?? 0, vida: e.vida?.[YO] ?? 100, chaleco: e.chaleco?.[YO] || 0, arma, balas: municion() - (lote.arma === arma ? lote.gastadas : 0),
       calor: e.calor?.[YO] || 0, hora: cielito.hora, mira: !manejo && p.vivo && (apunta || ARMAS[arma].tipo === 'bala') && enJuego(),
       auto: manejo ? { speed: manejo.a.speed, nitro: manejo.nitro, hp: manejo.a.hp } : null, fps: g.fps ? fpsVista : null,
     });
-    const puntos = [];
-    for (const x of npcs.values()) if (x.n.e !== 'muerto') puntos.push({ x: x.pos.x, z: x.pos.z, c: x.n.tipo === 'poli' ? '#3c7be0' : x.n.tipo === 'mision' ? '#ff5a5a' : '#ed62a688', r: x.n.tipo === 'civil' ? 1.6 : 2.6 });
-    for (const a of patrullas.values()) puntos.push({ x: a.x, z: a.z, c: '#3c7be0', r: 3.5 });
-    for (const [id, r] of remotos) puntos.push({ x: r.pos.x, z: r.pos.z, c: '#ed62a6', r: 3.5, jugador: true });
-    for (const tt of TIENDAS) puntos.push({ x: tt.puerta.x, z: tt.puerta.z, c: tt.color, letra: { armeria: 'A', farmacia: '+', pizzeria: 'P', taller: 'T', concesionaria: '$', bar: 'B' }[tt.id] });
-    if (!e.mision?.[YO]) for (const dd of DADORES) puntos.push({ x: dd.x, z: dd.z, c: '#ffd21f', r: 3.5 });
-    hud.minimapa({ x: p.x, z: p.z, yaw: manejo ? manejo.a.yaw : p.yaw, auto: !!manejo }, camYaw, puntos, metas);
-    hud.mapaGrande({ x: p.x, z: p.z, yaw: manejo ? manejo.a.yaw : p.yaw }, puntos, metas);
+    if (ahoraMs - ultimoMapa >= 50) {
+      ultimoMapa = ahoraMs;
+      const puntos = [];
+      for (const x of npcs.values()) if (x.n.e !== 'muerto') puntos.push({ x: x.pos.x, z: x.pos.z, c: x.n.tipo === 'poli' ? '#3c7be0' : x.n.tipo === 'mision' ? '#ff5a5a' : '#ed62a688', r: x.n.tipo === 'civil' ? 1.6 : 2.6 });
+      for (const a of patrullas.values()) puntos.push({ x: a.x, z: a.z, c: '#3c7be0', r: 3.5 });
+      for (const [id, r] of remotos) puntos.push({ x: r.pos.x, z: r.pos.z, c: '#ed62a6', r: 3.5, jugador: true });
+      for (const tt of TIENDAS) puntos.push({ x: tt.puerta.x, z: tt.puerta.z, c: tt.color, letra: { armeria: 'A', farmacia: '+', pizzeria: 'P', taller: 'T', concesionaria: '$', bar: 'B' }[tt.id] });
+      if (!e.mision?.[YO]) for (const dd of DADORES) puntos.push({ x: dd.x, z: dd.z, c: '#ffd21f', r: 3.5 });
+      hud.minimapa({ x: p.x, z: p.z, yaw: manejo ? manejo.a.yaw : p.yaw, auto: !!manejo }, camYaw, puntos, metas);
+      hud.mapaGrande({ x: p.x, z: p.z, yaw: manejo ? manejo.a.yaw : p.yaw }, puntos, metas);
+    }
     renderer.render(escena, camara);
   } catch (err) {
     console.error(err);

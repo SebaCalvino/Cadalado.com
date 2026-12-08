@@ -18,8 +18,9 @@ export class Paneles {
     this.actual = null;
   }
   abierto() { return !!this.actual; }
-  cerrar() { if (this.actual === 'mini') this.miniFin?.(true); this.raiz.innerHTML = ''; this.raiz.classList.remove('ver'); const era = this.actual; this.actual = null; this.o.alCerrar?.(era); }
+  cerrar() { this.detenerMini(); this.raiz.innerHTML = ''; this.raiz.classList.remove('ver'); const era = this.actual; this.actual = null; this.o.alCerrar?.(era); }
   mostrar(tipo, html) {
+    this.detenerMini();
     this.actual = tipo; this.raiz.classList.add('ver');
     this.raiz.innerHTML = `<section class="p-panel p-${tipo}" role="dialog" aria-modal="true">${html}</section>`;
     this.raiz.querySelectorAll('[data-cerrar]').forEach((b) => (b.onclick = () => this.cerrar()));
@@ -89,7 +90,7 @@ export class Paneles {
     let items = [];
     if (t.id === 'armeria') {
       for (const [id, a] of Object.entries(ARMAS)) if (a.precio) {
-        if (inv[id] && a.tipo !== 'lanzar') { if (a.tipo === 'bala') items.push({ item: 'balas:' + id, nombre: `Balas de ${a.nombre.toLowerCase()}`, det: `+${a.municion} · tenés ${inv[id]}`, precio: a.precioBalas }); }
+        if (Object.hasOwn(inv, id) && a.tipo !== 'lanzar') { if (a.tipo === 'bala') items.push({ item: 'balas:' + id, nombre: `Balas de ${a.nombre.toLowerCase()}`, det: `+${a.municion} · tenés ${inv[id]}`, precio: a.precioBalas }); }
         else items.push({ item: id, nombre: a.nombre, det: a.tipo === 'cuerpo' ? `Daño ${a.dano}` : a.tipo === 'lanzar' ? `${a.municion} granadas · tenés ${inv[id] || 0}` : `Daño ${a.dano}${a.perdigones ? ' ×' + a.perdigones : ''} · ${a.municion} balas`, precio: a.precio });
       }
     }
@@ -131,16 +132,27 @@ export class Paneles {
   // ------------------------------------------------------------------ muerte
   muerte(pierde, alReaparecer) {
     const p = this.mostrar('muerte', `<h2>WASTED</h2><p>${pierde ? `Perdiste ${plata(pierde)} en el hospital.` : 'La ciudad siempre da revancha.'}</p><button class="p-primario" id="p-volver">Volver a la calle</button>`);
-    p.querySelector('#p-volver').onclick = () => { alReaparecer(); };
+    p.querySelector('#p-volver').onclick = async ({ currentTarget }) => {
+      currentTarget.disabled = true;
+      try { await alReaparecer(); }
+      finally { if (currentTarget.isConnected) currentTarget.disabled = false; }
+    };
   }
 
   // ------------------------------------------------------------------ minijuegos
-  terminarMini(tipo, puntos) {
+  detenerMini() {
+    this.miniFin?.();
     this.miniFin = null;
-    const premio = Math.min(tipo === 'tiro' ? 1500 : 1000, Math.round(puntos));
-    this.o.enviar({ t: 'minijuego', tipo, puntos: premio });
-    const p = this.mostrar('fin', `<small>${tipo === 'tiro' ? 'PRÁCTICA DE TIRO' : 'PISTA DE BAILE'}</small><h2>${premio ? plata(premio) : 'Sin premio'}</h2><p class="p-sub">${premio ? 'Ganaste eso. Podés volver a jugar en un rato.' : 'Otra vez será.'}</p><button class="p-primario" data-cerrar>Seguir</button>`);
-    void p;
+  }
+  async terminarMini(tipo, puntos) {
+    this.detenerMini();
+    const nombre = tipo === 'tiro' ? 'PRÁCTICA DE TIRO' : 'PISTA DE BAILE';
+    const panel = this.mostrar('fin', `<small>${nombre}</small><h2>Calculando premio…</h2><p class="p-sub" role="status"></p><button class="p-primario" data-cerrar>Seguir</button>`);
+    const resultado = await this.o.enviar({ t: 'minijuego', tipo, puntos });
+    if (!panel.isConnected) return;
+    const premio = resultado?.premio || 0;
+    panel.querySelector('h2').textContent = premio ? plata(premio) : 'Sin premio';
+    panel.querySelector('[role=status]').textContent = premio ? 'Premio acreditado.' : resultado?.error || 'No se acreditó un premio.';
     if (premio) sonar.mision(); else sonar.fallo();
   }
   tiro() {
@@ -173,9 +185,9 @@ export class Paneles {
     this.miniFin = () => { vivo = false; cancelAnimationFrame(raf); };
   }
   baile() {
-    this.o.alBailar?.(true);
     const p = this.mostrar('mini', `<header class="p-mini-top"><b>PISTA DE BAILE</b><span id="m-pts">0</span><span id="m-t">25</span></header><canvas id="m-cv" aria-label="Apretá las flechas cuando llegan a la línea"></canvas><p class="p-sub">Apretá ← ↓ ↑ → (o A S W D) cuando cada flecha toca la línea.</p>`);
     const cv = p.querySelector('#m-cv'), g = cv.getContext('2d');
+    this.o.alBailar?.(true);
     const W = cv.width = 360, H = cv.height = Math.min(420, innerHeight * .55), LINEA = H - 60;
     const TECLAS = { ArrowLeft: 0, KeyA: 0, ArrowDown: 1, KeyS: 1, ArrowUp: 2, KeyW: 2, ArrowRight: 3, KeyD: 3 };
     const FLECHA = ['←', '↓', '↑', '→'], COL = ['#ed62a6', '#51cbd2', '#c8f449', '#ffc76e'];
@@ -185,6 +197,7 @@ export class Paneles {
     const tecla = (ev) => {
       const c = TECLAS[ev.code]; if (c == null) return;
       ev.preventDefault(); ev.stopPropagation();
+      if (ev.repeat || !vivo) return;
       const ahora = performance.now() - t0;
       const n = notas.filter((x) => !x.ok && x.c === c).sort((a, b) => Math.abs(a.t - ahora) - Math.abs(b.t - ahora))[0];
       const err = n ? Math.abs(n.t - ahora) : 999;
@@ -209,7 +222,7 @@ export class Paneles {
       }
       if (now - msgT < 600) { g.fillStyle = '#fff'; g.font = '800 20px system-ui'; g.fillText(msg, W / 2, 40); }
       p.querySelector('#m-pts').textContent = pts + ' pts'; p.querySelector('#m-t').textContent = Math.max(0, Math.ceil((DUR - ahora) / 1000)) + ' s';
-      if (ahora >= DUR) { fin(); this.terminarMini('baile', pts); return; }
+      if (ahora >= DUR) { this.terminarMini('baile', pts); return; }
       raf = requestAnimationFrame(paso);
     };
     const fin = () => { vivo = false; cancelAnimationFrame(raf); removeEventListener('keydown', tecla, true); this.o.alBailar?.(false); };

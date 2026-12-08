@@ -190,3 +190,63 @@ test('la vista es liviana y solo manda los autos que cambiaron', () => {
   assert.ok(JSON.stringify(v).length < 9000, 'vista chica: ' + JSON.stringify(v).length);
   assert.ok(v.peatones.length >= 10);
 });
+
+test('en la armería se compran balas aunque el arma esté vacía', () => {
+  const s = salaLocal(['a']), yo = s.id('a');
+  const { puerta } = TIENDAS.find((t) => t.id === 'armeria');
+  parar(s, 'a', puerta.x, puerta.z);
+  s.r.armas[yo].pistola = 0;
+  const compra = (item) => s.hacer('a', { t: 'comprar', tienda: 'armeria', item });
+  assert.match(compra('pistola').error, /tenés/);
+  assert.match(compra('balas:rifle').error, /comprá/);
+  assert.equal(compra('balas:pistola').ok, true);
+  assert.equal(s.r.armas[yo].pistola, ARMAS.pistola.municion);
+  assert.equal(s.r.plata[yo], 1500 - ARMAS.pistola.precioBalas);
+});
+
+test('el reparto exige que el conductor esté en el auto y no entrega fuera de tiempo', () => {
+  const s = salaLocal(['a']), yo = s.id('a');
+  const dador = DADORES.find((d) => d.id === 'delivery'), vehiculo = s.r.vehiculos[AUTOS[0].id];
+  parar(s, 'a', dador.x, dador.z);
+  Object.assign(vehiculo, { x: dador.x, z: dador.z, owner: yo });
+  assert.ok(!s.hacer('a', { t: 'misionEmpezar', id: 'delivery' }).error);
+  const m = s.r.mision[yo];
+  assert.equal(m.puntos.length, 3);
+  Object.assign(s.r.poses[yo], m.puntos[0]);
+  s.hacer('a', { t: 'soltar' });
+  assert.match(s.hacer('a', { t: 'misionPaso' }).error, /auto/);
+  assert.equal(m.paso, 0);
+  vehiculo.owner = yo;
+  s.hacer('a', { t: 'misionPaso' });
+  assert.equal(m.paso, 1);
+  m.paso = 2;
+  s.pasar(m.hasta - s.now);
+  Object.assign(s.r.poses[yo], m.puntos[2]);
+  s.hacer('a', { t: 'misionPaso' });
+  assert.equal(s.r.mision[yo], undefined);
+  assert.equal(s.r.plata[yo], 1500);
+  assert.ok(s.eventos.some(e => e.k === 'mision' && e.fin === 'mal'));
+});
+
+test('al completar una misión se retira la custodia de esa partida', () => {
+  const s = salaLocal(['a']), yo = s.id('a'), dador = DADORES.find(d => d.id === 'ajuste');
+  parar(s, 'a', dador.x, dador.z);
+  assert.ok(!s.hacer('a', { t: 'misionEmpezar', id: 'ajuste' }).error);
+  const blanco = s.r.mision[yo].blanco;
+  const n = s.r.peatones.find(p => p.id === blanco);
+  n.hp = 0;
+  s.tick();
+  assert.equal(s.r.mision[yo], undefined);
+  assert.ok(!s.r.peatones.some(p => p.duenio === yo && !p.borrar));
+  assert.equal(s.r.plata[yo], 1500 + MISIONES.ajuste.pago);
+});
+
+test('los minijuegos devuelven el premio acreditado y no cobran dos veces', () => {
+  const s = salaLocal(['a']), yo = s.id('a'), { puerta } = TIENDAS.find(t => t.id === 'bar');
+  parar(s, 'a', puerta.x, puerta.z);
+  const resultado = s.hacer('a', { t: 'minijuego', tipo: 'baile', puntos: 1350 });
+  assert.equal(resultado.premio, 1000);
+  assert.equal(s.r.plata[yo], 2500);
+  assert.match(s.hacer('a', { t: 'minijuego', tipo: 'baile', puntos: 500 }).error, /Esperá/);
+  assert.equal(s.r.plata[yo], 2500);
+});

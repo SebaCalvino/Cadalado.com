@@ -24,11 +24,14 @@ export function puntosDelivery(semilla, desde) {
   const r = azar(semilla), out = [];
   let prev = desde;
   for (let k = 0; k < 3; k++) {
-    for (let i = 0; i < 200; i++) {
-      const n = NODOS[Math.floor(r() * NODOS.length)];
-      const d = lejos(n, prev);
-      if (d > 90 && d < 230 && !out.some((o) => lejos(o, n) < 60)) { out.push({ x: n.x, z: n.z }); prev = n; break; }
-    }
+    const candidatos = NODOS.filter((n) => {
+      const distancia = lejos(n, prev);
+      return distancia > 90 && distancia < 230 && !out.some((o) => lejos(o, n) < 60);
+    });
+    const origen = candidatos.length ? candidatos : NODOS.filter((n) => n !== prev && !out.some((o) => lejos(o, n) < 40));
+    const n = origen[Math.floor(r() * origen.length)];
+    out.push({ x: n.x, z: n.z });
+    prev = n;
   }
   return out;
 }
