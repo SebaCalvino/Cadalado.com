@@ -669,6 +669,7 @@ function abrirSala(code) {
   // ---------------------------------------------------------------- daño
   function recibirDano(d, por) {
     if (!yo?.vivo || !Number.isFinite(d) || d <= 0) return;
+    if (por !== 'zona' && (yo.enColectivo || yo.altura > 0)) return;
     if (yo.sala) { if (por !== 'zona') return; d = Math.max(1, Math.round(d * 0.3)); } // en la habitación secreta solo llega un poco de tormenta
     numeros.push({ x: yo.x, y: yo.y - 16, texto: String(Math.round(d)), hasta: performance.now() + 800, malo: true, escudo: yo.escudo > 0 });
     $('[data-vineta]').classList.remove('golpe'); void $('[data-vineta]').offsetWidth; $('[data-vineta]').classList.add('golpe');
@@ -771,9 +772,18 @@ function abrirSala(code) {
       liberar(); teclas.clear(); mouse.abajo = false; $('[data-chat]').classList.add('escribiendo'); $('[data-chat] input').focus();
       return e.preventDefault();
     }
-    if (e.code === 'Tab') { inventarioAbierto = !inventarioAbierto; invElegido = -1; teclas.clear(); if (inventarioAbierto) liberar(); else capturar(); return e.preventDefault(); }
+    if (e.code === 'Tab') { if (e.repeat) return e.preventDefault(); inventarioAbierto = !inventarioAbierto; invElegido = -1; teclas.clear(); if (inventarioAbierto) liberar(); else capturar(); return e.preventDefault(); }
     if (e.code === 'Escape' && mapa.abierto) { mapa.cerrar(); e.stopImmediatePropagation(); return; }
-    if (!teclas.has(e.code)) {
+    if (inventarioAbierto) {
+      if (e.code === 'Escape') {
+        inventarioAbierto = false;
+        invElegido = -1;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+      return;
+    }
+    if (!teclas.has(e.code) && !e.repeat) {
       if (e.code === 'KeyR') { if (modoConstruccion) rotacionPieza = (rotacionPieza + 1) % 4; else yo?.recargar(); }
       if (e.code === 'KeyM' && (fase === 'partida' || fase === 'cuenta')) { mapa.alternar(yo); if (mapa.abierto) liberar(); else capturar(); }
       if (e.code === 'Space') { pedirSalto = true; if (!e.repeat) { const ah = performance.now(); if (ah - ultimoEspacio < 340) pedirVuelo = true; ultimoEspacio = ah; } }
@@ -818,7 +828,16 @@ function abrirSala(code) {
     }
   }
   const arriba = (e) => teclas.delete(e.code);
-  const perderFoco = () => { teclas.clear(); mouse.abajo = false; };
+  const perderFoco = () => {
+    teclas.clear();
+    mouse.abajo = false;
+    mouse.clic = 0;
+    giro = null;
+    mira = false;
+    pedirVuelo = pedirSalto = pedirColocar = pedirAgarrar = false;
+    tactilE = false;
+    for (const j of Object.values(joys)) j.x = j.y = 0;
+  };
   addEventListener('blur', perderFoco); limpiar.push(() => removeEventListener('blur', perderFoco));
   addEventListener('keydown', abajo, true);
   addEventListener('keyup', arriba);
@@ -861,7 +880,7 @@ function abrirSala(code) {
   // clic derecho: en tercera persona mueve la cámara; desde arriba, apunta con la mira
   let giro = null;
   lienzo.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse') capturar();
+    if (e.pointerType === 'mouse' && e.button === 0) capturar();
     if (e.pointerType === 'mouse' && e.button === 0) { mouse.abajo = true; mouse.clic = performance.now(); }
     if (e.button === 0 && modoConstruccion) pedirColocar = true;
     if (e.button === 2) { e.preventDefault(); if (capturado() || vista.modoCamara !== 'tercera') mira = true; else { try { lienzo.setPointerCapture(e.pointerId); } catch {} giro = { x: e.clientX, y: e.clientY }; } }
@@ -880,11 +899,13 @@ function abrirSala(code) {
   limpiar.push(() => document.removeEventListener('contextmenu', sinMenuContextual, true));
   const soltar = () => { mouse.abajo = false; mira = false; giro = null; };
   addEventListener('pointerup', soltar);
+  addEventListener('pointercancel', perderFoco);
   lienzo.addEventListener('wheel', (e) => { if (modoConstruccion) materialPieza = ['madera', 'piedra', 'metal'][(['madera', 'piedra', 'metal'].indexOf(materialPieza) + (e.deltaY > 0 ? 1 : 2)) % 3]; else { yo?.cambiar(); picoActivo = false; } }, { passive: true });
   limpiar.push(() => {
     removeEventListener('keydown', abajo, true);
     removeEventListener('keyup', arriba);
     removeEventListener('pointerup', soltar);
+    removeEventListener('pointercancel', perderFoco);
   });
   app.querySelectorAll('[data-esp]').forEach((b) => (b.onclick = () => (espectando += Number(b.dataset.esp))));
   $('[data-chat]').onsubmit = (e) => {
@@ -1157,7 +1178,7 @@ function abrirSala(code) {
     // en la cuenta regresiva ya estamos todos arriba del colectivo
     if (fase === 'cuenta') { const pos = posicionColectivo(est.semilla, 0); if (yo) { yo.x = pos.x; yo.y = pos.y; yo.enColectivo = true; } for (const b of botsSim.values()) { b.p.x = pos.x; b.p.y = pos.y; } }
     // yo
-    const puedoJugar = yo?.vivo && fase === 'partida' && t >= 0 && !document.querySelector('.cl-esc') && !document.activeElement?.matches('input,textarea') && !rueda.abierta && !mapa.abierto;
+    const puedoJugar = yo?.vivo && fase === 'partida' && t >= 0 && !document.querySelector('.cl-esc') && !document.activeElement?.matches('input,textarea') && !rueda.abierta && !mapa.abierto && !inventarioAbierto;
     if (yo) {
       yo.tiempo(dt);
       if (yo.vivo && !puedoJugar && fase === 'partida' && t >= 0) {
@@ -1212,7 +1233,7 @@ function abrirSala(code) {
         // un clic rápido (apretar y soltar entre dos cuadros, o mientras el arma se enfría) igual dispara
         const clicPendiente = mouse.clic && performance.now() - mouse.clic < 450;
         const disparo = mouse.abajo || clicPendiente || Math.hypot(joys.tiro.x, joys.tiro.y) > 0.65;
-        if (pedirColocar && modoConstruccion) colocarPieza();
+        if (pedirColocar && modoConstruccion && !yo.enColectivo && yo.altura <= 0) colocarPieza();
         pedirColocar = false;
         if (disparo && picoActivo) golpearFuente(ms);
         // un gesto dura lo suyo; moverse o tirar lo corta
