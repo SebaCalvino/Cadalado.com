@@ -356,8 +356,8 @@ function abrirSala(code) {
       red.actual ??= new Red({ sala, code, miId: e.yo, alRecibir: recibir, alMensaje: mensaje, ruta: '/api/royale', accionPlanB: 'mensaje' });
       red.actual.sincronizar(e.jugadores.filter((j) => j.online && j.id !== e.yo).map((j) => j.id));
       for (const id of e.tomados) tomados.add(id);
-      if (mundo) for (const b of e.sueltos || []) if (!mundo.botin.some((x) => x.id === b.id)) { mundo.botin.push(b); vista.agregarBotin(b); }
       if (e.fase !== fase) cambioDeFase(e.fase);
+      if (e.fase !== 'lobby') for (const b of e.sueltos || []) agregarBotin(b);
       // Una respuesta reciente de apertura no debe desaparecer por un poll anterior.
       abiertos = new Set([...abiertos, ...(e.abiertos || [])]);
       if (mundo) {
@@ -465,7 +465,13 @@ function abrirSala(code) {
     else if (m.k === 'agarre') tomados.add(m.id);
     else if (m.k === 'granada') granadas.push({ ...m.g, visual: true });
     else if (m.k === 'pico') { const o = mundo?.obstaculos.find((x) => x.id === m.id); if (o) vista.golpe(o.x, o.y); }
-    else if (m.k === 'drop' && m.b && mundo && !mundo.botin.some((b) => b.id === m.b.id)) { mundo.botin.push(m.b); vista.agregarBotin(m.b); }
+    else if (m.k === 'drop' && m.b) agregarBotin(m.b);
+  }
+
+  function agregarBotin(b) {
+    if (!mundo || mundo.botin.some((x) => x.id === b.id)) return;
+    mundo.botin.push(b);
+    vista.agregarBotin(b);
   }
 
   // ---------------------------------------------------------------- fases
@@ -699,6 +705,7 @@ function abrirSala(code) {
   let rotacionPieza = 0;
   let pedirColocar = false;
   let ultimoGolpe = 0;
+  let soltando = null;
   let cofreActual = null;
   const ABRIR_COFRE_MS = 1500;
   // Al completarse la barra el cofre se abre en el acto (en tu pantalla); el aviso al servidor se reintenta
@@ -756,10 +763,28 @@ function abrirSala(code) {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     teclas.add(e.code);
   };
-  function soltarActual() {
-    const it = yo.slots[yo.actual]; const id = 'drop-' + yoId() + '-' + Date.now();
-    const b = { id, tipo: it.tipo, rareza: it.rareza || 'comun', item: { ...it }, x: Math.max(0, Math.min(LADO, yo.x + Math.cos(yo.ang) * 16)), y: Math.max(0, Math.min(LADO, yo.y + Math.sin(yo.ang) * 16)) };
-    sala.enviar({ t: 'soltar', b }).then((r) => { if (r && !r.error) { mundo.botin.push(b); vista.agregarBotin(b); yo.slots[yo.actual] = null; yo.usando = null; red.actual?.todos({ k: 'drop', b, n: Math.random() }); } });
+  async function soltarActual() {
+    const jugador = yo, slot = jugador.actual, item = jugador.slots[slot];
+    if (!item || soltando) return;
+    const id = 'drop-' + yoId() + '-' + Date.now();
+    const b = {
+      id, tipo: item.tipo, rareza: item.rareza || 'comun', item: { ...item },
+      x: Math.max(0, Math.min(LADO, jugador.x + Math.cos(jugador.ang) * 16)),
+      y: Math.max(0, Math.min(LADO, jugador.y + Math.sin(jugador.ang) * 16)),
+    };
+    soltando = item;
+    try {
+      const r = await sala.enviar({ t: 'soltar', b });
+      if (sala.cerrada || jugador !== yo || !r || r.error) return;
+      agregarBotin(b);
+      if (jugador.slots[slot] === item) {
+        jugador.slots[slot] = null;
+        if (jugador.actual === slot) { jugador.usando = null; jugador.recargando = 0; }
+      }
+      red.actual?.todos({ k: 'drop', b, n: Math.random() });
+    } finally {
+      if (soltando === item) soltando = null;
+    }
   }
   const arriba = (e) => teclas.delete(e.code);
   const perderFoco = () => { teclas.clear(); mouse.abajo = false; };
@@ -1032,6 +1057,8 @@ function abrirSala(code) {
   // Agarrar al instante (optimista). Si el servidor dice que no, se deshace SOLO este objeto:
   // antes se restauraba una foto vieja de todo el inventario y se perdía lo que hubieras agarrado en el medio.
   function agarrarYa(b, intento = 0) {
+    const jugador = yo;
+    if (soltando) return;
     const item = { ...b.item, id: b.id, rareza: b.rareza };
     const copia = { slots: yo.slots.map((s) => (s ? { ...s } : null)), actual: yo.actual };
     const plan = recoger({ slots: copia.slots.map((s) => (s ? { ...s } : null)), actual: yo.actual }, b.tipo, ARMAS, item);
@@ -1045,22 +1072,28 @@ function abrirSala(code) {
     const i = yo.slots.findIndex((s) => s?.id === b.id || (s?.tipo === b.tipo && OBJETOS[b.tipo]));
     if (ARMAS[b.tipo] && i >= 0) yo.cambiar(i);
     slotNuevo = { i, hasta: performance.now() + 700 };
-    if (cambio) { mundo.botin.push(cambio); vista.agregarBotin(cambio); red.actual?.todos({ k: 'drop', b: cambio, n: Math.random() }); }
-    red.actual?.todos({ k: 'agarre', id: b.id, n: Math.random() });
-    const mandar = (n) => sala.enviar({ t: 'agarrar', id: b.id, cambio }).then((r) => {
-      if (r && !r.error) return; // listo
-      if (!r && n < 3) return setTimeout(() => mandar(n + 1), 500); // no llegó la respuesta: se reintenta
-      if (r?.error && est?.propietarios?.[b.id] === yoId()) return; // un reintento que ya había entrado
-      // no se pudo: se deshace solo lo de este objeto
-      for (const t of tocados) {
-        const s = yo.slots[t.i];
-        if (OBJETOS[b.tipo] && s?.tipo === b.tipo && t.antes?.tipo === b.tipo) { s.cantidad -= t.despues.cantidad - t.antes.cantidad; if (s.cantidad <= 0) yo.slots[t.i] = null; } // se había apilado
-        else if (s && (s.id === b.id || JSON.stringify(s) === JSON.stringify(t.despues))) yo.slots[t.i] = t.antes ? { ...t.antes } : null;
-      }
-      tomados.delete(b.id); vista.soltarAgarrado(b.id);
-      if (cambio) { mundo.botin = mundo.botin.filter((x) => x.id !== cambio.id); vista.quitarBotin(cambio.id); }
-      aviso('Alguien lo agarró antes', true);
-    });
+    if (cambio) agregarBotin(cambio);
+    const mandar = (n) => {
+      if (sala.cerrada || fase !== 'partida' || jugador !== yo) return;
+      return sala.enviar({ t: 'agarrar', id: b.id, cambio }).then((r) => {
+        if (sala.cerrada || fase !== 'partida' || jugador !== yo) return;
+        if ((r && !r.error) || est?.propietarios?.[b.id] === yoId()) {
+          if (cambio) red.actual?.todos({ k: 'drop', b: cambio, n: Math.random() });
+          red.actual?.todos({ k: 'agarre', id: b.id, n: Math.random() });
+          return;
+        }
+        if (!r && n < 3) return setTimeout(() => mandar(n + 1), 500); // no llegó la respuesta: se reintenta
+        // no se pudo: se deshace solo lo de este objeto
+        for (const t of tocados) {
+          const s = yo.slots[t.i];
+          if (OBJETOS[b.tipo] && s?.tipo === b.tipo && t.antes?.tipo === b.tipo) { s.cantidad -= t.despues.cantidad - t.antes.cantidad; if (s.cantidad <= 0) yo.slots[t.i] = null; } // se había apilado
+          else if (s && (s.id === b.id || JSON.stringify(s) === JSON.stringify(t.despues))) yo.slots[t.i] = t.antes ? { ...t.antes } : null;
+        }
+        tomados.delete(b.id); vista.soltarAgarrado(b.id);
+        if (cambio) { mundo.botin = mundo.botin.filter((x) => x.id !== cambio.id); vista.quitarBotin(cambio.id); }
+        aviso('Alguien lo agarró antes', true);
+      });
+    };
     mandar(0);
   }
 
@@ -1152,8 +1185,8 @@ function abrirSala(code) {
         if (disparo && picoActivo) golpearFuente(ms);
         // un gesto dura lo suyo; moverse o tirar lo corta
         if (yo.gesto) { yo.gestoT -= dt; if (yo.gestoT <= 0 || yo.mueve || disparo) yo.gesto = null; }
-        if (disparo && OBJETOS[yo.arma.tipo] && !modoConstruccion && !picoActivo) { if (!mouse.usado) usarObjeto(); mouse.usado = true; } else if (!disparo) mouse.usado = false;
-        if (disparo && !modoConstruccion && !picoActivo) {
+        if (disparo && yo.arma !== soltando && OBJETOS[yo.arma.tipo] && !modoConstruccion && !picoActivo) { if (!mouse.usado) usarObjeto(); mouse.usado = true; } else if (!disparo) mouse.usado = false;
+        if (disparo && yo.arma !== soltando && !modoConstruccion && !picoActivo) {
           const nuevas = yo.disparar();
           if (nuevas.length) {
             mouse.clic = 0; // ese clic ya disparó
