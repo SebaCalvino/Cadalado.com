@@ -15,7 +15,7 @@ Ciudad multijugador de Cadalado con Ferchus y Vicky. La integración inicial par
 
 Esc → Gráficos: preajustes Bajo, Medio, Alto y Ultra más controles finos (resolución, distancia, peatones, tránsito, decoración, partículas, sombras, antialias). Todo se aplica en vivo y se guarda en el navegador. El preajuste inicial es Bajo y, si el juego baja de 26 cuadros por segundo, la calidad se reduce sola (se puede desactivar).
 
-La pantalla de carga dura al menos nueve segundos y muestra los personajes del club uno por uno con su papel en la ciudad, consejos y fondos rotativos. Respeta movimiento reducido.
+La pantalla de carga muestra ilustraciones rotativas y consejos. Cuando el juego queda listo, pasa a la ciudad tras una breve transición. Con movimiento reducido, la espera adicional se omite.
 
 ## Estructura
 
