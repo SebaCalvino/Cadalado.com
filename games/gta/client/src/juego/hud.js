@@ -97,10 +97,16 @@ export class Hud {
       velo.hidden = false;
       const k = Math.round(Math.abs(auto.speed) * 3.6);
       if (u.kmh !== k) { $('#g-kmh').textContent = k; u.kmh = k; }
-      $('#g-nitro').style.width = Math.round(auto.nitro * 100) + '%';
-      $('#g-dano').style.width = Math.max(0, auto.hp ?? 100) + '%';
+      const nitro = Math.round(auto.nitro * 100), dano = Math.max(0, auto.hp ?? 100);
+      if (u.nitro !== nitro) { $('#g-nitro').style.width = nitro + '%'; u.nitro = nitro; }
+      if (u.dano !== dano) { $('#g-dano').style.width = dano + '%'; u.dano = dano; }
     } else velo.hidden = true;
-    const f = $('#g-fps'); f.hidden = fps == null; if (fps != null) f.textContent = fps + ' FPS';
+    if (u.fps !== fps) {
+      const f = $('#g-fps');
+      f.hidden = fps == null;
+      if (fps != null) f.textContent = fps + ' FPS';
+      u.fps = fps;
+    }
   }
   // ---- minimapa (gira con la cámara) · puntos: [{x,z,c,r,forma}]
   minimapa(yo, yaw, puntos, metas) {

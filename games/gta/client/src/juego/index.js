@@ -6,7 +6,7 @@ import { NPCS, SECRETOS } from '/comun/npcs.js';
 import { RETIRADOS } from '/comun/npcs-retirados.js';
 import { Red } from '/comun/red.js';
 import { HISTORICOS } from '../../../lib/elenco-historico.js';
-import { AUTOS, TIENDAS, DADORES, FICHAS, APARECER, LIMITE, alturaSuelo, mover, libre, distanciaRayo } from '../../../lib/mapa.js';
+import { AUTOS, TIENDAS, DADORES, FICHAS, APARECER, alturaSuelo, mover, libre, distanciaRayo } from '../../../lib/mapa.js';
 import { ARMAS, ORDEN_ARMAS } from '../../../lib/armas.js';
 import { MISIONES, ZONA_PELEA, TALLER } from '../../../lib/misiones.js';
 import { progreso, terminarCarga } from '../carga.js';
@@ -989,6 +989,7 @@ async function recogerFicha(f) {
 function fichasPendientes() { const mias = new Set(e.fichas?.[YO] || []); return FICHAS.filter((f) => !mias.has(f.id)); }
 
 // ------------------------------------------------------------------ loop
+let ultimoMapa = -Infinity;
 let ultimo = performance.now(), cuadros = 0, tFps = performance.now(), fpsVista = null, lentos = 0, ultimaPose = 0;
 const reloj = { t: 0 };
 await terminarCarga();
@@ -1081,14 +1082,17 @@ function cuadro() {
       calor: e.calor?.[YO] || 0, hora: cielito.hora, mira: !manejo && p.vivo && (apunta || ARMAS[arma].tipo === 'bala') && enJuego(),
       auto: manejo ? { speed: manejo.a.speed, nitro: manejo.nitro, hp: manejo.a.hp } : null, fps: g.fps ? fpsVista : null,
     });
-    const puntos = [];
-    for (const x of npcs.values()) if (x.n.e !== 'muerto') puntos.push({ x: x.pos.x, z: x.pos.z, c: x.n.tipo === 'poli' ? '#3c7be0' : x.n.tipo === 'mision' ? '#ff5a5a' : '#ed62a688', r: x.n.tipo === 'civil' ? 1.6 : 2.6 });
-    for (const a of patrullas.values()) puntos.push({ x: a.x, z: a.z, c: '#3c7be0', r: 3.5 });
-    for (const [id, r] of remotos) puntos.push({ x: r.pos.x, z: r.pos.z, c: '#ed62a6', r: 3.5, jugador: true });
-    for (const tt of TIENDAS) puntos.push({ x: tt.puerta.x, z: tt.puerta.z, c: tt.color, letra: { armeria: 'A', farmacia: '+', pizzeria: 'P', taller: 'T', concesionaria: '$', bar: 'B' }[tt.id] });
-    if (!e.mision?.[YO]) for (const dd of DADORES) puntos.push({ x: dd.x, z: dd.z, c: '#ffd21f', r: 3.5 });
-    hud.minimapa({ x: p.x, z: p.z, yaw: manejo ? manejo.a.yaw : p.yaw, auto: !!manejo }, camYaw, puntos, metas);
-    hud.mapaGrande({ x: p.x, z: p.z, yaw: manejo ? manejo.a.yaw : p.yaw }, puntos, metas);
+    if (ahoraMs - ultimoMapa >= 50) {
+      ultimoMapa = ahoraMs;
+      const puntos = [];
+      for (const x of npcs.values()) if (x.n.e !== 'muerto') puntos.push({ x: x.pos.x, z: x.pos.z, c: x.n.tipo === 'poli' ? '#3c7be0' : x.n.tipo === 'mision' ? '#ff5a5a' : '#ed62a688', r: x.n.tipo === 'civil' ? 1.6 : 2.6 });
+      for (const a of patrullas.values()) puntos.push({ x: a.x, z: a.z, c: '#3c7be0', r: 3.5 });
+      for (const [id, r] of remotos) puntos.push({ x: r.pos.x, z: r.pos.z, c: '#ed62a6', r: 3.5, jugador: true });
+      for (const tt of TIENDAS) puntos.push({ x: tt.puerta.x, z: tt.puerta.z, c: tt.color, letra: { armeria: 'A', farmacia: '+', pizzeria: 'P', taller: 'T', concesionaria: '$', bar: 'B' }[tt.id] });
+      if (!e.mision?.[YO]) for (const dd of DADORES) puntos.push({ x: dd.x, z: dd.z, c: '#ffd21f', r: 3.5 });
+      hud.minimapa({ x: p.x, z: p.z, yaw: manejo ? manejo.a.yaw : p.yaw, auto: !!manejo }, camYaw, puntos, metas);
+      hud.mapaGrande({ x: p.x, z: p.z, yaw: manejo ? manejo.a.yaw : p.yaw }, puntos, metas);
+    }
     renderer.render(escena, camara);
   } catch (err) {
     console.error(err);
