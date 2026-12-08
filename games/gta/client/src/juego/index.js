@@ -973,7 +973,19 @@ function revisarMision() {
 }
 
 // ------------------------------------------------------------------ fichas
-const recogidas = new Set();
+const fichasEnCurso = new Set();
+const reintentarFicha = new Map();
+async function recogerFicha(f) {
+  fichasEnCurso.add(f.id);
+  try {
+    const mov = await moverServidor(true);
+    if (mov && !mov.error && p.vivo && d2(f, p) <= 3) await enviar({ t: 'recoger', id: f.id });
+  } finally {
+    fichasEnCurso.delete(f.id);
+    if (!(e.fichas?.[YO] || []).includes(f.id)) reintentarFicha.set(f.id, performance.now() + 1000);
+    else reintentarFicha.delete(f.id);
+  }
+}
 function fichasPendientes() { const mias = new Set(e.fichas?.[YO] || []); return FICHAS.filter((f) => !mias.has(f.id)); }
 
 // ------------------------------------------------------------------ loop
@@ -1031,7 +1043,10 @@ function cuadro() {
     // fichas y billetes
     const pendientes = fichasPendientes();
     recolectables.actualizar(pendientes, e.billetes || [], reloj.t, alturaSuelo);
-    for (const f of pendientes) if (!recogidas.has(f.id) && d2(f, p) < 2.2 && Math.abs(p.y + 1 - (alturaSuelo(f.x, f.z) + 1.1)) < 2) { recogidas.add(f.id); moverServidor(true).then(() => enviar({ t: 'recoger', id: f.id })); }
+    if (p.vivo) for (const f of pendientes) {
+      if (fichasEnCurso.has(f.id) || (reintentarFicha.get(f.id) || 0) > ahoraMs) continue;
+      if (d2(f, p) < 2.2 && Math.abs(p.y - alturaSuelo(f.x, f.z)) < 2) recogerFicha(f);
+    }
     // marcadores: misión, dadores (si no estoy en una) y locales
     const metas = metasMision(), vivos = new Set();
     metas.forEach((m, i) => { fx.marcador('meta' + i, m.x, m.z, m.tipo, m.c || '#ffd21f'); vivos.add('meta' + i); });
