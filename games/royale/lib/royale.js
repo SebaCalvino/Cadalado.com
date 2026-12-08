@@ -160,6 +160,7 @@ export const royale = crearJuego({
           r.materiales[dueno] ??= {madera:0,piedra:0,metal:0};
           r.materiales[dueno][original.tipo] = Math.min(500, r.materiales[dueno][original.tipo] + 30);
           r.tomados.push(id);
+          (r.propietarios ??= {})[id] = dueno;
           return {};
         }
         if (CAJAS[original.tipo]) {
@@ -167,6 +168,7 @@ export const royale = crearJuego({
           r.municion[dueno] ??= {};
           r.municion[dueno][caja.municion] = Math.min(999, (r.municion[dueno][caja.municion] || 0) + caja.cantidad);
           r.tomados.push(id);
+          (r.propietarios ??= {})[id] = dueno;
           return {};
         }
         const cambio = msg.cambio;

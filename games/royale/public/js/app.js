@@ -835,6 +835,8 @@ function abrirSala(code) {
       y: Math.max(0, Math.min(LADO, jugador.y + Math.sin(jugador.ang) * 16)),
     };
     soltando = item;
+    jugador.recargando = 0;
+    jugador.usando = null;
     try {
       const r = await sala.enviar({ t: 'soltar', b });
       if (sala.cerrada || jugador !== yo || !r || r.error) return;
@@ -974,13 +976,13 @@ function abrirSala(code) {
   app.querySelector('[data-btn="E"]').addEventListener('pointerup', () => (tactilE = false));
 
   function usarObjeto() {
-    if (fase !== 'partida' || !yo?.vivo) return;
+    if (fase !== 'partida' || !yo?.vivo || yo.enColectivo || yo.altura > 0 || yo.arma === soltando) return;
     const resultado = yo.usar();
     if (resultado === 'granada') { const g = { de: yoId(), x: yo.x, y: yo.y, vx: Math.cos(yo.ang) * 110, vy: Math.sin(yo.ang) * 110, t: 0 }; granadas.push(g); red.actual?.todos({ k: 'granada', g, n: Math.random() }); }
     else if (!resultado && OBJETOS[yo.arma.tipo] && !yo.usando) aviso(OBJETOS[yo.arma.tipo].vida ? 'Ya tenés la vida al máximo para esto' : 'Tu escudo ya está al máximo para esto');
   }
   function colocarPieza() {
-    if (!yo?.vivo || fase !== 'partida' || yo.altura > 0 || yo.enColectivo) return;
+    if (!yo?.vivo || fase !== 'partida' || yo.altura > 0 || yo.enColectivo || yo.sala) return;
     const punto = vista.apuntar(mouse.x, mouse.y);
     const pieza = { id: 'pieza-' + yoId() + '-' + Date.now(), ...alinearPieza(punto.x, punto.y), tipo: tipoPieza, material: materialPieza, rotacion: rotacionPieza };
     if ((yo.materiales?.[materialPieza] || 0) < COSTO_PIEZA) { aviso(`Te falta ${materialPieza}: juntá con el pico (C)`, true); return; }
@@ -988,7 +990,7 @@ function abrirSala(code) {
     sala.enviar({ t: 'construir', pieza }).then((r) => { if (r?.error) aviso(r.error, true); else red.actual?.todos({ k: 'pieza', pieza, n: Math.random() }); });
   }
   function golpearFuente(ahora) {
-    if (!yo?.vivo || yo.altura > 0 || ahora - ultimoGolpe < 550) return;
+    if (!yo?.vivo || yo.enColectivo || yo.altura > 0 || ahora - ultimoGolpe < 550) return;
     const dx = Math.cos(yo.ang), dy = Math.sin(yo.ang);
     const pieza = (mundo.construcciones || []).find((p) => p.vida > 0 && Math.hypot(p.x - yo.x, p.y - yo.y) < 42 && (p.x - yo.x) * dx + (p.y - yo.y) * dy > 0);
     if (pieza) { ultimoGolpe = ahora; vista.golpe(pieza.x, pieza.y); sala.enviar({ t: 'danarPieza', id: pieza.id, dano: 50 }); return; }
@@ -1270,16 +1272,23 @@ function abrirSala(code) {
             if (nuevas[0].tipo === 'catalizador') { sonidoCat('rayo'); cat.onda(nuevas[0].x, nuevas[0].z, nuevas[0].y, '#ffffff', 10, 0.25); }
           }
         }
-        // Balas y materiales no ocupan casilleros: se juntan al pasar (al instante; si el servidor dice que no, se devuelve).
+        // Balas y materiales no ocupan casilleros. La sala confirma a quién se los entrega.
         if (yo.altura <= 0) for (const b of mundo.botin) {
-          if (tomados.has(b.id) || (b.cofre !== undefined && (!abiertos.has(b.cofre) || cofresPorConfirmar.has(b.cofre))) || (!CAJAS[b.tipo] && !MATERIALES[b.tipo]) || Math.hypot(b.x - yo.x, b.y - yo.y) > 15) continue;
-          tomados.add(b.id); vista.agarrar(b.id, yo);
+          if (tomados.has(b.id) || (b.cofre !== undefined && !abiertos.has(b.cofre)) || (!CAJAS[b.tipo] && !MATERIALES[b.tipo]) || Math.hypot(b.x - yo.x, b.y - yo.y) > 15) continue;
+          const jugador = yo;
+          tomados.add(b.id);
+          vista.agarrar(b.id, jugador);
           const c = CAJAS[b.tipo];
-          if (c) yo.municion[c.municion] = Math.min(999, (yo.municion[c.municion] || 0) + c.cantidad);
-          else { yo.materiales ??= {}; yo.materiales[b.tipo] = Math.min(500, (yo.materiales[b.tipo] || 0) + 30); }
-          aviso('+ ' + (c ? `${c.cantidad} ${c.nombre.toLowerCase()}` : `30 de ${MATERIALES[b.tipo].nombre.toLowerCase()}`));
-          red.actual?.todos({ k: 'agarre', id: b.id, n: Math.random() });
-          sala.enviar({ t: 'agarrar', id: b.id }).then((r) => { if (r?.error) { tomados.delete(b.id); if (c) yo.municion[c.municion] = Math.max(0, yo.municion[c.municion] - c.cantidad); } });
+          sala.enviar({ t: 'agarrar', id: b.id }, { callado: true }).then((r) => {
+            if (sala.cerrada || fase !== 'partida' || jugador !== yo) return;
+            if ((!r || r.error) && est.propietarios?.[b.id] !== yoId()) {
+              if (!est.tomados?.includes(b.id)) { tomados.delete(b.id); vista.soltarAgarrado(b.id); }
+              return;
+            }
+            if (c) jugador.municion[c.municion] = Math.min(999, (jugador.municion[c.municion] || 0) + c.cantidad);
+            aviso('+ ' + (c ? `${c.cantidad} ${c.nombre.toLowerCase()}` : `30 de ${MATERIALES[b.tipo].nombre.toLowerCase()}`));
+            red.actual?.todos({ k: 'agarre', id: b.id, n: Math.random() });
+          });
         }
         const cercaCofre = mundo.botin.find((b) => b.tipo === 'cofre' && !abiertos.has(b.id) && !cofresPorConfirmar.has(b.id) && Math.hypot(b.x - yo.x, b.y - yo.y) < 22);
         // Cofres: tocás E una vez y arranca la barra; al llenarse se abre solo (mantengas E o no).
