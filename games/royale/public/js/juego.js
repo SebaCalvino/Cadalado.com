@@ -1,5 +1,5 @@
 // Lógica de la partida en el navegador: mi personaje, las balas y la IA de los bots (los simula el anfitrión).
-import { ARMAS, VIDA, ESCUDO_MAX, LADO, danoRareza, RAREZAS, moverCirculo, choqueBala, seVen, zona, tipoEn, T, TAM, BALDOSA } from './mundo.js';
+import { ARMAS, VIDA, ESCUDO_MAX, LADO, danoRareza, RAREZAS, moverCirculo, choqueBala, entradaCirculo, seVen, zona, tipoEn, T, TAM, BALDOSA } from './mundo.js';
 import { CASILLEROS, OBJETOS, recoger, comenzarUso, avanzarUso } from './inventario.js';
 export const DUR_BRINCO = 0.55, ALTO_BRINCO = 13;
 
@@ -156,7 +156,7 @@ export class Peleador {
       bala.altura = this.nivel;
       // sale del pecho y sube o baja según a dónde se apunte
       const elev = Math.max(-1.2, Math.min(1.25, this.elev || 0));
-      bala.z = (this.vuelo || 0) + (this.brinco || 0) + PECHO;
+      bala.z = (this.vuelo || (this.nivel ? 7 : 0)) + (this.brinco || 0) + PECHO;
       bala.vz = Math.tan(elev) * d.vel;
       balas.push(bala);
     }
@@ -220,30 +220,27 @@ export function nuevaBala(de, x, y, ang, tipo, rareza = 'comun') {
 
 // Avanza una bala; si toca a alguien de `blancos` (lista de {id,x,y,vivo}) devuelve ese blanco.
 export function avanzarBala(mundo, b, dt, blancos) {
-  const x1 = b.x + b.vx * dt;
-  const y1 = b.y + b.vy * dt;
-  // ¿a quién toca primero en este tramo?
+  const paso = Math.hypot(b.vx, b.vy) * dt;
+  const fraccion = paso > 0 ? Math.max(0, Math.min(1, (b.alcance - b.recorrido) / paso)) : 1;
+  const vx = b.vx * dt * fraccion, vy = b.vy * dt * fraccion;
+  const x1 = b.x + vx, y1 = b.y + vy;
   let mejor = null;
-  let fMejor = 2;
-  const z0 = b.z ?? PECHO, dz = (b.vz || 0) * dt;
+  let fMejor = Infinity;
+  const z0 = b.z ?? PECHO, dz = (b.vz || 0) * dt * fraccion;
   for (const o of blancos) {
-    if (!o.vivo || o.id === b.de || o.sala) continue;
-    const vx = x1 - b.x;
-    const vy = y1 - b.y;
-    const l2 = vx * vx + vy * vy || 1;
-    const f = Math.max(0, Math.min(1, ((o.x - b.x) * vx + (o.y - b.y) * vy) / l2));
-    // también tiene que pasar a la altura del cuerpo (el que vuela queda arriba de las balas rasantes)
-    const cuerpo = (o.vuelo || 0) + (o.brinco || 0) + PECHO;
+    if (!o.vivo || o.id === b.de || o.sala || o.enColectivo || o.altura > 0) continue;
+    const f = entradaCirculo(b.x, b.y, vx, vy, o.x, o.y, RADIO + 3);
+    if (f === null || f >= fMejor) continue;
+    const cuerpo = (o.vuelo || 0) + (o.brinco || 0) + (o.nivel ? 7 : 0) + PECHO;
     if (Math.abs(z0 + dz * f - cuerpo) > 13) continue;
-    if (Math.hypot(b.x + vx * f - o.x, b.y + vy * f - (o.y - 4)) < RADIO + 3 && f < fMejor) {
-      mejor = o;
-      fMejor = f;
-    }
+    mejor = o;
+    fMejor = f;
   }
-  // por arriba de las paredes no choca; si baja hasta el piso, termina ahí
-  let pared = z0 > ALTO_PAREDES && z0 + dz > ALTO_PAREDES ? null : choqueBala(mundo, b.x, b.y, x1, y1, b.altura || 0);
+  // Una bala descendente solo empieza a chocar al bajar a la altura de las paredes.
+  let pared = z0 > ALTO_PAREDES && z0 + dz > ALTO_PAREDES
+    ? null : choqueBala(mundo, b.x, b.y, x1, y1, b.altura || 0, z0, dz, ALTO_PAREDES);
   if (z0 + dz < 0) { const fp = z0 / -dz; if (pared === null || fp < pared) pared = Math.max(0, Math.min(1, fp)); }
-  if (pared !== null && pared < fMejor) {
+  if (pared !== null && pared <= fMejor) {
     b.x += (x1 - b.x) * pared;
     b.y += (y1 - b.y) * pared;
     b.z = z0 + dz * pared;
@@ -261,7 +258,7 @@ export function avanzarBala(mundo, b, dt, blancos) {
   b.x = x1;
   b.y = y1;
   b.z = z0 + dz;
-  if (b.recorrido > b.alcance) b.viva = false;
+  if (fraccion < 1 || b.recorrido >= b.alcance) b.viva = false;
   return null;
 }
 
