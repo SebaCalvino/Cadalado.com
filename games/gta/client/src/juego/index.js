@@ -310,12 +310,16 @@ function subirA(id) {
 // ------------------------------------------------------------------ interacción (E)
 function cercaDeAlgo() {
   for (const t of TIENDAS) { const d = d2(t.puerta, p); if (d < (t.auto ? 9 : 3.2) && (!manejo || t.auto)) return { tienda: t }; }
-  if (!manejo) for (const dd of DADORES) if (d2(dd, p) < 3) return { dador: dd };
+  for (const dd of DADORES) {
+    const requiereAuto = MISIONES[dd.id].requiere;
+    if (manejo && !requiereAuto) continue;
+    if (d2(dd, p) < (manejo ? 6.5 : 3)) return { dador: dd };
+  }
   return null;
 }
-function interactuar() {
+async function interactuar() {
   const c = cercaDeAlgo(); if (!c) return;
-  document.exitPointerLock?.(); teclas.clear(); clic = false;
+  document.exitPointerLock?.(); teclas.clear(); clic = false; apunta = false;
   if (c.tienda) paneles.tienda(c.tienda);
   if (c.dador) paneles.mision(c.dador, { hecha: e.hechas?.[YO]?.[c.dador.id] || 0, ocupado: !!e.mision?.[YO] });
 }

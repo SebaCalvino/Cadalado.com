@@ -105,6 +105,7 @@ function pasoMision(r, ctx, id, msg) {
   if (!m || !p) return { error: 'No estás en una misión.' };
   const auto = Object.values(r.vehiculos).find((v) => v.owner === id);
   if (m.id === 'delivery' || m.id === 'carrera') {
+    if (!auto) return { error: 'Volvé al auto para seguir.' };
     const meta = m.puntos[m.paso];
     if (!meta || d2(p, meta) > (m.id === 'carrera' ? 16 : 8)) return {};
     m.paso++;
