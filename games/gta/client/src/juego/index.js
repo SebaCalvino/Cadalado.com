@@ -226,7 +226,7 @@ addEventListener('wheel', (ev) => { if (!enJuego() || manejo) return; cambiarArm
 addEventListener('blur', () => { teclas.clear(); clic = false; apunta = false; });
 document.addEventListener('pointerlockchange', () => { ignorarMouse = 2; if (!document.pointerLockElement) { clic = false; } });
 
-function misArmas() { const inv = e.armas?.[YO] || { punos: 1 }; return ORDEN_ARMAS.filter((k) => inv[k] > 0 || k === 'punos'); }
+function misArmas() { const inv = e.armas?.[YO] || { punos: 1 }; return ORDEN_ARMAS.filter((k) => k === 'punos' || (Object.hasOwn(inv, k) && (ARMAS[k].tipo !== 'lanzar' || inv[k] > 0))); }
 function cambiarArma(dir) { const l = misArmas(); arma = l[(l.indexOf(arma) + dir + l.length) % l.length]; sonar.clic(); }
 
 addEventListener('keydown', (ev) => {

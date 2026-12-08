@@ -190,3 +190,16 @@ test('la vista es liviana y solo manda los autos que cambiaron', () => {
   assert.ok(JSON.stringify(v).length < 9000, 'vista chica: ' + JSON.stringify(v).length);
   assert.ok(v.peatones.length >= 10);
 });
+
+test('en la armería se compran balas aunque el arma esté vacía', () => {
+  const s = salaLocal(['a']), yo = s.id('a');
+  const { puerta } = TIENDAS.find((t) => t.id === 'armeria');
+  parar(s, 'a', puerta.x, puerta.z);
+  s.r.armas[yo].pistola = 0;
+  const compra = (item) => s.hacer('a', { t: 'comprar', tienda: 'armeria', item });
+  assert.match(compra('pistola').error, /tenés/);
+  assert.match(compra('balas:rifle').error, /comprá/);
+  assert.equal(compra('balas:pistola').ok, true);
+  assert.equal(s.r.armas[yo].pistola, ARMAS.pistola.municion);
+  assert.equal(s.r.plata[yo], 1500 - ARMAS.pistola.precioBalas);
+});

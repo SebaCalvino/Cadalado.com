@@ -89,7 +89,7 @@ export class Paneles {
     let items = [];
     if (t.id === 'armeria') {
       for (const [id, a] of Object.entries(ARMAS)) if (a.precio) {
-        if (inv[id] && a.tipo !== 'lanzar') { if (a.tipo === 'bala') items.push({ item: 'balas:' + id, nombre: `Balas de ${a.nombre.toLowerCase()}`, det: `+${a.municion} · tenés ${inv[id]}`, precio: a.precioBalas }); }
+        if (Object.hasOwn(inv, id) && a.tipo !== 'lanzar') { if (a.tipo === 'bala') items.push({ item: 'balas:' + id, nombre: `Balas de ${a.nombre.toLowerCase()}`, det: `+${a.municion} · tenés ${inv[id]}`, precio: a.precioBalas }); }
         else items.push({ item: id, nombre: a.nombre, det: a.tipo === 'cuerpo' ? `Daño ${a.dano}` : a.tipo === 'lanzar' ? `${a.municion} granadas · tenés ${inv[id] || 0}` : `Daño ${a.dano}${a.perdigones ? ' ×' + a.perdigones : ''} · ${a.municion} balas`, precio: a.precio });
       }
     }

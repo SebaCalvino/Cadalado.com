@@ -445,15 +445,17 @@ function comprar(r, ctx, id, p, m) {
   if (!t || d2(t.puerta, p) > (t.auto ? 14 : 7)) return { error: 'Tenés que estar en el local.' };
   const inv = r.armas[id];
   const it = m.item;
+  if (typeof it !== 'string') return { error: 'Eso no se vende acá.' };
   if (t.id === 'armeria') {
-    const a = ARMAS[it?.replace(/^balas:/, '')];
+    const nombreArma = it.replace(/^balas:/, '');
+    const a = Object.hasOwn(ARMAS, nombreArma) ? ARMAS[nombreArma] : null;
     if (!a || a.precio === 0) return { error: 'Eso no se vende.' };
     if (it.startsWith('balas:')) {
-      if (!inv[it.slice(6)]) return { error: 'Primero comprá el arma.' };
+      if (a.tipo !== 'bala' || !Object.hasOwn(inv, nombreArma)) return { error: 'Primero comprá el arma.' };
       if (!cobrar(r, id, a.precioBalas)) return { error: 'No te alcanza.' };
-      inv[it.slice(6)] += a.municion; return { ok: true };
+      inv[nombreArma] += a.municion; return { ok: true };
     }
-    if (inv[it] && a.tipo !== 'lanzar') return { error: 'Ya la tenés.' };
+    if (Object.hasOwn(inv, it) && a.tipo !== 'lanzar') return { error: 'Ya la tenés.' };
     if (!cobrar(r, id, a.precio)) return { error: 'No te alcanza.' };
     inv[it] = a.tipo === 'cuerpo' ? 1 : (inv[it] || 0) + a.municion;
     return { ok: true };
