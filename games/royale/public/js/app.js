@@ -414,14 +414,16 @@ function abrirSala(code) {
   });
 
   // Estado compacto: yo (y, si soy anfitrión, los bots después de '#')
-  const codificarP = (p) => `${p.x | 0},${p.y | 0},${p.ang.toFixed(2)},${p.vida | 0},${p.escudo | 0},${CODIGO_ARMA[p.arma.tipo] || 'x'},${p.mueve ? 1 : 0},${p.vivo ? 1 : 0},${p.gesto ? GESTOS.findIndex((g) => g.id === p.gesto) + 1 : 0},${p.altura | 0},${p.enColectivo ? 1 : 0},${p.paracaidas ? 1 : 0},${p.usando?.tipo || ''},${p.usando ? (1 - p.usando.restante / p.usando.total).toFixed(2) : 0},${Math.max(0, RAREZA_N.indexOf(p.arma.rareza))},${p.agachado ? 1 : 0},${Math.round(p.brinco || 0)},${Math.round(p.vuelo || 0)},${p.sala ? 1 : 0},${Math.round((p.elev || 0) * 100)},${p.recargando > 0 ? 1 : 0}`;
+  const codificarP = (p) => `${p.x | 0},${p.y | 0},${p.ang.toFixed(2)},${p.vida | 0},${p.escudo | 0},${CODIGO_ARMA[p.arma.tipo] || 'x'},${p.mueve ? 1 : 0},${p.vivo ? 1 : 0},${p.gesto ? GESTOS.findIndex((g) => g.id === p.gesto) + 1 : 0},${p.altura | 0},${p.enColectivo ? 1 : 0},${p.paracaidas ? 1 : 0},${p.usando?.tipo || ''},${p.usando ? (1 - p.usando.restante / p.usando.total).toFixed(2) : 0},${Math.max(0, RAREZA_N.indexOf(p.arma.rareza))},${p.agachado ? 1 : 0},${Math.round(p.brinco || 0)},${Math.round(p.vuelo || 0)},${p.sala ? 1 : 0},${Math.round((p.elev || 0) * 100)},${p.recargando > 0 ? 1 : 0},${est.partidas}`;
   const decodificarP = (s) => {
-    const [x, y, ang, vida, escudo, arma, mueve, vivo, gesto, altura, enColectivo, paracaidas, uso, progreso, rareza, agachado, brinco, vuelo, enSala, elev, recargando] = s.split(',');
+    const [x, y, ang, vida, escudo, arma, mueve, vivo, gesto, altura, enColectivo, paracaidas, uso, progreso, rareza, agachado, brinco, vuelo, enSala, elev, recargando, ronda] = s.split(',');
+    if (ronda !== undefined && Number(ronda) !== est.partidas) return null;
     if (![x, y, ang, vida, escudo].every((n) => n !== '' && Number.isFinite(Number(n)))) return null;
     if (+x < 0 || +y < 0 || +x > LADO || +y > LADO) return null;
     return { x: +x, y: +y, ang: +ang, vida: +vida, escudo: +escudo, arma: ARMA_DE_CODIGO[arma] || 'vacio', rareza: RAREZA_N[+rareza || 0], mueve: mueve === '1', vivo: vivo === '1', gesto: GESTOS[(+gesto || 0) - 1]?.id || null, altura: +altura || 0, enColectivo: enColectivo === '1', paracaidas: paracaidas === '1', usando: OBJETOS[uso] ? { tipo: uso, progreso: +progreso || 0 } : null, agachado: agachado === '1', vuelo: +vuelo || 0, sala: enSala === '1', brinco: +brinco || 0, elev: Number.isFinite(+elev) ? Math.max(-1.2, Math.min(1.25, +elev / 100)) : 0, recargando: recargando === '1' ? 1 : 0 };
   };
   function recibir(id, s) {
+    if (fase !== 'partida' && fase !== 'cuenta' && fase !== 'fin') return;
     const [mio, botsTxt] = String(s).split('#');
     const m = mio && decodificarP(mio);
     if (m) {
@@ -1524,7 +1526,7 @@ function abrirSala(code) {
     const enSala = !!(yo?.vivo && yo.sala && posSala && mundo?.secreto);
     const miLugar = enSala ? { x: mundo.secreto.x + posSala.x, y: mundo.secreto.y + posSala.y, altura: PROFUNDIDAD } : null;
     if (yo?.vivo) gente.push({ ...yo, ...(miLugar || {}), id: yoId(), look: lookDe(yoId()), yo: true, arma: yo.arma.tipo, rareza: yo.arma.rareza });
-    for (const [id, r] of remotos) if (r.obj.vivo && !r.obj.sala) gente.push({ ...r.obj, look: lookDe(id) });
+    for (const [id, r] of remotos) if (vivosIds.has(id) && r.obj.vivo && !r.obj.sala) gente.push({ ...r.obj, look: lookDe(id) });
     if (foco === yo && enSala) foco = { ...miLugar };
     else if (foco === yo && yo.vuelo > 0) foco = { x: yo.x, y: yo.y, altura: yo.vuelo };
     // el Catalizador: brillo de la entrada (solo de muy cerca), la habitación, el rayo y las chispas del que vuela
