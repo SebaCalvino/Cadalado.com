@@ -958,18 +958,27 @@ function revisarMision() {
   const def = MISIONES[m.id];
   const falta = m.hasta ? Math.max(0, Math.ceil((m.hasta - ahora()) / 1000)) : null;
   const reloj = falta != null ? ` · <b class="${falta < 15 ? 'g-apurado' : ''}">${Math.floor(falta / 60)}:${String(falta % 60).padStart(2, '0')}</b>` : '';
-  const txt = {
+  const meta = metasMision()[0];
+  const requiereVehiculo = (def.requiere === 'auto' && !manejo)
+    || (def.requiere === 'taxi' && manejo?.a.tipo !== 'taxi');
+  const txt = requiereVehiculo ? (def.requiere === 'taxi' ? 'Volvé al taxi' : 'Subite a un auto para seguir') : {
     delivery: `Pizzas ${m.paso}/${m.puntos?.length || 3}`, carrera: `Control ${m.paso + 1}/${m.puntos?.length}`,
     taxi: m.fase === 'buscar' ? `Buscá al pasajero · viaje ${m.viajes + 1}/${def.viajes}` : `Llevalo · $${m.ganado}`,
     ajuste: 'Bajá al buchón', robado: manejo?.a.id === m.auto ? 'Llevalo al taller' : 'Robá el auto marcado',
     escape: `Perdé a la policía`, caos: `Caos ${m.cuenta}/${def.meta}`, pelea: m.fase === 'ir' ? 'Andá a la cancha' : `Ronda ${m.ronda}/${def.rondas} · solo piñas`,
   }[m.id] || '';
-  hud.objetivo(`<small>${def.nombre.toUpperCase()}</small><span>${txt}${reloj}</span><kbd>Q</kbd>`);
-  // avisarle al servidor que llegué (él decide)
-  if (performance.now() - ultimoPaso < 700) return;
-  const metas = metasMision(), meta = metas[0];
-  const cerca = meta && d2(meta, p) < (m.id === 'carrera' ? 15 : 9);
-  if (cerca || (m.id === 'robado' && manejo?.a.id === m.auto) || (m.id === 'taxi' && meta && d2(meta, p) < 10)) { ultimoPaso = performance.now(); moverServidor(true).then(() => enviar({ t: 'misionPaso' })); }
+  const distancia = meta && !requiereVehiculo ? ` · ${Math.round(d2(meta, p))} m` : '';
+  hud.objetivo(`<small>${def.nombre.toUpperCase()}</small><span>${txt}${distancia}${reloj}</span><kbd>Q</kbd>`);
+  if (requiereVehiculo || !p.vivo || performance.now() - ultimoPaso < 700) return;
+  const radio = m.id === 'carrera' ? 15 : m.id === 'taxi' ? 10 : 8;
+  const cerca = meta && d2(meta, p) < radio;
+  const mismoAuto = m.id === 'robado' && manejo?.a.id === m.auto;
+  if (cerca || mismoAuto && m.puntos?.[0]?.x !== TALLER().x) {
+    ultimoPaso = performance.now();
+    moverServidor(true).then((r) => {
+      if (r && !r.error && p.vivo && e.mision?.[YO]?.desde === m.desde) enviar({ t: 'misionPaso' });
+    });
+  }
 }
 
 // ------------------------------------------------------------------ fichas
@@ -1063,7 +1072,7 @@ function cuadro() {
       let cerca = false; for (const a of autos.values()) if (d2(a, p) < 5.2 && !a.datos.roto && (!a.datos.owner || a.datos.owner === YO)) cerca = true;
       if (cerca) accion = '<kbd>F</kbd> Subir'; else if (transito.cercano(p, 5.5)) accion = '<kbd>F</kbd> Robar el auto';
     }
-    if (manejo && !accion && Math.abs(manejo.a.speed) < 14) accion = '';
+    if (manejo && !accion && Math.abs(manejo.a.speed) < 14) accion = '<kbd>F</kbd> Bajar';
     hud.accion(p.vivo && enJuego() ? accion : '');
     // sirena: patrullero o policía cerca
     let dp = 999; for (const a of patrullas.values()) dp = Math.min(dp, d2(a, p));
