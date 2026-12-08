@@ -199,7 +199,12 @@ addEventListener('resize', aplicarGraficos);
 aplicarGraficos();
 
 // ------------------------------------------------------------------ controles
-const enJuego = () => !paneles.abierto() && !chat && !hud.mapaAbierto;
+const enJuego = () => !paneles.abierto() && !chat && !hud.mapaAbierto && !document.hidden;
+function soltarControles() {
+  teclas.clear();
+  clic = false;
+  apunta = false;
+}
 const capturar = () => { if (enJuego() && document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {}); };
 canvas.addEventListener('click', () => { iniciarAudio(); capturar(); });
 canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
@@ -223,18 +228,20 @@ addEventListener('mousemove', (ev) => {
   arrastre = true;
 });
 addEventListener('wheel', (ev) => { if (!enJuego() || manejo) return; cambiarArma(ev.deltaY > 0 ? 1 : -1); }, { passive: true });
-addEventListener('blur', () => { teclas.clear(); clic = false; apunta = false; });
-document.addEventListener('pointerlockchange', () => { ignorarMouse = 2; if (!document.pointerLockElement) { clic = false; } });
+addEventListener('blur', soltarControles);
+document.addEventListener('visibilitychange', () => { if (document.hidden) soltarControles(); });
+document.addEventListener('pointerlockchange', () => { ignorarMouse = 2; if (!document.pointerLockElement) soltarControles(); });
 
 function misArmas() { const inv = e.armas?.[YO] || { punos: 1 }; return ORDEN_ARMAS.filter((k) => k === 'punos' || (Object.hasOwn(inv, k) && (ARMAS[k].tipo !== 'lanzar' || inv[k] > 0))); }
 function cambiarArma(dir) { const l = misArmas(); arma = l[(l.indexOf(arma) + dir + l.length) % l.length]; sonar.clic(); }
 
 addEventListener('keydown', (ev) => {
   iniciarAudio();
+  if (ev.repeat && ['Escape', 'KeyM', 'KeyT'].includes(ev.code)) return;
   if (chat) { if (ev.code === 'Escape') { ev.preventDefault(); abrirChat(false); } return; }
   if (paneles.abierto()) { if (ev.code === 'Escape' && paneles.actual !== 'muerte') { ev.preventDefault(); paneles.cerrar(); } return; }
-  if (ev.code === 'Escape') { ev.preventDefault(); if (hud.mapaAbierto) return hud.abrirMapa(false); paneles.pausa(); document.exitPointerLock?.(); return; }
-  if (ev.code === 'KeyM') { hud.abrirMapa(!hud.mapaAbierto); return; }
+  if (ev.code === 'Escape') { ev.preventDefault(); soltarControles(); if (hud.mapaAbierto) return hud.abrirMapa(false); paneles.pausa(); document.exitPointerLock?.(); return; }
+  if (ev.code === 'KeyM') { soltarControles(); if (!hud.mapaAbierto) document.exitPointerLock?.(); hud.abrirMapa(!hud.mapaAbierto); return; }
   if (hud.mapaAbierto) return;
   if (ev.code === 'KeyT') { ev.preventDefault(); abrirChat(true); return; }
   if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(ev.code)) ev.preventDefault();
@@ -252,7 +259,7 @@ addEventListener('keydown', (ev) => {
 addEventListener('keyup', (ev) => teclas.delete(ev.code));
 function abrirChat(si) {
   chat = si; const f = document.querySelector('#g-chat'), inp = f.querySelector('input');
-  f.hidden = !si; teclas.clear(); clic = false;
+  f.hidden = !si; soltarControles();
   if (si) { document.exitPointerLock?.(); inp.focus(); } else inp.blur();
 }
 document.querySelector('#g-chat').onsubmit = (ev) => { ev.preventDefault(); const inp = ev.target.querySelector('input'); if (inp.value.trim()) enviar({ t: 'chat', texto: inp.value }); inp.value = ''; abrirChat(false); };
@@ -336,9 +343,9 @@ function cercaDeAlgo() {
   }
   return null;
 }
-async function interactuar() {
+function interactuar() {
   const c = cercaDeAlgo(); if (!c) return;
-  document.exitPointerLock?.(); teclas.clear(); clic = false; apunta = false;
+  document.exitPointerLock?.(); soltarControles();
   if (c.tienda) paneles.tienda(c.tienda);
   if (c.dador) paneles.mision(c.dador, { hecha: e.hechas?.[YO]?.[c.dador.id] || 0, ocupado: !!e.mision?.[YO] });
 }
