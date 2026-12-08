@@ -414,6 +414,7 @@ function armarApi(THREE, P, { nombre = '', colorNombre = '#ffffff', tamCartel = 
     // se resuelve cuando el personaje terminó de cargar sus texturas (para sacarle una foto)
     listo: alListo || Promise.resolve(),
     manos: { izquierda: brazos[0].mano, derecha: brazos[1].mano },
+    brazos: { izquierda: brazos[0], derecha: brazos[1] },
     // Se llama después de animar: modifica sólo la cara, sin interferir con mirada/postura.
     expresar(expr = 'neutral', hablando = false) {
       if (hablando && expr === 'neutral') boca.scale.set(.9, 1.4 + Math.sin(reloj * 24) * .5, 1);

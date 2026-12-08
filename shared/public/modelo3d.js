@@ -336,6 +336,7 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
 
   let mixer = null, acciones = {}, actual = null, estadoActual = '', huesos = {}, alturaCadera = .95;
   const subclips = new Map();
+  const brazos = {};
   let todas = new Map(); // todas las animaciones (propias y de la biblioteca), por nombre
   let globo = null, globoHasta = 0, hablaHasta = 0, reloj = 0, transcurrido = 0, zzz = false;
   const trav = travieso(look);
@@ -402,6 +403,13 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
     if (huesos.LeftHand) { manoI.position.set(0, 0, 0); manoI.rotation.set(Math.PI / 2, 0, 0); huesos.LeftHand.add(manoI); manoI.scale.setScalar(escalaDe(huesos.LeftHand)); }
     if (huesos.RightHand) { manoD.position.set(0, 0, 0); manoD.rotation.set(Math.PI / 2, 0, 0); huesos.RightHand.add(manoD); manoD.scale.setScalar(escalaDe(huesos.RightHand)); }
 
+    for (const [lado, prefijo, sufijo] of [['izquierda', 'Left', 'L'], ['derecha', 'Right', 'R']]) {
+      const hombro = huesos[prefijo + 'Arm'] || Object.values(huesos).find((h) => h.name.startsWith('Shoulder_' + sufijo + '_'));
+      const codo = huesos[prefijo + 'ForeArm'] || Object.values(huesos).find((h) => h.name.startsWith('Elbow_' + sufijo + '_'));
+      const mano = huesos[prefijo + 'Hand'];
+      if (hombro && codo && mano) brazos[lado] = { hombro, codo, mano, dedo: huesos[prefijo + 'HandMiddle1'] || huesos[prefijo + 'HandIndex1'] };
+    }
+
     if (huesos.Hips) alturaCadera = huesos.Hips.getWorldPosition(new THREE.Vector3()).y - grupo.position.y;
     poner(estadoActual || 'quieto', 0);
     mixer.update(0);
@@ -459,6 +467,7 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
   const api = {
     grupo, cabeza, altura: 2, listo,
     manos: { izquierda: manoI, derecha: manoD },
+    brazos,
     expresar() {},
     // Una animación puntual por nombre (la primera de la lista que exista), estirada para durar `dur` segundos.
     // desde/hasta: qué parte del clip (0 a 1). congelar: queda quieta en `desde` (poses como agacharse).
