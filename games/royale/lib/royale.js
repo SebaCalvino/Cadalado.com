@@ -28,6 +28,11 @@ const nombreDe = (r, id) => {
   return r.jugadores[pid]?.nombre || '—';
 };
 
+function simuladorBots(r, online) {
+  if (r.participantes.includes(r.host) && online.has(r.host)) return r.host;
+  return r.participantes.filter((pid) => online.has(pid)).sort()[0];
+}
+
 function baja(r, id, por, ctx) {
   if (!r.vivos.includes(id)) return;
   r.vivos = r.vivos.filter((x) => x !== id);
@@ -144,7 +149,7 @@ export const royale = crearJuego({
         // botín: el primero que lo pide se lo queda
         const id = typeof msg.id === 'string' && msg.id.startsWith('drop-') ? msg.id : Number(msg.id);
         const original = Number.isInteger(id) ? generarMapa(r.semilla).botin[id] : r.sueltos?.find(b => b.id === id);
-        const dueno = msg.bot && ctx.esHost && r.vivos.includes(msg.bot) ? msg.bot : yo;
+        const dueno = typeof msg.bot === 'string' && /^bot\d+$/.test(msg.bot) && simuladorBots(r, ctx.online) === pid && r.vivos.includes(msg.bot) ? msg.bot : yo;
         if (r.propietarios?.[id] === dueno) return {}; // el mismo pedido repetido (reintento): ya es suyo
         if (r.fase !== 'partida' || !r.vivos.includes(dueno) || !original || original.tipo === 'cofre' || (original.cofre !== undefined && !r.abiertos.includes(original.cofre)) || r.tomados.includes(id)) return {error:'Ese objeto ya no está disponible'};
         if (MATERIALES[original.tipo]) {
@@ -205,7 +210,7 @@ export const royale = crearJuego({
       }
       case 'picar': {
         const id = String(msg.id || '');
-        const dueno = msg.bot && ctx.esHost && r.vivos.includes(msg.bot) ? msg.bot : yo;
+        const dueno = typeof msg.bot === 'string' && /^bot\d+$/.test(msg.bot) && simuladorBots(r, ctx.online) === pid && r.vivos.includes(msg.bot) ? msg.bot : yo;
         const mapa = generarMapa(r.semilla);
         const obstaculo = mapa.obstaculos.find(o => o.id === id);
         const baldosa = /^m\d+$/.test(id) ? Number(id.slice(1)) : -1;
@@ -225,7 +230,7 @@ export const royale = crearJuego({
       }
       case 'construir': {
         const p = msg.pieza;
-        const dueno = msg.bot && ctx.esHost && r.vivos.includes(msg.bot) ? msg.bot : yo;
+        const dueno = typeof msg.bot === 'string' && /^bot\d+$/.test(msg.bot) && simuladorBots(r, ctx.online) === pid && r.vivos.includes(msg.bot) ? msg.bot : yo;
         if (r.fase !== 'partida' || !r.vivos.includes(dueno) || !p || typeof p.id !== 'string' || !p.id.startsWith('pieza-' + dueno + '-') || p.id.length > 75 || r.construcciones.length >= 400 || r.construcciones.some(x => x.id === p.id)) return {error:'No podés construir ahí'};
         const materiales = r.materiales[dueno] || {};
         if (!validarPieza(generarMapa(r.semilla), r.construcciones, p, materiales)) return {error:'No podés construir ahí'};
@@ -266,8 +271,8 @@ export const royale = crearJuego({
         if (r.fase !== 'partida') return {};
         const victima = String(msg.victima || '');
         const por = String(msg.por || '').slice(0, 24);
-        // una persona avisa su propia muerte; las de los bots las avisa quien los simula
-        if (victima === yo || (victima.startsWith('bot') && r.participantes.includes(pid))) baja(r, victima, por, ctx);
+        // una persona avisa su propia muerte; las de los bots las avisa el simulador designado por la sala
+        if (victima === yo || (victima.startsWith('bot') && simuladorBots(r, ctx.online) === pid)) baja(r, victima, por, ctx);
         return {};
       }
       case 'botdice': {
@@ -325,8 +330,9 @@ export const royale = crearJuego({
       r.botNpc = elegirNpcs(r.bots, r.semillaSala + r.partidas, r.npcElegidos);
     }
   },
-  vista(r) {
+  vista(r, ctx) {
     const id = idPublico;
+    const simulador = simuladorBots(r, ctx.online);
     return {
       fase: r.fase,
       palomas: vistaPalomas(r, `${r.partidas}`),
@@ -340,6 +346,7 @@ export const royale = crearJuego({
       maxBots: MAX_BOTS,
       botNombres: r.botNpc.map((_, i) => nombreBot(r, i)),
       participantes: r.participantes.map(id),
+      simuladorBots: simulador ? id(simulador) : null,
       vivos: r.vivos,
       tomados: r.tomados,
       sueltos: r.sueltos || [],

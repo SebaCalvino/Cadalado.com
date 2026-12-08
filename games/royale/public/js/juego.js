@@ -89,7 +89,7 @@ export class Peleador {
   // Recibe daño (primero se gasta el escudo). Devuelve true si murió.
   // soloVida: la tormenta no gasta el escudo
   dano(d, soloVida = false) {
-    if (!this.vivo) return false;
+    if (!this.vivo || !Number.isFinite(d) || d <= 0) return false;
     this.usando = null;
     const contra = soloVida ? 0 : Math.min(this.escudo, d);
     this.escudo -= contra;

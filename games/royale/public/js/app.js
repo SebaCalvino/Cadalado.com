@@ -321,18 +321,8 @@ function abrirSala(code) {
   const yoId = () => est?.yo;
   const nombreDe = (id) => (String(id).startsWith('bot') ? est?.botNombres?.[Number(String(id).slice(3))] : est?.jugadores.find((j) => j.id === id)?.nombre) || '—';
   const lookDe = (id) => (String(id).startsWith('bot') ? { ...POR_ID[est.botNpc[Number(String(id).slice(3))]]?.look } : lookDeJugador(est.jugadores.find((j) => j.id === id), id, colorDe(id)));
-  // quién simula los bots: el que armó la sala si está; si no, el primero conectado
-  // Si el que simula deja de mandar los bots (pestaña en segundo plano, se le cortó), toma la posta el siguiente.
-  let ultimosBots = performance.now();
-  const idAnfitrion = () => {
-    if (!est) return null;
-    const online = est.jugadores.filter((j) => j.online && est.participantes.includes(j.id)).map((j) => j.id).sort();
-    const host = online.includes(est.host) ? est.host : online[0];
-    const hayBots = (est.vivos || []).some((x) => String(x).startsWith('bot'));
-    const trabado = est.fase === 'partida' && hayBots && host !== est.yo && performance.now() - ultimosBots > 6000;
-    if (!trabado) return host;
-    return online.filter((x) => x !== host)[0] || host;
-  };
+  // Todos usan el mismo simulador designado por la sala.
+  const idAnfitrion = () => est?.simuladorBots || null;
   const soyAnfitrion = () => !!est && idAnfitrion() === est.yo;
   const mapa = new MapaGrande($('[data-mapa-grande]'), { alMarcar: (p) => { marca = p; if (p) aviso('Marcaste ' + (lugarEn(p.x, p.y)?.nombre || cuadricula(p.x, p.y))); } });
   $('[data-cerrar-mapa]').onclick = () => mapa.cerrar();
@@ -419,25 +409,28 @@ function abrirSala(code) {
   });
 
   // Estado compacto: yo (y, si soy anfitrión, los bots después de '#')
-  const codificarP = (p) => `${p.x | 0},${p.y | 0},${p.ang.toFixed(2)},${p.vida | 0},${p.escudo | 0},${CODIGO_ARMA[p.arma.tipo] || 'x'},${p.mueve ? 1 : 0},${p.vivo ? 1 : 0},${p.gesto ? GESTOS.findIndex((g) => g.id === p.gesto) + 1 : 0},${p.altura | 0},${p.enColectivo ? 1 : 0},${p.paracaidas ? 1 : 0},${p.usando?.tipo || ''},${p.usando ? (1 - p.usando.restante / p.usando.total).toFixed(2) : 0},${Math.max(0, RAREZA_N.indexOf(p.arma.rareza))},${p.agachado ? 1 : 0},${Math.round(p.brinco || 0)},${Math.round(p.vuelo || 0)},${p.sala ? 1 : 0}`;
+  const codificarP = (p) => `${p.x | 0},${p.y | 0},${p.ang.toFixed(2)},${p.vida | 0},${p.escudo | 0},${CODIGO_ARMA[p.arma.tipo] || 'x'},${p.mueve ? 1 : 0},${p.vivo ? 1 : 0},${p.gesto ? GESTOS.findIndex((g) => g.id === p.gesto) + 1 : 0},${p.altura | 0},${p.enColectivo ? 1 : 0},${p.paracaidas ? 1 : 0},${p.usando?.tipo || ''},${p.usando ? (1 - p.usando.restante / p.usando.total).toFixed(2) : 0},${Math.max(0, RAREZA_N.indexOf(p.arma.rareza))},${p.agachado ? 1 : 0},${Math.round(p.brinco || 0)},${Math.round(p.vuelo || 0)},${p.sala ? 1 : 0},${Math.round((p.elev || 0) * 100)},${p.recargando > 0 ? 1 : 0}`;
   const decodificarP = (s) => {
-    const [x, y, ang, vida, escudo, arma, mueve, vivo, gesto, altura, enColectivo, paracaidas, uso, progreso, rareza, agachado, brinco, vuelo, enSala] = s.split(',');
-    return { x: +x, y: +y, ang: +ang, vida: +vida, escudo: +escudo, arma: ARMA_DE_CODIGO[arma] || 'vacio', rareza: RAREZA_N[+rareza || 0], mueve: mueve === '1', vivo: vivo === '1', gesto: GESTOS[(+gesto || 0) - 1]?.id || null, altura: +altura || 0, enColectivo: enColectivo === '1', paracaidas: paracaidas === '1', usando: OBJETOS[uso] ? { tipo: uso, progreso: +progreso || 0 } : null, agachado: agachado === '1', vuelo: +vuelo || 0, sala: enSala === '1', brinco: +brinco || 0 };
+    const [x, y, ang, vida, escudo, arma, mueve, vivo, gesto, altura, enColectivo, paracaidas, uso, progreso, rareza, agachado, brinco, vuelo, enSala, elev, recargando] = s.split(',');
+    if (![x, y, ang, vida, escudo].every((n) => n !== '' && Number.isFinite(Number(n)))) return null;
+    if (+x < 0 || +y < 0 || +x > LADO || +y > LADO) return null;
+    return { x: +x, y: +y, ang: +ang, vida: +vida, escudo: +escudo, arma: ARMA_DE_CODIGO[arma] || 'vacio', rareza: RAREZA_N[+rareza || 0], mueve: mueve === '1', vivo: vivo === '1', gesto: GESTOS[(+gesto || 0) - 1]?.id || null, altura: +altura || 0, enColectivo: enColectivo === '1', paracaidas: paracaidas === '1', usando: OBJETOS[uso] ? { tipo: uso, progreso: +progreso || 0 } : null, agachado: agachado === '1', vuelo: +vuelo || 0, sala: enSala === '1', brinco: +brinco || 0, elev: Number.isFinite(+elev) ? Math.max(-1.2, Math.min(1.25, +elev / 100)) : 0, recargando: recargando === '1' ? 1 : 0 };
   };
   function recibir(id, s) {
     const [mio, botsTxt] = String(s).split('#');
-    if (mio) {
-      const m = decodificarP(mio);
+    const m = mio && decodificarP(mio);
+    if (m) {
       let r = remotos.get(id);
       if (!r) remotos.set(id, (r = { obj: { ...m, id }, meta: m }));
       r.meta = m;
       r.visto = performance.now();
     }
-    if (botsTxt) ultimosBots = performance.now();
-    if (botsTxt && !soyAnfitrion()) for (const b of botsTxt.split(';')) {
+    if (botsTxt && id === idAnfitrion() && !soyAnfitrion()) for (const b of botsTxt.split(';')) {
       const i = b.indexOf(':');
       const bid = b.slice(0, i);
+      if (!botsSim.has(bid) || i < 0) continue;
       const m = decodificarP(b.slice(i + 1));
+      if (!m) continue;
       let r = botsVistos.get(bid);
       if (!r) botsVistos.set(bid, (r = { obj: { ...m, id: bid }, meta: m }));
       r.meta = m;
@@ -448,8 +441,11 @@ function abrirSala(code) {
     if (!m || typeof m !== 'object') return;
     const clave = `${de}:${m.n}`;
     if (m.n !== undefined && vistos.has(clave)) return;
-    vistos.add(clave);
-    if (m.k === 'bajaConfirmada' && m.por === yoId() && (de === m.id || (String(m.id).startsWith('bot') && de === est.host))) { mostrarBaja({ id: m.id, nombre: nombreDe(m.id) }, (est.kills?.[yoId()] || 0) + 1); }
+    if (m.n !== undefined) {
+      vistos.add(clave);
+      if (vistos.size > 2048) vistos.delete(vistos.values().next().value);
+    }
+    if (m.k === 'bajaConfirmada' && m.por === yoId() && (de === m.id || (String(m.id).startsWith('bot') && de === idAnfitrion()))) { mostrarBaja({ id: m.id, nombre: nombreDe(m.id) }, (est.kills?.[yoId()] || 0) + 1); }
     else if (m.k === 'tiro') {
       // disparo de otro: solo se ve (el daño lo calcula quien dispara)
       const d = ARMAS[m.arma] || ARMAS.pistola;
@@ -543,6 +539,7 @@ function abrirSala(code) {
     reenvio = {};
     lentoHasta = finDesde = 0;
     fuegoT = zonaAcum = zonaBots = envio = 0;
+    simulabaBots = false;
     ultimoGuardado = -Infinity;
     ultimoLugar = null;
     mouse.clic = 0;
@@ -671,7 +668,7 @@ function abrirSala(code) {
 
   // ---------------------------------------------------------------- daño
   function recibirDano(d, por) {
-    if (!yo?.vivo) return;
+    if (!yo?.vivo || !Number.isFinite(d) || d <= 0) return;
     if (yo.sala) { if (por !== 'zona') return; d = Math.max(1, Math.round(d * 0.3)); } // en la habitación secreta solo llega un poco de tormenta
     numeros.push({ x: yo.x, y: yo.y - 16, texto: String(Math.round(d)), hasta: performance.now() + 800, malo: true, escudo: yo.escudo > 0 });
     $('[data-vineta]').classList.remove('golpe'); void $('[data-vineta]').offsetWidth; $('[data-vineta]').classList.add('golpe');
@@ -687,7 +684,7 @@ function abrirSala(code) {
     if (document.pointerLockElement) document.exitPointerLock?.(); // para poder elegir a quién mirar
   }
   function danarBot(b, d, por) {
-    if (!b.p.vivo) return;
+    if (!b.p.vivo || !Number.isFinite(d) || d <= 0) return;
     // el número de daño lo ve solo el que pegó (no la tormenta ni los tiros de otros)
     if (por === yoId()) numeros.push({ x: b.p.x, y: b.p.y - 16, texto: String(Math.round(d)), hasta: performance.now() + 800, escudo: b.p.escudo > 0 });
     const murio = b.p.dano(d, por === 'zona');
@@ -1139,6 +1136,7 @@ function abrirSala(code) {
   let envio = 0;
   let zonaAcum = 0;
   let zonaBots = 0;
+  let simulabaBots = false;
   let ultimaCuenta = null;
   let miniT = 0;
   function cuadro(ms) {
@@ -1289,12 +1287,20 @@ function abrirSala(code) {
 
     // bots: el anfitrión los mueve; el resto los ve por la red
     const anfitrion = soyAnfitrion() && (fase === 'partida' || fase === 'cuenta');
+    const tomoBots = anfitrion && !simulabaBots;
+    simulabaBots = anfitrion;
     const listaBots = [];
     for (const [id, b] of botsSim) {
       if (!vivosIds.has(id) && fase !== 'cuenta') b.p.vivo = false;
-      if (anfitrion) {
-        const v = botsVistos.get(id);
-        if (v && !b.tomado) { Object.assign(b.p, { x: v.meta.x, y: v.meta.y, vida: v.meta.vida, escudo: v.meta.escudo }); b.tomado = true; }
+      const anterior = tomoBots ? botsVistos.get(id)?.meta : null;
+      if (anterior && b.p.vivo) {
+        const { x, y, ang, vida, escudo, altura, enColectivo, paracaidas, brinco, vuelo, agachado } = anterior;
+        Object.assign(b.p, { x, y, ang, vida, escudo, altura, enColectivo, paracaidas, brinco, vuelo, agachado });
+        // El arma visible se conserva. Si el inventario previo existe localmente, se reutiliza.
+        if (ARMAS[anterior.arma] && b.p.arma.tipo !== anterior.arma) {
+          const d = ARMAS[anterior.arma];
+          b.p.slots[b.p.actual] = { tipo: anterior.arma, rareza: anterior.rareza, bala: d.cargador };
+        }
       }
     }
     const blancos = [];
@@ -1304,7 +1310,8 @@ function abrirSala(code) {
       if (!vivosIds.has(id)) continue;
       const k = Math.min(1, dt * 12);
       for (const c of ['x', 'y']) r.obj[c] += (r.meta[c] - r.obj[c]) * (Math.abs(r.meta[c] - r.obj[c]) > 80 ? 1 : k);
-      Object.assign(r.obj, { ang: r.meta.ang, vida: r.meta.vida, escudo: r.meta.escudo, arma: r.meta.arma, rareza: r.meta.rareza, mueve: r.meta.mueve, gesto: r.meta.gesto, usando: r.meta.usando, altura: r.meta.altura, vuelo: r.meta.vuelo, sala: r.meta.sala, enColectivo: r.meta.enColectivo, paracaidas: r.meta.paracaidas, agachado: r.meta.agachado, brinco: r.meta.brinco || 0, vivo: r.meta.vivo && vivosIds.has(id), id });
+      const { x, y, ...pose } = r.meta;
+      Object.assign(r.obj, pose, { vivo: pose.vivo && vivosIds.has(id) });
       if (r.obj.vivo) blancos.push(r.obj);
     }
     if (anfitrion) {
@@ -1363,7 +1370,8 @@ function abrirSala(code) {
       for (const [id, r] of botsVistos) {
         const k = Math.min(1, dt * 12);
         for (const c of ['x', 'y']) r.obj[c] += (r.meta[c] - r.obj[c]) * (Math.abs(r.meta[c] - r.obj[c]) > 80 ? 1 : k);
-        Object.assign(r.obj, { ang: r.meta.ang, vida: r.meta.vida, escudo: r.meta.escudo, arma: r.meta.arma, rareza: r.meta.rareza, mueve: r.meta.mueve, gesto: r.meta.gesto, usando: r.meta.usando, altura: r.meta.altura, vuelo: r.meta.vuelo, sala: r.meta.sala, enColectivo: r.meta.enColectivo, paracaidas: r.meta.paracaidas, agachado: r.meta.agachado, brinco: r.meta.brinco || 0, vivo: r.meta.vivo && vivosIds.has(id), id });
+        const { x, y, ...pose } = r.meta;
+      Object.assign(r.obj, pose, { vivo: pose.vivo && vivosIds.has(id) });
         if (r.obj.vivo) { listaBots.push(r.obj); blancos.push(r.obj); }
       }
       if (!botsVistos.size) for (const b of botsSim.values()) if (vivosIds.has(b.p.id)) listaBots.push(b.p);
