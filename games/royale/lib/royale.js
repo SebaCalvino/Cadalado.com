@@ -33,14 +33,18 @@ function simuladorBots(r, online) {
   return r.participantes.filter((pid) => online.has(pid)).sort()[0];
 }
 
-function baja(r, id, por, ctx) {
+function baja(r, id, por, ctx, terminarAhora = true) {
   if (!r.vivos.includes(id)) return;
   r.vivos = r.vivos.filter((x) => x !== id);
   r.bajas.push({ id, nombre: nombreDe(r, id), por, porNombre: nombreDe(r, por), puesto: r.vivos.length + 1, t: ctx.now - r.inicio });
-  if (por && por !== 'zona' && por !== id) r.kills[por] = (r.kills[por] || 0) + 1;
+  if (por && por !== 'zona' && por !== 'afuera' && por !== id) r.kills[por] = (r.kills[por] || 0) + 1;
   const texto = por === 'zona' ? `${nombreDe(r, id)} se quedó en la zona` : por === 'afuera' ? `${nombreDe(r, id)} se desconectó` : `${nombreDe(r, por)} eliminó a ${nombreDe(r, id)}`;
   ctx.sistema(`${texto} · quedan ${r.vivos.length}`);
   // si ya no queda ninguna persona viva, no tiene sentido seguir (los bots solos no terminan nunca)
+  if (terminarAhora) terminarSiCorresponde(r, ctx);
+}
+
+function terminarSiCorresponde(r, ctx) {
   if (r.vivos.length <= 1 || !r.vivos.some((x) => !String(x).startsWith('bot'))) terminar(r, ctx);
 }
 
@@ -132,7 +136,7 @@ export const royale = crearJuego({
         r.tomados = [];
         r.sueltos = [];
         r.propietarios = Object.fromEntries(r.vivos.map(id => ['inicio-' + id, id]));
-        r.abiertos = []; r.aperturas = {}; r.fuentes = {}; r.construcciones = []; r.golpes = {};
+        r.abiertos = []; r.aperturas = {}; r.fuentes = {}; r.construcciones = []; r.golpes = {}; r.tiros = {};
         r.materiales = Object.fromEntries(r.vivos.map(id => [id, {madera: 0, piedra: 0, metal: 0}]));
         r.municion = Object.fromEntries(r.vivos.map(id => [id, {livianas: 48, medianas: 0, pesadas: 0, cartuchos: 0, cohetes: 0}]));
         r.bajas = [];
@@ -319,7 +323,9 @@ export const royale = crearJuego({
     } else if (r.fase === 'partida') {
       r.chequeo = ctx.now;
       // los que se fueron quedan afuera
-      for (const p of r.participantes) if (!ctx.online.has(p) && r.vivos.includes(idPublico(p))) baja(r, idPublico(p), 'afuera', ctx);
+      const ausentes = r.participantes.filter((p) => !ctx.online.has(p) && r.vivos.includes(idPublico(p)));
+      for (const p of ausentes) baja(r, idPublico(p), 'afuera', ctx, false);
+      if (ausentes.length) terminarSiCorresponde(r, ctx);
       // red de seguridad: con la tormenta cerrada del todo (20 de daño por segundo) nadie aguanta 25 s;
       // si algún bot figura vivo es porque nadie lo estaba simulando: queda afuera
       if (r.fase === 'partida' && ctx.now >= r.inicio + (DURACION_MAX - 60 + 25) * 1000)
