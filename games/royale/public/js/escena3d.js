@@ -5,6 +5,7 @@ import * as THREE from '/comun/vendor/three.module.min.js';
 import { crearPersona } from '/comun/persona3d.js';
 import { T, TAM, BALDOSA, LADO, ARMAS, CAJAS, MATERIALES, RAREZAS } from './mundo.js';
 import { OBJETOS } from './inventario.js';
+import { AGARRES, crearAgarre } from './agarre.js';
 import { modeloArma, modeloConsumible, modeloMunicion, modeloMaterial, modeloCofre, aura, modeloColectivo, modeloParacaidas, modeloQueque, cartel, material, pieza, franjas, brillo } from './modelos.js';
 
 const PISO_ALTO = 17; // alto de un piso de edificio
@@ -113,7 +114,7 @@ export class Isla3D {
   // ---------------------------------------------------------------- armar la isla (una vez por mapa)
   preparar(m) {
     this.clear(this.world); this.clear(this.botinGrupo); this.loot.clear();
-    for (const p of this.people.values()) { this.scene.remove(p.raiz); p.persona.dispose?.(); }
+    for (const p of this.people.values()) this.liberarPersona(p);
     this.people.clear();
     this.mundo = m;
     const casaDe = new Int16Array(TAM * TAM).fill(-1);
@@ -596,34 +597,71 @@ export class Isla3D {
     aplicar(this.pinos1, pinos, (o) => ({ x: o.x, y: 8, z: o.y, sx: 11, sy: 18, sz: 11 }));
     aplicar(this.pinos2, pinos, (o) => ({ x: o.x, y: 18, z: o.y, sx: 8, sy: 15, sz: 8 }));
   }
+  liberarCatalizador(arma) {
+    const materiales = new Set();
+    arma?.traverse((m) => {
+      m.geometry?.dispose();
+      if (m.material) materiales.add(m.material);
+    });
+    for (const material of materiales) material.dispose();
+  }
+  liberarPersona(a) {
+    a.raiz.removeFromParent();
+    a.sombraAire.removeFromParent();
+    a.sombraAire.material.dispose();
+    a.flash.geometry.dispose();
+    a.flash.material.dispose();
+    a.anillo.geometry.dispose();
+    a.anillo.material.dispose();
+    for (const m of a.particulas) m.material.dispose();
+    if (a.armaTipo === 'catalizador') this.liberarCatalizador(a.armaModelo);
+    a.persona.dispose?.();
+  }
   dibujarGente(gente, balas, mundo, dt, ms) {
     const ids = new Set(gente.map((p) => p.id));
     for (const p of gente) {
-      if (p.enColectivo) continue;
+      if (p.enColectivo) {
+        const anterior = this.people.get(p.id);
+        if (anterior) anterior.raiz.visible = anterior.sombraAire.visible = false;
+        continue;
+      }
+      if (!p.vivo && !this.people.has(p.id)) continue;
       let a = this.people.get(p.id);
       if (!a) {
         const persona = crearPersona(THREE, p.look, { sombras: true });
         persona.grupo.scale.setScalar(10);
         const raiz = new THREE.Group(); raiz.add(persona.grupo); this.scene.add(raiz);
-        const mano = new THREE.Group(); mano.position.set(0.27, 1.02, -0.36); persona.grupo.add(mano);
+        const mano = new THREE.Group(); persona.grupo.add(mano);
+        const agarre = crearAgarre(THREE, persona, mano);
         const flash = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 0), new THREE.MeshBasicMaterial({ color: '#ffe5a1' })); flash.visible = false; mano.add(flash);
         const paracaidas = modeloParacaidas(); paracaidas.scale.setScalar(0.01); paracaidas.visible = false; persona.grupo.add(paracaidas);
         const anillo = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 6, 32), new THREE.MeshBasicMaterial({ color: '#6df090' })); anillo.rotation.x = Math.PI / 2; anillo.position.y = 2.45; anillo.visible = false; persona.grupo.add(anillo);
-        const objeto = new THREE.Group(); objeto.position.set(0.32, 1.05, -0.3); objeto.scale.setScalar(0.07); objeto.visible = false; persona.grupo.add(objeto);
+        const objeto = new THREE.Group(); objeto.scale.setScalar(0.07); objeto.visible = false; persona.manos.derecha.add(objeto);
         const particulas = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(this.geoPart ??= new THREE.OctahedronGeometry(0.055, 0), new THREE.MeshBasicMaterial({ color: '#6df090' })); m.visible = false; persona.grupo.add(m); return m; });
         const sombraAire = new THREE.Mesh(this.geoSombra ??= new THREE.CircleGeometry(5, 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
         sombraAire.rotation.x = -Math.PI / 2; sombraAire.visible = false; this.scene.add(sombraAire);
-        a = { persona, raiz, mano, flash, paracaidas, para: 0, anillo, objeto, objetoTipo: null, particulas, sombraAire, armaTipo: null, death: 0, alive: true, health: p.vida };
+        a = { persona, raiz, mano, agarre, flash, paracaidas, para: 0, anillo, objeto, objetoTipo: null, particulas, sombraAire, armaTipo: null, death: 0, alive: true, health: p.vida };
         this.people.set(p.id, a);
       }
-      // arma en la mano: el modelo de la que tiene
-      const tipoArma = ARMAS[p.arma] && !p.gesto && !p.usando ? p.arma : null;
-      if (a.armaTipo !== tipoArma) {
-        for (const h of [...a.mano.children]) if (h !== a.flash) a.mano.remove(h);
+      a.raiz.visible = true;
+      a.agarre.restaurar();
+      const tipoArma = p.vivo && !(p.altura > 0) && !p.gesto && !p.usando && AGARRES[p.arma] ? p.arma : null;
+      const rareza = p.rareza || 'comun';
+      const apoyo = AGARRES[tipoArma];
+      // Ocultar durante gestos o caída sin volver a crear el modelo al terminar.
+      if (tipoArma && (a.armaTipo !== tipoArma || a.rareza !== rareza)) {
+        if (a.armaTipo === 'catalizador') this.liberarCatalizador(a.armaModelo);
+        a.armaModelo?.removeFromParent();
         a.armaTipo = tipoArma;
-        if (tipoArma) { const m = modeloArma(tipoArma, RAREZAS[p.rareza]?.color || '#b9b9b9'); m.scale.setScalar(0.055); m.position.set(0, 0, -0.05); a.mano.add(m); a.flash.position.z = -0.75; a.armaModelo = m; } else a.armaModelo = null;
+        a.rareza = rareza;
+        const modelo = modeloArma(tipoArma, RAREZAS[rareza]?.color || '#b9b9b9');
+        modelo.scale.setScalar(apoyo.escala);
+        modelo.position.fromArray(apoyo.mango).multiplyScalar(-apoyo.escala);
+        a.flash.position.fromArray(apoyo.boca).multiplyScalar(apoyo.escala).add(modelo.position);
+        a.mano.add(modelo);
+        a.armaModelo = modelo;
       }
-      a.armaModelo?.userData.animar?.(ms / 1000); // el Catalizador brilla en la mano
+      if (tipoArma) a.armaModelo?.userData.animar?.(ms / 1000);
       const enEscalera = (mundo.construcciones || []).some((c) => c.vida > 0 && c.tipo === 'escalera' && Math.abs(c.x - p.x) < 16 && Math.abs(c.y - p.y) < 16);
       const alto = (p.altura || p.vuelo || (p.nivel || enEscalera ? 7 : 0)) + (p.brinco || 0);
       a.raiz.position.set(p.x, alto, p.y);
@@ -649,7 +687,7 @@ export class Isla3D {
       if (uso) {
         const progreso = uso.progreso ?? 1 - uso.restante / uso.total;
         a.anillo.scale.setScalar(0.3 + progreso * 0.7); a.anillo.material.color.set(esEscudo ? '#76b5ff' : '#6df090');
-        a.objeto.rotation.y = ms / 300; a.objeto.position.y = 1.1 + Math.sin(ms / 150) * 0.05;
+        a.objeto.rotation.y = ms / 300;
       }
       a.particulas.forEach((m, i) => { m.visible = !!uso; if (uso) { const ang = (i * 6.28) / 8 + ms / 700; m.position.set(Math.cos(ang) * 0.55, 0.2 + ((ms / 700 + i * 0.13) % 1.8), Math.sin(ang) * 0.55); m.material.color.set(esEscudo ? (i % 2 ? '#9fd0ff' : '#5aa0ff') : i % 2 ? '#6df090' : '#d6ffe0'); } });
       if (p.vivo) {
@@ -663,16 +701,21 @@ export class Isla3D {
         a.agacha = (a.agacha || 0) + (agacha - (a.agacha || 0)) * Math.min(1, dt * 10);
         a.persona.grupo.scale.set(10, 10 * (1 - a.agacha * 0.26), 10);
         if (!(p.altura > 0)) a.persona.grupo.rotation.x = -a.agacha * 0.22;
-        a.health = p.vida; a.flash.visible = fire && Math.random() < 0.6;
-        a.mano.visible = !p.gesto;
+        a.health = p.vida;
+        a.mano.visible = !!tipoArma;
+        a.flash.visible = !!tipoArma && fire && Math.random() < 0.6;
+        if (apoyo) {
+          const elev = THREE.MathUtils.clamp(p.elev || 0, -.85, .95);
+          a.agarre.posar(apoyo, { elev, recargando: p.recargando > 0, pulso: fire ? Math.sin(ms / 28) * .025 : 0 });
+        }
       }
       a.alive = p.vivo;
     }
     for (const [id, a] of this.people) {
       if (!ids.has(id) || !a.alive) {
-        a.death += dt; a.persona.animar({ muerto: true, caido: true }, dt); a.mano.visible = false; a.paracaidas.visible = false; a.sombraAire.visible = false;
+        a.death += dt; a.agarre.restaurar(); a.persona.animar({ muerto: true, caido: true }, dt); a.mano.visible = false; a.paracaidas.visible = false; a.sombraAire.visible = false;
         if (a.death > 1.8) a.persona.grupo.scale.setScalar(Math.max(0, 1 - (a.death - 1.8)) * 10);
-        if (a.death > 3) { this.scene.remove(a.raiz); this.scene.remove(a.sombraAire); a.persona.dispose?.(); this.people.delete(id); }
+        if (a.death > 3) { this.liberarPersona(a); this.people.delete(id); }
       }
     }
   }
@@ -782,5 +825,9 @@ export class Isla3D {
     }
   }
 
-  dispose() { this.renderer.dispose(); }
+  dispose() {
+    for (const a of this.people.values()) this.liberarPersona(a);
+    this.people.clear();
+    this.renderer.dispose();
+  }
 }
