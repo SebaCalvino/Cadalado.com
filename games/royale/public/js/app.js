@@ -314,8 +314,9 @@ function abrirSala(code) {
   let espectando = 0;
   let muertePor = null;
   let lentoHasta = 0, finDesde = 0; // cámara lenta y reloj de la victoria
-  const reenvio = {}; // último reenvío de una muerte que el servidor no registró
+  let reenvio = {}; // último reenvío de una muerte que el servidor no registró
   let reportado = false;
+  let ultimoGuardado = -Infinity;
   const guardadoClave = 'cadalado-royale-' + code;
   const yoId = () => est?.yo;
   const nombreDe = (id) => (String(id).startsWith('bot') ? est?.botNombres?.[Number(String(id).slice(3))] : est?.jugadores.find((j) => j.id === id)?.nombre) || '—';
@@ -358,6 +359,12 @@ function abrirSala(code) {
       for (const id of e.tomados) tomados.add(id);
       if (e.fase !== fase) cambioDeFase(e.fase);
       if (e.fase !== 'lobby') for (const b of e.sueltos || []) agregarBotin(b);
+      if (yo?.vivo && e.fase === 'partida' && !e.vivos.includes(e.yo)) {
+        yo.vivo = false;
+        yo.vida = 0;
+        reportado = true;
+        liberar();
+      }
       // Una respuesta reciente de apertura no debe desaparecer por un poll anterior.
       abiertos = new Set([...abiertos, ...(e.abiertos || [])]);
       if (mundo) {
@@ -504,7 +511,12 @@ function abrirSala(code) {
     if (est?.palomas) bandada?.sincronizar(est.palomas, sala.ahora(), sala.ahora() / 1000);
   }
   function cambioDeFase(nueva) {
-    if (nueva === 'fin' && fase === 'partida') { lentoHasta = performance.now() + 1700; finDesde = performance.now(); if (vista) vista.campeonT = 0; } // la última baja, en cámara lenta
+    if (nueva === 'fin') {
+      finDesde = performance.now();
+      lentoHasta = fase === 'partida' ? finDesde + 1700 : 0;
+      vista.campeonT = 0;
+      if (!mundo) prepararMundo(est.semilla);
+    }
     fase = nueva;
     if (nueva !== 'partida' && nueva !== 'cuenta' && document.pointerLockElement) document.exitPointerLock?.();
     if (nueva === 'cuenta' || (nueva === 'partida' && !yo)) empezarPartida();
@@ -524,6 +536,17 @@ function abrirSala(code) {
     tomados = new Set(est.tomados);
     abiertos = new Set(est.abiertos || []);
     balas = [];
+    granadas = [];
+    cofresPorConfirmar.clear();
+    cofreActual = null;
+    soltando = null;
+    reenvio = {};
+    lentoHasta = finDesde = 0;
+    fuegoT = zonaAcum = zonaBots = envio = 0;
+    ultimoGuardado = -Infinity;
+    ultimoLugar = null;
+    mouse.clic = 0;
+    teclas.clear();
     remotos.clear();
     botsSim.clear();
     botsVistos.clear();
@@ -536,6 +559,12 @@ function abrirSala(code) {
       const s = lugar(yoId());
       yo = new Peleador(yoId(), s.x, s.y);
       yo.subirColectivo();
+      if (!est.vivos.includes(yoId())) {
+        yo.vivo = false;
+        yo.vida = 0;
+        yo.enColectivo = false;
+        reportado = true;
+      }
     } else yo = null; // entró mirando
     // los bots: cada uno elige un lugar con nombre y salta cuando el colectivo pasa cerca (los simula el anfitrión)
     const aterrizajes = puntosAterrizaje(mundo, est.semilla, est.botNpc.length);
@@ -547,8 +576,13 @@ function abrirSala(code) {
       const destino = aterrizajes[i];
       botsSim.set(id, { p, destino, salto: tiempoParaLugar(est.semilla, destino.lugar) + (i % 3) * 0.45, cerebro: new CerebroBot(p, rng((est.semilla + i * 7919) >>> 0)) });
     });
-    try { const save = JSON.parse(sessionStorage.getItem(guardadoClave) || 'null'); if (save?.semilla === est.semilla && save.id === yoId()) { if (yo && save.yo) Object.assign(yo, save.yo, { vivo: est.vivos.includes(yoId()) }); for (const [id, data] of save.bots || []) if (botsSim.has(id)) Object.assign(botsSim.get(id).p, data, { vivo: est.vivos.includes(id) }); } } catch {}
-    if (soyAnfitrion()) est.botNpc.slice(0, 2).forEach((_, i) => setTimeout(() => sala.enviar({ t: 'botdice', bot: 'bot' + i, situacion: 'saludo' }), 1500 + i * 2500));
+    try { const save = JSON.parse(sessionStorage.getItem(guardadoClave) || 'null'); if (save?.semilla === est.semilla && save.id === yoId()) { if (yo && save.yo && yo.vivo) Object.assign(yo, save.yo, { vivo: save.yo.vivo !== false }); for (const [id, data] of save.bots || []) if (botsSim.has(id)) Object.assign(botsSim.get(id).p, data, { vivo: est.vivos.includes(id) }); } } catch {}
+    if (soyAnfitrion()) {
+      const ronda = est.partidas;
+      est.botNpc.slice(0, 2).forEach((_, i) => setTimeout(() => {
+        if (!sala.cerrada && est.partidas === ronda && fase !== 'lobby') sala.enviar({ t: 'botdice', bot: 'bot' + i, situacion: 'saludo' });
+      }, 1500 + i * 2500));
+    }
   }
 
   // la sala (antes de largar) y el final: menús arriba del juego
@@ -1128,7 +1162,7 @@ function abrirSala(code) {
     const puedoJugar = yo?.vivo && fase === 'partida' && t >= 0 && !document.querySelector('.cl-esc') && !document.activeElement?.matches('input,textarea') && !rueda.abierta && !mapa.abierto;
     if (yo) {
       yo.tiempo(dt);
-      if (!puedoJugar && fase === 'partida' && t >= 0) {
+      if (yo.vivo && !puedoJugar && fase === 'partida' && t >= 0) {
         if (yo.enColectivo) { const pos = posicionColectivo(est.semilla, t); yo.x = pos.x; yo.y = pos.y; if (saltoAutomatico(t) && yo.saltar(pos.x, pos.y)) red.actual?.todos({ k: 'salto', de: yoId(), x: yo.x, y: yo.y, n: Math.random() }); }
         else if (yo.altura > 0) yo.caer(dtReal);
       }
@@ -1388,7 +1422,10 @@ function abrirSala(code) {
     envio += dt;
     if (envio > 1 / 12 && enJuego && yo) {
       envio = 0;
-      try { const resumir = (p) => ({ x: p.x, y: p.y, vida: p.vida, escudo: p.escudo, slots: p.slots, actual: p.actual, vivo: p.vivo, altura: p.altura, enColectivo: p.enColectivo, paracaidas: p.paracaidas, municion: p.municion, usando: p.usando }); sessionStorage.setItem(guardadoClave, JSON.stringify({ semilla: est.semilla, id: yoId(), yo: resumir(yo), bots: [...botsSim].map(([id, b]) => [id, resumir(b.p)]) })); } catch {}
+      if (ms - ultimoGuardado >= 750 || (!yo.vivo && ultimoGuardado !== Infinity)) {
+        ultimoGuardado = yo.vivo ? ms : Infinity;
+        try { const resumir = (p) => ({ x: p.x, y: p.y, vida: p.vida, escudo: p.escudo, slots: p.slots, actual: p.actual, vivo: p.vivo, altura: p.altura, enColectivo: p.enColectivo, paracaidas: p.paracaidas, municion: p.municion, usando: p.usando }); sessionStorage.setItem(guardadoClave, JSON.stringify({ semilla: est.semilla, id: yoId(), yo: resumir(yo), bots: [...botsSim].map(([id, b]) => [id, resumir(b.p)]) })); } catch {}
+      }
       let s = codificarP(yo);
       if (anfitrion) s += '#' + [...botsSim.values()].map((b) => `${b.p.id}:${codificarP(b.p)}`).join(';');
       red.actual?.enviar(s);
