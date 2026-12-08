@@ -6,6 +6,15 @@
 
 La identidad (logo, colores, tipografía, tono) está en [`MARCA.md`](MARCA.md).
 
+## Jugá desde el navegador
+
+- [Entrar a Cadalado](https://cadalado.com/) y elegir un juego con amigos.
+- [Chessort: ajedrez](https://cadalado.com/ajedrez).
+- [Truco](https://cadalado.com/truco).
+- [Make it Meme](https://cadalado.com/memes).
+
+No hace falta instalar nada para probarlos. Para proponer mejoras o reportar un problema, abrí un issue en este repositorio e indicá el juego, el dispositivo y los pasos para reproducirlo.
+
 ## Qué hay en el repo
 
 Todo es **un solo sitio en Vercel**, con cada juego en su ruta:
