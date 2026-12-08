@@ -364,7 +364,7 @@ function abrirSala(code) {
       abiertos = new Set([...abiertos, ...(e.abiertos || [])]);
       if (mundo) {
         const firma = JSON.stringify(e.construcciones || []);
-        if (firma !== firmaConstrucciones) { firmaConstrucciones = firma; mundo.construcciones = e.construcciones || []; vista.actualizarConstrucciones(mundo.construcciones); }
+        if (firma !== firmaConstrucciones) { firmaConstrucciones = firma; mundo.construcciones = e.construcciones || []; delete mundo._bloq; vista.actualizarConstrucciones(mundo.construcciones); }
         const fuentes = JSON.stringify(e.fuentes || {});
         if (fuentes !== firmaFuentes) {
           firmaFuentes = fuentes;
@@ -372,6 +372,7 @@ function abrirSala(code) {
             if (id.startsWith('o')) { const o = mundo.obstaculos.find((o) => o.id === id); if (o) o.roto = estado.vida <= 0; }
             else if (id.startsWith('m') && estado.vida <= 0) mundo.t[Number(id.slice(1))] = 3;
           }
+          delete mundo._bloq;
           vista.actualizarFuentes(mundo);
         }
       }

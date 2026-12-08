@@ -278,13 +278,23 @@ export function bloqueadas(mundo) {
   const b = new Uint8Array(TAM * TAM);
   for (let i = 0; i < b.length; i++) b[i] = mundo.t[i] === T.PARED ? 1 : 0;
   for (const o of mundo.obstaculos || []) {
+    if (o.roto) continue;
     const r = (o.r || 8) + 5;
     for (let ty = Math.floor((o.y - r) / BALDOSA); ty <= Math.floor((o.y + r) / BALDOSA); ty++) for (let tx = Math.floor((o.x - r) / BALDOSA); tx <= Math.floor((o.x + r) / BALDOSA); tx++) {
       if (tx < 0 || ty < 0 || tx >= TAM || ty >= TAM) continue;
       if (Math.hypot((tx + 0.5) * BALDOSA - o.x, (ty + 0.5) * BALDOSA - o.y) < r) b[ty * TAM + tx] = 1;
     }
   }
-  Object.defineProperty(mundo, '_bloq', { value: b, enumerable: false });
+  for (const p of mundo.construcciones || []) {
+    if (p.tipo !== 'pared' || p.vida <= 0) continue;
+    const dx = p.rotacion % 2 ? 3 : 16, dy = p.rotacion % 2 ? 16 : 3;
+    for (let y = Math.floor((p.y - dy) / BALDOSA); y <= Math.floor((p.y + dy) / BALDOSA); y++) {
+      for (let x = Math.floor((p.x - dx) / BALDOSA); x <= Math.floor((p.x + dx) / BALDOSA); x++) {
+        if (x >= 0 && x < TAM && y >= 0 && y < TAM) b[y * TAM + x] = 1;
+      }
+    }
+  }
+  Object.defineProperty(mundo, '_bloq', { value: b, configurable: true });
   return b;
 }
 export function libre(mundo, x, y) {
@@ -380,14 +390,14 @@ export class CerebroBot {
       let cerca = null;
       let dMin = 230;
       for (const e of enemigos) {
-        if (!e.vivo || e.id === p.id) continue;
+        if (!e.vivo || e.id === p.id || e.enColectivo || e.altura > 0 || e.sala) continue;
         const d = Math.hypot(e.x - p.x, e.y - p.y);
         if (d < dMin && seVen(mundo, p, e)) {
           dMin = d;
           cerca = e;
         }
       }
-      if (cerca && cerca !== this.objetivo) this.reaccion = 0.55 + r() * 0.45;
+      if (cerca && cerca.id !== this.objetivo?.id) this.reaccion = 0.55 + r() * 0.45;
       this.objetivo = cerca;
       if (!this.objetivo) {
         const cura = p.slots.findIndex(s => s && ((s.tipo === 'botiquin' && p.vida < 55) || (s.tipo === 'venda' && p.vida < 65) || (s.tipo === 'mini' && p.escudo < 25) || (s.tipo === 'escudo' && p.escudo < 50)));
@@ -408,7 +418,8 @@ export class CerebroBot {
         }
       }
       // ¿me quedé trabado?
-      if (Math.hypot(p.x - this.ultimo.x, p.y - this.ultimo.y) < 3 && p.mueve) this.atascado += 1;
+      const avance = Math.hypot(p.x - this.ultimo.x, p.y - this.ultimo.y);
+      if (avance < 3 && p.mueve) this.atascado += 1;
       else this.atascado = 0;
       this.ultimo = { x: p.x, y: p.y };
       if (this.atascado > 1) {
@@ -427,9 +438,9 @@ export class CerebroBot {
         this.caminoHasta = 0; // después del desvío, camino nuevo desde donde quedó
         if (this.trabas % 2 === 0) this.lado *= -1;
         this.atascado = 0;
-      } else if (!p.mueve || Math.hypot(p.x - this.ultimo.x, p.y - this.ultimo.y) > 12) this.trabas = Math.max(0, (this.trabas || 0) - 0.25);
+      } else if (!p.mueve || avance > 12) this.trabas = Math.max(0, (this.trabas || 0) - 0.25);
     }
-    if (this.objetivo && this.objetivo.vivo) {
+    if (this.objetivo?.vivo && ARMAS[p.arma.tipo]) {
       const e = this.objetivo;
       const dx = e.x - p.x;
       const dy = e.y - p.y;
