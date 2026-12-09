@@ -13,7 +13,15 @@ La identidad (logo, colores, tipografía, tono) está en [`MARCA.md`](MARCA.md).
 - [Truco](https://cadalado.com/truco).
 - [Make it Meme](https://cadalado.com/memes).
 
+<p align="center">
+  <a href="https://cadalado.com/ajedrez"><img src="portal/public/img/ajedrez-poster-chico.webp" width="180" alt="Chessort, ajedrez en Cadalado" /></a>
+  <a href="https://cadalado.com/truco"><img src="portal/public/img/truco-poster-chico.webp" width="180" alt="Truco en Cadalado" /></a>
+  <a href="https://cadalado.com/memes"><img src="portal/public/img/memes-poster-chico.webp" width="180" alt="Make it Meme en Cadalado" /></a>
+</p>
+
 No hace falta instalar nada para probarlos. Para proponer mejoras o reportar un problema, abrí un issue en este repositorio e indicá el juego, el dispositivo y los pasos para reproducirlo.
+
+Si te gusta Cadalado, dejá una ⭐ en este repositorio: ayuda a que más gente lo encuentre.
 
 ## Qué hay en el repo
 
