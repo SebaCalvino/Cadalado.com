@@ -25,7 +25,7 @@ Si te gusta Cadalado, dejá una ⭐ en este repositorio: ayuda a que más gente 
 
 ## Qué hay en el repo
 
-Todo es **un solo sitio en Vercel**, con cada juego en su ruta:
+Todo es **un solo sitio**, con cada juego en su ruta. Producción corre en Cloudflare Workers; el código también incluye configuración para Vercel:
 
 | Qué | Carpeta | Dirección |
 |---|---|---|
