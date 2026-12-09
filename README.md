@@ -8,7 +8,7 @@ La identidad (logo, colores, tipografía, tono) está en [`MARCA.md`](MARCA.md).
 
 ## Jugá desde el navegador
 
-- [Entrar a Cadalado](https://cadalado.com/) y elegir un juego con amigos.
+- [Entrar a Cadalado](https://cadalado.com/) y elegir un juego con amigos
 - [Chessort: ajedrez](https://cadalado.com/ajedrez).
 - [Truco](https://cadalado.com/truco).
 - [Make it Meme](https://cadalado.com/memes).
