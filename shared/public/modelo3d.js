@@ -336,10 +336,13 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
 
   let mixer = null, acciones = {}, actual = null, estadoActual = '', huesos = {}, alturaCadera = .95;
   const subclips = new Map();
+  const brazos = {};
+  let liberado = false;
   let todas = new Map(); // todas las animaciones (propias y de la biblioteca), por nombre
   let globo = null, globoHasta = 0, hablaHasta = 0, reloj = 0, transcurrido = 0, zzz = false;
   const trav = travieso(look);
   const listo = Promise.all([cargar(url), cargarBiblioteca(), look.retarget ? cargarMuestra() : null]).then(([g, lib, muestra]) => {
+    if (liberado) return;
     const m = clonarEsqueleto(g.scene);
     if (look.girar) m.rotation.y = look.girar; // modelos que vienen mirando para atrás (el Warden)
     const caja = new THREE.Box3().setFromObject(m);
@@ -402,6 +405,34 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
     if (huesos.LeftHand) { manoI.position.set(0, 0, 0); manoI.rotation.set(Math.PI / 2, 0, 0); huesos.LeftHand.add(manoI); manoI.scale.setScalar(escalaDe(huesos.LeftHand)); }
     if (huesos.RightHand) { manoD.position.set(0, 0, 0); manoD.rotation.set(Math.PI / 2, 0, 0); huesos.RightHand.add(manoD); manoD.scale.setScalar(escalaDe(huesos.RightHand)); }
 
+    for (const [lado, prefijo, sufijo] of [['izquierda', 'Left', 'L'], ['derecha', 'Right', 'R']]) {
+      const hombro = huesos[prefijo + 'Arm'] || Object.values(huesos).find((h) => h.name.startsWith('Shoulder_' + sufijo + '_'));
+      const codo = huesos[prefijo + 'ForeArm'] || Object.values(huesos).find((h) => h.name.startsWith('Elbow_' + sufijo + '_'));
+      const mano = huesos[prefijo + 'Hand'];
+      if (hombro && codo && mano) brazos[lado] = { hombro, codo, mano, dedo: huesos[prefijo + 'HandMiddle1'] || huesos[prefijo + 'HandIndex1'] };
+    }
+
+    // Dos personajes tienen brazos rígidos. El punto de agarre acompaña el
+    // segmento que realmente mueve su geometría, en vez de quedar fijo al torso.
+    if (look.modelo === 'esteban' || look.modelo === 'guardian') {
+      const esteban = look.modelo === 'esteban';
+      for (const [lado, gancho, nombre] of [
+        ['izquierda', manoI, esteban ? /^Braco\.?L/ : /^left_elbow_58$/],
+        ['derecha', manoD, esteban ? /^Braco\.?R/ : /^right_elbow_55$/],
+      ]) {
+        let articulacion;
+        m.traverse((o) => { if (!articulacion && nombre.test(o.name)) articulacion = o; });
+        if (!articulacion) continue;
+        const punto = articulacion.getWorldPosition(new THREE.Vector3());
+        const abajo = new THREE.Vector3(0, -1, 0);
+        abajo.transformDirection(grupo.matrixWorld).multiplyScalar((esteban ? .49 : .28) * grupo.getWorldScale(new THREE.Vector3()).y);
+        articulacion.add(gancho);
+        gancho.position.copy(articulacion.worldToLocal(punto.add(abajo)));
+        gancho.scale.setScalar(escalaDe(articulacion));
+        brazos[lado] = { hombro: articulacion, mano: gancho };
+      }
+    }
+
     if (huesos.Hips) alturaCadera = huesos.Hips.getWorldPosition(new THREE.Vector3()).y - grupo.position.y;
     poner(estadoActual || 'quieto', 0);
     mixer.update(0);
@@ -459,6 +490,7 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
   const api = {
     grupo, cabeza, altura: 2, listo,
     manos: { izquierda: manoI, derecha: manoD },
+    brazos,
     expresar() {},
     // Una animación puntual por nombre (la primera de la lista que exista), estirada para durar `dur` segundos.
     // desde/hasta: qué parte del clip (0 a 1). congelar: queda quieta en `desde` (poses como agacharse).
@@ -541,6 +573,8 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
       if (globo && reloj > globoHasta) { grupo.remove(globo); liberarSprite(globo); globo = null; }
     },
     dispose() {
+      if (liberado) return;
+      liberado = true;
       // geometrías y materiales son del modelo compartido: solo se sacan los carteles y la sombra
       if (globo) liberarSprite(globo);
       if (cartel) liberarSprite(cartel);

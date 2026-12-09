@@ -6,11 +6,22 @@ import { modeloCatalizador } from './catalizador.js';
 const mats = new Map();
 export function material(color, extra = {}) {
   const clave = color + JSON.stringify(extra);
-  if (!mats.has(clave)) mats.set(clave, new THREE.MeshStandardMaterial({ color, roughness: 0.7, metalness: 0.05, ...extra }));
+  if (!mats.has(clave)) {
+    const m = new THREE.MeshStandardMaterial({ color, roughness: 0.7, metalness: 0.05, ...extra });
+    m.userData.compartida = true;
+    mats.set(clave, m);
+  }
   return mats.get(clave);
 }
 const geos = new Map();
-const geo = (clave, crear) => { if (!geos.has(clave)) geos.set(clave, crear()); return geos.get(clave); };
+function geo(clave, crear) {
+  if (!geos.has(clave)) {
+    const g = crear();
+    g.userData.compartida = true;
+    geos.set(clave, g);
+  }
+  return geos.get(clave);
+}
 const caja = (w, h, d) => geo(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
 const cil = (r1, r2, h, n = 12) => geo(`c${r1},${r2},${h},${n}`, () => new THREE.CylinderGeometry(r1, r2, h, n));
 const esfera = (r, n = 12) => geo(`s${r},${n}`, () => new THREE.SphereGeometry(r, n, Math.max(6, n - 4)));

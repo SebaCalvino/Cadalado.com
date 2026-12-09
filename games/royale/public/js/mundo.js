@@ -528,6 +528,7 @@ export function generarMapa(semilla) {
   }
   const secreto = lugarSecreto(semilla, t);
   const m = { semilla, t, casas, alturas, obstaculos, decoraciones, botin, salidas, lugares: LUGARES, rio, secreto };
+  if (cache.size >= 16) cache.delete(cache.keys().next().value);
   cache.set(semilla, m);
   return m;
 }
@@ -592,27 +593,39 @@ export function moverCirculo(m, x, y, dx, dy, radio) {
   return { x: nx, y: ny };
 }
 
-// ¿Una bala que va de (x0,y0) a (x1,y1) choca con algo del mapa? Devuelve la fracción (0..1) o null.
-export function choqueBala(m, x0, y0, x1, y1, altura = 0) {
-  const largo = Math.hypot(x1 - x0, y1 - y0);
-  const pasos = Math.max(1, Math.ceil(largo / 4));
+// Primera intersección de un segmento con el borde de un círculo.
+export function entradaCirculo(x, y, dx, dy, cx, cy, radio) {
+  const ox = x - cx, oy = y - cy;
+  const c = ox * ox + oy * oy - radio * radio;
+  if (c <= 0) return 0;
+  const a = dx * dx + dy * dy;
+  if (!a) return null;
+  const b = ox * dx + oy * dy, det = b * b - a * c;
+  if (det < 0) return null;
+  const f = (-b - Math.sqrt(det)) / a;
+  return f >= 0 && f <= 1 ? f : null;
+}
+
+// Devuelve el primer choque de la bala con el mapa (0..1) o null.
+export function choqueBala(m, x0, y0, x1, y1, altura = 0, z0 = 0, dz = 0, maxAltura = Infinity) {
+  const dx = x1 - x0, dy = y1 - y0;
+  const pasos = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 4));
+  let choque = null;
   for (let k = 1; k <= pasos; k++) {
     const f = k / pasos;
-    const x = x0 + (x1 - x0) * f;
-    const y = y0 + (y1 - y0) * f;
-    if (SOLIDO(tipoEn(m, x, y))) return f;
-    if (altura < 1 && (m.construcciones || []).some(p => p.vida > 0 && p.tipo === 'pared' && Math.abs(p.x - x) < (p.rotacion % 2 ? 4 : 17) && Math.abs(p.y - y) < (p.rotacion % 2 ? 17 : 4))) return f;
+    if (z0 + dz * f > maxAltura) continue;
+    const x = x0 + dx * f, y = y0 + dy * f;
+    if (SOLIDO(tipoEn(m, x, y)) || (altura < 1 && (m.construcciones || []).some(p => p.vida > 0 && p.tipo === 'pared' && Math.abs(p.x - x) < (p.rotacion % 2 ? 4 : 17) && Math.abs(p.y - y) < (p.rotacion % 2 ? 17 : 4)))) {
+      choque = f;
+      break;
+    }
   }
   for (const o of m.obstaculos) {
     if (o.roto) continue;
-    // distancia del centro del obstáculo al segmento
-    const vx = x1 - x0;
-    const vy = y1 - y0;
-    const l2 = vx * vx + vy * vy || 1;
-    const f = Math.max(0, Math.min(1, ((o.x - x0) * vx + (o.y - y0) * vy) / l2));
-    if (Math.hypot(x0 + vx * f - o.x, y0 + vy * f - o.y) < o.r * (o.tipo === 'arbol' ? 0.9 : 1)) return f;
+    const f = entradaCirculo(x0, y0, dx, dy, o.x, o.y, o.r * (o.tipo === 'arbol' ? .9 : 1));
+    if (f !== null && z0 + dz * f <= maxAltura && (choque === null || f < choque)) choque = f;
   }
-  return null;
+  return choque;
 }
 
 // ¿Se ven? (para los bots)
@@ -643,6 +656,7 @@ function circulos(semilla) {
     y = Math.max(LADO * 0.25, Math.min(LADO * 0.75, y));
     lista.push({ x, y, r: Math.max(nr, e.frac ? 30 : 0) });
   }
+  if (cacheZ.size >= 64) cacheZ.delete(cacheZ.keys().next().value);
   cacheZ.set(semilla, lista);
   return lista;
 }
