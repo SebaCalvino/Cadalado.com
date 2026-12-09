@@ -18,10 +18,12 @@ export class Conexion {
     // una pestaña oculta más de un minuto suelta la conexión (y la sala deja de trabajar para ella);
     // al volver, se reconecta enseguida
     this.alVer = () => {
+      if (this.cerrada) return;
       clearTimeout(this.dormir);
       if (document.hidden) {
         this.dormir = setTimeout(() => {
           this.dormida = true;
+          clearTimeout(this.reintento);
           try { this.ws?.close(1000); } catch {}
         }, 60_000);
       } else if (this.dormida) {
@@ -32,14 +34,16 @@ export class Conexion {
     };
     document.addEventListener('visibilitychange', this.alVer);
     this.abrir();
+    this.alVer();
   }
 
   get abierta() {
-    return this.ws?.readyState === 1;
+    return !this.cerrada && !this.dormida && this.ws?.readyState === 1;
   }
 
   abrir() {
-    if (this.cerrada) return;
+    if (this.cerrada || this.dormida || this.ws) return;
+    clearTimeout(this.reintento);
     const url = new URL(this.ruta, document.baseURI);
     url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const h = this.hola() || {};
@@ -52,17 +56,28 @@ export class Conexion {
     }
     this.ws = ws;
     ws.onopen = () => {
+      if (this.ws !== ws || this.cerrada || this.dormida) {
+        ws.close(1000);
+        return;
+      }
       this.intentos = 0;
-      ws.send(JSON.stringify({ hola: this.hola() || {} }));
+      try {
+        ws.send(JSON.stringify({ hola: this.hola() || {} }));
+      } catch {
+        ws.close();
+        return;
+      }
       this.alCambiar(true);
     };
     ws.onmessage = (e) => {
+      if (this.ws !== ws || this.cerrada || this.dormida) return;
       let m;
       try {
         m = JSON.parse(e.data);
       } catch {
         return;
       }
+      if (!m || typeof m !== 'object') return;
       if (m.id !== undefined && this.esperando.has(m.id)) {
         const { ok, t } = this.esperando.get(m.id);
         clearTimeout(t);
@@ -73,17 +88,11 @@ export class Conexion {
       else if (m.aviso) this.alAvisoClub?.(m.aviso);
     };
     ws.onclose = () => {
-      const estaba = this.ws === ws;
-      for (const { mal, t } of this.esperando.values()) {
-        clearTimeout(t);
-        mal(new Error('Se cortó la conexión'));
-      }
-      this.esperando.clear();
-      if (estaba) {
-        this.ws = null;
-        this.alCambiar(false);
-        this.reintentar();
-      }
+      if (this.ws !== ws) return;
+      this.ws = null;
+      this.rechazarPendientes('Se cortó la conexión');
+      this.alCambiar(false);
+      this.reintentar();
     };
     ws.onerror = () => {};
   }
@@ -106,22 +115,42 @@ export class Conexion {
         mal(new Error('El servidor no respondió'));
       }, msMax);
       this.esperando.set(id, { ok, mal, t });
-      this.ws.send(JSON.stringify({ id, m: metodo, q, b, ruta }));
+      try {
+        this.ws.send(JSON.stringify({ id, m: metodo, q, b, ruta }));
+      } catch (error) {
+        clearTimeout(t);
+        this.esperando.delete(id);
+        mal(error);
+      }
     });
   }
 
   // Posición propia para el plan B (cuando dos navegadores no se pueden conectar directo).
   enviarPos(s) {
-    if (this.abierta) this.ws.send(JSON.stringify({ pos: s }));
+    if (!this.abierta) return;
+    try { this.ws.send(JSON.stringify({ pos: s })); } catch {}
+  }
+
+  rechazarPendientes(mensaje) {
+    for (const { mal, t } of this.esperando.values()) {
+      clearTimeout(t);
+      mal(new Error(mensaje));
+    }
+    this.esperando.clear();
   }
 
   cerrar() {
+    if (this.cerrada) return;
+    const ws = this.ws;
     this.cerrada = true;
+    this.ws = null;
+    this.rechazarPendientes('Se cerró la conexión');
     clearTimeout(this.reintento);
     clearTimeout(this.dormir);
     document.removeEventListener('visibilitychange', this.alVer);
     try {
-      this.ws?.close(1000);
+      ws?.close(1000);
     } catch {}
+    this.alCambiar(false);
   }
 }
