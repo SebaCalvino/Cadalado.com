@@ -5,6 +5,7 @@ import * as muro from './muro.js';
 import * as grupos from './grupos.js';
 import { voz } from './voz.js';
 import * as tienda from './tienda.js';
+import { correoRecuperacionHabilitado } from './correo-recuperacion.js';
 
 const necesitaCuenta = async (request) => {
   const u = await c.usuarioActual(request);
@@ -17,7 +18,7 @@ export async function handle(request) {
     const ruta = subruta(request, ['/api/club']);
     const url = new URL(request.url);
     const metodo = request.method;
-    const body = metodo === 'POST' ? await readJson(request) : {};
+    const body = metodo === 'POST' ? (await readJson(request)) || {} : {};
 
     // Salas abiertas de todos los juegos en una sola consulta (la portada antes pedía una por juego)
     if (ruta === '/salas' && metodo === 'GET') return json(await salasAbiertas(request), 200, { 'cache-control': 'public, max-age=10' });
@@ -34,7 +35,19 @@ export async function handle(request) {
       const { usuario, token } = await c.recuperarClave(request, body);
       return json({ usuario }, 200, { 'set-cookie': c.cookieSesion(request, token) });
     }
-    if (ruta === '/recuperacion') {
+    if (ruta === '/recuperacion/estado' && metodo === 'GET') return json({ correo: correoRecuperacionHabilitado() });
+    if (ruta === '/recuperacion/enlace' && metodo === 'POST') {
+      if (!correoRecuperacionHabilitado()) return json({ error: 'La recuperación por correo no está disponible. Podés usar tu código personal.' }, 503);
+      await c.solicitarRecuperacion(request, body);
+      return json({ ok: true });
+    }
+    if (ruta === '/recuperacion/verificar' && metodo === 'POST') {
+      const u = await necesitaCuenta(request);
+      if ('enlace' in body) await c.confirmarVerificacion(request, u, body.enlace);
+      else await c.solicitarVerificacion(request, u);
+      return json({ ok: true });
+    }
+    if (ruta === '/recuperacion' && (metodo === 'GET' || metodo === 'POST')) {
       const u = await necesitaCuenta(request);
       return json({ codigo: await c.codigoRecuperacion(u, metodo === 'POST' && body.nuevo === true) });
     }
@@ -53,13 +66,13 @@ export async function handle(request) {
     if (ruta === '/yo' && metodo === 'GET') {
       const u = await c.usuarioActual(request);
       // el mail es solo para vos: no va en lo público (lo que ven los demás)
-      return json({ usuario: u ? { ...c.publico(u), email: u.email || '', google: !!u.google, sinClave: !u.hash } : null });
+      return json({ usuario: u ? { ...c.publico(u), email: u.email || '', google: !!u.google, ...await c.estadoAcceso(u) } : null });
     }
     if (ruta === '/yo' && metodo === 'POST') {
       const u = await necesitaCuenta(request);
       if ('email' in body) {
         const email = await c.cambiarMail(u, body.email);
-        return json({ usuario: { ...c.publico(u), email } });
+        return json({ usuario: { ...c.publico(u), email, ...await c.estadoAcceso(u) } });
       }
       return json({ usuario: await c.cambiarNombre(u, body.nombre) });
     }
