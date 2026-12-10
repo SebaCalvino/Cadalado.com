@@ -103,7 +103,7 @@ function menu() {
 // Fondo del menú: un partido de bots del club, frenado en una jugada (como en pausa)
 function partidoDeFondo(canvas) {
   const m = nuevoMundo('big');
-  const npcs = ['glinsky', 'julo', 'faur', 'volcho', 'angeles', 'milei', 'trump', 'dobro'];
+  const npcs = ['glinsky', 'julo', 'faur', 'volcho', 'angeles', 'teo', 'ferchus', 'dobro'];
   npcs.forEach((n, i) => m.jug.set('bot' + n, { x: 0, y: 0, vx: 0, vy: 0, equipo: i % 2 ? 'azul' : 'rojo' }));
   acomodar(m, 'rojo');
   for (let k = 0; k < 520; k++) { const e = new Map(); for (const id of m.jug.keys()) e.set(id, pensarBot(m, id, k / 60)); paso(m, e); if (m.gol) { m.gol = null; acomodar(m, 'azul'); } }

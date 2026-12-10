@@ -2,6 +2,7 @@
 // Usan el mismo "look" que los muñecos 3D (ver npcs.js), así cada personaje se reconoce en todos los juegos.
 import { POR_ID, LOOKS_EXTRA, rngNpc } from './npcs.js';
 import { lookParaDibujo } from './look.js';
+import { OCULTOS } from './npcs-retirados.js';
 
 // Look para una persona real (sale de su id, con el color que eligió).
 export function lookDeId(id, color = '#7aa2ff') {
@@ -40,7 +41,7 @@ const oscurecer = (hex, k = 0.75) => {
 export const FOTOS = new Set(['bigjeff', 'charliekirk', 'claude', 'capitan', 'chapa', 'pedro', 'guardian', 'esteban', 'angeles', 'angie', 'batata', 'dobro', 'dorin', 'elidiprimio', 'faur', 'ferchus', 'franba', 'glinsky', 'julo', 'maica', 'marti', 'mati', 'olcho', 'paloma', 'cyborg', 'netanyahu', 'trump', 'milei', 'alfred', 'brunorot', 'sandra', 'suti', 'teo', 'trosman', 'vicky', 'volcho']);
 export function avatarSvg(look = {}, { fondo = null, titulo = '' } = {}) {
   const fotoId = look?.modelo || look?.foto;
-  if (fotoId && FOTOS.has(fotoId)) {
+  if (fotoId && FOTOS.has(fotoId) && !OCULTOS.has(fotoId)) {
     const clip = `retrato-${++numeroAvatar}`, bg = fondo || '#414c47';
     const brillo = look.dorado ? `<circle cx="50" cy="50" r="47" fill="none" stroke="#f2c94c" stroke-width="5"/>` : '';
     return `<svg viewBox="0 0 100 100" class="avatar-svg" data-fondo="${bg}" role="img" aria-label="${String(titulo).replace(/[&<>"']/g, '')}"><defs><clipPath id="${clip}"><circle cx="50" cy="50" r="48"/></clipPath><radialGradient id="${clip}-luz" cx="35%" cy="20%" r="80%"><stop stop-color="#aaa998"/><stop offset="1" stop-color="${bg}"/></radialGradient></defs><circle cx="50" cy="50" r="48" fill="url(#${clip}-luz)"/><image href="/img/personajes/${fotoId}.webp" x="-40" y="-6" width="180" height="180" clip-path="url(#${clip})"/>${brillo}</svg>`;
