@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { anotarTruco, verRanking, TORNEO, PUNTOS, skinDelCampeon } from '../ranking-truco.js';
-import { RETIRADOS } from '../public/npcs-retirados.js';
+import { OCULTOS } from '../public/npcs-retirados.js';
 import { SKINS } from '../tienda.js';
 import { saldo, quien } from '../../games/casino/lib/fichas.js';
 
@@ -43,7 +43,7 @@ test('torneo de truco: el campeón se lleva la mítica de Dobro, u otra si ya la
   assert.equal(skinDelCampeon(['dobro']), 'batata');
   assert.equal(skinDelCampeon(TORNEO.skinsCampeon), null);
   for (const id of TORNEO.skinsCampeon) {
-    assert.ok(!RETIRADOS.some((n) => n.id === id), `${id} está retirado`);
+    assert.ok(!OCULTOS.has(id), `${id} está retirado`);
     assert.equal(SKINS.find((x) => x.id === id)?.rareza, 'mitica', `${id} tiene que ser mítica`);
   }
 });

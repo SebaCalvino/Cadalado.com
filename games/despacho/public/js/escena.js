@@ -82,41 +82,41 @@ function armarEscuela(escena) {
     caja(g, 0.5, 0.9, 0.4, mat('#222'), 3.6, 0.45, -3.2); // cafetera
     const c = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshBasicMaterial({ map: cartel('SALA DE PROFESORES', { fondo: '#2e4a2e', color: '#e8f0d8', fuente: 'bold 52px Arial' }) }));
     c.position.set(0, 2.4, -3.48); g.add(c);
-  }, { pos: [3.6, 2.6, 3.1], mira: [-0.5, 0.8, -0.5], lugares: { milei: [-1.2, 0, -2.4], vicky: [0, 0, -2.6], trump: [1.2, 0, -2.4], netanyahu: [2.4, 0, -2.6], charliekirk: [-2.6, 0, -1.2], dobro: [2.6, 0, 1.6] } });
+  }, { pos: [3.6, 2.6, 3.1], mira: [-0.5, 0.8, -0.5], lugares: { teo: [-1.2, 0, -2.4], vicky: [0, 0, -2.6], franba: [1.2, 0, -2.4], maica: [2.4, 0, -2.6], sandra: [-2.6, 0, -1.2], dobro: [2.6, 0, 1.6] } });
 
   nuevo('patio', 1, 12, 10, 4, { piso: baldosas('#4d5c66', '#45535c', 12), paredes: pared('#5f6b78', '#2c3238'), luz: '#9fb4ff', fuerza: 7 }, (g) => {
     caja(g, 0.15, 3, 0.15, gris, 0, 1.5, -4.6); caja(g, 1.2, 0.8, 0.06, blanco, 0, 3.0, -4.5); // aro
     for (const x of [-4, 4]) caja(g, 2.2, 0.45, 0.5, madera, x, 0.4, 2.5);
     const arbol = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 3, 8), mat('#4a3424')); arbol.position.set(-4.5, 1.5, -3); g.add(arbol);
     const copa = new THREE.Mesh(new THREE.SphereGeometry(1.3, 10, 8), mat('#2a3d2a')); copa.position.set(-4.5, 3.2, -3); g.add(copa);
-  }, { pos: [5.4, 3.4, 4.4], mira: [-1, 0.8, -1], lugares: { milei: [-1.5, 0, -1], trump: [1.5, 0, -2] } });
+  }, { pos: [5.4, 3.4, 4.4], mira: [-1, 0.8, -1], lugares: { teo: [-1.5, 0, -1], franba: [1.5, 0, -2] } });
 
   nuevo('biblio', 2, 8, 7, 3, { piso: baldosas('#6a4d33', '#5e4430'), paredes: pared('#8a7a5c') }, (g) => {
     const colores = ['#8e2b2b', '#2b4f8e', '#2e7a3b', '#b8862b', '#5a2b7a'];
     for (const z of [-3.2, -1.4, 0.4]) { caja(g, 5.2, 2.4, 0.4, madera, -0.2, 1.2, z); for (let i = 0; i < 24; i++) caja(g, 0.18, 0.34, 0.3, mat(colores[i % 5]), -2.6 + (i % 12) * 0.22 + 0.1, 0.5 + Math.floor(i / 12) * 0.8, z + 0.21); }
-  }, { pos: [3.5, 2.6, 3.0], mira: [-1, 0.9, -1], lugares: { milei: [2.2, 0, -0.5], charliekirk: [-2.4, 0, 1.8] } });
+  }, { pos: [3.5, 2.6, 3.0], mira: [-1, 0.9, -1], lugares: { teo: [2.2, 0, -0.5], sandra: [-2.4, 0, 1.8] } });
 
-  // el laboratorio de Netanyahu: la pizarra se va llenando a medida que prepara su discurso
+  // el laboratorio de Maica: la pizarra se va llenando a medida que arma el resumen
   const pizarra = lienzo(1024, 512, () => {});
   nuevo('lab', 3, 9, 7, 3, { piso: baldosas('#3c4a4f', '#344146'), paredes: pared('#5c7d80', '#25383a') }, (g) => {
     for (const x of [-2.4, 0.2, 2.8]) { caja(g, 1.8, 0.9, 0.9, mat('#20292c'), x, 0.45, 0.6); caja(g, 0.1, 0.4, 0.1, gris, x + 0.6, 1.1, 0.6); }
     const p = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.1), new THREE.MeshBasicMaterial({ map: pizarra.t })); p.position.set(0, 1.75, -3.47); g.add(p);
     caja(g, 1.4, 2.4, 0.08, mat('#3a2a1a'), 4.4, 1.2, 1.6, Math.PI / 2); // puerta del lab
     return { pizarra };
-  }, { pos: [-4.0, 2.6, 3.0], mira: [1, 0.9, -1.2], lugares: { netanyahu0: [0.4, 0, -1.8], netanyahu1: [1.6, 0, -2.6], netanyahu2: [3.9, 0, 1.0] } });
+  }, { pos: [-4.0, 2.6, 3.0], mira: [1, 0.9, -1.2], lugares: { maica0: [0.4, 0, -1.8], maica1: [1.6, 0, -2.6], maica2: [3.9, 0, 1.0] } });
 
   nuevo('comedor', 4, 11, 8, 3.2, { piso: baldosas('#7a7466', '#6d6759'), paredes: pared('#b39a6b', '#4a3c26'), luz: '#ffe0b0' }, (g) => {
     for (const x of [-3, 0, 3]) for (const z of [-1.6, 1.6]) { caja(g, 2.2, 0.08, 1, mat('#8a8f94'), x, 0.76, z); caja(g, 2.2, 0.45, 0.3, mat('#3d5a8a'), x, 0.45, z - 0.75); }
     const c = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.8), new THREE.MeshBasicMaterial({ map: cartel('SOLO TARJETA O EFECTIVO', { fondo: '#1d1d1d', color: '#ffd36a', fuente: 'bold 46px Arial' }) }));
     c.position.set(0, 2.5, -3.98); g.add(c);
-  }, { pos: [5, 2.8, 3.6], mira: [-1, 0.8, -1], lugares: { vicky: [-2.5, 0, -2.6], trump: [1.5, 0, -0.1], dobro: [3.6, 0, -2.6] } });
+  }, { pos: [5, 2.8, 3.6], mira: [-1, 0.8, -1], lugares: { vicky: [-2.5, 0, -2.6], franba: [1.5, 0, -0.1], dobro: [3.6, 0, -2.6] } });
 
   nuevo('cocina', 5, 6, 5, 3, { piso: baldosas('#ddd', '#bbb'), paredes: pared('#c9c9c0') }, null, { pos: [2.5, 2.5, 2], mira: [0, 0.8, 0], lugares: { vicky: [0, 0, -1] } });
 
   nuevo('banos', 6, 8, 6, 3, { piso: baldosas('#e0e4e8', '#b8c0c8', 10), paredes: pared('#9fb7c2', '#6a7f88'), luz: '#d8f0ff', fuerza: 6 }, (g) => {
     for (let i = 0; i < 4; i++) { caja(g, 0.06, 2, 1.3, mat('#5d7d8a'), -3.0 + i * 1.4, 1, -2.3); caja(g, 1.2, 2, 0.06, mat('#6d8f9c'), -2.3 + i * 1.4, 1, -1.65); }
     for (let i = 0; i < 3; i++) caja(g, 0.9, 0.6, 0.05, mat('#a9c3cf', { metalness: 0.8, roughness: 0.2 }), 3.95, 1.6, -1.6 + i * 1.1, Math.PI / 2);
-  }, { pos: [-3.5, 2.6, 2.6], mira: [1, 0.9, -0.5], lugares: { vicky: [1.6, 0, 0.4], trump: [2.4, 0, -1.2] } });
+  }, { pos: [-3.5, 2.6, 2.6], mira: [1, 0.9, -0.5], lugares: { vicky: [1.6, 0, 0.4], franba: [2.4, 0, -1.2] } });
 
   for (const [id, i, color, luz] of [['pasOeste', 7, '#7b6f5a', [0, -5]], ['pasEste', 8, '#6f7b5a', [0, -5]]]) {
     nuevo(id, i, 3.4, 16, 3, { piso: baldosas('#57524a', '#4b4740'), paredes: pared(color), luz: '#ffeebb', fuerza: 4 }, (g) => {
@@ -231,18 +231,18 @@ function armarDespacho(escena) {
   // la luz de la luna (azul y débil) que entra por la ventana; con los relámpagos se pone blanca
   const luna = new THREE.DirectionalLight('#7f9cff', 0.22); luna.position.set(3.5, 2.6, -4.5); luna.target.position.set(-1, 0, 2); g.add(luna, luna.target);
 
-  // el retrato del presidente (Trump): los ojos se prenden cuando anda cerca (o cuando se le canta)
+  // el retrato del director (Franba): los ojos se prenden cuando anda cerca (o cuando se le canta)
   const retrato = new THREE.Group(); retrato.position.set(-0.05, 2.1, -2.975); g.add(retrato);
-  const cuadroTrump = lienzo(256, 320, (gg, w, hh) => {
+  const cuadroDirector = lienzo(256, 320, (gg, w, hh) => {
     gg.fillStyle = '#1a120c'; gg.fillRect(0, 0, w, hh);
     const gr = gg.createRadialGradient(w / 2, hh * .4, 10, w / 2, hh * .45, hh * .7); gr.addColorStop(0, '#5a4636'); gr.addColorStop(1, '#120c08'); gg.fillStyle = gr; gg.fillRect(14, 14, w - 28, hh - 28);
     gg.fillStyle = '#0d0907'; gg.beginPath(); gg.ellipse(w / 2, hh * .42, 58, 74, 0, 0, 7); gg.fill(); // cabeza
     gg.beginPath(); gg.moveTo(30, hh - 14); gg.quadraticCurveTo(w / 2, hh * .58, w - 30, hh - 14); gg.fill(); // hombros
     gg.fillStyle = '#2b1f17'; gg.fillRect(w / 2 - 46, hh * .36, 92, 10); // anteojos
     gg.strokeStyle = '#b8902e'; gg.lineWidth = 12; gg.strokeRect(6, 6, w - 12, hh - 12);
-    gg.fillStyle = '#b8902e'; gg.font = 'bold 18px Georgia'; gg.textAlign = 'center'; gg.fillText('EL PRESIDENTE', w / 2, hh - 22);
+    gg.fillStyle = '#b8902e'; gg.font = 'bold 18px Georgia'; gg.textAlign = 'center'; gg.fillText('EL DIRECTOR', w / 2, hh - 22);
   });
-  retrato.add(new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.78), new THREE.MeshStandardMaterial({ map: cuadroTrump.t, roughness: 0.6 })));
+  retrato.add(new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.78), new THREE.MeshStandardMaterial({ map: cuadroDirector.t, roughness: 0.6 })));
   const ojosMat = new THREE.MeshBasicMaterial({ color: '#ff2a1a', transparent: true, opacity: 0 });
   for (const x of [-0.055, 0.055]) { const o = new THREE.Mesh(new THREE.CircleGeometry(0.018, 10), ojosMat); o.position.set(x, 0.07, 0.004); retrato.add(o); }
 
@@ -307,10 +307,10 @@ export async function crearEscena(lienzoEl) {
   const cuartos = armarEscuela(escena);
   const ojo = new THREE.PerspectiveCamera(70, 16 / 9, 0.05, 80); ojo.position.set(0, 1.45, 1.75);
 
-  // los personajes: tres presidentes (Trump, Milei y Netanyahu) y Vicky
-  const LOOKS = { trump: { ...POR_ID.trump.look }, milei: { ...POR_ID.milei.look }, vicky: { ...POR_ID.vicky.look }, netanyahu: { ...POR_ID.netanyahu.look }, charliekirk: { ...POR_ID.charliekirk.look }, dobro: { ...POR_ID.dobro.look }, olcho: { ...POR_ID.olcho.look } };
+  // los personajes: Franba, Teo, Maica, Sandra, Vicky, Dobro y el Olcho
+  const LOOKS = { franba: { ...POR_ID.franba.look }, teo: { ...POR_ID.teo.look }, vicky: { ...POR_ID.vicky.look }, maica: { ...POR_ID.maica.look }, sandra: { ...POR_ID.sandra.look }, dobro: { ...POR_ID.dobro.look }, olcho: { ...POR_ID.olcho.look } };
   // los ojos que brillan en la oscuridad (dos puntitos que siguen la cabeza de cada uno)
-  const COLOR_OJOS = { trump: '#ff2a1a', milei: '#9fe8ff', vicky: '#ffd34a', netanyahu: '#b6ff6a', charliekirk: '#ff7ad9', dobro: '#ffcf3a', olcho: '#fff0a0' };
+  const COLOR_OJOS = { franba: '#ff2a1a', teo: '#9fe8ff', vicky: '#ffd34a', maica: '#b6ff6a', sandra: '#ff7ad9', dobro: '#ffcf3a', olcho: '#fff0a0' };
   const brillo = lienzo(64, 64, (gg) => { const gr = gg.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); gg.fillStyle = gr; gg.fillRect(0, 0, 64, 64); }).t;
   const ojos = {};
   const pjs = {};
@@ -370,7 +370,7 @@ export async function crearEscena(lienzoEl) {
   } catch {}
 
   let yaw = 0, camId = null, tiempo = 0, temblor = 0, sustoActivo = null;
-  let relampago = 0, parpadeo = 0, ojosTrump = 0, luzDespachoOn = true;
+  let relampago = 0, parpadeo = 0, ojosDirector = 0, luzDespachoOn = true;
   const _base = new THREE.Vector3(), _dir = new THREE.Vector3(), _delante = new THREE.Vector3(), _v = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Vector3(), ARRIBA = new THREE.Vector3(0, 1, 0);
   // los ojos siguen la cabeza de cada personaje visible (adelante y un poco arriba del hueso de la cabeza)
   function moverOjos(cam) {
@@ -412,7 +412,7 @@ export async function crearEscena(lienzoEl) {
     relampago() { relampago = 1; },
     // la lámpara tartamudea (0 a 1: cuánto)
     parpadear(k = 1) { parpadeo = Math.max(parpadeo, k); },
-    ojosRetrato(k) { ojosTrump = k; },
+    ojosRetrato(k) { ojosDirector = k; },
     // la rejilla del ducto: la linterna y si la rata está ahí
     rejilla(luzOn, rataAhi) {
       despacho.luzRejilla.intensity = luzOn ? 9 : 0;
@@ -440,7 +440,7 @@ export async function crearEscena(lienzoEl) {
         despacho.luzColgante.intensity = corte ? 0.1 : 1.6 * (0.8 + Math.random() * 0.2);
         despacho.bombita.material.color.set(corte ? '#3a2a1a' : '#ffd9a0');
       }
-      despacho.ojosMat.opacity = ojosTrump * (0.7 + Math.random() * 0.3);
+      despacho.ojosMat.opacity = ojosDirector * (0.7 + Math.random() * 0.3);
       // las luces de los cuartos titilan de vez en cuando (tubos viejos)
       for (const c of Object.values(cuartos)) {
         if (c.titila > 0) { c.titila -= dt; c.luz.intensity = Math.random() < 0.5 ? c.luz.userData.base * 0.15 : c.luz.userData.base; }

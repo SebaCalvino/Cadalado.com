@@ -2,13 +2,15 @@
 // las caras del club adentro de cada vehículo. Dibuja en un canvas 2D a partir del estado del motor.
 import { B, TAM, TECHO } from './motor.js';
 import { faces } from './caras.js';
+import { OCULTOS } from '/comun/npcs-retirados.js';
 
 export const LUZ = { f: 1 }; // 0 apaga los brillos (más liviano en celulares viejos)
 export const ALTO_VISTA = 460; // unidades del mundo que entran de alto en la pantalla
 
-const atlas = new Image();
-atlas.src = './caras.webp';
-export const atlasListo = new Promise((r) => { atlas.onload = r; atlas.onerror = r; });
+// El atlas anterior contiene retratos excluidos de la edición del concurso.
+const retratos = new Map();
+const disponibles = new Set(faces.filter((id) => !OCULTOS.has(id)));
+export const atlasListo = Promise.resolve();
 
 export const COLORES = ['#39e4d4', '#c5f04a', '#ffd13d', '#ff8a00', '#ff3d3d', '#ff3dc8', '#9b5bff', '#3d7bff',
   '#00c2ff', '#00d17a', '#ffffff', '#9aa0b4', '#4a4f63', '#1b1d29', '#ff9db8', '#b0ff9d'];
@@ -45,9 +47,17 @@ export function camara(W, H) {
 
 // --------------------------------------------------------------- piezas sueltas
 export function cara(ctx, id, x, y, lado) {
-  const i = Math.max(0, faces.indexOf(id));
-  if (!atlas.complete || !atlas.naturalWidth) { ctx.fillStyle = '#f3c9a8'; ctx.fillRect(x, y, lado, lado); return; }
-  ctx.drawImage(atlas, (i % 6) * 96 + 6, Math.floor(i / 6) * 96 + 4, 84, 84, x, y, lado, lado);
+  const permitido = disponibles.has(id) ? id : 'alfred';
+  if (!retratos.has(permitido)) {
+    const foto = new Image();
+    foto.src = '/img/personajes/' + permitido + '.webp';
+    retratos.set(permitido, foto);
+  }
+  const foto = retratos.get(permitido);
+  if (!foto.complete || !foto.naturalWidth) { ctx.fillStyle = '#f3c9a8'; ctx.fillRect(x, y, lado, lado); return; }
+  const ladoFoto = Math.min(foto.naturalWidth, foto.naturalHeight);
+  ctx.drawImage(foto, (foto.naturalWidth - ladoFoto) / 2, (foto.naturalHeight - ladoFoto) / 2,
+    ladoFoto, ladoFoto, x, y, lado, lado);
 }
 
 function rr(ctx, x, y, w, h, r) {

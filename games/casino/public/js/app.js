@@ -94,7 +94,7 @@ async function salon() {
   <div class="salon salon-epico salon-fijo">
     <section class="marq">
       <span class="marq-luces" aria-hidden="true">${LAMPARITAS}</span>
-      <img class="marq-poster" src="/img/casino-salon.webp?v=1" alt="" aria-hidden="true">
+      <img class="marq-poster" src="/img/casino-salon.webp?v=2" alt="" aria-hidden="true">
       <span class="marq-lluvia" aria-hidden="true">${'<u></u>'.repeat(12)}</span>
       <span class="marq-chispas" aria-hidden="true">${'<b></b>'.repeat(10)}</span>
       <div class="marq-txt">
@@ -114,7 +114,7 @@ async function salon() {
       ${Object.entries(TIPO).map(([tipo, t], k) => {
         const mesas = PUBLICAS.filter((m) => m.tipo === tipo);
         return `<a class="mesa-card ${t.clase}" href="/casino/mesa/${mesas[0].code}" data-ir data-card="${tipo}" style="--k:${k}">
-          <img class="mc-img" src="/img/casino-mesa-${t.img}.webp?v=1" alt="" aria-hidden="true">
+          <img class="mc-img" src="/img/casino-mesa-${t.img}.webp?v=2" alt="" aria-hidden="true">
           <span class="mc-brillo" aria-hidden="true"></span>
           <span class="mc-top hidden" data-top="${tipo}">Más jugado</span>
           <div class="mc-txt"><h2>${t.nombre}</h2><p>${t.texto}</p>
