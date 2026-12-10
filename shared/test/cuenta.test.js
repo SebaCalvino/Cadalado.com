@@ -129,85 +129,113 @@ test('perfil: datos personalizables, foto y portada, y vista pública', async ()
   assert.equal(r.data.relacion, '');
 });
 
-test('recuperar la contraseña: con el código propio o con la clave de admin', async () => {
-  const { handle } = await import('../club-api.js');
-  const cli = (ip) => {
-    let cookie = '';
-    return async (metodo, ruta, body) => {
-      const res = await handle(new Request('http://localhost/api/club' + ruta, { method: metodo, headers: { 'content-type': 'application/json', cookie, 'x-forwarded-for': ip }, body: body ? JSON.stringify(body) : undefined }));
-      const sc = res.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
-      return { status: res.status, data: await res.json() };
-    };
-  };
-  const yo = cli('13.0.0.1'), otro = cli('13.0.0.2');
-  const usuario = 'olvido' + Math.random().toString(36).slice(2, 7);
-  await yo('POST', '/registro', { usuario, nombre: 'Olvidadizo', clave: 'vieja123' });
-  assert.equal((await otro('GET', '/recuperacion')).status, 401, 'el código solo se ve con la cuenta');
-  const { codigo } = (await yo('GET', '/recuperacion')).data;
-  assert.match(codigo, /^[A-Z0-9]{4}-[A-Z0-9]{4}$/);
-  assert.equal((await yo('GET', '/recuperacion')).data.codigo, codigo, 'es siempre el mismo hasta que lo cambies');
-
-  assert.equal((await otro('POST', '/recuperar', { usuario, codigo: 'AAAA-BBBB', clave: 'nueva123' })).status, 401, 'código equivocado');
-  let r = await otro('POST', '/recuperar', { usuario, codigo: codigo.toLowerCase().replace('-', ' '), clave: 'nueva123' });
-  assert.equal(r.status, 200, 'con el código (sin importar mayúsculas ni el guion)');
-  assert.equal(r.data.usuario.usuario, usuario);
-  assert.equal((await otro('GET', '/yo')).data.usuario?.usuario, usuario, 'queda adentro');
-  assert.equal((await cli('13.0.0.3')('POST', '/entrar', { usuario, clave: 'vieja123' })).status, 401, 'la vieja ya no sirve');
-  assert.equal((await cli('13.0.0.3')('POST', '/entrar', { usuario, clave: 'nueva123' })).status, 200, 'la nueva sí');
-  assert.equal((await cli('13.0.0.4')('POST', '/recuperar', { usuario, codigo, clave: 'otra1234' })).status, 401, 'el código usado ya no sirve');
-
-  // la clave de admin sirve para cualquier cuenta
+test('recuperar con el código anterior conserva la cuenta y revoca las sesiones', async (t) => {
+  const { getStore } = await import('../store.js');
+  const yo = cliente('13.0.0.1'), otro = cliente('13.0.0.2');
+  const usuario = 'olvido' + rnd();
+  const alta = await yo('POST', '/registro', { usuario, nombre: 'Olvidadizo', clave: 'vieja123' });
+  const id = alta.data.usuario.id;
+  const codigo = 'ABCD-2345';
+  await getStore().set(`recup:${id}`, codigo);
+  await getStore().set('ses:' + 'a'.repeat(32), id, 60); // antes se guardaba solo el id
+  const anterior = () => handle(new Request('http://localhost/api/club/yo', { headers: { cookie: 'cl_ses=' + 'a'.repeat(32) } }));
+  assert.equal((await (await anterior()).json()).usuario.id, id);
+  assert.equal((await otro('GET', '/recuperacion')).status, 401);
+  assert.equal((await yo('GET', '/recuperacion')).data.codigo, codigo);
+  const admin = process.env.ADMIN_CLAVE;
   process.env.ADMIN_CLAVE = 'clave-admin-de-prueba';
-  r = await cli('13.0.0.5')('POST', '/recuperar', { usuario, codigo: 'clave-admin-de-prueba', clave: 'desdeadmin' });
-  assert.equal(r.status, 200);
-  assert.equal((await cli('13.0.0.6')('POST', '/entrar', { usuario, clave: 'desdeadmin' })).status, 200);
-  delete process.env.ADMIN_CLAVE;
-  assert.equal((await cli('13.0.0.7')('POST', '/recuperar', { usuario, codigo: 'clave-admin-de-prueba', clave: 'x1234567' })).status, 401, 'sin la clave configurada, no');
+  t.after(() => admin === undefined ? delete process.env.ADMIN_CLAVE : (process.env.ADMIN_CLAVE = admin));
+  const invalido = await otro('POST', '/recuperar', { usuario, codigo: 'clave-admin-de-prueba', clave: 'nueva123' });
+  assert.equal(invalido.status, 401);
+  assert.deepEqual(await otro('POST', '/recuperar', { usuario: 'nadie' + rnd(), codigo: 'AAAA-BBBB', clave: 'nueva123' }), invalido);
+
+  const resultados = await Promise.all([otro, cliente('13.0.0.3')].map((api) =>
+    api('POST', '/recuperar', { usuario, codigo: 'abcd 2345', clave: 'nueva123' })));
+  assert.deepEqual(resultados.map((r) => r.status).sort(), [200, 401], 'el código se consume una sola vez');
+  const ganador = resultados[0].status === 200 ? otro : cliente('13.0.0.5');
+  assert.equal(resultados.find((r) => r.status === 200).data.usuario.id, id);
+  assert.equal((await yo('GET', '/yo')).data.usuario, null, 'se cierra la sesión que estaba en caché');
+  assert.equal((await (await anterior()).json()).usuario, null, 'se revocan las sesiones anteriores al cambio');
+  assert.equal((await ganador('POST', '/entrar', { usuario, clave: 'vieja123' })).status, 401);
+  assert.equal((await ganador('POST', '/entrar', { usuario, clave: 'nueva123' })).status, 200);
+  const nuevo = (await ganador('GET', '/recuperacion')).data.codigo;
+  assert.match(nuevo, /^(?:[A-Z0-9]{4}-){3}[A-Z0-9]{4}$/);
+  assert.equal((await ganador('GET', '/recuperacion')).data.codigo, nuevo);
+  assert.notEqual((await ganador('POST', '/recuperacion', { nuevo: true })).data.codigo, nuevo);
 });
 
-test('mail: se carga, sirve para entrar y recuperar, no se muestra a los demás y los errores son claros', async () => {
-  const { handle } = await import('../club-api.js');
-  const cli = (ip) => {
-    let cookie = '';
-    return async (metodo, ruta, body) => {
-      const res = await handle(new Request('http://localhost/api/club' + ruta, { method: metodo, headers: { 'content-type': 'application/json', cookie, 'x-forwarded-for': ip }, body: body ? JSON.stringify(body) : undefined }));
-      const sc = res.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
-      return { status: res.status, data: await res.json() };
-    };
-  };
-  const yo = cli('14.0.0.1');
-  const usuario = 'conmail' + Math.random().toString(36).slice(2, 7);
+test('mail: sirve para entrar y se guarda sin mostrarlo en el perfil público', async () => {
+  const yo = cliente('14.0.0.1');
+  const usuario = 'conmail' + rnd();
   const mail = `${usuario}@ejemplo.com`;
   await yo('POST', '/registro', { usuario, nombre: 'Con Mail', clave: 'clave123', email: mail.toUpperCase() });
-  assert.equal((await yo('GET', '/yo')).data.usuario.email, mail, 'el mail queda guardado (en minúscula)');
-  assert.equal((await cli('14.0.0.2')('POST', '/entrar', { usuario: ' ' + mail + ' ', clave: 'clave123' })).status, 200, 'se entra con el mail');
-  assert.equal((await cli('14.0.0.2')('POST', '/entrar', { usuario: '@' + usuario.toUpperCase(), clave: 'clave123' })).status, 200, 'y con @usuario en mayúscula');
-  assert.equal((await cli('14.0.0.3')('POST', '/registro', { usuario: usuario + 'b', clave: 'clave123', email: mail })).status, 200, 'si el mail ya está, la cuenta se crea igual');
+  const actual = (await yo('GET', '/yo')).data.usuario;
+  assert.equal(actual.email, mail);
+  assert.equal(actual.emailVerificado, false);
+  assert.equal((await cliente('14.0.0.2')('POST', '/entrar', { usuario: ' ' + mail + ' ', clave: 'clave123' })).status, 200);
+  assert.equal((await cliente('14.0.0.2')('POST', '/entrar', { usuario: '@' + usuario.toUpperCase(), clave: 'clave123' })).status, 200);
+  assert.equal((await cliente('14.0.0.3')('POST', '/registro', { usuario: usuario + 'b', clave: 'clave123', email: mail })).status, 200);
 
-  // errores claros
-  let r = await cli('14.0.0.4')('POST', '/recuperar', { usuario: 'nadie@nada.com', codigo: 'x', clave: 'nueva123' });
-  assert.equal(r.status, 404);
-  assert.match(r.data.error, /No hay ninguna cuenta/);
-  delete process.env.ADMIN_CLAVE;
-  r = await cli('14.0.0.4')('POST', '/recuperar', { usuario: mail, codigo: 'algo', clave: 'nueva123' });
-  assert.match(r.data.error, /clave de admin configurada/);
-  // clave corta (4+) y con espacios de más al pegar
-  process.env.ADMIN_CLAVE = '  seba  ';
-  r = await cli('14.0.0.5')('POST', '/recuperar', { usuario: mail, codigo: 'mala', clave: 'nueva123' });
-  assert.match(r.data.error, /no coinciden/);
-  r = await cli('14.0.0.5')('POST', '/recuperar', { usuario: mail, codigo: ' seba ', clave: 'nueva123' });
-  assert.equal(r.status, 200, 'con el mail y la clave de admin');
-  assert.equal((await cli('14.0.0.6')('POST', '/entrar', { usuario, clave: 'nueva123' })).status, 200);
-  delete process.env.ADMIN_CLAVE;
-
-  // cambiar y sacar el mail; los demás no lo ven
-  const otro = 'otro' + Math.random().toString(36).slice(2, 7) + '@ejemplo.com';
+  const otro = 'otro' + rnd() + '@ejemplo.com';
   assert.equal((await yo('POST', '/yo', { email: otro })).data.usuario.email, otro);
-  assert.equal((await cli('14.0.0.7')('POST', '/entrar', { usuario: mail, clave: 'nueva123' })).status, 401, 'el mail viejo ya no sirve');
+  assert.equal((await cliente('14.0.0.7')('POST', '/entrar', { usuario: mail, clave: 'clave123' })).status, 401);
   assert.equal((await yo('POST', '/yo', { email: 'no-es-un-mail' })).status, 400);
+  const perfil = await cliente('14.0.0.8')('GET', '/perfil?usuario=' + usuario);
+  assert.ok(!JSON.stringify(perfil.data).includes('@ejemplo.com'));
   assert.equal((await yo('POST', '/yo', { email: '' })).data.usuario.email, '');
-  const perfil = await cli('14.0.0.8')('GET', '/perfil?u=' + usuario);
-  assert.ok(!JSON.stringify(perfil.data).includes('@ejemplo.com'), 'el mail no aparece en el perfil público');
+});
+
+test('recuperación por correo verificado: solicitud privada, expiración y uso único', async (t) => {
+  const { getStore } = await import('../store.js');
+  for (const [k, v] of Object.entries({ RECOVERY_MAIL_FROM: 'Cadalado <cuentas@cadalado.com>', RESEND_API_KEY: 'api-de-pruebas' })) {
+    const original = process.env[k];
+    t.after(() => original === undefined ? delete process.env[k] : (process.env[k] = original));
+    process.env[k] = v;
+  }
+  const envios = [];
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    assert.equal(url, 'https://api.resend.com/emails');
+    envios.push(JSON.parse(opts.body));
+    return Response.json({ id: 'envio' });
+  });
+  const yo = cliente('15.0.0.1'), otro = cliente('15.0.0.2');
+  const usuario = 'correo' + rnd(), email = `${usuario}@ejemplo.com`;
+  const alta = await yo('POST', '/registro', { usuario, clave: 'clave123', email });
+  const uid = alta.data.usuario.id;
+  const solicitar = '/recuperacion/enlace', verificar = '/recuperacion/verificar';
+  const desconocido = await otro('POST', solicitar, { usuario: 'nadie' + rnd() });
+  assert.equal(desconocido.status, 200);
+  assert.deepEqual(await otro('POST', solicitar, { usuario }), desconocido);
+  assert.equal(envios.length, 0, 'un correo guardado todavía no es uno verificado');
+  assert.equal((await otro('POST', verificar, {})).status, 401);
+
+  assert.equal((await yo('POST', verificar, {})).status, 200);
+  assert.deepEqual(envios[0].to, [email]);
+  const verificacion = envios[0].text.match(/https:\/\/cadalado\.com\/entrar#verificar=(\S+)/)[1];
+  assert.equal((await otro('POST', verificar, { enlace: verificacion })).status, 401);
+  assert.equal((await yo('POST', verificar, { enlace: verificacion })).status, 200);
+  assert.equal((await yo('GET', '/yo')).data.usuario.emailVerificado, true);
+  assert.equal((await yo('POST', verificar, { enlace: verificacion })).status, 401);
+
+  assert.deepEqual(await otro('POST', solicitar, { usuario: email }), desconocido);
+  assert.deepEqual(await otro('POST', solicitar, { usuario }), desconocido);
+  assert.equal(envios.length, 2, 'un solo correo aunque se repita el pedido');
+  const enlace = envios[1].text.match(/https:\/\/cadalado\.com\/entrar#restablecer=(\S+)/)[1];
+  const store = getStore(), key = `recup:enlace:restablecer:${uid}`;
+  const guardado = await store.get(key);
+  assert.ok(!guardado.includes(enlace.split('.')[1]), 'solo se almacena el hash del token');
+  await store.set(key, JSON.stringify({ ...JSON.parse(guardado), expira: Date.now() - 1 }));
+  assert.equal((await otro('POST', '/recuperar', { enlace, clave: 'nueva123' })).status, 401);
+  await store.set(key, guardado);
+  assert.equal((await otro('POST', '/recuperar', { enlace, clave: '123' })).status, 400, 'un error de formulario no consume el enlace');
+  assert.equal((await otro('POST', '/recuperar', { enlace, clave: 'nueva123' })).status, 200);
+  assert.equal((await otro('POST', '/recuperar', { enlace, clave: 'otra123' })).status, 401);
+  assert.equal((await otro('GET', '/yo')).data.usuario.id, uid);
+  assert.equal((await yo('GET', '/yo')).data.usuario, null);
+
+  await otro('POST', '/yo', { email: 'nuevo@ejemplo.com' });
+  const devuelto = await otro('POST', '/yo', { email });
+  assert.equal(devuelto.data.usuario.emailVerificado, false, 'cambiar el correo invalida la verificación previa');
 });
 
 test('perfil: el banner se valida (catálogo o la portada) y queda vacío si no existe', async () => {

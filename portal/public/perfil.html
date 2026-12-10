@@ -95,13 +95,16 @@
             <div class="pf-cuenta-acciones">
               <button class="btn btn-borde btn-chico" data-editar>Cambiar nombre</button>
               <button class="btn btn-borde btn-chico" data-mail>Tu mail</button>
+              <button class="btn btn-borde btn-chico hidden" data-verificar-mail>Verificar correo</button>
               <button class="btn btn-borde btn-chico hidden" data-google>Vincular con Google</button>
               <button class="btn btn-borde btn-chico" data-recup-ver>Código de recuperación</button>
               <button class="btn btn-borde btn-chico" data-salir>Salir de la cuenta</button>
             </div>
+            <p class="acceso-estado" data-estado-mail role="status"></p>
             <div class="recup hidden" data-recup>
-              <span>Si te olvidás la contraseña, en <b>Entrar → ¿Te olvidaste la contraseña?</b> ponés tu usuario y este código. Guardalo (sacale foto) y no se lo pases a nadie.</span>
+              <span>Guardá este código en un lugar privado. Si te olvidás la contraseña, en <b>Entrar → ¿Te olvidaste la contraseña?</b> podés usarlo una vez con tu usuario o correo.</span>
               <code data-recup-codigo>····-····</code>
+              <button class="btn btn-borde btn-chico" data-recup-copiar disabled>Copiar código</button>
               <button class="btn btn-borde btn-chico" data-recup-nuevo>Cambiar el código</button>
             </div>
           </div>
