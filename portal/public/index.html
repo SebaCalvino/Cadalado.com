@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es-AR"><head><meta charset="utf-8"><script>/* la portada va primero: si no la viste en las últimas 12 horas, entrás por ahí */try{var t=+localStorage.getItem('cadalado.portada')||0;if(!location.hash&&!location.search&&Date.now()-t>432e5)location.replace('/presentacion')}catch(e){}</script><meta name="viewport" content="width=device-width,initial-scale=1"><!-- Google AdSense --><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9044577819023033" crossorigin="anonymous"></script><title>cadalado</title><meta name="description" content="Tu club de juegos con amigos. Jugá Battle Shmitz en 3D, carreras, casino, memes, truco y ajedrez."><meta name="theme-color" content="#171a16"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/css/nueva-isla.css?v=3"><link rel="stylesheet" href="/css/muro.css?v=8"><link rel="stylesheet" href="/css/lobby.css?v=9"><link rel="stylesheet" href="/css/novedades.css?v=6"><link rel="stylesheet" href="/css/cuenta-regresiva.css?v=1"><link rel="stylesheet" href="/comun/animaciones.css"><script src="/comun/animar.js"></script></head>
+<html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="google-adsense-account" content="ca-pub-9044577819023033"><link rel="canonical" href="https://cadalado.com/"><title>Cadalado · Juegos online entre amigos</title><meta name="description" content="Un club argentino de juegos de navegador. Explorá el catálogo y las guías de Stanca Dash, Haxball y los karts del club."><meta name="theme-color" content="#171a16"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/css/nueva-isla.css?v=3"><link rel="stylesheet" href="/css/muro.css?v=8"><link rel="stylesheet" href="/css/lobby.css?v=10"><link rel="stylesheet" href="/css/novedades.css?v=6"><link rel="stylesheet" href="/css/cuenta-regresiva.css?v=1"><link rel="stylesheet" href="/comun/animaciones.css"><script src="/comun/animar.js"></script></head>
 <body><section class="lb" id="lobby">
 <div data-barra></div>
 <div class="lb-cuerpo">
@@ -7,7 +7,10 @@
 <canvas class="lb-escena" data-escena aria-label="El elenco del club en el escenario. Tocá a alguien para que hable; arrastrá para girar tu personaje."></canvas>
 <aside class="lb-col lb-muro" id="muro" aria-label="Publicaciones"><h2>Publicaciones</h2><div class="lb-muro-c" data-muro></div></aside>
 <div class="lb-invitar" data-invitar-lugares aria-label="Lugares para sumar gente a tu lobby"></div>
-<div class="lb-centro"><div></div>
+<div class="lb-centro"><div class="lb-titulo cd-portada">
+<h1>Cadalado</h1><p>Juegos de navegador hechos entre amigos.</p>
+<a href="/presentacion#juegos">Ver catálogo</a> <a href="/guias">Guías de juego</a>
+</div>
 <div><div class="lb-yo"><b data-yo-nombre>Vos</b><span data-yo-como>Tu personaje</span><a href="/personaje">cambiar</a></div><div class="lb-ayuda">Tocá a alguien · arrastrá para girar · mantené <kbd>B</kbd> para gestos</div></div></div>
 <aside class="lb-col lb-juegos lb-modo" aria-label="Modo de juego">
 <a class="lb-podio" href="/podio" data-podio-mini hidden aria-label="Podio semanal: los que más jugaron esta semana"></a>
@@ -17,4 +20,13 @@
 </div>
 <div class="lb-cinta" data-cinta aria-label="Lo último del chat del club"></div>
 </section>
+<main class="cd-inicio" aria-labelledby="cd-inicio-titulo">
+<h2 id="cd-inicio-titulo">Elegí cómo jugar</h2>
+<p>Cadalado es un club argentino de juegos de navegador. Podés practicar solo, jugar dos en la misma compu o armar una sala online, según el juego.</p>
+<ul><li><a href="/cadadash/">Stanca Dash</a>: practicá saltos y cambios de modo al ritmo de la música.</li>
+<li><a href="/haxball/">Haxball</a>: jugá fútbol 2D o ensayá pases en entrenamiento.</li>
+<li><a href="/carrera/">La Carrera de Elidiprimio</a>: corré en kart y probá cuándo conviene derrapar.</li></ul>
+<p><a href="/presentacion#juegos">Ver todos los juegos</a> · <a href="/guias">Aprender a jugar</a></p>
+</main>
+<footer class="cd-inicio"><nav aria-label="Información del sitio"><a href="/sobre">Sobre Cadalado</a> · <a href="/privacidad">Privacidad</a> · <a href="/terminos">Términos</a> · <a href="/contacto">Contacto</a></nav></footer>
 <script type="module" src="/js/nueva-isla.js"></script></body></html>

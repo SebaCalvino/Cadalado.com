@@ -283,3 +283,10 @@
 /* selector de juegos: solo la portada completa (sin textos) */
 .lb-carta.solo-portada .lb-carta-jugar{top:auto;bottom:12px}
 .lb-carta.solo-portada{border-width:2px}
+
+/* Acceso al catálogo y a las guías aun sin escena 3D. */
+.cd-portada p{margin:8px 0;color:var(--paper);text-shadow:0 1px 8px #000}
+.cd-portada a{pointer-events:auto;display:inline-block;margin:3px;padding:6px 10px;border-radius:5px;background:#171a16ee;color:var(--lima);font-weight:700;text-decoration:underline}
+.cd-inicio{max-width:800px;margin:auto;padding:24px 20px;line-height:1.6}
+.cd-inicio a{color:var(--lima);text-decoration:underline}
+@media(max-width:680px){.cd-portada h1{font-size:32px}.cd-portada p{font-size:12px}.cd-portada a{font-size:12px}}
