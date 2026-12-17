@@ -14,3 +14,4 @@ for(const file of ['creditos.html','licencias.txt']) {
  try { await cp(new URL('../games/gta/client/public/'+file,import.meta.url),new URL(file,out)); } catch(e) { if(e.code!=='ENOENT')throw e; }
 }
 await cp(new URL('../games/gta/client/public/ligero/',import.meta.url),new URL('ligero/',out),{recursive:true});
+await cp(new URL('../games/gta/client/public/como-jugar/',import.meta.url),new URL('como-jugar/',out),{recursive:true}); // guía estática

@@ -347,6 +347,8 @@ export function sonar(tipo = 'clic') {
 }
 
 // ---------------------------------------------------------------- barra superior común
+// Juegos con guía estática en /<juego>/como-jugar/ (la barra muestra el enlace).
+const CON_GUIA = new Set(['truco', 'ajedrez', 'futbol', 'basket', 'haxball', 'pelea', 'picada', 'carrera', 'royale', 'gta', 'cadadash', 'memes', 'casino', 'despacho']);
 export async function marco({ juego, color = '#c5f04a', volver = null }) {
   import('./menu-esc.js').then((m) => m.menuEsc({ juego, volver: volver || '/' }));
   import('./menciones.js').then((m) => m.instalarMenciones()).catch(() => {}); // @menciones en el chat de la sala
@@ -354,11 +356,13 @@ export async function marco({ juego, color = '#c5f04a', volver = null }) {
   const barra = document.createElement('header');
   barra.className = 'cl-barra';
   barra.style.setProperty('--juego', color);
+  const raiz = location.pathname.split('/')[1] || '';
   barra.innerHTML = `
     <a class="cl-logo" href="/" title="Volver a cadalado"><img src="/comun/marca.svg" alt=""><span>cadalado</span></a>
     <span class="cl-sep"></span>
     <a class="cl-juego" href="${volver || location.pathname.split('/').slice(0, 2).join('/') + '/'}">${esc(juego)}</a>
     <span class="cl-espacio"></span>
+    ${CON_GUIA.has(raiz) ? `<a class="cl-guia" href="/${raiz}/como-jugar/">Cómo se juega</a>` : ''}
     <span class="cl-cuenta"></span>`;
   document.body.prepend(barra);
   const u = await cuenta();
