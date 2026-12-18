@@ -28,7 +28,11 @@ const YO = e.yo;
 const catalogo = new Map([...NPCS, ...SECRETOS, ...RETIRADOS, ...HISTORICOS].map((n) => [n.id, n]));
 const identidad = (id) => {
   const elegido = e.personajes?.[id] || 'ferchus', j = e.jugadores.find((x) => x.id === id);
-  if (elegido === 'cuenta') return catalogo.get(j?.look?.npc) || { id: 'cuenta-' + id, nombre: j?.nombre, look: j?.look || {} };
+  if (elegido === 'cuenta') {
+    const skin = catalogo.get(j?.look?.npc);
+    return skin ? { ...skin, look: { ...skin.look, estiloNpc: j.look.estiloNpc } }
+      : { id: 'cuenta-' + id, nombre: j?.nombre, look: j?.look || {} };
+  }
   return catalogo.get(elegido) || catalogo.get('ferchus');
 };
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -478,7 +482,7 @@ function actualizar(nuevo) {
   const antes = e; e = nuevo;
   // mi personaje cambió
   const id = identidad(YO);
-  if (id.id !== miPersonaje.id) {
+  if (id.id !== miPersonaje.id || id.look?.estiloNpc !== miPersonaje.look?.estiloNpc) {
     miPersonaje = id; const pose = yoCuerpo.pose; yoCuerpo.dispose();
     yoCuerpo = new Cuerpo(id, { sombras: true }); yoCuerpo.pose = pose; escena.add(yoCuerpo.grupo);
     yoCuerpo.alCargar = () => yoCuerpo.poner(p.anim, { reiniciar: true });
@@ -534,7 +538,7 @@ function actualizar(nuevo) {
     online.add(j.id);
     const personaje = identidad(j.id);
     let r = remotos.get(j.id);
-    if (!r || r.personaje.id !== personaje.id) {
+    if (!r || r.personaje.id !== personaje.id || r.personaje.look?.estiloNpc !== personaje.look?.estiloNpc) {
       if (r) { r.cuerpo.dispose(); r.nombre.removeFromParent(); }
       const c = new Cuerpo(personaje, { sombras: g.sombras > 0 }); escena.add(c.grupo);
       const nombre = cartelNombre(j.nombre, '#ed62a6'); escena.add(nombre);

@@ -1,4 +1,6 @@
 /* Casillero (como el locker de Fortnite): a la izquierda tu skin y los 8 gestos de la rueda; a la derecha, de cuerpo entero */
+.cs-estilo { display: grid; gap: 6px; margin: 12px 0; font-weight: 700; }
+.cs-estilo select { width: 100%; padding: 8px 12px; border: 1px solid #ffffff40; border-radius: 8px; background: #1a211c; color: #fff6e6; font: inherit; }
 .pagina-casillero { background: #08070b; }
 /* escenario oscuro: el color de la rareza de la skin (--rc) tiñe el foco, el halo y los bordes */
 .casillero { --rc: #ffe03a; position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(ellipse 60% 80% at 72% 45%, color-mix(in srgb, var(--rc) 22%, #1a1420) 0%, #120f18 45%, #08070b 100%); transition: background .6s; }

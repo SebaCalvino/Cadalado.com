@@ -1,5 +1,6 @@
 // Menú del truco en cadalado: partida rápida, contra bots, mesa con amigos, código, mesas públicas y la skin
 // con la que te sentás (una de las tuyas de cadalado). La cuenta es la de cadalado (sin cuenta, como invitado).
+import { modeloVisual } from '/comun/estilos-npc.js';
 import { ROUTES, CODE_RE, MODES, ELO_START, ELO, modeLabel } from './config.js';
 import { $, esc, store, KEYS, api, avatarHtml } from './dom.js';
 import { esSkin, nombreDe } from './skins.js';
@@ -19,13 +20,17 @@ export function myPid() {
   return p;
 }
 export const currentMe = () => me;
+const lookGuardado = () => {
+  try { return JSON.parse(localStorage.getItem('cadalado.look') || 'null'); } catch { return null; }
+};
 // la skin elegida (si es tuya y tiene modelo 3D); sin elegir, ninguna (el personaje dibujado de siempre)
 // Te sentás con la skin que tenés puesta en el casillero (no se elige acá).
 export function mySkin() {
-  let s = '';
-  try { s = JSON.parse(localStorage.getItem('cadalado.look') || 'null')?.npc || ''; } catch {}
+  const s = lookGuardado()?.npc;
   return s && me?.skins?.includes(s) && esSkin(s) ? s : null;
 }
+
+export const miEstilo = () => mySkin() === 'ferchus' ? lookGuardado()?.estiloNpc : undefined;
 
 export async function loadMe() {
   try {
@@ -47,7 +52,7 @@ export function initMenu(go) {
     }
   };
   const lastMode = () => store.get(KEYS.lastMode) || '1v1';
-  const base = () => ({ pid: myPid(), skin: mySkin() });
+  const base = () => ({ pid: myPid(), skin: mySkin(), estiloNpc: miEstilo() });
   const create = (mode, practice) =>
     api(ROUTES.api.rooms, { ...base(), mode, isPublic: false, rated: false, options: {} }).then((r) => {
       sessionStorage.setItem(KEYS.entered, r.code);
@@ -101,13 +106,13 @@ export function initMenu(go) {
   $('#credits-btn').addEventListener('click', () => $('#credits-dialog').showModal());
 }
 
-const foto = (id) => `/img/personajes/${id}.webp`;
+const foto = (id, estilo) => `/img/personajes/${modeloVisual(id, estilo)}.webp`;
 
 function paintSkins() {
   const mias = (me?.skins || []).filter(esSkin);
   const elegida = mySkin();
   $('#skins').innerHTML = '';
-  $('#skin-foto').src = elegida ? foto(elegida) : '/truco/img/avatar.svg';
+  $('#skin-foto').src = elegida ? foto(elegida, miEstilo()) : '/truco/img/avatar.svg';
   $('#skin-nombre').textContent = elegida ? nombreDe(elegida) : 'Tu personaje dibujado';
   $('#skin-nota').innerHTML = me?.cuenta
     ? 'Te sentás a la mesa con la skin que tenés puesta. La cambiás en el <a href="/personaje">Casillero</a>.'

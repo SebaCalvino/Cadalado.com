@@ -1,8 +1,9 @@
 // La Canchita: fútbol 5 a fútbol 8 en 3D con los personajes del club.
 // Modos: contra bots, 2 jugadores en la misma compu y salas online (rojo contra azul, los bots completan).
 // Online: el anfitrión simula el partido y lo manda por WebRTC; cada uno manda sus teclas (como el haxball).
+import { modeloVisual } from '/comun/estilos-npc.js';
 import { estiloBanner, avatarJugador } from '/comun/banners.js';
-import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNombre, miSkin } from '/comun/sala.js';
+import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNombre, miSkin, lookGuardado } from '/comun/sala.js';
 import { NPCS, POR_ID, rngNpc } from '/comun/npcs.js';
 import { Red } from '/comun/red.js';
 import { cadaTanto } from '/comun/reloj.js';
@@ -15,7 +16,7 @@ const COLOR_JUEGO = '#5ae07a';
 const cuenta = await marco({ juego: 'La Canchita', color: COLOR_JUEGO, volver: '/futbol/' });
 // los jugadores salen solos de los personajes del club con modelo 3D (si suman uno, aparece acá)
 const ROSTER = NPCS.filter((n) => n.look?.modelo).map((n) => n.id);
-const foto = (id) => `/img/tienda/${id}.webp`;
+const foto = (id) => `/img/tienda/${modeloVisual(id)}.webp`;
 const nombreNpc = (id) => POR_ID[id]?.nombre || id;
 const azarDe = (a) => a[Math.floor(Math.random() * a.length)];
 const leer = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
@@ -299,7 +300,7 @@ function armado({ dos }) {
       guardar('futbol.' + op, b.dataset.v); sfx('cursor'); pintar();
     })));
     app.querySelector('[data-jugar]')?.addEventListener('click', () => {
-      const personas = [[{ id: 'yo1', npc: p1, rol: conf.rol }], dos ? [{ id: 'yo2', npc: p2, rol: conf.rol2 }] : []];
+      const personas = [[{ id: 'yo1', npc: p1, rol: conf.rol, estiloNpc: (cuenta?.look || lookGuardado())?.estiloNpc }], dos ? [{ id: 'yo2', npc: p2, rol: conf.rol2 }] : []];
       const elegidosEq = [0, 1].map((eq) => elegidos[eq].filter((x) => !humanosSel().includes(x)).slice(0, conf.formato - personas[eq].length));
       const usados = new Set([...humanosSel(), ...elegidosEq.flat()]);
       const otro = () => { const libres = ROSTER.filter((x) => !usados.has(x)); const id = azarDe(libres.length ? libres : ROSTER); usados.add(id); return id; };
@@ -594,7 +595,7 @@ function abrirSala(code) {
     const semilla = (est.partidoN * 7919 + [...code].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)) >>> 0;
     const r = rngNpc(semilla);
     for (const [eq, nom] of [[0, 'rojo'], [1, 'azul']]) {
-      const personas = est.participantes.filter((p) => est.equipos[p] === nom).map((p) => ({ id: p, npc: est.personaje[p] || ROSTER[0], rol: est.rol?.[p] || 'aleatorio', jugador: nombreDe(p) }));
+      const personas = est.participantes.filter((p) => est.equipos[p] === nom).map((p) => ({ id: p, npc: est.personaje[p] || ROSTER[0], rol: est.rol?.[p] || 'aleatorio', jugador: nombreDe(p), estiloNpc: est.jugadores.find((j) => j.id === p)?.look?.estiloNpc }));
       lista.push(...armarEquipo(est.formato, eq, personas, est.bots[nom] || [], r));
       for (const p of personas) humanos.push({ hid: p.id, eq, pid: p.id, cambia: personas.length === 1 });
     }

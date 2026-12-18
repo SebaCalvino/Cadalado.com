@@ -5,6 +5,7 @@ import * as T from 'three';
 import { GLTFLoader } from '/comun/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/comun/vendor/meshopt_decoder.js';
 import { clone as clonarEsqueleto } from '/comun/vendor/SkeletonUtils.js';
+import { modeloVisual } from '/comun/estilos-npc.js';
 import { MODELOS } from '../modelos-ligeros.js';
 import { ESPECIALES, huesosEspeciales, clipsEspeciales } from './especiales.js';
 
@@ -17,7 +18,10 @@ export const cargarMovimientos = () => (paquete ||= cargarGLB('/gta/ligero/model
 // Personajes con esqueleto propio (no Mixamo): se usan sus modelos originales del club, que traen sus animaciones
 // (o se arman, como en los otros juegos), y cada estado del GTA se traduce a una de ellas. Ver especiales.js.
 export const tieneModelo = (id) => !!MODELOS[id] || !!ESPECIALES[id];
-const urlModelo = (id) => (ESPECIALES[id] ? `/comun/modelos/${id}.glb` : '/gta/ligero/modelos/' + MODELOS[id] + '.glb');
+const urlModelo = (id, estiloNpc) => {
+  if (ESPECIALES[id]) return `/comun/modelos/${id}.glb`;
+  return `/gta/ligero/modelos/${modeloVisual(MODELOS[id], estiloNpc)}.glb`;
+};
 export const precargar = (id) => (tieneModelo(id) ? cargarGLB(urlModelo(id)).catch(() => null) : Promise.resolve(null));
 
 const base = (n) => n.replace(/^mixamorig\d*:?/, '').replace(/_\d+$/, '');
@@ -112,7 +116,7 @@ export class Cuerpo {
     if (!id) return false;
     try {
       const esp = ESPECIALES[id];
-      const [g, mov] = await Promise.all([cargarGLB(urlModelo(id)), cargarMovimientos()]);
+      const [g, mov] = await Promise.all([cargarGLB(urlModelo(id, this.personaje.look?.estiloNpc)), cargarMovimientos()]);
       if (this.borrado) return false;
       const m = clonarEsqueleto(g.scene);
       const girar = esp ? esp.girar : this.personaje.look?.girar;

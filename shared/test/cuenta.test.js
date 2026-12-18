@@ -108,6 +108,23 @@ test('personaje: se limpia lo que llega y se guarda en la cuenta', async () => {
   assert.equal(aplicarVestimenta(l, 'fotografo').camara, true);
 });
 
+test('casillero: el estilo navideño guarda Ferchus como la misma skin', async () => {
+  const { limpiarLook, lookParaDibujo } = await import('../public/look.js');
+  const { modeloVisual } = await import('../public/estilos-npc.js');
+  const api = cliente('12.1.0.12');
+  await api('POST', '/registro', { usuario: 'estilo' + rnd(), nombre: 'Estilo', clave: 'secreta1' });
+  const r = await api('POST', '/look', { look: { npc: 'ferchus', estiloNpc: 'navidad' } });
+  assert.equal(r.status, 200);
+  const { usuario } = (await api('GET', '/yo')).data;
+  assert.equal(usuario.look.npc, 'ferchus');
+  assert.equal(usuario.look.estiloNpc, 'navidad');
+  const dibujo = lookParaDibujo(usuario.look);
+  assert.equal(modeloVisual(dibujo.modelo, dibujo.estiloNpc), 'ferchus-navidad');
+  assert.equal(modeloVisual(dibujo.modelo, 'original'), 'ferchus');
+  assert.equal(limpiarLook({ npc: 'vicky', estiloNpc: 'navidad' }).estiloNpc, undefined);
+  assert.equal(limpiarLook({ npc: 'ferchus', estiloNpc: 'otro' }).estiloNpc, undefined);
+});
+
 test('perfil: datos personalizables, foto y portada, y vista pública', async () => {
   const api = cliente('12.0.0.' + Math.floor(Math.random() * 200));
   const usuario = 'pf' + rnd();

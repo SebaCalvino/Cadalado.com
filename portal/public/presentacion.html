@@ -144,12 +144,14 @@
     }
   </style>
 <script src="/comun/activo.js" defer></script>
+
+  <script src="/comun/temporada.js" defer></script>
 </head>
 <body>
   <header class="hero">
     <div class="nebulosa" aria-hidden="true"></div>
     <img class="cara-gigante izq" src="/img/personajes/dobro.webp" alt="" aria-hidden="true">
-    <img class="cara-gigante der" src="/img/personajes/ferchus.webp" alt="" aria-hidden="true">
+    <img class="cara-gigante der" src="/img/personajes/ferchus.webp" data-img-navidad="/img/personajes/ferchus-navidad.webp" alt="" aria-hidden="true">
     <canvas class="poster3d" data-poster aria-label="El elenco de cadalado en 3D, posando como en un póster de película"></canvas>
     <div class="velo"></div>
 
@@ -161,7 +163,7 @@
 
     <div class="centro">
       <div class="elenco" data-elenco aria-hidden="true"></div>
-      <span class="ceja"><i></i>Club de juegos online · hecho entre amigos</span>
+      <span class="ceja"><i></i><span data-texto-navidad="Navidad en el club de juegos">Club de juegos online · hecho entre amigos</span></span>
       <h1>Cadalado<span class="brillo" aria-hidden="true">Cadalado</span></h1>
       <p class="lema">Cada juego, <b>en cada lado.</b></p>
       <p class="bajada" data-bajada>Un club de juegos en el navegador hecho para nuestro grupo: juegos multijugador en 3D, los personajes somos nosotros y se juega con un link, sin instalar nada.</p>

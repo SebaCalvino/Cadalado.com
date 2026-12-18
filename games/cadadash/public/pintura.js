@@ -1,3 +1,4 @@
+import { navidadActiva } from '/comun/estilos-npc.js';
 // Stanca Dash: cómo se ve todo. Estilo propio de cadalado: neón sobre fondos de color, bloques con borde brillante,
 // las caras del club adentro de cada vehículo. Dibuja en un canvas 2D a partir del estado del motor.
 import { B, TAM, TECHO } from './motor.js';
@@ -8,7 +9,12 @@ export const ALTO_VISTA = 460; // unidades del mundo que entran de alto en la pa
 
 const atlas = new Image();
 atlas.src = './caras.webp';
-export const atlasListo = new Promise((r) => { atlas.onload = r; atlas.onerror = r; });
+const atlasBase = new Promise((r) => { atlas.onload = r; atlas.onerror = r; });
+const ferchusNavidad = navidadActiva() ? new Image() : null;
+if (ferchusNavidad) ferchusNavidad.src = '/comun/navidad/ferchus-cara.webp';
+export const atlasListo = ferchusNavidad
+  ? Promise.all([atlasBase, ferchusNavidad.decode().catch(() => {})])
+  : atlasBase;
 
 export const COLORES = ['#39e4d4', '#c5f04a', '#ffd13d', '#ff8a00', '#ff3d3d', '#ff3dc8', '#9b5bff', '#3d7bff',
   '#00c2ff', '#00d17a', '#ffffff', '#9aa0b4', '#4a4f63', '#1b1d29', '#ff9db8', '#b0ff9d'];
@@ -45,6 +51,10 @@ export function camara(W, H) {
 
 // --------------------------------------------------------------- piezas sueltas
 export function cara(ctx, id, x, y, lado) {
+  if (id === 'ferchus' && ferchusNavidad?.naturalWidth) {
+    ctx.drawImage(ferchusNavidad, x, y, lado, lado);
+    return;
+  }
   const i = Math.max(0, faces.indexOf(id));
   if (!atlas.complete || !atlas.naturalWidth) { ctx.fillStyle = '#f3c9a8'; ctx.fillRect(x, y, lado, lado); return; }
   ctx.drawImage(atlas, (i % 6) * 96 + 6, Math.floor(i / 6) * 96 + 4, 84, 84, x, y, lado, lado);
@@ -332,8 +342,9 @@ function bloque(ctx, o, relleno, borde, color) {
 function fondo(ctx, cam, pal, camX, pulso, t) {
   const { W, H } = cam;
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, mezclar(pal.oscuro, '#000000', 0.25));
-  g.addColorStop(1, mezclar(pal.color, pal.oscuro, 0.35));
+  const navidad = navidadActiva();
+  g.addColorStop(0, navidad ? '#102e23' : mezclar(pal.oscuro, '#000000', 0.25));
+  g.addColorStop(1, navidad ? mezclar(pal.oscuro, '#703342', .65) : mezclar(pal.color, pal.oscuro, 0.35));
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   // capa lejana: cuadrados grandes con borde, como baldosas de un pizarrón gigante
   const s = cam.s, lado = 150 * s, off = -(camX * s * 0.12) % lado;
@@ -369,6 +380,16 @@ function fondo(ctx, cam, pal, camX, pulso, t) {
     for (let y = 16; y < h - 10; y += 22) for (let wx = 12; wx < ancho - 20; wx += 20) if ((((i * 13 + y * 7 + wx) * 2654435761) >>> 0) % 3 === 0) ctx.fillRect(x + wx * s, base - (h - y) * s, 9 * s, 6 * s);
   }
   ctx.restore();
+  if (navidad) {
+    const colores = ['#ffe3a6', '#ce7885', '#9edbb2'];
+    ctx.globalAlpha = .77;
+    for (let i = 0; i <= 27; i++) {
+      const x = W * i / 27, y = H * .095 + Math.sin(i * .61) * 6;
+      ctx.fillStyle = colores[i % 3];
+      ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
   void t;
 }
 

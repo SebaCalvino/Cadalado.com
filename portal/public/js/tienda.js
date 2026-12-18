@@ -2,6 +2,7 @@
 // Al tocar un personaje se abre su ficha: el modelo en 3D para girarlo 360°, sus animaciones, comprar o regalar.
 import { POR_ID } from '/comun/npcs.js';
 import { limpiarLook, LOOK_BASE } from '/comun/look.js';
+import { modeloVisual } from '/comun/estilos-npc.js';
 import { pid } from '/comun/sala.js';
 import { iniciarPagina, api, yo, esc, toast } from './comun.js';
 import { montarCofre, cofreSvg } from './cofre-diario.js';
@@ -20,7 +21,7 @@ let usando = lookActual().npc || '';
 
 const skin = (id) => datos.skins.find((s) => s.id === id);
 const nombre = (id) => POR_ID[id]?.nombre || id;
-const portada = (id) => `/img/tienda/${id}.webp`;
+const portada = (id) => `/img/tienda/${modeloVisual(id)}.webp`;
 const enVenta = (id) => datos.destacadas.includes(id) || datos.diarias.includes(id) || (datos.fijas || []).includes(id);
 
 function carta(id, donde, tam = '') {

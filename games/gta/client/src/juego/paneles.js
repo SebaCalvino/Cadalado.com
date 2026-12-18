@@ -1,5 +1,6 @@
 // Paneles: menú de pausa (con la calidad gráfica en vivo), tiendas atendidas por NPC, misiones,
 // pantalla de "wasted" y los dos minijuegos (tiro al blanco y baile).
+import { modeloVisual } from '/comun/estilos-npc.js';
 import { esc } from '/comun/sala.js';
 import { ARMAS, BLINDAJE } from '../../../lib/armas.js';
 import { PRECIO_AUTO, COLORES_AUTO } from '../../../lib/precios.js';
@@ -9,7 +10,7 @@ import { ponerVolumen, volumenActual, sonar } from './audio.js';
 
 const NOMBRE_AUTO = { kart: 'Kart', sedan: 'Sedán', taxi: 'Taxi', camioneta: 'Camioneta', deportivo: 'Deportivo' };
 const plata = (n) => '$' + Number(n).toLocaleString('es-AR');
-const RETRATO = (id) => `<img class="p-retrato" src="/img/personajes/${esc(id)}.webp" alt="" onerror="this.style.visibility='hidden'">`;
+const RETRATO = (id) => `<img class="p-retrato" src="/img/personajes/${esc(modeloVisual(id))}.webp" alt="" onerror="this.style.visibility='hidden'">`;
 
 export class Paneles {
   constructor(raiz, o) {

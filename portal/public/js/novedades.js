@@ -1,3 +1,4 @@
+import { modeloVisual } from '/comun/estilos-npc.js';
 // Novedades: una pantalla grande que tapa la lobby cuando hay algo nuevo (como las noticias de Fortnite):
 // un póster gigante que va rotando solo, la lista al costado y "Continuar". Se muestra sola una vez por
 // versión (si ya la viste, se abre desde el botón de la lobby). También la pantalla de misiones del evento.
@@ -92,7 +93,7 @@ const arte = (n, chico = false) => n.cuenta
   : n.podio
   ? (chico ? '<span class="nv-podio-mini"><i></i><i></i><i></i></span>' : `<div class="nv-podio"><i class="nv-podio-rayos"></i><div class="nv-podio-p"><div class="p2"><span>2</span></div><div class="p1"><b class="nv-podio-corona"></b><span>1</span></div><div class="p3"><span>3</span></div></div><div class="nv-podio-txt"><b>100.000</b><small>fichas al 1º · cada lunes</small></div></div>`)
   : n.avisos
-  ? `<div class="nv-avisos">${n.avisos.map(([id, nombre, txt, etq], k) => `<div class="nv-aviso" style="--k:${k}"><img src="/img/personajes/${id}.webp" alt=""><div><small>${etq || (k ? k === 1 ? 'Te comentaron' : 'Te respondieron' : 'Nueva publicación')}</small><p><b>${esc(nombre)}</b> ${esc(txt)}</p></div></div>`).join('')}</div>`
+  ? `<div class="nv-avisos">${n.avisos.map(([id, nombre, txt, etq], k) => `<div class="nv-aviso" style="--k:${k}"><img src="/img/personajes/${modeloVisual(id)}.webp" alt=""><div><small>${etq || (k ? k === 1 ? 'Te comentaron' : 'Te respondieron' : 'Nueva publicación')}</small><p><b>${esc(nombre)}</b> ${esc(txt)}</p></div></div>`).join('')}</div>`
   : n.imagenes.length > 1
   ? `<div class="nv-collage">${n.imagenes.map((src) => `<img src="${src}" alt="" loading="lazy">`).join('')}</div>`
   : `<img class="nv-img" src="${n.imagenes[0]}" alt="" loading="lazy">`;

@@ -1,3 +1,4 @@
+import { pinosNavidad, lucesNavidad } from '/comun/ambiente-navidad.js';
 // La escena 3D de El basket del club: la cancha (la arena del club), los aros, la pelota y
 // los personajes del club. Un solo renderer, sin sombras de verdad
 // (manchas en el piso) para que ande bien en cualquier compu.
@@ -208,6 +209,8 @@ export function crearEscena(canvas, { calidad = 1 } = {}) {
   camara.position.set(0, 9, 20);
   const cosas = arena(escena);
   const piso = pisoCancha(); escena.add(piso);
+  pinosNavidad(THREE, escena, [[-L / 2 - 1.5, 0, -A / 2 - 1.1, .72], [L / 2 + 1.5, 0, -A / 2 - 1.1, .72]]);
+  lucesNavidad(THREE, escena, [-L / 2, 3.1, -A / 2 - 1.5], [L / 2, 3.1, -A / 2 - 1.5], { cantidad: 40, talla: .115 });
   const aros = [crearAro(1), crearAro(-1)]; aros.forEach((a) => escena.add(a.g));
   const pelota = crearPelota(); escena.add(pelota);
   const sombraPel = new THREE.Mesh(new THREE.CircleGeometry(0.15, 16), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.4, depthWrite: false }));
@@ -234,7 +237,7 @@ export function crearEscena(canvas, { calidad = 1 } = {}) {
       const aro = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.44, 28), new THREE.MeshBasicMaterial({ color: COLOR_EQ[j.eq], transparent: true, opacity: 0.75, depthWrite: false }));
       aro.rotation.x = -Math.PI / 2; aro.position.y = 0.025; pivote.add(aro);
       const Lj = { j, pivote, aro, listo: false, clave: '', t: 0 };
-      const look = { ...(POR_ID[j.npc]?.look || {}), travesuras: {}, alBailar: null, alGesto: null };
+      const look = { ...(POR_ID[j.npc]?.look || {}), estiloNpc: j.estiloNpc, travesuras: {}, alBailar: null, alGesto: null };
       const p = crearPersona(THREE, look, { sombras: false });
       pivote.add(p.grupo); Lj.p = p;
       const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.35, 16), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.35, depthWrite: false }));

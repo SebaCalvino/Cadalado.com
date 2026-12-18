@@ -1,3 +1,4 @@
+import { pinosNavidad, lucesNavidad } from '/comun/ambiente-navidad.js';
 // Dibujo de Cada Lado Kombat: los personajes 3D del club peleando de costado (2D), con cámara que sigue la pelea,
 // armas en la mano, poderes, chispas y los remates. Recibe una "vista" (ver combate.js) en cada cuadro.
 import * as THREE from '/comun/vendor/three.module.min.js';
@@ -45,6 +46,8 @@ export function crearEscena(lienzo, { escenario = 'templo', calidad = 1 } = {}) 
   camara.position.set(0, 2, 10);
   const part = crearParticulas(escena);
   const esc = construirEscenario(escenario, escena, part);
+  pinosNavidad(THREE, escena, [[-6.5, 0, -3.5, .83], [6.5, 0, -3.5, .83]]);
+  lucesNavidad(THREE, escena, [-9, 4.3, -4.5], [9, 4.3, -4.5], { cantidad: 30, caida: .75 });
   const [cAmb, cSuelo, iAmb] = esc.luzAmbiente;
   escena.add(new THREE.HemisphereLight(cAmb, cSuelo, iAmb));
   const clave = new THREE.DirectionalLight(esc.luzClave[0], esc.luzClave[1]);
@@ -68,7 +71,7 @@ export function crearEscena(lienzo, { escenario = 'templo', calidad = 1 } = {}) 
     luch.clear();
     lista.forEach((l, i) => {
       const base = POR_ID[l.npc]?.look || {};
-      const look = { ...base, travesuras: {}, alBailar: null, alGesto: null }; // contagia queda: el WOOOP de Elidiprimio lo gritan todos
+      const look = { ...base, estiloNpc: l.estiloNpc, travesuras: {}, alBailar: null, alGesto: null }; // contagia queda: el WOOOP de Elidiprimio lo gritan todos
       const etiqueta = carteles && l.jugador && l.jugador !== 'bot' ? (l.jugador.length > 10 ? l.jugador.slice(0, 9) + '…' : l.jugador) : '';
       const p = crearPersona(THREE, look, { sombras: true, nombre: etiqueta, colorNombre: COLOR_EQ[l.eq], tamCartel: .34, tamGlobo: .42 });
       p.grupo.position.set(l.eq ? 3 : -3, 0, 0);

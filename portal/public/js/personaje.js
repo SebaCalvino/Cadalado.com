@@ -7,6 +7,7 @@ import { avatarSvg } from '/comun/avatar.js';
 import { NPCS, POR_ID, SECRETOS } from '/comun/npcs.js';
 import { GESTOS, POR_GESTO } from '/comun/gestos.js';
 import { LOOK_BASE, limpiarLook, lookParaDibujo } from '/comun/look.js';
+import { ESTILOS_FERCHUS, modeloVisual } from '/comun/estilos-npc.js';
 import { iniciarPagina, api, yo, esc, toast } from './comun.js';
 import { pid } from '/comun/sala.js';
 import { PISTAS_ACTIVAS, susurro } from '/comun/susurro.js';
@@ -147,7 +148,7 @@ function infoSkin(id) {
   const s = tienda.skins.find((x) => x.id === id), r = tienda.rarezas[s?.rareza];
   return { nombre: POR_ID[id]?.nombre || id, rareza: r?.nombre || 'Del elenco', color: r?.color || COMUN, frase: s?.frase || '', precio: s?.precio };
 }
-const fotoSkin = (id) => (id ? `<img src="/img/tienda/${id}.webp" alt="" loading="lazy">` : `<span class="av">${avatarSvg(lookParaDibujo({ ...look, npc: '' }))}</span>`);
+const fotoSkin = (id) => (id ? `<img src="/img/tienda/${modeloVisual(id, id === look.npc ? look.estiloNpc : '')}.webp" alt="" loading="lazy">` : `<span class="av">${avatarSvg(lookParaDibujo({ ...look, npc: '' }))}</span>`);
 
 function pintarCartel() {
   const i = infoSkin(previa || look.npc);
@@ -190,6 +191,9 @@ function pintar() {
     p.innerHTML = `<h1 class="cs-titulo">Casillero</h1>
       <h2>Personaje</h2>
       <button class="cs-slot cs-skin" style="--r:${i.color}" data-abrir="skins">${fotoSkin(look.npc)}<span class="cs-mas">+</span><b>${esc(i.nombre)}</b></button>
+      ${look.npc === 'ferchus' && tuya('ferchus') ? `<label class="cs-estilo">Estilo de Ferchus
+        <select data-estilo-npc>${ESTILOS_FERCHUS.map(([id, nombre]) => `<option value="${id}" ${id === (look.estiloNpc || '') ? 'selected' : ''}>${nombre}</option>`).join('')}</select>
+      </label>` : ''}
       <h2>Gestos <small>la rueda de la B · 1 a 8</small></h2>
       <div class="cs-gestos">${look.gestos.map((id, k) => `<button class="cs-slot cs-gesto-img" data-lugar="${k}" title="${esc(POR_GESTO[id]?.nombre || '')}"><img data-mini="${id}" alt=""><i>${k + 1}</i><b>${esc(POR_GESTO[id]?.nombre || '')}</b></button>`).join('')}</div>
       <p class="cs-nota">${u ? `Se guarda solo en tu cuenta (${esc(u.nombre)}).` : 'Se guarda solo en este navegador. <a href="/entrar?volver=/personaje">Entrá al club</a> para tenerlo en todos lados.'}</p>`;
@@ -206,6 +210,16 @@ function guardar() {
   clearTimeout(tGuardar);
   if (u) tGuardar = setTimeout(() => api('/api/club/look', { look }).catch((e) => toast(e.message, true)), 400);
 }
+
+document.addEventListener('change', (e) => {
+  if (!e.target.matches('[data-estilo-npc]') || look.npc !== 'ferchus' || !tuya('ferchus')) return;
+  look = { ...look, estiloNpc: e.target.value };
+  guardar();
+  armar();
+  // El selector sigue enfocado al actualizar solo la imagen.
+  const imagen = $('[data-abrir="skins"] img');
+  if (imagen) imagen.src = `/img/tienda/${modeloVisual(look.npc, look.estiloNpc)}.webp`;
+});
 
 document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-anim]');

@@ -1,3 +1,4 @@
+import { navidadActiva } from '/comun/estilos-npc.js';
 // Haxball de cadalado, igual al HaxBall original: mismos estadios, física y saques; las fichas son la cabeza
 // de cada personaje (sacada de su modelo 3D). Modos: entrenamiento, local 1v1 en la misma pantalla y online.
 // Online: el anfitrión simula y manda la cancha por WebRTC; cada uno manda sus teclas; los goles los cuenta el servidor.
@@ -184,8 +185,19 @@ function dibujarCancha(g, lienzo, m, { yo, nombre, cara, cartel }) {
   const zoom = Math.min(w / (est.ancho * 2 + 30), h / (est.alto * 2 + 30));
   g.setTransform(1, 0, 0, 1, 0, 0);
   const futsal = est.estilo === 'futsal';
-  g.fillStyle = futsal ? '#5e5e5e' : '#718C5A'; g.fillRect(0, 0, w, h);
+  const navidad = navidadActiva();
+  g.fillStyle = navidad ? '#213e35' : futsal ? '#5e5e5e' : '#718C5A'; g.fillRect(0, 0, w, h);
   g.translate(w / 2, h / 2); g.scale(zoom, zoom);
+  if (navidad) {
+    for (const lado of [-1, 1]) {
+      for (let i = 0; i <= 30; i++) {
+        const x = (i / 15 - 1) * est.campoW;
+        const y = lado * (est.campoH + 10 + Math.cos(x / 22) * 1.8);
+        g.fillStyle = ['#ffe1a0', '#c06570', '#99d3aa'][i % 3];
+        g.beginPath(); g.arc(x, y, 2.1, 0, Math.PI * 2); g.fill();
+      }
+    }
+  }
   g.lineWidth = 3; g.strokeStyle = futsal ? '#f2f2ee' : LINEA;
   g.fillStyle = futsal ? pisoGris(g) : pasto(g);
   rectRedondo(g, -est.campoW, -est.campoH, est.campoW * 2, est.campoH * 2, est.esquina || 0.01);

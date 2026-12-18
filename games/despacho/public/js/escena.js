@@ -1,3 +1,4 @@
+import { lucesNavidad } from '/comun/ambiente-navidad.js';
 // La escena 3D de El escape del colegio: el despacho (donde estás encerrado) y la escuela de noche, con sus
 // cámaras de seguridad. Todo en un solo renderer: se dibuja el despacho o la cámara que estés mirando.
 import * as THREE from '/comun/vendor/three.module.min.js';
@@ -304,6 +305,7 @@ export async function crearEscena(lienzoEl) {
   const escena = new THREE.Scene(); escena.background = new THREE.Color('#030303');
   escena.fog = new THREE.FogExp2('#030304', 0.075); // la oscuridad se come lo que está lejos
   const despacho = armarDespacho(escena);
+  lucesNavidad(THREE, escena, [-1.7, 2.3, -1.9], [1.7, 2.3, -1.9], { cantidad: 18, caida: .2, talla: .043 });
   const cuartos = armarEscuela(escena);
   const ojo = new THREE.PerspectiveCamera(70, 16 / 9, 0.05, 80); ojo.position.set(0, 1.45, 1.75);
 

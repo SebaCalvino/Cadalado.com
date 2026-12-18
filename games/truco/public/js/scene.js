@@ -1,3 +1,4 @@
+import { pinosNavidad, lucesNavidad } from '/comun/ambiente-navidad.js';
 // Escena 3D del truco: salón, mesa con paño, personajes 2D (recortes), cartas y cámara en primera persona.
 import * as THREE from 'three';
 import { drawCharacter, lookFor, dressed, sleeveOf, biteAt, W as CW, H as CH } from './characters.js';
@@ -484,6 +485,8 @@ export class TableScene {
     let env = this.envCache.get(id);
     if (!env) {
       env = buildAmbiente(id);
+      pinosNavidad(THREE, env.group, [[-3.8, 0, -3.7, .84], [3.8, 0, -3.7, .84]]);
+      lucesNavidad(THREE, env.group, [-4.6, 3.3, -4.1], [4.6, 3.3, -4.1]);
       this.envCache.set(id, env);
     }
     // el más viejo se libera (el que se está mostrando nunca)

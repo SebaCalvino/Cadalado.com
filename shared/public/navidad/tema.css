@@ -1,0 +1,504 @@
+html[data-temporada="navidad"] {
+  --nav-noche: #0b1914;
+  --nav-panel: #14281f;
+  --nav-borde: #a092605e;
+  --nav-oro: #ffe4a2;
+  --nav-oro-oscuro: #98743b;
+  --nav-nieve: #fff8e9;
+  --nav-sombra: 0 16px 40px #030c08a8;
+  --nav-plaza: url("plaza.webp");
+  --nav-fondo: radial-gradient(ellipse at 80% 0%, #324935 0%, transparent 52%),
+    radial-gradient(ellipse at 0% 100%, #421e2a 0%, transparent 48%), var(--nav-noche);
+  --nav-vidrio: linear-gradient(155deg, #193429, #101e19 68%, #231d22);
+  --nav-luces: radial-gradient(circle at 10px 4px, #ffebaa 1px, #f9c76844 2px, transparent 5px) 0 0 / 66px 10px repeat-x,
+    radial-gradient(circle at 11px 6px, #d8e9c6 1px, #9acd9144 2px, transparent 5px) 22px 0 / 66px 10px repeat-x,
+    radial-gradient(circle at 12px 3px, #f2a1a0 1px, #d1717a44 2px, transparent 5px) 44px 0 / 66px 10px repeat-x;
+  --nav-brillo: linear-gradient(115deg, #ffedbd, #f1cf87 62%, #ffdc91);
+}
+
+html[data-temporada="navidad"] body {
+  background-color: var(--nav-noche);
+}
+
+html[data-temporada="navidad"] :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--nav-oro);
+  outline-offset: 3px;
+}
+
+/* Navegación y accesos compartidos. */
+html[data-temporada="navidad"] :is(.nb, .nb.fija.bajo, .cabecera, .cl-barra, .hero .arriba, .ct-head) {
+  background: linear-gradient(110deg, #10291fee, #14221bf5 68%, #3f242cf5);
+  border-bottom: 1px solid var(--nav-borde);
+}
+
+html[data-temporada="navidad"] :is(.nb-menu, .nb-tabs.abierta, .nav.abierta, .chip-nav, .cl-chip, .lb-cinta) {
+  background: var(--nav-vidrio);
+  border-color: var(--nav-borde);
+  color: var(--nav-nieve);
+}
+
+html[data-temporada="navidad"] :is(.nb-tabs a.on, .nav a[aria-current="page"], .nb-entrar) {
+  background: var(--nav-brillo);
+  color: #241a11;
+}
+
+html[data-temporada="navidad"] .nb-menu :is(a, button):hover {
+  background: var(--nav-oro);
+  color: #241a11;
+}
+
+html[data-temporada="navidad"] :is(.cj-caja, .en-caja, .cd-caja, .nv-tarjeta) {
+  background: var(--nav-luces), var(--nav-vidrio);
+  border-color: var(--nav-borde);
+}
+
+/* Portada, lobby y catálogo. Las luces son fondos estáticos y no interceptan el puntero. */
+html[data-temporada="navidad"] #lobby {
+  background: var(--nav-fondo);
+}
+
+html[data-temporada="navidad"] .lb-fondo {
+  background: var(--nav-plaza) center top / cover no-repeat;
+}
+
+html[data-temporada="navidad"] :is(.lb-fondo-capa, .lb-luces i) {
+  visibility: hidden;
+  animation: none;
+  transition: none;
+}
+
+html[data-temporada="navidad"] .lb-fondo::after {
+  background: linear-gradient(90deg, #091b15ad 0%, #101f163d 32%, transparent 50%, #0e191c66 100%),
+    linear-gradient(180deg, transparent 55%, #0b1914 100%);
+}
+
+html[data-temporada="navidad"] .lb-luces {
+  background: var(--nav-luces);
+  mix-blend-mode: normal;
+}
+
+html[data-temporada="navidad"] .lb-muro {
+  background: linear-gradient(90deg, #0b1914f2, #0b1914bd 66%, #0b191400);
+}
+
+html[data-temporada="navidad"] .lb-muro h2 {
+  color: var(--nav-oro);
+}
+
+html[data-temporada="navidad"] .lb-titulo h1,
+html[data-temporada="navidad"] .centro h1 {
+  color: var(--nav-nieve);
+  text-shadow: 0 .04em 0 #a7664a, 0 .075em 0 #642f34, 0 .14em .22em #07110cea;
+}
+
+html[data-temporada="navidad"] :is(.lb-titulo a, .lb-yo a, .lb-elegir-c header small, .cd-inicio a) {
+  color: var(--nav-oro);
+}
+
+html[data-temporada="navidad"] :is(.lb-yo, .lb-modo-caja, .lb-nov, .lb-elegir-x, .lb-carta:not(.oro)) {
+  background: var(--nav-vidrio);
+  border-color: var(--nav-borde);
+}
+
+html[data-temporada="navidad"] .lb-modo-caja:focus-visible,
+html[data-temporada="navidad"] .lb-carta:focus-visible {
+  outline-offset: -4px;
+}
+
+html[data-temporada="navidad"] .lb-modo .lb-jugar:not(.esperando) {
+  background: var(--nav-brillo);
+  color: #251810;
+  box-shadow: 0 8px 0 var(--nav-oro-oscuro), var(--nav-sombra);
+}
+
+html[data-temporada="navidad"] .lb-modo .lb-jugar:not(.esperando):active {
+  box-shadow: 0 2px 0 var(--nav-oro-oscuro), var(--nav-sombra);
+}
+
+html[data-temporada="navidad"] .lb-elegir {
+  background: radial-gradient(ellipse at 80% 14%, #274632e8, transparent 64%), #0b1713f2;
+}
+
+html[data-temporada="navidad"] .nv-fondo {
+  background: var(--nav-luces), var(--nav-fondo);
+}
+
+html[data-temporada="navidad"] .nv-cab span {
+  color: var(--nav-oro);
+}
+
+html[data-temporada="navidad"] .nv-seguir {
+  background: var(--nav-brillo);
+  color: #251810;
+  box-shadow: 0 5px 0 var(--nav-oro-oscuro);
+}
+
+html[data-temporada="navidad"] .lb-carta:not(.oro):is(.on, :hover, :focus-visible) {
+  border-color: var(--c, var(--nav-oro));
+}
+
+html[data-temporada="navidad"] :is(.cd-inicio, body:has(.hero .nebulosa)) {
+  background-color: var(--nav-noche);
+}
+
+html[data-temporada="navidad"] .hero .nebulosa {
+  background: var(--nav-plaza) center top / cover no-repeat;
+}
+
+html[data-temporada="navidad"] .hero .nebulosa::after {
+  display: none;
+  animation: none;
+}
+
+html[data-temporada="navidad"] .hero .cara-gigante {
+  opacity: .18;
+  animation: none;
+}
+
+html[data-temporada="navidad"] .hero .velo {
+  background: linear-gradient(180deg, #091813a6, #09181316 30%, #09181332 45%, #0b1914e8 78%, #0b1914);
+}
+
+html[data-temporada="navidad"] :is(.hero .ceja, .hero .boton.borde) {
+  background: #11271edb;
+  border-color: var(--nav-borde);
+  color: var(--nav-oro);
+}
+
+html[data-temporada="navidad"] .hero .ceja i {
+  background: var(--nav-oro);
+  box-shadow: 0 0 12px #ffe4a27a;
+  animation: none;
+}
+
+html[data-temporada="navidad"] :is(.hero .lema b, .ojo, .ancho h2 em, .numero b, .carta i) {
+  color: var(--nav-oro);
+}
+
+html[data-temporada="navidad"] .boton.lima {
+  background: var(--nav-brillo);
+  box-shadow: 0 0 0 3px #ffdc913f, 0 12px 40px #d0974344;
+}
+
+html[data-temporada="navidad"] .boton.lima:hover {
+  box-shadow: 0 0 0 4px #ffdc9166, 0 12px 40px #d0974366;
+}
+
+html[data-temporada="navidad"] :is(.numero, #juegos, .final) {
+  background: var(--nav-fondo);
+}
+
+html[data-temporada="navidad"] :is(#juegos .juego, .tecno .carta) {
+  box-shadow: 0 0 0 1px var(--nav-borde), var(--nav-sombra);
+}
+
+html[data-temporada="navidad"] #juegos .juego::after {
+  background: linear-gradient(180deg, transparent 35%, #081913f2);
+}
+
+html[data-temporada="navidad"] .tecno .carta {
+  background: var(--nav-vidrio);
+}
+
+/* Tienda, casillero, podio y las páginas del club. */
+html[data-temporada="navidad"] :is(.pagina-tienda, .tienda, .po-fondo, .fi-fondo, .acceso-arte) {
+  background: var(--nav-fondo);
+}
+
+html[data-temporada="navidad"] .ti-fondo {
+  background: linear-gradient(180deg, transparent, #10221d 240px) top / 100% 254px no-repeat,
+    var(--nav-plaza) center top / 100% auto no-repeat;
+  mask-image: linear-gradient(#000 120px, transparent 265px);
+}
+
+html[data-temporada="navidad"] .ti-fondo::before,
+html[data-temporada="navidad"] :is(.ti-fondo i, .cs-rayos, .po-rayos, .po-foco, .fi-fondo i) {
+  display: none;
+  animation: none;
+}
+
+html[data-temporada="navidad"] :is(.ti-titulo h1, .cs-titulo, .po-cab h1) {
+  color: var(--nav-nieve);
+  text-shadow: 0 4px 0 #742f3a, 0 12px 35px #070c08;
+}
+
+html[data-temporada="navidad"] .ti-marquesina {
+  background: var(--nav-brillo);
+  box-shadow: 0 8px 25px #c788383b;
+}
+
+html[data-temporada="navidad"] .ti-marquesina i {
+  color: #6b303b;
+  text-shadow: none;
+}
+
+html[data-temporada="navidad"] :is(.ti-saldo, .ti-cofre-btn, .po-semana, .fi-saldo, .fi-donar, .acceso-form) {
+  background: var(--nav-vidrio);
+  border-color: var(--nav-borde);
+}
+
+html[data-temporada="navidad"] .casillero {
+  background: radial-gradient(ellipse at 72% 44%, color-mix(in srgb, var(--rc) 23%, #1b2d25), transparent 59%),
+    var(--nav-fondo);
+}
+
+html[data-temporada="navidad"] .cs-fondo::before {
+  background: var(--nav-luces),
+    repeating-linear-gradient(120deg, #f5dd9f0b 0 1px, transparent 1px 26px);
+}
+
+html[data-temporada="navidad"] .cs-piso {
+  background: linear-gradient(180deg, transparent, #0b19148c 44%, #0d1915 100%);
+}
+
+html[data-temporada="navidad"] :is(.po-resto li:not(.yo), .po-sem-lista li:not(.yo, :first-child)) {
+  background-color: var(--nav-panel);
+}
+
+html[data-temporada="navidad"] .pf-portada:not(.con-imagen) {
+  background: var(--nav-plaza) center 58% / cover no-repeat;
+}
+
+html[data-temporada="navidad"] .pf-card {
+  background: var(--nav-vidrio);
+  box-shadow: inset 0 0 0 1px var(--nav-borde);
+}
+
+html[data-temporada="navidad"] :is(.lg, .lg-pie) {
+  background-color: var(--nav-noche);
+}
+
+html[data-temporada="navidad"] :is(.lg-kicker, .lg-doc a) {
+  color: var(--nav-oro);
+}
+
+/* Marcos de juegos. Los indicadores de equipo, salud, tiempo y rareza conservan su color. */
+html[data-temporada="navidad"] .menu-fondo::after {
+  background: var(--nav-luces),
+    linear-gradient(90deg, #081b14f2, #0b1e16cd 38%, #0b1e1650 75%, #3e202e61),
+    linear-gradient(0deg, #0b1714ea, transparent 68%);
+}
+
+html[data-temporada="navidad"] .menu-hero h1 {
+  text-shadow: 0 4px 0 #2a191c, 0 14px 35px #020b08;
+}
+
+html[data-temporada="navidad"] .menu-hero .etq {
+  background: #172f23e0;
+  border-color: var(--nav-borde);
+  color: var(--nav-oro);
+}
+
+html[data-temporada="navidad"] .bs-velo {
+  background: var(--nav-luces),
+    linear-gradient(90deg, #0a1d16f0, #10291eab 45%, #2c152748 88%),
+    linear-gradient(0deg, #0b1714e6, transparent 56%);
+}
+
+html[data-temporada="navidad"] .bs-logo span {
+  background: #172f23e0;
+  border-color: var(--nav-borde);
+  color: var(--nav-oro);
+}
+
+html[data-temporada="navidad"] .marq::after {
+  background: linear-gradient(90deg, #091f17f5, #10271cbb 42%, #5427313d 76%),
+    linear-gradient(0deg, #1b151aed, transparent 55%);
+}
+
+html[data-temporada="navidad"] .marq-luces b {
+  background: radial-gradient(circle, #fff1c0, #dd9b57 53%, #6f3039);
+  animation: none;
+}
+
+html[data-temporada="navidad"] .marq-luces b.b {
+  background: radial-gradient(circle, #eefbd3, #83b58a 53%, #244a39);
+}
+
+html[data-temporada="navidad"] :is(.ct, #p-menu) {
+  background: var(--nav-luces), var(--nav-fondo);
+}
+
+html[data-temporada="navidad"] .ct-fondo {
+  background: none;
+}
+
+html[data-temporada="navidad"] .ct {
+  --ct-acento: var(--nav-oro);
+  --ct-linea: var(--nav-borde);
+}
+
+html[data-temporada="navidad"] #p-menu .logo .l2 {
+  background-image: linear-gradient(#fff8e9 0 40%, #b4e2bf 41%, #4c9f79);
+  filter: drop-shadow(0 5px 0 #244e39) drop-shadow(0 5px 0 #102b20);
+}
+
+html[data-temporada="navidad"] #p-menu .b-jugar {
+  background: var(--nav-brillo);
+  box-shadow: 0 8px 0 var(--nav-oro-oscuro), var(--nav-sombra);
+  animation: none;
+}
+
+html[data-temporada="navidad"] #p-menu .b-jugar i {
+  background: #281913;
+}
+
+html[data-temporada="navidad"] :is(
+  .menu .panel, .hx-panel, .hx-salas-caja, .hx-esc > div, .bs-panel, .bs-lobby-caja,
+  .pf-caja, .bk-caja, .bk-ayuda-caja, .ct-card, .home-panel, .side-panel, .settings, .p-panel,
+  #p-pausa .caja, #p-ajustes .caja, .panel.espera, .rueda-caja, dialog.dl
+) {
+  background: var(--nav-vidrio);
+  border-color: var(--nav-borde);
+  box-shadow: inset 0 0 0 1px var(--nav-borde), var(--nav-sombra);
+}
+
+html[data-temporada="navidad"] .btn-lima:not(:disabled) {
+  --f: var(--nav-brillo);
+  --t: #251810;
+  --b: var(--nav-oro-oscuro);
+}
+
+html[data-temporada="navidad"] .acceso-form .btn-lima:not(:disabled) {
+  --fondo: var(--nav-brillo);
+  --texto-btn: #251810;
+  --base: var(--nav-oro-oscuro);
+}
+
+html[data-temporada="navidad"] .btn-lima.btn-borde:not(:disabled) {
+  --f: #132920;
+  --t: var(--nav-oro);
+}
+
+html[data-temporada="navidad"] :is(
+  .hud-chip, .hud-accion, .fu-marcador, .bk-marcador .medio,
+  .hx-barra, #marcador-top, #hud-pct, #hud.ts-hud #h-obj, .bj-acciones
+) {
+  background-color: #10251fee;
+  border-color: var(--nav-borde);
+}
+
+html[data-temporada="navidad"] :is(
+  .panel-flota, .podio-flota, .hx-festejo, .pf-festejo,
+  .bs-fin-caja, #result .card-box, .result-modal .modal-card, #p-fin .caja, .p-fin,
+  .podio-resultados, .ronda-resultados, .podio div
+) {
+  background: var(--nav-luces), var(--nav-vidrio);
+  border-color: var(--nav-borde);
+}
+
+html[data-temporada="navidad"] :is(.dp-fin, .dp-pausa, #pause) {
+  background-color: #0c201bed;
+}
+
+html[data-temporada="navidad"] .dp-menu {
+  background: var(--nav-luces), linear-gradient(90deg, #0b1f16f5, #0b1f16b3 45%, #1c162425 78%);
+}
+
+html[data-temporada="navidad"] :is(.dp-pausa h2, .dp-fin h2, .hx-festejo b) {
+  color: var(--nav-oro);
+}
+
+@media (max-width: 700px) {
+  html[data-temporada="navidad"] {
+    --nav-plaza: url("plaza-movil.webp");
+  }
+
+  html[data-temporada="navidad"] .lb-fondo {
+    background-position: center top;
+  }
+
+  html[data-temporada="navidad"] :is(.lb-centro, .lb-escena) {
+    height: clamp(330px, 55svh, 500px);
+  }
+
+  html[data-temporada="navidad"] .lb-centro {
+    padding-top: calc(var(--nb-alto, 62px) + 12px);
+  }
+
+  html[data-temporada="navidad"] .lb-luces {
+    top: var(--nb-alto, 62px);
+  }
+
+  html[data-temporada="navidad"] .lb-juegos.lb-modo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(90px, .48fr);
+    gap: 10px;
+  }
+
+  html[data-temporada="navidad"] .lb-modo :is(.lb-podio, .lb-nov) {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+
+  html[data-temporada="navidad"] .lb-modo-caja {
+    grid-template-columns: 34% 1fr;
+    min-height: 84px;
+  }
+
+  html[data-temporada="navidad"] .lb-modo-img {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  html[data-temporada="navidad"] .lb-modo-caja > i {
+    top: 5px;
+    right: 6px;
+    padding: 4px 6px;
+    font-size: 9px;
+  }
+
+  html[data-temporada="navidad"] .lb-modo-txt {
+    align-content: end;
+    padding: 26px 8px 9px;
+    border: 0;
+  }
+
+  html[data-temporada="navidad"] .lb-modo-txt b {
+    font-size: clamp(17px, 5vw, 25px);
+  }
+
+  html[data-temporada="navidad"] .lb-modo-txt :is(small, span) {
+    font-size: 10px;
+    letter-spacing: .02em;
+  }
+
+  html[data-temporada="navidad"] .lb-modo .lb-jugar {
+    align-content: center;
+    padding: 9px 6px;
+    font-size: 28px;
+    transform: none;
+    box-shadow: 0 5px 0 var(--nav-oro-oscuro);
+  }
+
+  html[data-temporada="navidad"] .lb-modo .lb-jugar > * {
+    transform: none;
+  }
+
+  html[data-temporada="navidad"] .lb-jugar small {
+    font-size: 9px;
+    letter-spacing: .02em;
+  }
+
+  html[data-temporada="navidad"] .lb-fondo::after {
+    background: linear-gradient(180deg, #08171180, transparent 22%, #08171144 53%, #0b1914 100%);
+  }
+
+  html[data-temporada="navidad"] .hero .nebulosa {
+    background-position: center top;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-temporada="navidad"] :is(
+    .ti-marquesina > div, .cs-foco, .cs-chispas i, .menu-fondo img,
+    .lb-elegir, .lb-carta, .oro-titulo b, .nb-menu, #p-menu :is(.rayos, #logo-cubo), .dp-titulo h1,
+    .marq-poster, .marq-lluvia u, .marq-chispas b
+  ) {
+    animation: none;
+  }
+
+  html[data-temporada="navidad"] :is(.lb-modo-caja, .lb-jugar, .lb-carta, #juegos .juego, #juegos .juego img) {
+    transition: none;
+  }
+}

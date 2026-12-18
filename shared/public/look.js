@@ -65,6 +65,8 @@ const enumv = (v, lista, d) => (lista.some(([k]) => k === v) ? v : d);
 export function limpiarLook(x) {
   const l = x && typeof x === 'object' ? x : {};
   const ropa = l.ropa && typeof l.ropa === 'object' ? l.ropa : {};
+  const npc = typeof l.npc === 'string' && POR_ID[l.npc] ? l.npc : '';
+  const estiloNpc = npc === 'ferchus' && ['original', 'navidad'].includes(l.estiloNpc) ? l.estiloNpc : '';
   return {
     piel: color(l.piel, LOOK_BASE.piel),
     ojos: color(l.ojos, LOOK_BASE.ojos),
@@ -88,7 +90,8 @@ export function limpiarLook(x) {
     kipa: color(l.kipa), auriculares: color(l.auriculares), antifaz: color(l.antifaz), capa: color(l.capa),
     mochila: color(l.mochila), guantes: color(l.guantes), camara: !!l.camara,
     // casillero: jugar con un personaje del elenco (solo ids que existen)
-    npc: typeof l.npc === 'string' && POR_ID[l.npc] ? l.npc : '',
+    npc,
+    ...(estiloNpc && { estiloNpc }),
     // los 8 gestos de la rueda de la B (casillero)
     gestos: limpiarRueda(l.gestos),
   };
@@ -101,7 +104,7 @@ export const SKIN_DEFECTO = 'chapa';
 // El personaje armado a mano ya no se usa: sin skin elegida, sos Chapa Max.
 export function lookParaDibujo(x) {
   const l = limpiarLook(x);
-  return { ...POR_ID[l.npc || SKIN_DEFECTO].look };
+  return { ...POR_ID[l.npc || SKIN_DEFECTO].look, ...(l.estiloNpc && { estiloNpc: l.estiloNpc }) };
 }
 
 // El dibujo del personaje armado a mano (lo usan solo las pruebas y herramientas viejas).
