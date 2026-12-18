@@ -1,0 +1,155 @@
+/* El robo del saco */
+:root { --juego: #c0392b; --saco-oro: #f4d27a; --saco-oro-2: #c99a3a; --saco-rojo: #c0392b; --saco-noche: #0b1030; --saco-hielo: #bfe6ff; }
+.juego.saco { background: #0b1030; }
+
+/* ---------------------------------------------------------------- capas de pantalla */
+.saco-cine { inset: 0; pointer-events: none; }
+.saco-cine i { position: absolute; left: 0; right: 0; height: 0; background: #05070f; transition: height .6s ease; }
+.saco-cine i:first-child { top: 0; } .saco-cine i:last-child { bottom: 0; }
+.saco-cine.on i { height: 11vh; }
+.saco-golpe { inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(220, 30, 50, .7) 100%); }
+.saco-golpe.on { animation: saco-golpe .55s ease-out; }
+@keyframes saco-golpe { 0% { opacity: 1; } 100% { opacity: 0; } }
+.saco-helado { inset: 0; pointer-events: none; opacity: 0; transition: opacity 2s; background: radial-gradient(ellipse at center, transparent 55%, rgba(190, 230, 255, .45) 85%, rgba(230, 245, 255, .8) 100%); }
+.saco-helado.on, .saco-helado.tormenta { opacity: 1; }
+.saco-helado.tormenta { background: radial-gradient(ellipse at center, transparent 40%, rgba(200, 225, 255, .5) 80%, rgba(240, 248, 255, .9) 100%); }
+.saco-rayas { inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s; background: repeating-conic-gradient(from 0deg at 50% 55%, rgba(255, 255, 255, .0) 0deg 4deg, rgba(255, 255, 255, .16) 4deg 4.6deg); -webkit-mask: radial-gradient(ellipse at 50% 55%, transparent 30%, #000 75%); mask: radial-gradient(ellipse at 50% 55%, transparent 30%, #000 75%); }
+.saco-rayas.on { opacity: 1; animation: saco-rayas .25s linear infinite; }
+@keyframes saco-rayas { 50% { opacity: .7; } }
+
+/* ---------------------------------------------------------------- HUD */
+.saco-hud .hud-centro { min-width: 210px; background: linear-gradient(180deg, rgba(122, 22, 34, .82), rgba(60, 10, 18, .82)); box-shadow: inset 0 0 0 2px rgba(244, 210, 122, .55), 0 8px 24px rgba(0, 0, 0, .35); }
+.saco-acto-mini { font: 800 11px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--saco-oro); margin-bottom: 2px; }
+.saco-dist { font: 900 26px/1.1 var(--titulo); color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .4); }
+.saco-dist.cerca { color: #ffd84a; }
+.saco-dist.urgente + .cronometro { color: #ff8a8a; animation: saco-late .8s ease-in-out infinite; }
+@keyframes saco-late { 50% { opacity: .55; } }
+.saco-regalos { font-size: 22px; box-shadow: inset 0 0 0 2px rgba(244, 210, 122, .35); }
+.saco-regalos svg { width: 30px; height: 30px; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .35)); }
+.saco-regalos b { font: 900 30px/1 var(--titulo); }
+.saco-regalos small { color: #c9cfbf; font-weight: 700; }
+.saco-regalos.listo { box-shadow: inset 0 0 0 2px #c5f04a, 0 0 22px rgba(197, 240, 74, .45); }
+.saco-regalos.suma, .saco-bolas.suma { animation: saco-suma .35s ease-out; }
+@keyframes saco-suma { 40% { transform: scale(1.18); } }
+.saco-camino { font: 800 14px var(--titulo); text-transform: uppercase; letter-spacing: .04em; }
+.saco-mapa { left: 12px; top: 78px; width: 100px; height: 200px; border-radius: 14px; background: rgba(8, 14, 30, .55); box-shadow: inset 0 0 0 2px rgba(191, 230, 255, .35); }
+
+/* poderes: polvo de estrellas (vuelo) y bolas de nieve */
+.saco-poderes { left: 12px; bottom: 18px; display: grid; gap: 8px; pointer-events: none; }
+.saco-poderes > div { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 14px; background: rgba(10, 16, 34, .78); color: #fff; font: 800 13px var(--titulo); text-transform: uppercase; letter-spacing: .05em; backdrop-filter: blur(6px); }
+.saco-poderes kbd { font: 700 11px var(--mono); padding: 2px 6px; border-radius: 6px; background: rgba(255, 255, 255, .14); }
+.saco-polvo span { display: flex; align-items: center; gap: 5px; min-width: 62px; }
+.saco-polvo svg { width: 16px; height: 16px; fill: #ffd84a; }
+.saco-polvo i { position: relative; width: 120px; height: 10px; border-radius: 6px; background: rgba(255, 255, 255, .15); overflow: hidden; }
+.saco-polvo i b { position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 100%); background: linear-gradient(90deg, #ffb84a, #ffe07a, #fff6c8); border-radius: 6px; transition: width .15s; }
+.saco-polvo.lleno { box-shadow: 0 0 0 2px #ffd84a, 0 0 24px rgba(255, 216, 74, .6); animation: saco-brilla 1s ease-in-out infinite; }
+.saco-polvo.volando i b { background: linear-gradient(90deg, #fff, #ffe07a); }
+@keyframes saco-brilla { 50% { box-shadow: 0 0 0 2px #fff3b0, 0 0 34px rgba(255, 216, 74, .9); } }
+.saco-bolas span { min-width: 62px; }
+.saco-bolas em { width: 16px; height: 16px; border-radius: 50%; background: rgba(255, 255, 255, .15); box-shadow: inset 0 0 0 2px rgba(191, 230, 255, .4); }
+.saco-bolas em.on { background: radial-gradient(circle at 35% 35%, #fff, #cfeeff 60%, #8cc9ee); box-shadow: 0 0 10px rgba(191, 230, 255, .8); }
+
+/* títulos de acto y subtítulos */
+.saco-tarjeta { left: 50%; top: 24%; transform: translateX(-50%); text-align: center; pointer-events: none; color: #fff; animation: saco-tarjeta 3.6s ease both; width: min(720px, calc(100% - 32px)); }
+.saco-tarjeta small { display: block; font: 800 14px var(--mono); letter-spacing: .4em; text-transform: uppercase; color: var(--saco-oro); text-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
+.saco-tarjeta b { display: block; font: 900 clamp(40px, 7.5vw, 86px)/1 var(--titulo); text-transform: uppercase; font-style: italic; -webkit-text-stroke: 5px #2a0d14; paint-order: stroke fill; background: linear-gradient(180deg, #fff6df 20%, #f4d27a 60%, #c99a3a); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 0 #2a0d14) drop-shadow(0 14px 30px rgba(0, 0, 0, .5)); margin: 6px 0; }
+.saco-tarjeta b.grande { font-size: clamp(48px, 10vw, 120px); }
+.saco-tarjeta span { font: 700 18px var(--cuerpo, Barlow, sans-serif); text-shadow: 0 2px 8px rgba(0, 0, 0, .7); }
+@keyframes saco-tarjeta { 0% { opacity: 0; transform: translateX(-50%) scale(1.3); letter-spacing: .3em; } 12% { opacity: 1; transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-20px); } }
+.saco-subtitulo { left: 50%; bottom: 23%; transform: translateX(-50%); max-width: min(700px, calc(100% - 32px)); padding: 10px 18px; border-radius: 14px; background: rgba(10, 12, 28, .82); box-shadow: inset 0 0 0 1px rgba(244, 210, 122, .35); color: #fff; font: 700 18px/1.3 var(--cuerpo, Barlow, sans-serif); text-align: center; pointer-events: none; }
+.saco-saltar { right: 16px; bottom: 13vh; padding: 8px 14px; border-radius: 12px; border: 0; background: rgba(20, 20, 19, .75); color: #fff; font: 800 14px var(--titulo); cursor: pointer; pointer-events: auto; z-index: 3; }
+
+/* ---------------------------------------------------------------- paneles */
+.saco-panel { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(640px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow-y: auto; padding: 24px; border-radius: 24px; color: #f4f1ea; pointer-events: auto;
+  background: radial-gradient(120% 80% at 50% 0%, rgba(150, 30, 45, .55), transparent 60%), linear-gradient(180deg, rgba(20, 14, 30, .94), rgba(10, 12, 26, .96));
+  box-shadow: inset 0 0 0 2px rgba(244, 210, 122, .5), 0 0 0 6px rgba(122, 22, 34, .35), 0 24px 70px rgba(0, 0, 0, .55); backdrop-filter: blur(10px); }
+.saco-panel::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 14px; border-radius: 24px 24px 0 0; background: repeating-linear-gradient(90deg, #c0392b 0 18px, #f4f1ea 18px 36px); opacity: .85; }
+.saco-panel .etq { display: inline-block; margin-top: 6px; color: var(--saco-oro); }
+.saco-panel h1, .saco-panel h2 { font: 900 clamp(36px, 7vw, 64px)/.95 var(--titulo); text-transform: uppercase; margin: 8px 0 10px; font-style: italic; }
+.saco-panel h1 em { font-style: italic; background: linear-gradient(180deg, #ff8a7a, #c0392b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.saco-panel h2 { font-size: clamp(30px, 6vw, 50px); }
+.saco-panel p { color: #d8d4cc; margin: 0 0 10px; }
+.saco-panel .btn-grande { width: 100%; margin-top: 14px; }
+.saco-historia { font-size: 16px; }
+.saco-difs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 10px; }
+.saco-dif { position: relative; display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 12px; border-radius: 16px; border: 0; cursor: pointer; color: #f4f1ea; background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .03)); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .12); transition: transform .15s, box-shadow .15s; font: inherit; }
+.saco-dif:hover { transform: translateY(-2px); }
+.saco-dif.elegida { background: linear-gradient(180deg, rgba(244, 210, 122, .22), rgba(192, 57, 43, .18)); box-shadow: inset 0 0 0 2px var(--saco-oro), 0 0 24px rgba(244, 210, 122, .3); }
+.saco-dif-ico { font-size: 26px; line-height: 1; color: var(--saco-oro); }
+.saco-dif b { font: 900 20px/1 var(--titulo); text-transform: uppercase; }
+.saco-dif small { font: 700 12px var(--mono); color: var(--saco-hielo); }
+.saco-dif-txt { font-size: 13px; line-height: 1.35; color: #c9c5bc; }
+.saco-dif-rec { margin-top: auto; padding-top: 6px; font: 700 12px var(--mono); color: #9a968c; }
+.saco-mini-estrellas { color: #ffd84a; letter-spacing: .1em; }
+.saco-como { margin: 6px 0 10px; border-radius: 14px; background: rgba(255, 255, 255, .05); padding: 8px 12px; }
+.saco-como summary { cursor: pointer; font: 800 15px var(--titulo); text-transform: uppercase; letter-spacing: .05em; color: var(--saco-oro); }
+.saco-como .teclas { margin: 10px 0 6px; }
+.saco-como ul { margin: 6px 0 4px; padding-left: 18px; color: #d8d4cc; font-size: 14px; }
+.saco-como li { margin: 3px 0; }
+.saco-opciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.saco-opciones button { flex: 1 1 140px; padding: 8px 10px; border-radius: 12px; border: 0; cursor: pointer; background: rgba(255, 255, 255, .08); color: #f4f1ea; font: 700 13px var(--mono); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+.saco-opciones button:hover { background: rgba(255, 255, 255, .14); }
+.saco-logros-mini { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; font-size: 12px; }
+.saco-logros-mini b { width: 100%; font: 800 13px var(--titulo); text-transform: uppercase; letter-spacing: .06em; color: var(--saco-oro); }
+.saco-logros-mini span { padding: 3px 8px; border-radius: 99px; background: rgba(255, 255, 255, .06); color: #7d7a72; cursor: help; }
+.saco-logros-mini span.ok { background: rgba(244, 210, 122, .18); color: #ffe7a6; box-shadow: inset 0 0 0 1px rgba(244, 210, 122, .5); }
+
+.saco-final.gano { box-shadow: inset 0 0 0 2px #c5f04a, 0 0 0 6px rgba(197, 240, 74, .25), 0 24px 70px rgba(0, 0, 0, .55); }
+.saco-nota { display: flex; justify-content: center; gap: 10px; margin: 4px 0 12px; }
+.saco-nota span { width: 58px; height: 58px; opacity: 0; animation: saco-estrella .5s cubic-bezier(.2, 1.6, .4, 1) both; animation-delay: calc(.35s + var(--i) * .3s); }
+.saco-nota svg { width: 100%; height: 100%; fill: rgba(255, 255, 255, .15); }
+.saco-nota span.on svg { fill: #ffd84a; filter: drop-shadow(0 0 12px rgba(255, 216, 74, .8)); }
+@keyframes saco-estrella { from { opacity: 0; transform: scale(2.4) rotate(-40deg); } to { opacity: 1; transform: none; } }
+.saco-datos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.saco-datos div { position: relative; background: rgba(255, 255, 255, .06); border-radius: 12px; padding: 8px 10px; }
+.saco-datos small { display: block; color: #9a968c; font-size: 12px; }
+.saco-datos b { font: 900 22px var(--titulo); }
+.saco-datos em { position: absolute; top: 6px; right: 8px; font: 800 10px var(--mono); text-transform: uppercase; color: #16200a; background: #c5f04a; padding: 2px 6px; border-radius: 6px; font-style: normal; }
+.saco-pista { font-size: 14px; color: var(--saco-hielo) !important; }
+.saco-nuevos { display: grid; gap: 6px; margin: 10px 0; }
+.saco-nuevos div { padding: 8px 12px; border-radius: 12px; background: linear-gradient(90deg, rgba(244, 210, 122, .25), rgba(244, 210, 122, .05)); box-shadow: inset 0 0 0 1px rgba(244, 210, 122, .55); animation: saco-suma .5s ease-out both; }
+.saco-nuevos small { display: block; font: 800 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--saco-oro); }
+.saco-nuevos b { font: 900 18px var(--titulo); margin-right: 8px; }
+.saco-nuevos span { font-size: 13px; color: #d8d4cc; }
+.saco-botones { display: grid; gap: 8px; margin-top: 12px; }
+.saco-botones .btn-grande { margin-top: 0; }
+.saco-botones kbd { margin-left: 6px; }
+
+/* táctil */
+.saco-t-der { grid-template-columns: auto auto auto; }
+.tactil .saco-t-bola { background: rgba(110, 200, 255, .85); color: #0b1030; }
+.tactil .saco-t-vuelo { background: rgba(20, 20, 19, .6); color: #ffd84a; }
+.tactil.con-polvo .saco-t-vuelo { background: #ffd84a; color: #2a1a00; box-shadow: 0 0 24px rgba(255, 216, 74, .8); }
+
+@media (max-width: 760px) {
+  .saco-hud .hud-centro { min-width: 0; }
+  .saco-dist { font-size: 18px; }
+  .saco-camino { display: none; }
+  .saco-mapa { width: 64px; height: 128px; top: 70px; }
+  .saco-subtitulo { bottom: 44%; font-size: 15px; }
+  .saco-panel { padding: 18px 16px; }
+  .saco-difs { grid-template-columns: 1fr; }
+  .saco-dif-txt { display: none; }
+  .saco-datos { grid-template-columns: repeat(2, 1fr); }
+  .saco-poderes { bottom: auto; top: 78px; left: auto; right: 12px; }
+  .saco-polvo i { width: 70px; }
+  .saco-poderes kbd { display: none; }
+}
+/* los botones táctiles no tapan los paneles */
+body:has(.saco-panel:not(.hidden)) [data-tactil] { display: none; }
+@media (min-width: 761px) {
+  .saco-botones { grid-template-columns: 1.6fr 1fr 1fr; align-items: stretch; }
+  .saco-botones .btn { margin: 0; }
+  .saco-pausa .saco-botones { grid-template-columns: 1fr; }
+}
+/* celular o tablet: los poderes van arriba a la derecha (abajo están los botones) y el mapa más chico */
+@media (pointer: coarse) {
+  .saco-poderes { bottom: auto; top: 112px; left: auto; right: 12px; display: flex; gap: 6px; }
+  .saco-poderes > div { padding: 5px 8px; font-size: 11px; gap: 5px; }
+  .saco-polvo span, .saco-bolas span { min-width: 0; }
+  .saco-bolas em { width: 12px; height: 12px; }
+  .saco-poderes kbd { display: none; }
+  .saco-polvo i { width: 54px; }
+  .saco-mapa { width: 64px; height: 128px; }
+  .juego.saco .pk-velo { display: none; }
+}

@@ -33,7 +33,7 @@
   // Se va sola cuando la página terminó de cargar (y como mínimo se ve un ratito, para que no parpadee).
   const JUEGOS = {
     gta: 'Ferchus City 6', cadadash: 'Stanca Dash', despacho: 'El escape del colegio', royale: 'Battle Shmitz',
-    carrera: 'Fall Pibes', casino: 'El casino de Dobro', picada: 'La Carrera de Elidiprimio', futbol: 'La Canchita',
+    carrera: 'Fall Pibes', casino: 'El casino de Dobro', picada: 'La Carrera de Elidiprimio', saco: 'El robo del saco', futbol: 'La Canchita',
     basket: 'El basket del club', pelea: 'Cada Lado Kombat', haxball: 'Haxball', memes: 'Make it Meme',
     truco: 'Trukeados', ajedrez: 'Chessort',
   };

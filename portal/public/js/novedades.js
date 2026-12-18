@@ -9,7 +9,7 @@ import { novedadCuenta, arteCuenta, arrancarReloj, montarPanelLobby, quitarPanel
 
 // La primera es la más nueva. Cambiar VERSION cuando se agreguen novedades (así se vuelve a mostrar).
 // El creador puede borrar cualquiera desde la pantalla de novedades (queda oculta para todos).
-const VERSION = '2026-12-18';
+const VERSION = '2026-12-18b';
 const CLAVE = 'cadalado.novedades.vistas';
 let NOVEDADES = [
   // Navidad en el club (solo mientras dura la temporada: del 1 de diciembre al 6 de enero)
@@ -22,6 +22,12 @@ let NOVEDADES = [
   }] : []),
   // la cuenta regresiva de los 10 personajes nuevos (el texto cambia solo cuando llegan; ver cuenta-regresiva.js)
   novedadCuenta(),
+  {
+    id: 'robo-del-saco', etiqueta: 'Juego nuevo', color: '#c0392b',
+    titulo: 'El robo del saco',
+    puntos: ['Elidiprimio le robó el saco a Papá Noel: perseguilo en el trineo de seis renos', 'Tres actos: el pueblo, el valle de los gigantes de hielo y el glaciar de la aurora', 'Bolas de nieve, vuelo de los renos, atajos y regalos trampa', 'Tres dificultades, estrellas, récords y nueve logros'],
+    imagenes: ['/img/saco-poster.webp?v=1'], accion: { texto: 'Jugar', href: '/saco/' },
+  },
   {
     id: 'stanca-dash-fichas', etiqueta: 'Juego renovado', color: '#39e4d4',
     titulo: 'Stanca Dash da fichas',

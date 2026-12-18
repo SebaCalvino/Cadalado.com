@@ -145,6 +145,16 @@
   ],
   "redirects": [
     {
+      "source": "/picada/robo",
+      "destination": "/saco/",
+      "permanent": true
+    },
+    {
+      "source": "/picada/robo/(.*)",
+      "destination": "/saco/",
+      "permanent": true
+    },
+    {
       "source": "/creadores",
       "destination": "/",
       "permanent": false

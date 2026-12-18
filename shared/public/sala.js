@@ -348,7 +348,7 @@ export function sonar(tipo = 'clic') {
 
 // ---------------------------------------------------------------- barra superior común
 // Juegos con guía estática en /<juego>/como-jugar/ (la barra muestra el enlace).
-const CON_GUIA = new Set(['truco', 'ajedrez', 'futbol', 'basket', 'haxball', 'pelea', 'picada', 'carrera', 'royale', 'gta', 'cadadash', 'memes', 'casino', 'despacho']);
+const CON_GUIA = new Set(['truco', 'ajedrez', 'futbol', 'basket', 'haxball', 'pelea', 'picada', 'carrera', 'royale', 'gta', 'cadadash', 'memes', 'casino', 'despacho', 'saco']);
 export async function marco({ juego, color = '#c5f04a', volver = null }) {
   import('./menu-esc.js').then((m) => m.menuEsc({ juego, volver: volver || '/' }));
   import('./menciones.js').then((m) => m.instalarMenciones()).catch(() => {}); // @menciones en el chat de la sala
