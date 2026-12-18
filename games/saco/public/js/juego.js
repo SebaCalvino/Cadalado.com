@@ -402,6 +402,10 @@ function piloto() {
     // esquiva los círculos rojos
     for (const gg of est.gigantes) if (gg.estado === 'alza' && gg.objetivo && Math.abs(gg.objetivo.s - k.s) < 45) d = gg.objetivo.d > 0 ? -6 : 6;
     p = junto >= dif.min && Math.abs(L.s - k.s) < 25 ? { x: L.x, z: L.z } : rec.punto(s, d);
+    // esquiva los regalos trampa que tira Elidiprimio
+    const dVa = rec.ruta.proyectar(p.x, p.z).d;
+    const trampa = regalos.find((g) => !g.tomado && g.trampa && g.s > k.s && g.s < k.s + 22 && Math.abs(g.d - (k.d + dVa) / 2) < 3.2);
+    if (trampa) p = rec.punto(trampa.s + 5, trampa.d + (trampa.d > 0 ? -4.5 : 4.5));
     const ventaja = L.s - k.s;
     if (est.bolasN > 0 && ventaja > 8 && ventaja < 45) tirarBola();
     if (est.polvo >= 1 && (junto < dif.min || ventaja > 30)) volar();
@@ -571,6 +575,8 @@ function golpe(motivo, fuerte = 1, x = est.k.x, z = est.k.z) {
   const { k } = est;
   if (est.vuelo > 0 || !golpear(k, fuerte)) return false;
   est.golpes++;
+  // el gran gigante pisa seguido: después de un pisotón hay más tiempo para salir de abajo
+  if (motivo === 'pie') k.invencible = Math.max(k.invencible, 2.6);
   const n = Math.min(est.junto, dif.pierde);
   if (n > 0) {
     est.junto -= n;
@@ -812,6 +818,14 @@ function peligros(dt) {
         efectos.nieve(P.x, P.z, 50);
         if (distPie < R_PISOTON && !k.vuela) golpe('pie', 1);
       } else if (pie.apoyado && distPie < R_PIE && !k.vuela) golpe('pie', 1);
+      // el pie apoyado es sólido: empuja el trineo afuera para que no quede trabado recibiendo golpes
+      const solido = R_PIE + 1.2;
+      if (pie.apoyado && !k.vuela && distPie < solido) {
+        const nx = distPie > 0.01 ? (k.x - P.x) / distPie : 1, nz = distPie > 0.01 ? (k.z - P.z) / distPie : 0;
+        k.x = P.x + nx * solido;
+        k.z = P.z + nz * solido;
+        k.i = null;
+      }
     });
   }
   // bolas de nieve
@@ -1105,6 +1119,6 @@ function dibujar(dt) {
 requestAnimationFrame(bucle);
 // para las pruebas automáticas y la grabación del tráiler
 window.__saco = {
-  get est() { return est; }, rec, escena, empezar, reintentar, saltar, alMenu, pausar, tirarBola, volar, teclas,
+  get est() { return est; }, S_GRAN, rec, escena, empezar, reintentar, saltar, alMenu, pausar, tirarBola, volar, teclas, dibujar, animarGigantes, efectos, sonido,
   get dif() { return dif; }, set dif(id) { dif = DIFICULTADES[id]; pintarMenu(); },
 };

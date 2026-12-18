@@ -35,6 +35,7 @@ const JUEGOS = [
   { ruta: 'pelea', publico: join(ROOT, 'games/pelea/public'), paginas: [/^\/?$/, /^\/sala\/[^/]+$/, /^\/bots$/, /^\/local$/] },
   { ruta: 'futbol', publico: join(ROOT, 'games/futbol/public'), paginas: [/^\/?$/, /^\/sala\/[^/]+$/, /^\/bots$/, /^\/local$/] },
   { ruta: 'picada', publico: join(ROOT, 'games/picada/public'), paginas: [/^\/?$/, /^\/sala\/[^/]+$/] },
+  { ruta: 'saco', publico: join(ROOT, 'games/saco/public'), paginas: [/^\/?$/] },
   { ruta: 'basket', publico: join(ROOT, 'games/basket/public'), paginas: [/^\/?$/, /^\/sala\/[^/]+$/, /^\/jugar\/?$/] },
   { ruta: 'cadadash', publico: join(ROOT, 'games/cadadash/public'), paginas: [/^\/?$/] },
   { ruta: 'despacho', publico: join(ROOT, 'games/despacho/public'), paginas: [/^\/?$/] },

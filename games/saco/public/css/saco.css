@@ -142,3 +142,14 @@ body:has(.saco-panel:not(.hidden)) [data-tactil] { display: none; }
   .saco-botones .btn { margin: 0; }
   .saco-pausa .saco-botones { grid-template-columns: 1fr; }
 }
+/* celular o tablet: los poderes van arriba a la derecha (abajo están los botones) y el mapa más chico */
+@media (pointer: coarse) {
+  .saco-poderes { bottom: auto; top: 112px; left: auto; right: 12px; display: flex; gap: 6px; }
+  .saco-poderes > div { padding: 5px 8px; font-size: 11px; gap: 5px; }
+  .saco-polvo span, .saco-bolas span { min-width: 0; }
+  .saco-bolas em { width: 12px; height: 12px; }
+  .saco-poderes kbd { display: none; }
+  .saco-polvo i { width: 54px; }
+  .saco-mapa { width: 64px; height: 128px; }
+  .juego.saco .pk-velo { display: none; }
+}

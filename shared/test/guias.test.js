@@ -24,6 +24,7 @@ const GUIAS = {
   memes: 'games/memes/public/como-jugar/index.html',
   casino: 'games/casino/public/como-jugar/index.html',
   despacho: 'games/despacho/public/como-jugar/index.html',
+  saco: 'games/saco/public/como-jugar/index.html',
 };
 const palabras = (html) => html.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
 
@@ -50,7 +51,7 @@ test('el build del GTA copia su guía', () => {
 });
 
 test('los juegos que se arman con JavaScript traen texto propio en <main id="app">', () => {
-  for (const carpeta of ['basket', 'carrera', 'casino', 'chessort', 'futbol', 'haxball', 'memes', 'pelea', 'picada', 'royale']) {
+  for (const carpeta of ['basket', 'carrera', 'casino', 'chessort', 'futbol', 'haxball', 'memes', 'pelea', 'picada', 'royale', 'saco']) {
     const main = leer(`games/${carpeta}/public/index.html`).match(/<main id="app">([\s\S]*?)<\/main>/)?.[1] || '';
     assert.ok(palabras(main) > 40, `${carpeta}: <main id="app"> casi vacío`);
     assert.match(main, /como-jugar\//, `${carpeta}: sin enlace a la guía`);
