@@ -786,14 +786,15 @@ export class Escena {
   }
 
   // ------------------------------------------------------------------ cámara y dibujo
-  seguir(e, dt, { mirarAtras = false, turbo = false } = {}) {
+  // lejos/alto/adelante permiten alejar la cámara (por ejemplo, para ver un trineo con renos)
+  seguir(e, dt, { mirarAtras = false, turbo = false, lejos = 0, alto = 2.9, adelante = 4 } = {}) {
     const atras = mirarAtras ? -1 : 1;
     const fx = -Math.sin(e.h), fz = -Math.cos(e.h);
-    const dist = 6.3 + Math.min(1.6, Math.abs(e.v) * 0.04);
-    const objetivo = new THREE.Vector3(e.x - fx * dist * atras, e.y + 2.9, e.z - fz * dist * atras);
+    const dist = 6.3 + lejos + Math.min(1.6, Math.abs(e.v) * 0.04);
+    const objetivo = new THREE.Vector3(e.x - fx * dist * atras, e.y + alto, e.z - fz * dist * atras);
     const f = 1 - Math.pow(0.0008, dt);
     this.camPos.lerp(objetivo, f);
-    this.camMira.lerp(new THREE.Vector3(e.x + fx * 4 * atras, e.y + 1.1, e.z + fz * 4 * atras), Math.min(1, f * 1.4));
+    this.camMira.lerp(new THREE.Vector3(e.x + fx * adelante * atras, e.y + 1.1, e.z + fz * adelante * atras), Math.min(1, f * 1.4));
     this.camara.position.copy(this.camPos);
     this.camara.lookAt(this.camMira);
     const fov = turbo ? 80 : 68 + Math.min(6, Math.abs(e.v) * 0.18);
