@@ -6,7 +6,7 @@
 import { GLTFLoader } from '/comun/vendor/GLTFLoader.js';
 import { clone as clonarEsqueleto } from '/comun/vendor/SkeletonUtils.js';
 
-const URL_RENO = new URL('../../modelos/reno.glb', import.meta.url).href;
+const URL_RENO = new URL('../modelos/reno.glb', import.meta.url).href;
 let cargaReno = null;
 
 // frente: cuánto sobresale el trineo hacia adelante desde el centro del kart (metros, en -z)
