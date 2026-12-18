@@ -541,7 +541,7 @@ export const ESCENAS = {
       L.chispas(e, 120, '#ffffff', [-9, 9], [0.5, 8], [-2, 16], 0.06, 0.6, 21);
     },
     personajes: [
-      { id: 'brunorot', x: 2.3, y: 0, z: -2.6, esc: 1.55, anim: 'apunta', t: 0.6, rot: -0.55, arma: 'rifle', rareza: '#ffb020' },
+      { id: 'volcho', x: 2.3, y: 0, z: -2.6, esc: 1.55, anim: 'apunta', t: 0.6, rot: -0.55, arma: 'rifle', rareza: '#ffb020' },
       { id: 'maica', x: -0.9, y: 0, z: 1.2, esc: 1.15, anim: 'corre', t: 0.18, rot: -0.35, arma: 'escopeta', rareza: '#b45cff' },
       { id: 'ferchus', x: 8.0, y: 2.65, z: 8.8, esc: 1.05, anim: 'dispara', t: 0.3, rot: 0.9, arma: 'subfusil', rareza: '#3fa9ff' },
       { id: 'dobro', x: -4.4, y: 0, z: 7.6, esc: 1.0, anim: 'festeja', t: 0.5, rot: -0.3 },
@@ -614,7 +614,7 @@ export const ESCENAS = {
     },
     personajes: [],
     html: [
-      '<div style="left:905px;top:190px;width:250px;height:250px;transform:rotate(18deg);z-index:4;border:8px solid #fff;box-shadow:0 0 0 6px #39e4d4,0 0 60px 12px rgba(57,228,212,.75),0 30px 60px rgba(0,0,0,.6);background:#39e4d4 url(/img/personajes/brunorot.webp) center 18%/128% no-repeat"></div>',
+      '<div style="left:905px;top:190px;width:250px;height:250px;transform:rotate(18deg);z-index:4;border:8px solid #fff;box-shadow:0 0 0 6px #39e4d4,0 0 60px 12px rgba(57,228,212,.75),0 30px 60px rgba(0,0,0,.6);background:#39e4d4 url(/img/personajes/olcho.webp) center 18%/128% no-repeat"></div>',
       ...[['maica', '#ff6ab0'], ['dobro', '#ffe66b'], ['ferchus', '#7aa2ff'], ['vicky', '#c5f04a']].map(([id, col], k) => `<div style="left:${1010 + k * 132}px;top:752px;width:104px;height:104px;z-index:4;border:5px solid #fff;box-shadow:0 0 0 4px ${col},0 0 30px ${col};background:${col} url(/img/personajes/${id}.webp) center 18%/128% no-repeat"></div>`),
     ],
     titulo: { x: 70, abajo: 70, lineas: [
@@ -822,7 +822,7 @@ export const ESCENAS = {
     },
     personajes: [
       { id: 'franba', x: -1.25, y: 0, z: -0.4, esc: 1.6, anim: 'g-pina', t: 0.5, rot: 0.85 },
-      { id: 'brunorot', x: 1.25, y: 0, z: -0.4, esc: 1.6, anim: 'g-patada', t: 0.5, rot: -0.85 },
+      { id: 'mati', x: 1.25, y: 0, z: -0.4, esc: 1.6, anim: 'g-patada', t: 0.5, rot: -0.85 },
       { id: 'olcho', x: -4.8, y: 0, z: 4.4, esc: 1.3, anim: 'g-musculos', t: 1.0, rot: 0.4 },
       { id: 'ferchus', x: 4.9, y: 0, z: 4.6, esc: 1.3, anim: 'g-festeja', t: 0.9, rot: -0.4 },
       { id: 'dorin', x: -7.4, y: 0, z: 8, esc: 1.3, anim: 'g-pina', t: 0.4, rot: 0.3 },
@@ -1007,7 +1007,7 @@ export const ESCENAS = {
     },
     personajes: [
       { id: 'sandra', x: -3.0, y: 0, z: -0.6, esc: 1.8, anim: 'g-habla', t: 1.3, rot: 0.55 },
-      { id: 'bigjeff', x: 3.0, y: 0, z: -0.6, esc: 1.8, anim: 'g-pavoneo', t: 1.0, rot: -0.55 },
+      { id: 'glinsky', x: 3.0, y: 0, z: -0.6, esc: 1.8, anim: 'g-pavoneo', t: 1.0, rot: -0.55 },
     ],
     titulo: { x: 800, abajo: 40, alinear: 'center', estilo: 'transform:translateX(-50%);', lineas: [
       { txt: 'Chessort', tam: 215, grad: 'to bottom,#ffffff 0%,#dfe6f6 50%,#9aa8c8 100%', ext: '#05081a', prof: 15 },

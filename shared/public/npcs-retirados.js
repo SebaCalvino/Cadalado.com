@@ -6,9 +6,52 @@
 // Retirados el 5/12/2026 para el concurso Z-Axis Awards de Meshy (las reglas no permiten personajes de otras
 // franquicias ni la imagen de personas reales sin su permiso): Peter Griffin, Warden, Steve, Charlie Kirk,
 // Netanyahu, Trump y Milei. El concurso cierra el 24/1/2027.
+// Retirados el 18/12/2026 mientras dura la revisión de AdSense: Big Jeff y Bruno Roth.
 // Los OCULTOS no salen ni siquiera como peatones del GTA (el resto de los retirados sí).
-export const OCULTOS = new Set(['pedro', 'esteban', 'guardian', 'trump', 'milei', 'netanyahu', 'charliekirk']);
+export const OCULTOS = new Set(['pedro', 'esteban', 'guardian', 'trump', 'milei', 'netanyahu', 'charliekirk', 'bigjeff', 'brunorot']);
 export const RETIRADOS = [
+  {
+    id: 'bigjeff', nombre: 'Big Jeff',
+    // Personaje ficticio de la isla virtual del juego.
+    look: { modelo: 'bigjeff', clips: { corre: 'Running', camina: 'Walking' }, piel: '#e4c3a7', pelo: { estilo: 'corto', color: '#a19a8c' }, ojos: '#4e6480', cuerpo: 'normal', ropa: { remera: '#e9e4d8', pantalon: '#353b4b' }, genero: 'h' },
+    frases: [
+      'En mi isla virtual hay un torneo de ajedrez. Toto ya va primero.',
+      'Mi sobrino Toto me ganó tres partidas seguidas. ¡Tres!',
+      'Toto dibujó el mapa del tesoro de la isla. Yo perdí el mapa.',
+      'Las vacaciones con Toto siempre terminan en una revancha de truco.',
+      'Mi isla del juego tiene más palmeras que señal de wifi.',
+      'Toto eligió el nombre del barco. Le puso «Barco».',
+      'Tengo una isla virtual y aun así siempre llego tarde al muelle.',
+    ],
+  },
+  {
+    id: 'brunorot',
+    nombre: 'Bruno Roth',
+    // Mítico. Repartidor de PedidosYa (y, según él, el creador de la compañía). Ludópata como Dobro, a quien le
+    // debe un palo en apuestas; muy judío, cita la Torá; amigo de Turquie; dice que el caso Bernstein lo empezó él.
+    // Todo inventado para el show. Modelo de Meshy: modelos/brunorot.glb.
+    look: { modelo: 'brunorot', clips: { habla: 'Talk_Passionately', festeja: 'Cheer_with_Both_Hands', baila: 'Shake_It_Off_Dance' }, travesuras: { quieto: ['habla', 'habla', 'festeja', 'baila'], corre: ['festeja'] }, piel: '#e8c4a8', pelo: { estilo: 'rulos', color: '#5a3a22' }, ojos: '#4a3020', cuerpo: 'normal', ropa: { remera: '#e0262f', pantalon: '#1c1c22', zapatillas: '#e0262f' }, genero: 'h' },
+    frases: [
+      'Le debo un palo a Dobro. Un palo. No le digan que estoy acá.',
+      'Dobro, te pago la semana que viene. Te lo juro por la Torá.',
+      'Perdí 300 lucas en la ruleta. Ya las recupero, tranqui.',
+      'Una más y lo recupero todo. Una más.',
+      'Doble o nada, {jugador}. Dale, doble o nada.',
+      'Todo al rojo. Siempre todo al rojo.',
+      'Tu pedido está en camino, {jugador}. Bueno, lo aposté. Pero está en camino.',
+      'Soy repartidor de PedidosYa. Y el creador de la compañía, ojo.',
+      'Yo fundé PedidosYa. Nadie me cree, pero la fundé yo.',
+      'El caso Bernstein lo empecé yo. El original soy yo.',
+      'La contraseña de Sandra Bernstein la saqué en dos minutos. No pregunten cómo.',
+      'Turquie es mi amigo. Si pregunta alguien, estuve con él toda la noche.',
+      'Como dice la Torá: no apostarás. Mentira, no dice eso. Apuesto.',
+      'Shabat shalom, {jugador}. ¿Apostamos algo?',
+      'Leí la parashá de la semana mientras esperaba el pedido.',
+      'Hashem me ilumina en el blackjack. A veces.',
+      'Dobro, ¿me fiás una ficha? Una sola.',
+      'Si gano esta, le pago a Dobro. Si pierdo, también. Algún día.',
+    ],
+  },
   {
     id: 'charliekirk', nombre: 'Charlie Kirk',
     // Representación satírica para el juego; sus diálogos son inventados.

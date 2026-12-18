@@ -7,12 +7,12 @@ import { POR_ID } from '/comun/npcs.js';
 // filas de adelante hacia atrás (la del medio de cada fila, al centro)
 const FILAS_COMPU = [
   ['julo', 'glinsky', 'paloma', 'olcho', 'maica'],
-  ['franba', 'dobro', 'suti', 'bigjeff', 'teo', 'faur'],
-  ['ferchus', 'marti', 'elidiprimio', 'brunorot', 'mati', 'angeles', 'vicky'],
+  ['franba', 'dobro', 'suti', 'sandra', 'teo', 'faur'],
+  ['ferchus', 'marti', 'elidiprimio', 'volcho', 'mati', 'angeles', 'vicky'],
 ];
 const FILAS_CEL = [
   ['glinsky', 'paloma', 'julo'],
-  ['ferchus', 'vicky', 'elidiprimio', 'bigjeff'],
+  ['ferchus', 'vicky', 'elidiprimio', 'maica'],
   ['franba', 'dobro', 'teo', 'faur'],
 ];
 // gestos "de póster": se van turnando, cada uno a su ritmo
