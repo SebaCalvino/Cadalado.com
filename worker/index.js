@@ -86,6 +86,8 @@ export default {
       return Response.json({ error: 'No se pudo completar la operación. Probá de nuevo.', detalle: String(ultimo?.message || ultimo || '').slice(0, 200) }, { status: 503, headers: { 'retry-after': '10' } });
     }
     if (REDIRIGIR[path]) return Response.redirect(new URL(REDIRIGIR[path], url), 302);
+    // El robo del saco era un modo de Karts y ahora es un juego aparte
+    if (/^\/picada\/robo(?:\/|$)/.test(path)) return Response.redirect(new URL('/saco/', url), 301);
     const m = PAGINA_SALA.exec(path);
     if (m) return env.ASSETS.fetch(new Request(new URL(`/${m[1] || m[2] || m[3] || m[4] || m[5]}/`, url), request));
     return env.ASSETS.fetch(request);
