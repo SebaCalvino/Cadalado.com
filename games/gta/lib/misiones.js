@@ -3,11 +3,11 @@ import { NODOS, CALLES, DADORES, TIENDAS, azar } from './mapa.js';
 
 export const MISIONES = {
   delivery: { nombre: 'Pizzas calientes', dador: 'Batata', pago: 1600, tiempo: 80, requiere: 'auto', resumen: 'Llevá tres pizzas antes de que se enfríen.' },
-  taxi: { nombre: 'Taxi trucho', dador: 'Milei', pago: 0, requiere: 'taxi', viajes: 4, resumen: 'Subite a un taxi y llevá pasajeros. Cada viaje paga según la distancia.' },
+  taxi: { nombre: 'Taxi trucho', dador: 'Dorin', pago: 0, requiere: 'taxi', viajes: 4, resumen: 'Subite a un taxi y llevá pasajeros. Cada viaje paga según la distancia.' },
   carrera: { nombre: 'La picada', dador: 'Ferchus', pago: 2400, tiempo: 150, requiere: 'auto', resumen: 'Pasá por todos los controles antes de que se acabe el tiempo.' },
   ajuste: { nombre: 'Ajuste de cuentas', dador: 'Glinsky', pago: 2800, tiempo: 240, resumen: 'Bajá al buchón de la costanera. Tiene custodia.' },
   robado: { nombre: 'Auto de colección', dador: 'Volcho', pago: 2000, tiempo: 240, resumen: 'Robá el auto marcado y dejalo en el taller sin romperlo.' },
-  escape: { nombre: 'Que no te agarren', dador: 'Netanyahu', pago: 2200, tiempo: 180, resumen: 'La policía te busca: perdela antes de que se acabe el tiempo.' },
+  escape: { nombre: 'Que no te agarren', dador: 'Franba', pago: 2200, tiempo: 180, resumen: 'La policía te busca: perdela antes de que se acabe el tiempo.' },
   caos: { nombre: 'Caos en la plaza', dador: 'Mati', pago: 1500, tiempo: 60, meta: 10, resumen: 'Tirá al piso a diez personas en un minuto.' },
   pelea: { nombre: 'Pelea clandestina', dador: 'Olcho', pago: 3000, rondas: 3, resumen: 'Tres rivales en la cancha, a las piñas. Sin armas.' },
 };

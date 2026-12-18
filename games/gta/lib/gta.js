@@ -162,7 +162,7 @@ function tickMisiones(r, ctx) {
           if (m.ronda >= MISIONES.pelea.rondas) { terminarMision(r, ctx, id, true); continue; }
           m.ronda++;
           r.vida[id] = Math.min(VIDA_MAX, (r.vida[id] || 0) + 40);
-          m.rival = spawnMision(r, id, { x: ZONA_PELEA.x + 6, z: ZONA_PELEA.z + (m.ronda % 2 ? 3 : -3) }, { rol: 'rival', hp: 100 + m.ronda * 35, max: 100 + m.ronda * 35, ronda: m.ronda, objetivo: id, estado: 'enojado', skin: ['trosman', 'guardian', 'cyborg'][m.ronda - 1] || 'cyborg' }).id;
+          m.rival = spawnMision(r, id, { x: ZONA_PELEA.x + 6, z: ZONA_PELEA.z + (m.ronda % 2 ? 3 : -3) }, { rol: 'rival', hp: 100 + m.ronda * 35, max: 100 + m.ronda * 35, ronda: m.ronda, objetivo: id, estado: 'enojado', skin: ['trosman', 'dobro', 'cyborg'][m.ronda - 1] || 'cyborg' }).id;
           avisar(r, ctx, id, { k: 'ronda', ronda: m.ronda });
         } else if (d2(p, ZONA_PELEA) > 45) terminarMision(r, ctx, id, false, 'Te fuiste de la cancha.');
       }

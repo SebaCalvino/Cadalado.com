@@ -17,16 +17,8 @@ export const RAREZAS = {
 export const PRECIO_RAREZA = { comun: 4_000, rara: 6_000, epica: 10_000, legendaria: 15_000, mitica: 25_000 };
 // Cada una con su frase célebre, que sale en la portada.
 export const SKINS = [
-  // Fijas (siempre a la venta, aparte de la rotación) y bastante caras. El Guardián además es el premio
-  // del 1º puesto del torneo de truco (ver shared/ranking-truco.js).
-  { id: 'guardian', rareza: 'epica', precio: 10_000, frase: 'Yo… defenderé… el labo.', nuevo: true, fija: true },
-  { id: 'pedro', rareza: 'mitica', precio: 35_000, frase: '¡La paloma es la palabra!', nuevo: true, fija: true },
   { id: 'brunorot', rareza: 'mitica', precio: 25_000, frase: 'Le debo un palo a Dobro. Ya se lo pago.', nuevo: true },
   { id: 'bigjeff', rareza: 'legendaria', precio: 15_000, frase: 'Toto dibujó el mapa del tesoro de la isla.', nuevo: true },
-  { id: 'charliekirk', rareza: 'legendaria', precio: 15_000, frase: 'Traje un cronómetro para el debate.', nuevo: true },
-  { id: 'netanyahu', rareza: 'legendaria', precio: 15_000, frase: 'Israel es el mejor país del mundo. Esto no es una opinión.', nuevo: true },
-  { id: 'trump', rareza: 'epica', precio: 10_000, frase: "You're a loser. A tremendous loser. Everybody says so.", nuevo: true },
-  { id: 'milei', rareza: 'epica', precio: 10_000, frase: '¡Viva la libertad, carajo!', nuevo: true },
   { id: 'alfred', rareza: 'epica', precio: 10_000, frase: '¿Y cómo me vas a transferir, pana?' },
   { id: 'teo', rareza: 'mitica', precio: 25_000, frase: 'T-t-todo bien, Ma-Maica?' },
   { id: 'ferchus', rareza: 'legendaria', precio: 15_000, frase: '¿Querés panini, medialunas, café?' },
@@ -53,7 +45,16 @@ export const SKINS = [
 
 // Skins ESCONDIDAS: personajes que se sacaron del juego (ver shared/public/npcs-retirados.js). No se venden, no salen
 // en el cofre ni en el casillero. Quien las compró las sigue teniendo guardadas. Para volver a ponerlas: pasar la fila a SKINS.
-export const ESCONDIDAS = [];
+export const ESCONDIDAS = [
+  // escondidas para el concurso de Meshy (ver shared/public/npcs-retirados.js)
+  { id: 'guardian', rareza: 'epica', precio: 10_000, frase: 'Yo… defenderé… el labo.' },
+  { id: 'pedro', rareza: 'mitica', precio: 35_000, frase: '¡La paloma es la palabra!' },
+  { id: 'charliekirk', rareza: 'legendaria', precio: 15_000, frase: 'Traje un cronómetro para el debate.' },
+  { id: 'netanyahu', rareza: 'legendaria', precio: 15_000, frase: 'Israel es el mejor país del mundo. Esto no es una opinión.' },
+  { id: 'trump', rareza: 'epica', precio: 10_000, frase: "You're a loser. A tremendous loser. Everybody says so." },
+  { id: 'milei', rareza: 'epica', precio: 10_000, frase: '¡Viva la libertad, carajo!' },
+  { id: 'esteban', rareza: 'rara', precio: 0, frase: '¿Por qué todo es cuadrado?', evento: 'Misión Steve' },
+];
 
 // Skins que ya no se venden (las comunes de antes): el que la tenía la sigue teniendo, nadie más la consigue.
 export const RETIRADAS = [
@@ -75,8 +76,6 @@ export const EXCLUSIVAS = { cyborg: ['elcreador'] };
 // Las que tienen `siempre` se ven en el casillero aunque no sean tuyas (con lo que hay que hacer en `mision`).
 export const DE_EVENTO = [
   { id: 'paloma', rareza: 'mitica', precio: 0, frase: 'Currucucú.', evento: 'Operativo Paloma Grinfeld' },
-  // (Steve se ganaba con la Misión Steve, que se borró: queda para quien lo tenga)
-  { id: 'esteban', rareza: 'rara', precio: 0, frase: '¿Por qué todo es cuadrado?', evento: 'Misión Steve' },
 ];
 // Skins que alguna cuenta tiene de regalo (las demás las compran)
 const REGALADAS = { paloma: ['elcreador'] };
@@ -107,9 +106,9 @@ function armar(dia, ayer = new Set()) {
     const frescas = resto.filter((x) => !ayer.has(x.id)), repetidas = resto.filter((x) => ayer.has(x.id));
     return [...prioridad, ...frescas, ...repetidas].slice(0, n);
   };
-  const [mitica] = elegir('mitica', 1, 1), leg = elegir('legendaria', 2, 2), ep = elegir('epica', 5, 3), ra = elegir('rara', 4, 4);
-  const destacadas = [mitica, ...leg, ...ep.slice(0, 3), ra[0]].filter(Boolean);
-  const diarias = [...ep.slice(3), ...ra.slice(1)].filter(Boolean);
+  const [mitica] = elegir('mitica', 1, 1), leg = elegir('legendaria', 4, 2), ep = elegir('epica', 3, 3), ra = elegir('rara', 4, 4);
+  const destacadas = [mitica, ...leg.slice(0, 2), ...ep.slice(0, 3), ra[0]].filter(Boolean);
+  const diarias = [...leg.slice(2), ...ep.slice(3), ...ra.slice(1)].filter(Boolean);
   return { destacadas: destacadas.map((x) => x.id), diarias: diarias.map((x) => x.id) };
 }
 export function rotacion(dia = diaDeHoy()) {

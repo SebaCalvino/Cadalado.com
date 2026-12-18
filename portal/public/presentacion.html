@@ -148,8 +148,8 @@
 <body>
   <header class="hero">
     <div class="nebulosa" aria-hidden="true"></div>
-    <img class="cara-gigante izq" src="/img/personajes/trump.webp" alt="" aria-hidden="true">
-    <img class="cara-gigante der" src="/img/personajes/netanyahu.webp" alt="" aria-hidden="true">
+    <img class="cara-gigante izq" src="/img/personajes/dobro.webp" alt="" aria-hidden="true">
+    <img class="cara-gigante der" src="/img/personajes/bigjeff.webp" alt="" aria-hidden="true">
     <canvas class="poster3d" data-poster aria-label="El elenco de cadalado en 3D, posando como en un póster de película"></canvas>
     <div class="velo"></div>
 
@@ -185,7 +185,7 @@
       <div class="juegos" data-juegos>
         <a class="juego " href="/gta/" data-entrar><img src="/img/gta/portada-chica.webp?v=2" width="320" height="180" loading="lazy" alt=""><div><b>Ferchus City 6</b><p>Ferchus y Vicky toman la ciudad: misiones, armas, autos, locales atendidos por el club y caos multijugador.</p></div></a>
         <a class="juego " href="/cadadash/" data-entrar><img src="/img/cadadash-poster.webp?v=2" width="320" height="180" loading="lazy" alt=""><div><b>Stanca Dash</b><p>Cinco niveles al ritmo de la música: cubo, nave, bola, OVNI, onda, robot y araña con las caras del club.</p></div></a>
-        <a class="juego " href="/despacho/" data-entrar><img src="/img/despacho-poster.webp?v=4" width="320" height="180" loading="lazy" alt=""><div><b>El escape de Jeffrey</b><p>Jeffrey se quedó encerrado en la dirección. Aguantá de 00:00 a 06:00 con dos puertas, dos luces, las cámaras del colegio, tres presidentes sueltos y una batería que no alcanza para todo.</p></div></a>
+        <a class="juego " href="/despacho/" data-entrar><img src="/img/despacho-poster.webp?v=6" width="320" height="180" loading="lazy" alt=""><div><b>El escape del colegio</b><p>Te quedaste encerrado en la dirección. Aguantá de 00:00 a 06:00 con dos puertas, dos luces, las cámaras del colegio, medio club suelto y una batería que no alcanza para todo.</p></div></a>
         <a class="juego estrella" href="/royale/" data-entrar><img src="/img/royale-poster.webp?v=5" width="320" height="180" loading="lazy" alt=""><div><b>Battle Shmitz</b><p>Saltá del colectivo, explorá ocho lugares, juntá botín y construí para ser quien gane Battle Shmitz.</p></div></a>
         <a class="juego " href="/carrera/" data-entrar><img src="/img/carrera-poster.webp?v=4" width="320" height="180" loading="lazy" alt=""><div><b>Fall Pibes</b><p>Carrera de obstáculos en 3D por rondas: barras, martillos, molinos, baldosas que se caen y piñas.</p></div></a>
         <a class="juego " href="/casino/" data-entrar><img src="/img/casino-poster.webp?v=5" width="320" height="180" loading="lazy" alt=""><div><b>El casino de Dobro</b><p>Ruleta, blackjack y tragamonedas con fichas de mentira, en mesas compartidas.</p></div></a>
@@ -240,7 +240,7 @@
     const personajes = NPCS.filter((n) => !['capitan', 'claude'].includes(n.id));
 
     // arriba, como en los pósters: los nombres del reparto
-    const reparto = ['glinsky', 'julo', 'paloma', 'trump', 'netanyahu', 'milei', 'bigjeff', 'charliekirk', 'dobro', 'teo', 'faur', 'marti'];
+    const reparto = ['glinsky', 'julo', 'paloma', 'ferchus', 'vicky', 'elidiprimio', 'bigjeff', 'franba', 'dobro', 'teo', 'faur', 'marti'];
     const POR = Object.fromEntries(NPCS.map((n) => [n.id, n]));
     $('[data-reparto]').innerHTML = reparto.filter((id) => POR[id]).map((id, i) => `<span style="animation-delay:${(0.2 + i * 0.06).toFixed(2)}s">${esc(POR[id].nombre)}</span>`).join('');
     // abajo, el bloque de créditos
