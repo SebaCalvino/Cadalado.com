@@ -16,6 +16,9 @@ import { sonido } from './sonido.js';
 import { ponerAdornos } from './adornos.js';
 import { atarRenos } from './renos.js';
 
+// cámara más alta y mirando más adelante, para que se vean los seis renos delante de Papá Noel
+const CAMARA_TRINEO = { lejos: -1.5, alto: 5.4, adelante: 11 };
+
 // este modo es navideño siempre (los pinos, las luces y los modelos navideños dependen de esta marca)
 document.documentElement.dataset.temporada = 'navidad';
 const DEMO = new URLSearchParams(location.search).has('demo');
@@ -511,7 +514,7 @@ function dibujar(dt) {
     if (est.final === 'atrapado') kF.piloto.grupo.visible = false;
   }
   if (est.fase === 'intro') camaraIntro(dt);
-  else if (est.fase === 'juego') escena.seguir(k, dt, { turbo: k.turbo > 0 });
+  else if (est.fase === 'juego') escena.seguir(k, dt, { turbo: k.turbo > 0, ...CAMARA_TRINEO });
   sonido.motor(k.v, est.fase === 'juego' || est.fase === 'intro');
   if (est.fase !== 'juego') return;
   // HUD
