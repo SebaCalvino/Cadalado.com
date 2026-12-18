@@ -389,8 +389,9 @@ function final(dt) {
   const { k, L } = est;
   est.finalT += dt;
   const t = est.finalT;
-  // los karts se van frenando
+  // los karts se van frenando (el de Papá Noel sigue con sus renos hasta parar)
   paso(k, { freno: true }, rec);
+  escena.moverKart('ferchus', { ...k, incl: 0 }, dt, escena.camara.position);
   if (est.final === 'atrapado') {
     L.v = Math.max(0, L.v - 22 * dt);
     L.s += L.v * dt;
