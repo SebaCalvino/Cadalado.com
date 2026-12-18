@@ -170,11 +170,20 @@ function pintar() {
       const sa = tienda.skins.find((s) => s.id === a), sb = tienda.skins.find((s) => s.id === b);
       return (tuya(b) - tuya(a)) || orden.indexOf(sa?.rareza) - orden.indexOf(sb?.rareza);
     });
-    p.innerHTML = `<div class="cs-lista-cab"><button class="cs-volver" data-volver>‹ Volver</button><h2>Personaje</h2></div>
-      <div class="cs-lista">
+    const filtro = vista.filtro || 'todos';
+    const cuantas = delElenco.filter((id) => tuya(id)).length;
+    const precio = (id) => tienda.skins.find((s) => s.id === id)?.precio;
+    p.innerHTML = `<div class="cs-lista-cab"><button class="cs-volver" data-volver>‹ Volver</button><h2>Personajes</h2><span class="cs-cuenta"><b>${cuantas}</b> / ${delElenco.length}</span></div>
+      <div class="cs-filtros" role="tablist" aria-label="Filtrar personajes">
+        ${[['todos', 'Todos'], ['mias', 'Tuyos'], ['bloq', 'Bloqueados']].map(([k, t]) => `<button role="tab" aria-selected="${k === filtro}" class="${k === filtro ? 'on' : ''}" data-filtro="${k}">${t}</button>`).join('')}
+        <label class="cs-buscar"><span class="sr">Buscar personaje</span><input type="search" placeholder="Buscar" data-buscar autocomplete="off" value="${esc(vista.q || '')}"></label>
+      </div>
+      <div class="cs-lista cs-lista-skins">
         ${delElenco.map((id) => { const i = infoSkin(id), mia = tuya(id);
-          return mia ? `<button class="cs-slot ${look.npc === id ? 'on' : ''}" style="--r:${i.color}" data-skin="${id}" title="${esc(i.rareza)}">${fotoSkin(id)}<b>${esc(i.nombre)}</b></button>`
-            : `<button class="cs-slot bloqueada ${previa === id ? 'viendo' : ''}" style="--r:${i.color}" data-previa="${id}" title="Bloqueada: tocala para verla">${fotoSkin(id)}<span class="cs-lock">${CANDADO}</span><span class="cs-candado">${(tienda.deEvento || []).includes(id) ? 'Evento' : 'Tienda'}</span><b>${esc(i.nombre)}</b></button>`; }).join('')}
+          const oculta = (filtro === 'mias' && !mia) || (filtro === 'bloq' && mia) ? ' hidden' : '';
+          const pie = `<span class="cs-placa"><b>${esc(i.nombre)}</b><small>${esc(i.rareza)}</small></span>`;
+          return mia ? `<button class="cs-slot cs-carta ${look.npc === id ? 'on' : ''}" style="--r:${i.color}" data-skin="${id}" data-nombre="${esc(i.nombre.toLowerCase())}" title="${esc(i.nombre)} · ${esc(i.rareza)}"${oculta}>${fotoSkin(id)}${look.npc === id ? '<span class="cs-equipada">Equipada</span>' : ''}${pie}</button>`
+            : `<button class="cs-slot cs-carta bloqueada ${previa === id ? 'viendo' : ''}" style="--r:${i.color}" data-previa="${id}" data-nombre="${esc(i.nombre.toLowerCase())}" title="Bloqueada: tocala para verla"${oculta}>${fotoSkin(id)}<span class="cs-lock">${CANDADO}</span><span class="cs-candado">${(tienda.deEvento || []).includes(id) ? 'Evento' : precio(id) ? `${Number(precio(id)).toLocaleString('es-AR')} fichas` : 'Tienda'}</span>${pie}</button>`; }).join('')}
         ${PISTAS_ACTIVAS ? '<button class="cs-slot cs-sombra" data-sombra aria-hidden="true" tabindex="-1"></button>' : ''}
       </div>
       <p class="cs-nota">Las grises están bloqueadas: tocalas para verlas en 3D. Se consiguen en la <a href="/tienda">tienda</a> con las fichas que ganás jugando.</p>`;
@@ -198,6 +207,8 @@ function pintar() {
       <div class="cs-gestos">${look.gestos.map((id, k) => `<button class="cs-slot cs-gesto-img" data-lugar="${k}" title="${esc(POR_GESTO[id]?.nombre || '')}"><img data-mini="${id}" alt=""><i>${k + 1}</i><b>${esc(POR_GESTO[id]?.nombre || '')}</b></button>`).join('')}</div>
       <p class="cs-nota">${u ? `Se guarda solo en tu cuenta (${esc(u.nombre)}).` : 'Se guarda solo en este navegador. <a href="/entrar?volver=/personaje">Entrá al club</a> para tenerlo en todos lados.'}</p>`;
   }
+  document.querySelector('.cs-marco')?.classList.toggle('eligiendo', vista.panel === 'skins');
+  if (vista.panel === 'skins' && vista.q) buscar();
   llenarMinis();
   pintarCartel();
 }
@@ -225,6 +236,8 @@ document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-anim]');
   if (a) { anim = a.dataset.anim; prueba = null; return pintarAnims(); }
   if (e.target.closest('[data-abrir="skins"]')) { vista = { panel: 'skins' }; return pintar(); }
+  const f = e.target.closest('[data-filtro]');
+  if (f) { vista = { ...vista, filtro: f.dataset.filtro }; pintar(); return buscar(); }
   const pv = e.target.closest('[data-previa]');
   if (pv) { if (previa === pv.dataset.previa) return; previa = pv.dataset.previa; armar(); return pintar(); }
   if (e.target.closest('[data-dejar-previa]')) return dejarPrevia();
@@ -256,6 +269,16 @@ document.addEventListener('click', (e) => {
     look = { ...look, gestos }; guardar(); probar(id); pintar();
   }
 });
+// buscar sin repintar (así no se pierde el foco del campo)
+function buscar() {
+  const q = (document.querySelector('[data-buscar]')?.value || '').trim().toLowerCase();
+  const filtro = vista.filtro || 'todos';
+  for (const b of document.querySelectorAll('.cs-lista-skins [data-nombre]')) {
+    const mia = b.hasAttribute('data-skin');
+    b.hidden = (filtro === 'mias' && !mia) || (filtro === 'bloq' && mia) || (q && !b.dataset.nombre.includes(q));
+  }
+}
+document.addEventListener('input', (e) => { if (e.target.matches('[data-buscar]')) { vista.q = e.target.value; buscar(); } });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && vista.panel !== 'casillas') { vista = { panel: 'casillas' }; dejarPrevia(false); pintar(); } });
 let toquesSombra = 0, ultimoToque = 0;
 function dejarPrevia(repintar = true) {

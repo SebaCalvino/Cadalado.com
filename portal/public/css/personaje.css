@@ -135,3 +135,32 @@
 
 @media (prefers-reduced-motion: reduce) { .cs-rayos, .cs-foco, .cs-chispas i { animation: none; } .cs-chispas { display: none; } }
 @media (max-width: 899px) { .cs-rayos, .cs-foco { left: 50%; } .cs-rayos { top: 26%; } .cs-nombre-fondo { top: 24%; right: auto; left: 50%; transform: translate(-50%, -50%); font-size: 30vw; } }
+
+/* ===== lista de personajes, como el locker de Fortnite: grilla grande de cartas por rareza ===== */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (min-width: 900px) { .cs-marco.eligiendo { grid-template-columns: minmax(520px, 50vw) 1fr; } }
+.cs-cuenta { margin-left: auto; padding: 5px 10px; border-radius: 6px; background: #0008; box-shadow: inset 0 0 0 1px #fff2; color: #fffa; font: 800 15px var(--titulo); letter-spacing: .5px; }
+.cs-cuenta b { color: #fff; font-size: 18px; }
+.cs-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
+.cs-filtros button { border: 0; border-radius: 4px; padding: 8px 14px; background: #ffffff14; color: #fffc; font: italic 900 15px/1 var(--titulo); text-transform: uppercase; cursor: pointer; transform: skewX(-8deg); }
+.cs-filtros button:hover { background: #ffffff26; color: #fff; }
+.cs-filtros button.on { background: #fff; color: #111; box-shadow: 0 0 18px #fff5; }
+.cs-buscar { margin-left: auto; }
+.cs-buscar input { width: 160px; padding: 8px 12px; border: 1px solid #ffffff30; border-radius: 4px; background: #0009; color: #fff; font: 600 14px var(--texto, inherit); }
+.cs-buscar input:focus { outline: 2px solid #fff; outline-offset: 1px; }
+.cs-lista-skins { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.cs-carta { aspect-ratio: 3 / 3.9 !important; border-radius: 3px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--r) 90%, #fff 20%) 0%, color-mix(in srgb, var(--r) 70%, #000 10%) 45%, color-mix(in srgb, var(--r) 35%, #050308) 100%); }
+.cs-carta::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(115deg, transparent 30%, #ffffff3a 46%, transparent 60%); transform: translateX(-120%); transition: transform .5s; }
+.cs-carta:hover::before, .cs-carta:focus-visible::before { transform: translateX(120%); }
+.cs-carta::after { height: 5px; z-index: 2; box-shadow: 0 0 12px var(--r); }
+.cs-carta img { object-position: 50% 8%; height: 82% !important; mix-blend-mode: normal; }
+.cs-placa { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: grid; gap: 1px; padding: 6px 7px 9px; background: linear-gradient(180deg, #0000, #000d 35%); }
+.cs-carta .cs-placa b { position: static; font-size: 15px; }
+.cs-placa small { color: color-mix(in srgb, var(--r) 60%, #fff); font: 800 10px var(--mono); letter-spacing: .8px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-equipada { position: absolute; top: 6px; right: 6px; z-index: 2; padding: 3px 7px 3px 20px; border-radius: 3px; background: #ffe03a; color: #141413; font: 900 10px/1.2 var(--titulo); text-transform: uppercase; box-shadow: 0 2px 10px #0008; }
+.cs-equipada::before { content: ''; position: absolute; left: 7px; top: 50%; width: 5px; height: 9px; border: solid #141413; border-width: 0 2.5px 2.5px 0; transform: translateY(-65%) rotate(45deg); }
+.cs-carta.on { box-shadow: inset 0 0 0 3px #ffe03a, 0 0 0 2px #ffe03a, 0 0 30px #ffe03a99, 0 10px 22px #0008; }
+.cs-carta:hover, .cs-carta:focus-visible { transform: translateY(-4px) scale(1.04); z-index: 3; }
+.cs-carta.bloqueada .cs-candado { z-index: 2; background: #000c; color: #ffe03a; box-shadow: inset 0 0 0 1px #ffe03a66; }
+@media (max-width: 899px) { .cs-lista-skins { grid-template-columns: repeat(3, 1fr); gap: 8px; } .cs-buscar { margin-left: 0; flex: 1; } .cs-buscar input { width: 100%; } .cs-carta .cs-placa b { font-size: 13px; } }

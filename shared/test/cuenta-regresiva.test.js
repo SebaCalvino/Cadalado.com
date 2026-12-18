@@ -96,7 +96,10 @@ test('cuenta regresiva: la lobby carga su estilo y la novedad va primera en Nove
   const leer = (ruta) => readFileSync(new URL('../../' + ruta, import.meta.url), 'utf8');
   assert.match(leer('portal/public/index.html'), /href="\/css\/cuenta-regresiva\.css\?v=\d+"/);
   const nov = leer('portal/public/js/novedades.js');
-  const lista = nov.slice(nov.indexOf('let NOVEDADES = ['));
+  // la de Navidad solo existe en temporada y puede ir arriba de todo; el resto del orden no cambia
+  const conTemporada = nov.slice(nov.indexOf('let NOVEDADES = ['));
+  const lista = conTemporada.replace(/\.\.\.\(navidadActiva\(\) \? \[[\s\S]*?\] : \[\]\),/, '');
+  assert.notEqual(lista, conTemporada, 'la novedad de Navidad depende de la temporada');
   assert.ok(lista.indexOf('novedadCuenta()') > 0, 'la novedad de la cuenta regresiva está en la lista');
   assert.ok(lista.indexOf('novedadCuenta()') < lista.indexOf("id: '"), 'y va antes que las demás');
 });
