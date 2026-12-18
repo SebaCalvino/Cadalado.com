@@ -86,7 +86,11 @@ function terminarMision(r, ctx, id, ok, motivo = '') {
   const m = r.mision[id];
   if (!m) return;
   delete r.mision[id];
-  for (const n of r.peatones) if (n.tipo === 'mision' && n.duenio === id && (n.rol === 'pasajero' || n.hp > 0 && !ok)) n.borrar = true;
+  for (const n of r.peatones) {
+    if (n.tipo !== 'mision' || n.duenio !== id) continue;
+    n.borrar = true;
+    n.objetivo = null;
+  }
   const def = MISIONES[m.id];
   let pago = 0;
   if (ok) {
@@ -103,8 +107,13 @@ function terminarMision(r, ctx, id, ok, motivo = '') {
 function pasoMision(r, ctx, id, msg) {
   const m = r.mision[id], p = r.poses[id];
   if (!m || !p) return { error: 'No estás en una misión.' };
+  if (m.hasta && ctx.now >= m.hasta) {
+    terminarMision(r, ctx, id, false, 'Se acabó el tiempo.');
+    return {};
+  }
   const auto = Object.values(r.vehiculos).find((v) => v.owner === id);
   if (m.id === 'delivery' || m.id === 'carrera') {
+    if (!auto) return { error: 'Volvé al auto para seguir.' };
     const meta = m.puntos[m.paso];
     if (!meta || d2(p, meta) > (m.id === 'carrera' ? 16 : 8)) return {};
     m.paso++;
@@ -116,7 +125,7 @@ function pasoMision(r, ctx, id, msg) {
     if (auto?.tipo !== 'taxi') return { error: 'Tenés que estar en el taxi.' };
     if (m.fase === 'buscar') {
       const n = r.peatones.find((x) => x.id === m.pasajero);
-      if (!n || d2(n, p) > 10 || Math.abs(auto.speed || 0) > 4) return {};
+      if (!n || n.borrar || n.hp <= 0 || d2(n, p) > 10 || Math.abs(auto.speed || 0) > 4) return {};
       n.borrar = true; m.fase = 'llevar';
       m.destino = puntoTaxi(m.seed + m.viajes * 17, p, 110, 300);
       m.dist = d2(m.destino, p); m.hasta = ctx.now + (m.dist / 8.5 + 22) * 1000; m.puntos = [m.destino];
@@ -143,8 +152,12 @@ function pasoMision(r, ctx, id, msg) {
 function tickMisiones(r, ctx) {
   const now = ctx.now;
   for (const [id, m] of Object.entries(r.mision)) {
-    if (m.hasta && now > m.hasta) { terminarMision(r, ctx, id, m.id === 'taxi' && m.viajes > 0, 'Se acabó el tiempo.'); continue; }
+    if (m.hasta && now >= m.hasta) { terminarMision(r, ctx, id, false, 'Se acabó el tiempo.'); continue; }
     const p = r.poses[id];
+    if (m.id === 'taxi' && m.fase === 'buscar') {
+      const pasajero = r.peatones.find((n) => n.id === m.pasajero && n.hp > 0 && !n.borrar);
+      if (!pasajero) terminarMision(r, ctx, id, false, 'El pasajero se fue.');
+    }
     if (m.id === 'ajuste') {
       const b = r.peatones.find((n) => n.id === m.blanco);
       if (!b || b.hp <= 0) { terminarMision(r, ctx, id, true); continue; }
@@ -243,6 +256,7 @@ export const reglasCiudad = {
     const miAuto = () => Object.values(r.vehiculos).find((v) => v.owner === id);
 
     if (m.t === 'mover') {
+      if (!vivo) return { error: 'Estás fuera de combate.' };
       if (!pose(m.p) || !Number.isSafeInteger(m.seq) || m.seq <= (r.secuencias[id] ?? -1)) return { error: 'Posición inválida.' };
       const prev = r.poses[id], elapsed = prev ? Math.min(5, Math.max(.15, (now - prev.ts) / 1000)) : 5;
       const car = miAuto();
@@ -258,7 +272,7 @@ export const reglasCiudad = {
       if (vivo) return { error: 'Todavía estás en pie.' };
       r.vida[id] = VIDA_MAX; r.chaleco[id] = 0;
       const a = APARECER[Math.floor(Math.random() * APARECER.length)];
-      r.poses[id] = { x: a.x, y: .3, z: a.z, yaw: 0, car: null, ts: now };
+      r.poses[id] = { x: a.x, y: alturaSuelo(a.x, a.z), z: a.z, yaw: 0, car: null, ts: now };
       return { aparecer: a };
     }
     if (!vivo) return { error: 'Estás fuera de combate.' };
@@ -341,13 +355,14 @@ export const reglasCiudad = {
     }
     if (m.t === 'minijuego') {
       const max = { tiro: 1500, baile: 1000 }[m.tipo];
-      if (!max || !Number.isFinite(m.puntos) || now - (r.ultimos[id + ':mini'] || 0) < 25000) return {};
+      if (!max || !Number.isFinite(m.puntos)) return { error: 'Puntaje inválido.' };
+      if (now - (r.ultimos[id + ':mini'] || 0) < 25000) return { error: 'Esperá un poco para volver a jugar.' };
       const tienda = TIENDAS.find((t) => t.id === (m.tipo === 'tiro' ? 'armeria' : 'bar'));
-      if (d2(tienda.puerta, p) > 12) return {};
+      if (d2(tienda.puerta, p) > 12) return { error: 'Volvé al local para cobrar.' };
       r.ultimos[id + ':mini'] = now;
       const premio = Math.max(0, Math.min(max, Math.round(m.puntos)));
       if (premio) pagar(r, ctx, id, premio, m.tipo);
-      return {};
+      return { premio };
     }
     if (m.t === 'misionEmpezar') return empezarMision(r, ctx, id, m.id);
     if (m.t === 'misionPaso') return pasoMision(r, ctx, id, m);
@@ -445,15 +460,17 @@ function comprar(r, ctx, id, p, m) {
   if (!t || d2(t.puerta, p) > (t.auto ? 14 : 7)) return { error: 'Tenés que estar en el local.' };
   const inv = r.armas[id];
   const it = m.item;
+  if (typeof it !== 'string') return { error: 'Eso no se vende acá.' };
   if (t.id === 'armeria') {
-    const a = ARMAS[it?.replace(/^balas:/, '')];
+    const nombreArma = it.replace(/^balas:/, '');
+    const a = Object.hasOwn(ARMAS, nombreArma) ? ARMAS[nombreArma] : null;
     if (!a || a.precio === 0) return { error: 'Eso no se vende.' };
     if (it.startsWith('balas:')) {
-      if (!inv[it.slice(6)]) return { error: 'Primero comprá el arma.' };
+      if (a.tipo !== 'bala' || !Object.hasOwn(inv, nombreArma)) return { error: 'Primero comprá el arma.' };
       if (!cobrar(r, id, a.precioBalas)) return { error: 'No te alcanza.' };
-      inv[it.slice(6)] += a.municion; return { ok: true };
+      inv[nombreArma] += a.municion; return { ok: true };
     }
-    if (inv[it] && a.tipo !== 'lanzar') return { error: 'Ya la tenés.' };
+    if (Object.hasOwn(inv, it) && a.tipo !== 'lanzar') return { error: 'Ya la tenés.' };
     if (!cobrar(r, id, a.precio)) return { error: 'No te alcanza.' };
     inv[it] = a.tipo === 'cuerpo' ? 1 : (inv[it] || 0) + a.municion;
     return { ok: true };

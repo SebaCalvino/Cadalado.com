@@ -97,10 +97,16 @@ export class Hud {
       velo.hidden = false;
       const k = Math.round(Math.abs(auto.speed) * 3.6);
       if (u.kmh !== k) { $('#g-kmh').textContent = k; u.kmh = k; }
-      $('#g-nitro').style.width = Math.round(auto.nitro * 100) + '%';
-      $('#g-dano').style.width = Math.max(0, auto.hp ?? 100) + '%';
+      const nitro = Math.round(auto.nitro * 100), dano = Math.max(0, auto.hp ?? 100);
+      if (u.nitro !== nitro) { $('#g-nitro').style.width = nitro + '%'; u.nitro = nitro; }
+      if (u.dano !== dano) { $('#g-dano').style.width = dano + '%'; u.dano = dano; }
     } else velo.hidden = true;
-    const f = $('#g-fps'); f.hidden = fps == null; if (fps != null) f.textContent = fps + ' FPS';
+    if (u.fps !== fps) {
+      const f = $('#g-fps');
+      f.hidden = fps == null;
+      if (fps != null) f.textContent = fps + ' FPS';
+      u.fps = fps;
+    }
   }
   // ---- minimapa (gira con la cámara) · puntos: [{x,z,c,r,forma}]
   minimapa(yo, yaw, puntos, metas) {
@@ -123,7 +129,15 @@ export class Hud {
       const d = Math.hypot(dx, dz) * ESCALA * zoom, r = Math.min(d, W / 2 - 10);
       const x = W / 2 + Math.sin(ang) * r, y = W / 2 + Math.cos(ang) * r;
       g.fillStyle = m.c || '#ffd21f'; g.strokeStyle = '#151512'; g.lineWidth = 2;
-      g.beginPath(); g.arc(x, y, d > W / 2 - 10 ? 6 : 7, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath();
+      if (d > W / 2 - 10) {
+        g.save();
+        g.translate(x, y);
+        g.rotate(-ang);
+        g.moveTo(0, 8); g.lineTo(-5, -4); g.lineTo(5, -4); g.closePath();
+        g.restore();
+      } else g.arc(x, y, 7, 0, Math.PI * 2);
+      g.fill(); g.stroke();
     }
     // yo: flecha
     g.save(); g.translate(W / 2, W / 2); g.rotate(-(yo.yaw - yaw));

@@ -20,7 +20,7 @@ const TIPS = [
   'Los círculos amarillos en el piso son misiones: acercate y apretá E.',
   'M abre el mapa grande. Esc, el menú con la calidad gráfica.',
 ];
-export const MINIMO = 9000;
+const MINIMO = 2200;
 let timer, inicio = 0, i = 0;
 
 export function iniciarCarga() {
@@ -37,7 +37,7 @@ export function iniciarCarga() {
       <p id="boot-msg" role="status">Preparando la ciudad…</p>
       <div id="boot-bar"><div id="boot-fill"></div></div>
     </div>`;
-  inicio = performance.now(); i = 0;
+  inicio = performance.now(); i = 0; ultimo = 0;
   clearInterval(timer);
   timer = setInterval(() => {
     i++;
@@ -53,19 +53,34 @@ export function iniciarCarga() {
 }
 let ultimo = 0;
 export function progreso(n, msg) {
-  // la barra nunca va más rápido que el tiempo mínimo (así no queda clavada en 100%)
-  const tope = Math.min(100, 8 + (performance.now() - inicio) / MINIMO * 92);
-  ultimo = Math.max(ultimo, Math.min(n, tope));
+  ultimo = Math.max(ultimo, Math.min(100, n));
   const fill = document.querySelector('#boot-fill'); if (fill) fill.style.width = ultimo + '%';
   const text = document.querySelector('#boot-msg'); if (text && msg) text.textContent = msg;
 }
 export async function terminarCarga() {
-  const msgs = ['Despertando a los vecinos…', 'Cargando la policía…', 'Llenando los tanques de nafta…', 'Abriendo los locales…'];
-  let k = 0;
-  while (performance.now() - inicio < MINIMO) { progreso(100, msgs[k++ % msgs.length]); await new Promise((r) => setTimeout(r, 700)); }
+  const pausa = MINIMO - (performance.now() - inicio);
+  if (pausa > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    await new Promise((r) => setTimeout(r, pausa));
+  }
   clearInterval(timer);
   ultimo = 100; progreso(100, '¡La ciudad está lista!');
   const boot = document.querySelector('#boot');
   boot.classList.add('done');
   setTimeout(() => { boot.style.display = 'none'; boot.innerHTML = ''; }, 650);
+}
+
+export function fallarCarga() {
+  clearInterval(timer);
+  const boot = document.querySelector('#boot');
+  const mensaje = boot.querySelector('#boot-msg');
+  if (!mensaje || mensaje.querySelector('a')) return;
+  if (!mensaje.textContent.startsWith('Tu navegador')) mensaje.textContent = 'No se pudo cargar la ciudad. ';
+  const volver = document.createElement('a');
+  volver.href = location.href;
+  volver.textContent = 'Reintentar';
+  const menu = document.createElement('a');
+  menu.href = '/gta/';
+  menu.textContent = 'Volver a la entrada';
+  mensaje.append(' ', volver, ' · ', menu);
+  boot.querySelector('#boot-bar')?.remove();
 }
