@@ -12,7 +12,7 @@ export const TORNEO = {
   hasta: Date.parse(`2026-12-10T00:00:00${ARG}`), // dos semanas
   premios: [60_000, 30_000, 10_000],
   // el 1º se lleva también una skin mítica: la de Dobro; si ya la tiene, la primera de estas que le falte
-  skinsCampeon: ['dobro', 'batata', 'brunorot', 'teo'],
+  skinsCampeon: ['dobro', 'batata', 'teo'],
 };
 // la skin que le toca al campeón según las que ya tiene (null si las tiene todas)
 export const skinDelCampeon = (mias = []) => TORNEO.skinsCampeon.find((id) => !mias.includes(id)) || null;

@@ -17,8 +17,6 @@ export const RAREZAS = {
 export const PRECIO_RAREZA = { comun: 4_000, rara: 6_000, epica: 10_000, legendaria: 15_000, mitica: 25_000 };
 // Cada una con su frase célebre, que sale en la portada.
 export const SKINS = [
-  { id: 'brunorot', rareza: 'mitica', precio: 25_000, frase: 'Le debo un palo a Dobro. Ya se lo pago.', nuevo: true },
-  { id: 'bigjeff', rareza: 'legendaria', precio: 15_000, frase: 'Toto dibujó el mapa del tesoro de la isla.', nuevo: true },
   { id: 'alfred', rareza: 'epica', precio: 10_000, frase: '¿Y cómo me vas a transferir, pana?' },
   { id: 'teo', rareza: 'mitica', precio: 25_000, frase: 'T-t-todo bien, Ma-Maica?' },
   { id: 'ferchus', rareza: 'legendaria', precio: 15_000, frase: '¿Querés panini, medialunas, café?' },
@@ -46,6 +44,9 @@ export const SKINS = [
 // Skins ESCONDIDAS: personajes que se sacaron del juego (ver shared/public/npcs-retirados.js). No se venden, no salen
 // en el cofre ni en el casillero. Quien las compró las sigue teniendo guardadas. Para volver a ponerlas: pasar la fila a SKINS.
 export const ESCONDIDAS = [
+  // escondidas mientras dura la revisión de AdSense (ver shared/public/npcs-retirados.js)
+  { id: 'brunorot', rareza: 'mitica', precio: 25_000, frase: 'Le debo un palo a Dobro. Ya se lo pago.' },
+  { id: 'bigjeff', rareza: 'legendaria', precio: 15_000, frase: 'Toto dibujó el mapa del tesoro de la isla.' },
   // escondidas para el concurso de Meshy (ver shared/public/npcs-retirados.js)
   { id: 'guardian', rareza: 'epica', precio: 10_000, frase: 'Yo… defenderé… el labo.' },
   { id: 'pedro', rareza: 'mitica', precio: 35_000, frase: '¡La paloma es la palabra!' },
@@ -106,7 +107,13 @@ function armar(dia, ayer = new Set()) {
     const frescas = resto.filter((x) => !ayer.has(x.id)), repetidas = resto.filter((x) => ayer.has(x.id));
     return [...prioridad, ...frescas, ...repetidas].slice(0, n);
   };
-  const [mitica] = elegir('mitica', 1, 1), leg = elegir('legendaria', 4, 2), ep = elegir('epica', 3, 3), ra = elegir('rara', 4, 4);
+  // la mítica va por turno (no depende de ayer), así nunca se repite dos días seguidos aunque haya pocas;
+  // lo nuevo sigue teniendo prioridad día por medio
+  const miticas = SKINS.filter((x) => x.rareza === 'mitica' && !x.fija).sort((a, b) => a.id.localeCompare(b.id));
+  const nueva = dia % 2 === 0 ? mezclar(miticas.filter((x) => x.nuevo), dia * 17 + 1)[0] : null;
+  const turno = miticas.filter((x) => !x.nuevo || miticas.every((y) => y.nuevo));
+  const mitica = nueva || (turno.length ? turno[dia % turno.length] : null);
+  const leg = elegir('legendaria', 4, 2), ep = elegir('epica', 3, 3), ra = elegir('rara', 4, 4);
   const destacadas = [mitica, ...leg.slice(0, 2), ...ep.slice(0, 3), ra[0]].filter(Boolean);
   const diarias = [...leg.slice(2), ...ep.slice(3), ...ra.slice(1)].filter(Boolean);
   return { destacadas: destacadas.map((x) => x.id), diarias: diarias.map((x) => x.id) };

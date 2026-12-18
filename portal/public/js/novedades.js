@@ -17,7 +17,7 @@ let NOVEDADES = [
     id: 'stanca-dash-fichas', etiqueta: 'Juego renovado', color: '#39e4d4',
     titulo: 'Stanca Dash da fichas',
     puntos: ['Pasá un nivel por primera vez y ganás fichas', 'Cada moneda que encontrás también paga', 'Las monedas ahora están escondidas: buscalas', 'Más rápido, portales y orbes nuevos y bloques colgados de cadenas'],
-    imagenes: ['/img/cadadash-poster.webp?v=2', '/img/cadadash-colgados.webp', '/img/cadadash-final.webp'], accion: { texto: 'Jugar', href: '/cadadash/' },
+    imagenes: ['/img/cadadash-poster.webp?v=3', '/img/cadadash-colgados.webp', '/img/cadadash-final.webp'], accion: { texto: 'Jugar', href: '/cadadash/' },
   },
   {
     id: 'gta-gays-city', etiqueta: 'Juego nuevo', color: '#c8f449',

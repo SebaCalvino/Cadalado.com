@@ -41,7 +41,7 @@ export const barrioEn = (x, z) => {
 // ------------------------------------------------------------------ tiendas y gente que las atiende
 // frente: hacia dónde mira la vidriera (n: -z, s: +z, e: +x, o: -x)
 export const TIENDAS = [
-  { id: 'armeria', nombre: 'Armería Big Jeff', npc: 'bigjeff', color: '#d6453d', manzana: [1, 2], lote: [-1, 1], frente: 'o' },
+  { id: 'armeria', nombre: 'Armería Teo', npc: 'teo', color: '#d6453d', manzana: [1, 2], lote: [-1, 1], frente: 'o' },
   { id: 'farmacia', nombre: 'Farmacia Paloma', npc: 'paloma', color: '#3fb27f', manzana: [3, 2], lote: [1, -1], frente: 'e' },
   { id: 'pizzeria', nombre: 'Pizzería Batata', npc: 'batata', color: '#f0a33c', manzana: [1, 3], lote: [1, 1], frente: 's' },
   { id: 'taller', nombre: 'Taller Volcho', npc: 'volcho', color: '#4f8fd6', manzana: [2, 4], lote: [-1, -1], frente: 'n', auto: true },

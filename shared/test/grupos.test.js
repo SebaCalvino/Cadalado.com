@@ -263,13 +263,14 @@ test('tienda: la skin de Asman se borró: no existe ni para quien la tenía', as
   assert.equal((await a('POST', '/tienda/codigo', { pid, codigo: 'fuera de mi despacho' })).status, 404, 'ya no hay canje');
 });
 
-test('tienda: las comunes de antes ya no se venden y Bruno Roth es mítico', async () => {
-  const { SKINS, RETIRADAS, poolCofre } = await import('../tienda.js');
+test('tienda: las comunes de antes ya no se venden y Bruno Roth (escondido) sigue siendo mítico', async () => {
+  const { SKINS, RETIRADAS, ESCONDIDAS, poolCofre } = await import('../tienda.js');
   for (const id of ['capitan', 'chapa', 'claude']) {
     assert.ok(!SKINS.some((x) => x.id === id), id + ' no está en venta');
     assert.ok(RETIRADAS.some((x) => x.id === id));
   }
-  assert.equal(SKINS.find((x) => x.id === 'brunorot').rareza, 'mitica');
+  assert.ok(!SKINS.some((x) => x.id === 'brunorot'), 'Bruno Roth no se vende mientras está escondido');
+  assert.equal(ESCONDIDAS.find((x) => x.id === 'brunorot').rareza, 'mitica');
   assert.equal(SKINS.find((x) => x.id === 'mati').rareza, 'legendaria');
   assert.equal(poolCofre(20800).length, 12);
 });
