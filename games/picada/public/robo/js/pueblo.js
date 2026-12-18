@@ -252,7 +252,9 @@ export class EscenaPueblo extends Escena {
     // casas del pueblo: cuerpo, techo a dos aguas con nieve, ventanas prendidas y chimenea
     const paredes = ['#c9473f', '#2f6b4f', '#d9a441', '#6b4a8c', '#3b6ea8', '#e8dcc4'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
     const vidrio = new THREE.MeshBasicMaterial({ color: '#ffd36e' });
-    const geoTecho = new THREE.CylinderGeometry(0.01, 1, 1, 3, 1).rotateZ(Math.PI / 2).rotateY(Math.PI / 2);
+    // techo a dos aguas: un prisma triangular de 1×1×1 (base abajo, cumbrera arriba, a lo largo de z)
+    const triangulo = new THREE.Shape([new THREE.Vector2(-0.5, 0), new THREE.Vector2(0.5, 0), new THREE.Vector2(0, 1)]);
+    const geoTecho = new THREE.ExtrudeGeometry(triangulo, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5);
     const casa = (x, z, rumbo, k) => {
       const g = new THREE.Group();
       const an = 7 + azar() * 4, fo = 6 + azar() * 3, al = 4 + azar() * 2.5;
@@ -260,11 +262,8 @@ export class EscenaPueblo extends Escena {
       c.scale.set(an, al, fo);
       c.position.y = al / 2;
       const t = new THREE.Mesh(geoTecho, techo);
-      t.scale.set(an * 0.58, fo * 0.78, an * 1.1);
-      t.rotation.y = 0;
-      t.position.y = al + fo * 0.36;
-      t.scale.set(fo * 0.62, 3.2, an * 1.12);
-      t.rotation.y = Math.PI / 2;
+      t.scale.set(an * 1.14, 2.4 + an * 0.18, fo * 1.12);
+      t.position.y = al;
       for (const vx of [-an / 4, an / 4]) {
         const v = new THREE.Mesh(geoCaja, vidrio);
         v.scale.set(1.1, 1.2, 0.1);

@@ -14,6 +14,7 @@ import { EscenaPueblo, crearSaco } from './pueblo.js';
 import { crearRecorrido, crearLadron, moverLadron, moverRegalo, dondeRegalo, tocaRegalo, tocaLadron, ATAJO, REGALOS_MIN } from './ruta.js';
 import { sonido } from './sonido.js';
 import { ponerAdornos } from './adornos.js';
+import { atarRenos } from './renos.js';
 
 // este modo es navideño siempre (los pinos, las luces y los modelos navideños dependen de esta marca)
 document.documentElement.dataset.temporada = 'navidad';
@@ -73,6 +74,8 @@ addEventListener('resize', () => escena.redimensionar());
 escena.kart('ferchus', { color: '#c0392b', look: LOOK_FERCHUS, nombre: 'Ferchus Papá Noel', esYo: true, vehiculo: 'caramelo' });
 escena.kart('elidi', { color: '#1f6b45', look: LOOK_ELIDI, nombre: 'Elidiprimio', vehiculo: 'kart' });
 const kF = escena.karts.get('ferchus'), kE = escena.karts.get('elidi');
+// los seis renos de Papá Noel, atados adelante del vehículo de Ferchus
+const renos = atarRenos(THREE, escena, 'ferchus', { frente: 1.5 });
 // los actores que se bajan del kart (el robo y el salto final)
 const actor = (look, nombre) => {
   const p = crearPersona(THREE, look, { nombre, sombras: false, tamCartel: 0.55, tamGlobo: 0.55 });
@@ -488,6 +491,7 @@ function bucle(ahora) {
     escena.mirar(lugar(k.s + 14, -9).setY(5), lugar(k.s, 6).setY(1.5));
   }
   adornos.animar?.(dt, est);
+  renos?.animar(est?.k?.v || 0, dt);
   escena.render(dt);
   if (subHasta && performance.now() > subHasta) { $('[data-sub]').classList.add('hidden'); subHasta = 0; }
   requestAnimationFrame(bucle);
