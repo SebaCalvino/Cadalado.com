@@ -1,4 +1,4 @@
-import { navidadActiva } from '/comun/estilos-npc.js';
+import { navidadActiva, NPC_NAVIDAD } from '/comun/estilos-npc.js';
 // Stanca Dash: cómo se ve todo. Estilo propio de cadalado: neón sobre fondos de color, bloques con borde brillante,
 // las caras del club adentro de cada vehículo. Dibuja en un canvas 2D a partir del estado del motor.
 import { B, TAM, TECHO } from './motor.js';
@@ -10,11 +10,12 @@ export const ALTO_VISTA = 460; // unidades del mundo que entran de alto en la pa
 const atlas = new Image();
 atlas.src = './caras.webp';
 const atlasBase = new Promise((r) => { atlas.onload = r; atlas.onerror = r; });
-const ferchusNavidad = navidadActiva() ? new Image() : null;
-if (ferchusNavidad) ferchusNavidad.src = '/comun/navidad/ferchus-cara.webp';
-export const atlasListo = ferchusNavidad
-  ? Promise.all([atlasBase, ferchusNavidad.decode().catch(() => {})])
-  : atlasBase;
+const carasNavidad = new Map();
+export const atlasListo = Promise.all([atlasBase, ...(navidadActiva() ? NPC_NAVIDAD : []).map(async id => {
+  const imagen = new Image();
+  imagen.src = `/comun/navidad/${id}-cara.webp`;
+  try { await imagen.decode(); carasNavidad.set(id, imagen); } catch { /* usar el atlas base */ }
+})]);
 
 export const COLORES = ['#39e4d4', '#c5f04a', '#ffd13d', '#ff8a00', '#ff3d3d', '#ff3dc8', '#9b5bff', '#3d7bff',
   '#00c2ff', '#00d17a', '#ffffff', '#9aa0b4', '#4a4f63', '#1b1d29', '#ff9db8', '#b0ff9d'];
@@ -51,8 +52,8 @@ export function camara(W, H) {
 
 // --------------------------------------------------------------- piezas sueltas
 export function cara(ctx, id, x, y, lado) {
-  if (id === 'ferchus' && ferchusNavidad?.naturalWidth) {
-    ctx.drawImage(ferchusNavidad, x, y, lado, lado);
+  if (carasNavidad.has(id)) {
+    ctx.drawImage(carasNavidad.get(id), x, y, lado, lado);
     return;
   }
   const i = Math.max(0, faces.indexOf(id));

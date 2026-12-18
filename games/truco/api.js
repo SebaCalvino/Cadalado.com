@@ -5,6 +5,7 @@
 //   GET  /rooms/:code/me        si seguís sentado en esa partida
 //   GET  /rooms/:code/poll      novedades de la mesa (public/js/polling-socket.js)
 //   POST /rooms/:code/poll      mandar un mensaje de la sala y recibir novedades
+import { estiloPara, tieneEstilos } from '../../shared/public/estilos-npc.js';
 import { json, readJson, serverError, subruta } from '../../shared/http.js';
 import { usuarioActual } from '../../shared/cuenta.js';
 import { mias, puedeUsar } from '../../shared/tienda.js';
@@ -19,7 +20,7 @@ async function perfil(request, pid, skin = null, estiloInvitado = '') {
   const id = u ? `u:${u.id}` : `g:${pid}`;
   const elo = await eloDe(id);
   const skinOk = skin && typeof skin === 'string' && /^[a-z0-9_-]{1,40}$/.test(skin) && (await puedeUsar(pid, u, skin).catch(() => false));
-  const estilo = u ? (u.look?.npc === 'ferchus' ? u.look.estiloNpc : '') : estiloInvitado;
+  const estilo = u ? estiloPara(skin, u.look) : estiloInvitado;
   const foto = u?.perfil?.foto ? `/api/club/perfil/imagen?usuario=${encodeURIComponent(u.usuario)}&tipo=foto&v=${u.perfil.foto}` : null;
   return {
     id,
@@ -27,7 +28,7 @@ async function perfil(request, pid, skin = null, estiloInvitado = '') {
     avatar: foto,
     equipped: {},
     skin: skinOk ? skin : null,
-    ...(skinOk && skin === 'ferchus' && ['original', 'navidad'].includes(estilo) && { estiloNpc: estilo }),
+    ...(skinOk && tieneEstilos(skin) && ['original', 'navidad'].includes(estilo) && { estiloNpc: estilo }),
     cuenta: !!u,
     ...elo,
   };

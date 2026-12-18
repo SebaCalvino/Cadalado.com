@@ -7,7 +7,7 @@ import { avatarSvg } from '/comun/avatar.js';
 import { NPCS, POR_ID, SECRETOS } from '/comun/npcs.js';
 import { GESTOS, POR_GESTO } from '/comun/gestos.js';
 import { LOOK_BASE, limpiarLook, lookParaDibujo } from '/comun/look.js';
-import { ESTILOS_FERCHUS, modeloVisual } from '/comun/estilos-npc.js';
+import { ESTILOS_NAVIDAD, tieneEstilos, modeloVisual } from '/comun/estilos-npc.js';
 import { iniciarPagina, api, yo, esc, toast } from './comun.js';
 import { pid } from '/comun/sala.js';
 import { PISTAS_ACTIVAS, susurro } from '/comun/susurro.js';
@@ -59,7 +59,7 @@ let giro = 0.35, giroObj = 0.35, anim = 'quieto', prueba = null; // prueba: gest
 let centro = new THREE.Vector3(0, 1, 0), dist = 6;
 async function armar() {
   const n = ++cargando;
-  const p = crearPersona(THREE, { ...lookParaDibujo(previa ? { ...look, npc: previa } : look), travesuras: {} }, { sombras: false });
+  const p = crearPersona(THREE, { ...lookParaDibujo(previa ? { ...look, npc: previa, estiloNpc: undefined } : look), travesuras: {} }, { sombras: false });
   await p.listo;
   if (n !== cargando) { p.dispose?.(); return; }
   if (persona) { escena.remove(persona.grupo); persona.dispose?.(); }
@@ -191,8 +191,8 @@ function pintar() {
     p.innerHTML = `<h1 class="cs-titulo">Casillero</h1>
       <h2>Personaje</h2>
       <button class="cs-slot cs-skin" style="--r:${i.color}" data-abrir="skins">${fotoSkin(look.npc)}<span class="cs-mas">+</span><b>${esc(i.nombre)}</b></button>
-      ${look.npc === 'ferchus' && tuya('ferchus') ? `<label class="cs-estilo">Estilo de Ferchus
-        <select data-estilo-npc>${ESTILOS_FERCHUS.map(([id, nombre]) => `<option value="${id}" ${id === (look.estiloNpc || '') ? 'selected' : ''}>${nombre}</option>`).join('')}</select>
+      ${tieneEstilos(look.npc) && tuya(look.npc) ? `<label class="cs-estilo">Estilo de ${esc(i.nombre)}
+        <select data-estilo-npc>${ESTILOS_NAVIDAD.map(([id, nombre]) => `<option value="${id}" ${id === (look.estiloNpc || '') ? 'selected' : ''}>${nombre}</option>`).join('')}</select>
       </label>` : ''}
       <h2>Gestos <small>la rueda de la B · 1 a 8</small></h2>
       <div class="cs-gestos">${look.gestos.map((id, k) => `<button class="cs-slot cs-gesto-img" data-lugar="${k}" title="${esc(POR_GESTO[id]?.nombre || '')}"><img data-mini="${id}" alt=""><i>${k + 1}</i><b>${esc(POR_GESTO[id]?.nombre || '')}</b></button>`).join('')}</div>
@@ -212,7 +212,7 @@ function guardar() {
 }
 
 document.addEventListener('change', (e) => {
-  if (!e.target.matches('[data-estilo-npc]') || look.npc !== 'ferchus' || !tuya('ferchus')) return;
+  if (!e.target.matches('[data-estilo-npc]') || !tieneEstilos(look.npc) || !tuya(look.npc)) return;
   look = { ...look, estiloNpc: e.target.value };
   guardar();
   armar();
@@ -243,7 +243,7 @@ document.addEventListener('click', (e) => {
   if (s) {
     if (previa) { previa = null; if (look.npc === s.dataset.skin) { armar(); return pintar(); } }
     if (look.npc === s.dataset.skin) return;
-    look = { ...look, npc: s.dataset.skin }; guardar(); armar(); pintar();
+    look = { ...look, npc: s.dataset.skin, estiloNpc: undefined }; guardar(); armar(); pintar();
     toast(`Ahora jugás como ${infoSkin(look.npc).nombre}`);
     return;
   }

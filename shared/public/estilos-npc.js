@@ -1,14 +1,20 @@
-export const ESTILOS_FERCHUS = [
+export const NPC_NAVIDAD = ['ferchus', 'elidiprimio'];
+export const tieneEstilos = id => NPC_NAVIDAD.includes(id);
+
+export const ESTILOS_NAVIDAD = [
   ['', 'Según la temporada'],
   ['original', 'Original'],
   ['navidad', 'Navideño'],
 ];
 
+// En los juegos con selector propio, el estilo solo acompaña a la skin equipada.
+export const estiloPara = (npc, look) => tieneEstilos(npc) && look?.npc === npc ? look.estiloNpc : undefined;
+
 export const navidadActiva = () => globalThis.document?.documentElement.dataset.temporada === 'navidad';
 
 export function modeloVisual(modelo, estiloNpc) {
-  if (modelo === 'ferchus' && (estiloNpc === 'navidad' || (!estiloNpc && navidadActiva()))) {
-    return 'ferchus-navidad';
+  if (tieneEstilos(modelo) && (estiloNpc === 'navidad' || (!estiloNpc && navidadActiva()))) {
+    return `${modelo}-navidad`;
   }
   return modelo;
 }

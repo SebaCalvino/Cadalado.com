@@ -368,7 +368,7 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
     if (look.retarget && muestra) {
       m.updateMatrixWorld(true);
       todas = bibliotecaPasada(lib, new Map(), crearRetarget(THREE, look.modelo, m, muestra.scene));
-    } else if (look.modelo === 'ferchus-navidad') {
+    } else if (look.modelo.endsWith('-navidad')) {
       let cache = retargets.get(look.modelo);
       if (!cache) { cache = new Map(); retargets.set(look.modelo, cache); }
       todas = bibliotecaPasada(lib, new Map(), (clip) => {

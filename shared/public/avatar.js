@@ -38,7 +38,7 @@ const oscurecer = (hex, k = 0.75) => {
 
 // SVG cuadrado (viewBox 100x100): fondo redondo de color, hombros con la remera y la cabeza.
 // Personajes del elenco con modelo 3D: su foto ya sacada (más rápida y segura que dibujarla en vivo)
-export const FOTOS = new Set(['bigjeff', 'charliekirk', 'claude', 'capitan', 'chapa', 'pedro', 'guardian', 'esteban', 'angeles', 'angie', 'batata', 'dobro', 'dorin', 'elidiprimio', 'faur', 'ferchus', 'ferchus-navidad', 'franba', 'glinsky', 'julo', 'maica', 'marti', 'mati', 'olcho', 'paloma', 'cyborg', 'netanyahu', 'trump', 'milei', 'alfred', 'brunorot', 'sandra', 'suti', 'teo', 'trosman', 'vicky', 'volcho']);
+export const FOTOS = new Set(['bigjeff', 'charliekirk', 'claude', 'capitan', 'chapa', 'pedro', 'guardian', 'esteban', 'angeles', 'angie', 'batata', 'dobro', 'dorin', 'elidiprimio', 'elidiprimio-navidad', 'faur', 'ferchus', 'ferchus-navidad', 'franba', 'glinsky', 'julo', 'maica', 'marti', 'mati', 'olcho', 'paloma', 'cyborg', 'netanyahu', 'trump', 'milei', 'alfred', 'brunorot', 'sandra', 'suti', 'teo', 'trosman', 'vicky', 'volcho']);
 export function avatarSvg(look = {}, { fondo = null, titulo = '' } = {}) {
   const fotoId = modeloVisual(look?.modelo || look?.foto, look?.estiloNpc);
   if (fotoId && FOTOS.has(fotoId)) {

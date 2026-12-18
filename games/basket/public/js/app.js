@@ -1,6 +1,6 @@
 // El basket del club: básquet 5 contra 5 en 3D con los personajes del club, como un 2K. Rojo contra azul.
 // Contra bots en tu compu u online (el anfitrión simula el partido y lo manda por WebRTC; cada uno manda sus teclas).
-import { modeloVisual } from '/comun/estilos-npc.js';
+import { estiloPara, modeloVisual } from '/comun/estilos-npc.js';
 import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNombre, miSkin, lookGuardado } from '/comun/sala.js';
 import { NPCS, POR_ID } from '/comun/npcs.js';
 import { Red } from '/comun/red.js';
@@ -199,7 +199,7 @@ function armado() {
     app.querySelector('[data-jugar]')?.addEventListener('click', () => {
       const usados = new Set([yo]);
       const otro = () => { const l = ROSTER.filter((x) => !usados.has(x)); const id = azarDe(l.length ? l : ROSTER); usados.add(id); return id; };
-      const jugadores = [{ id: 'yo', eq: 0, npc: yo, estiloNpc: (cuenta?.look || lookGuardado())?.estiloNpc }];
+      const jugadores = [{ id: 'yo', eq: 0, npc: yo, estiloNpc: estiloPara(yo, cuenta?.look || lookGuardado()) }];
       for (let i = 0; i < 4; i++) jugadores.push({ id: 'b0' + i, eq: 0, npc: otro() });
       for (let i = 0; i < 5; i++) jugadores.push({ id: 'b1' + i, eq: 1, npc: otro() });
       limpiar.forEach((f) => f()); limpiar = [];
@@ -508,7 +508,7 @@ function abrirSala(code) {
     const lista = [], humanos = [];
     for (const [eq, nom] of [[0, 'rojo'], [1, 'azul']]) {
       const gente = est.participantes.filter((p) => est.equipos[p] === nom);
-      for (const p of gente) { lista.push({ id: p, eq, npc: est.personaje[p] || ROSTER[0], estiloNpc: est.jugadores.find((j) => j.id === p)?.look?.estiloNpc }); humanos.push({ hid: p, eq, id: p, cambia: gente.length === 1 }); }
+      for (const p of gente) { lista.push({ id: p, eq, npc: est.personaje[p] || ROSTER[0], estiloNpc: estiloPara(est.personaje[p] || ROSTER[0], est.jugadores.find((j) => j.id === p)?.look) }); humanos.push({ hid: p, eq, id: p, cambia: gente.length === 1 }); }
       (est.bots[nom] || []).forEach((npc, i) => lista.push({ id: `b${eq}${i}`, eq, npc }));
     }
     return { lista, humanos };

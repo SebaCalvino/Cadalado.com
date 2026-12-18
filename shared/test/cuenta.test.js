@@ -108,19 +108,21 @@ test('personaje: se limpia lo que llega y se guarda en la cuenta', async () => {
   assert.equal(aplicarVestimenta(l, 'fotografo').camara, true);
 });
 
-test('casillero: el estilo navideño guarda Ferchus como la misma skin', async () => {
+test('casillero: el estilo navideño conserva la skin base de Ferchus y Elidiprimio', async () => {
   const { limpiarLook, lookParaDibujo } = await import('../public/look.js');
   const { modeloVisual } = await import('../public/estilos-npc.js');
   const api = cliente('12.1.0.12');
   await api('POST', '/registro', { usuario: 'estilo' + rnd(), nombre: 'Estilo', clave: 'secreta1' });
-  const r = await api('POST', '/look', { look: { npc: 'ferchus', estiloNpc: 'navidad' } });
-  assert.equal(r.status, 200);
-  const { usuario } = (await api('GET', '/yo')).data;
-  assert.equal(usuario.look.npc, 'ferchus');
-  assert.equal(usuario.look.estiloNpc, 'navidad');
-  const dibujo = lookParaDibujo(usuario.look);
-  assert.equal(modeloVisual(dibujo.modelo, dibujo.estiloNpc), 'ferchus-navidad');
-  assert.equal(modeloVisual(dibujo.modelo, 'original'), 'ferchus');
+  for (const npc of ['ferchus', 'elidiprimio']) {
+    const r = await api('POST', '/look', { look: { npc, estiloNpc: 'navidad' } });
+    assert.equal(r.status, 200);
+    const { usuario } = (await api('GET', '/yo')).data;
+    assert.equal(usuario.look.npc, npc);
+    assert.equal(usuario.look.estiloNpc, 'navidad');
+    const dibujo = lookParaDibujo(usuario.look);
+    assert.equal(modeloVisual(dibujo.modelo, dibujo.estiloNpc), `${npc}-navidad`);
+    assert.equal(modeloVisual(dibujo.modelo, 'original'), npc);
+  }
   assert.equal(limpiarLook({ npc: 'vicky', estiloNpc: 'navidad' }).estiloNpc, undefined);
   assert.equal(limpiarLook({ npc: 'ferchus', estiloNpc: 'otro' }).estiloNpc, undefined);
 });

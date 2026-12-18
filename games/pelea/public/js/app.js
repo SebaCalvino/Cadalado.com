@@ -2,7 +2,7 @@
 // Modos: contra bots (1v1 o 2v2 con un bot de compañero), 2 jugadores en la misma compu y salas online
 // (1v1 o 2v2; los bots completan los lugares vacíos). En cada ronda a cada luchador le toca un elemento
 // y un arma al azar. Online: el anfitrión simula la pelea y la manda por WebRTC; cada uno manda sus teclas.
-import { modeloVisual } from '/comun/estilos-npc.js';
+import { estiloPara, modeloVisual } from '/comun/estilos-npc.js';
 import { estiloBanner, avatarJugador } from '/comun/banners.js';
 import { Sala, marco, api, pid, esc, toast, recordar, nombreGuardado, guardarNombre, miSkin, lookGuardado } from '/comun/sala.js';
 import { NPCS, POR_ID } from '/comun/npcs.js';
@@ -228,7 +228,7 @@ function seleccion({ dos }) {
     const usados = new Set([p1, p2]);
     const otro = () => { const libres = ROSTER.filter((x) => !usados.has(x)); const id = azarDe(libres.length ? libres : ROSTER); usados.add(id); return id; };
     const yo = nombreGuardado() || cuenta?.nombre || 'Vos';
-    const luch = [{ id: 'p1', eq: 0, npc: p1, estiloNpc: (cuenta?.look || lookGuardado())?.estiloNpc, nombre: dos ? nombreNpc(p1) : nombreNpc(p1), humano: 'p1' }];
+    const luch = [{ id: 'p1', eq: 0, npc: p1, estiloNpc: estiloPara(p1, cuenta?.look || lookGuardado()), nombre: dos ? nombreNpc(p1) : nombreNpc(p1), humano: 'p1' }];
     if (conf.modo === '2v2') luch.push({ id: 'b0', eq: 0, npc: otro(), bot: true });
     luch.push(dos ? { id: 'p2', eq: 1, npc: p2, nombre: nombreNpc(p2), humano: 'p2' } : { id: 'b1', eq: 1, npc: otro(), bot: true });
     if (conf.modo === '2v2') luch.push({ id: 'b2', eq: 1, npc: otro(), bot: true });
@@ -480,7 +480,7 @@ function abrirSala(code) {
   // los luchadores de esta pelea: personas (en su equipo, con el personaje que eligieron) y bots
   function armarLuchadores() {
     return [
-      ...est.participantes.map((id) => ({ id, eq: est.equipos[id] === 'b' ? 1 : 0, npc: est.luchador[id] || ROSTER[0], nombre: nombreNpc(est.luchador[id]), jugador: nombreDe(id), estiloNpc: est.jugadores.find((j) => j.id === id)?.look?.estiloNpc })),
+      ...est.participantes.map((id) => ({ id, eq: est.equipos[id] === 'b' ? 1 : 0, npc: est.luchador[id] || ROSTER[0], nombre: nombreNpc(est.luchador[id]), jugador: nombreDe(id), estiloNpc: estiloPara(est.luchador[id] || ROSTER[0], est.jugadores.find((j) => j.id === id)?.look) })),
       ...est.botNpc.map((npc, i) => ({ id: 'bot' + i, eq: est.botEq[i], npc, nombre: nombreNpc(npc), bot: true, jugador: 'bot' })),
     ];
   }

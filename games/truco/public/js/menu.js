@@ -1,6 +1,6 @@
 // Menú del truco en cadalado: partida rápida, contra bots, mesa con amigos, código, mesas públicas y la skin
 // con la que te sentás (una de las tuyas de cadalado). La cuenta es la de cadalado (sin cuenta, como invitado).
-import { modeloVisual } from '/comun/estilos-npc.js';
+import { estiloPara, modeloVisual } from '/comun/estilos-npc.js';
 import { ROUTES, CODE_RE, MODES, ELO_START, ELO, modeLabel } from './config.js';
 import { $, esc, store, KEYS, api, avatarHtml } from './dom.js';
 import { esSkin, nombreDe } from './skins.js';
@@ -30,7 +30,7 @@ export function mySkin() {
   return s && me?.skins?.includes(s) && esSkin(s) ? s : null;
 }
 
-export const miEstilo = () => mySkin() === 'ferchus' ? lookGuardado()?.estiloNpc : undefined;
+export const miEstilo = () => estiloPara(mySkin(), lookGuardado());
 
 export async function loadMe() {
   try {

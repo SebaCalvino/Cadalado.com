@@ -1,6 +1,7 @@
 // La Carrera de Elidiprimio: lo que rodea a cada pista. El colegio es liviano (notebooks); el estadio es más pesado.
 // Cada función recibe { THREE, mundo, pista, u } donde `u` son las herramientas de la escena:
 // lienzo (textura dibujada), izq (punto al costado de la pista), cinta, lejos, azar y calidad.
+import { modeloVisual } from '/comun/estilos-npc.js';
 import { BANQUINA } from './pista.js';
 import { PISTAS_ACTIVAS } from '/comun/susurro.js';
 
@@ -431,6 +432,6 @@ function cartelElidi(THREE, u, frase, fondo = LIMA) {
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const img = new Image();
   img.onload = () => { g.drawImage(img, 6, 10, 500, 500); tex.needsUpdate = true; };
-  img.src = '/img/personajes/elidiprimio.webp';
+  img.src = `/img/personajes/${modeloVisual('elidiprimio')}.webp`;
   return tex;
 }

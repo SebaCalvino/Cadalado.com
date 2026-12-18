@@ -5,7 +5,7 @@
 //   · Lobbys: las abiertas y la configuración de la próxima partida.
 // También el menú que aparece al tocar a una persona (ver perfil, chatear, agregar, invitar, expulsar).
 // Habla con /api/club/grupo, /api/club/grupos, /api/club/amigos y /api/club/sugeridos.
-import { ESTILOS_FERCHUS, modeloVisual } from '/comun/estilos-npc.js';
+import { ESTILOS_NAVIDAD, tieneEstilos, modeloVisual } from '/comun/estilos-npc.js';
 import { api, esc, toast } from './comun.js';
 import { fotoDe, nombreCon } from '/comun/foto.js';
 import { conMenciones, instalarMenciones } from '/comun/menciones.js';
@@ -787,8 +787,8 @@ export function montarGrupo(opciones = {}) {
         <div class="sc-cas-info"><span>${esc(i.rareza)}${casPrevia ? ' · <em class="sc-bloq">Bloqueada</em>' : ''}</span><b>${esc(i.nombre)}</b>${i.frase ? `<p>“${esc(i.frase)}”</p>` : ''}${casPrevia
           ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${deEvento(casPrevia) ? `<span class="sc-vacio" style="margin:0;font-size:13px">${esc(cas.tienda.skins.find((x) => x.id === casPrevia)?.mision || 'Se gana con las misiones del evento.')}</span>` : '<a class="sc-btn lima" href="/tienda" style="text-decoration:none">Conseguila en la tienda</a>'}<button class="sc-btn" data-cas-dejar>Volver a la mía</button></div>`
           : '<a class="sc-btn" href="/personaje" style="align-self:flex-start;text-decoration:none;margin-top:6px">Casillero completo en 3D</a>'}</div></div>
-      ${!casPrevia && L.npc === 'ferchus' && casTuya('ferchus') ? `<label class="sc-h">Estilo de Ferchus
-        <select class="sc-select" data-cas-estilo>${ESTILOS_FERCHUS.map(([id, nombre]) => `<option value="${id}" ${id === (L.estiloNpc || '') ? 'selected' : ''}>${nombre}</option>`).join('')}</select>
+      ${!casPrevia && tieneEstilos(L.npc) && casTuya(L.npc) ? `<label class="sc-h">Estilo de ${esc(i.nombre)}
+        <select class="sc-select" data-cas-estilo>${ESTILOS_NAVIDAD.map(([id, nombre]) => `<option value="${id}" ${id === (L.estiloNpc || '') ? 'selected' : ''}>${nombre}</option>`).join('')}</select>
       </label>` : ''}
       <div class="sc-h">Personaje <span>${ids.length} tuyos</span></div>
       <div class="sc-skins">
@@ -805,6 +805,7 @@ export function montarGrupo(opciones = {}) {
   function cambiarLook(cambio) {
     if (cambio.npc !== undefined && !casTuya(cambio.npc)) return toast('Esa skin no es tuya todavía.', true);
     const antes = cas.look.npc;
+    if (cambio.npc && cambio.npc !== antes) cambio.estiloNpc = undefined;
     cas.look = cas.m.limpiarLook({ ...cas.look, ...cambio });
     try { localStorage.setItem('cadalado.look', JSON.stringify(cas.look)); } catch {}
     if (usuario) usuario.look = cas.look;

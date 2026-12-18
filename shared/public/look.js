@@ -3,6 +3,7 @@
 
 const COLOR = /^#[0-9a-fA-F]{6}$/;
 
+import { tieneEstilos } from './estilos-npc.js';
 import { POR_ID } from './npcs.js';
 import { limpiarRueda } from './gestos.js';
 
@@ -66,7 +67,7 @@ export function limpiarLook(x) {
   const l = x && typeof x === 'object' ? x : {};
   const ropa = l.ropa && typeof l.ropa === 'object' ? l.ropa : {};
   const npc = typeof l.npc === 'string' && POR_ID[l.npc] ? l.npc : '';
-  const estiloNpc = npc === 'ferchus' && ['original', 'navidad'].includes(l.estiloNpc) ? l.estiloNpc : '';
+  const estiloNpc = tieneEstilos(npc) && ['original', 'navidad'].includes(l.estiloNpc) ? l.estiloNpc : '';
   return {
     piel: color(l.piel, LOOK_BASE.piel),
     ojos: color(l.ojos, LOOK_BASE.ojos),
