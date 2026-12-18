@@ -28,14 +28,23 @@ const nombreDe = (r, id) => {
   return r.jugadores[pid]?.nombre || '—';
 };
 
-function baja(r, id, por, ctx) {
+function simuladorBots(r, online) {
+  if (r.participantes.includes(r.host) && online.has(r.host)) return r.host;
+  return r.participantes.filter((pid) => online.has(pid)).sort()[0];
+}
+
+function baja(r, id, por, ctx, terminarAhora = true) {
   if (!r.vivos.includes(id)) return;
   r.vivos = r.vivos.filter((x) => x !== id);
   r.bajas.push({ id, nombre: nombreDe(r, id), por, porNombre: nombreDe(r, por), puesto: r.vivos.length + 1, t: ctx.now - r.inicio });
-  if (por && por !== 'zona' && por !== id) r.kills[por] = (r.kills[por] || 0) + 1;
+  if (por && por !== 'zona' && por !== 'afuera' && por !== id) r.kills[por] = (r.kills[por] || 0) + 1;
   const texto = por === 'zona' ? `${nombreDe(r, id)} se quedó en la zona` : por === 'afuera' ? `${nombreDe(r, id)} se desconectó` : `${nombreDe(r, por)} eliminó a ${nombreDe(r, id)}`;
   ctx.sistema(`${texto} · quedan ${r.vivos.length}`);
   // si ya no queda ninguna persona viva, no tiene sentido seguir (los bots solos no terminan nunca)
+  if (terminarAhora) terminarSiCorresponde(r, ctx);
+}
+
+function terminarSiCorresponde(r, ctx) {
   if (r.vivos.length <= 1 || !r.vivos.some((x) => !String(x).startsWith('bot'))) terminar(r, ctx);
 }
 
@@ -127,7 +136,7 @@ export const royale = crearJuego({
         r.tomados = [];
         r.sueltos = [];
         r.propietarios = Object.fromEntries(r.vivos.map(id => ['inicio-' + id, id]));
-        r.abiertos = []; r.aperturas = {}; r.fuentes = {}; r.construcciones = []; r.golpes = {};
+        r.abiertos = []; r.aperturas = {}; r.fuentes = {}; r.construcciones = []; r.golpes = {}; r.tiros = {};
         r.materiales = Object.fromEntries(r.vivos.map(id => [id, {madera: 0, piedra: 0, metal: 0}]));
         r.municion = Object.fromEntries(r.vivos.map(id => [id, {livianas: 48, medianas: 0, pesadas: 0, cartuchos: 0, cohetes: 0}]));
         r.bajas = [];
@@ -144,13 +153,14 @@ export const royale = crearJuego({
         // botín: el primero que lo pide se lo queda
         const id = typeof msg.id === 'string' && msg.id.startsWith('drop-') ? msg.id : Number(msg.id);
         const original = Number.isInteger(id) ? generarMapa(r.semilla).botin[id] : r.sueltos?.find(b => b.id === id);
-        const dueno = msg.bot && ctx.esHost && r.vivos.includes(msg.bot) ? msg.bot : yo;
+        const dueno = typeof msg.bot === 'string' && /^bot\d+$/.test(msg.bot) && simuladorBots(r, ctx.online) === pid && r.vivos.includes(msg.bot) ? msg.bot : yo;
         if (r.propietarios?.[id] === dueno) return {}; // el mismo pedido repetido (reintento): ya es suyo
         if (r.fase !== 'partida' || !r.vivos.includes(dueno) || !original || original.tipo === 'cofre' || (original.cofre !== undefined && !r.abiertos.includes(original.cofre)) || r.tomados.includes(id)) return {error:'Ese objeto ya no está disponible'};
         if (MATERIALES[original.tipo]) {
           r.materiales[dueno] ??= {madera:0,piedra:0,metal:0};
           r.materiales[dueno][original.tipo] = Math.min(500, r.materiales[dueno][original.tipo] + 30);
           r.tomados.push(id);
+          (r.propietarios ??= {})[id] = dueno;
           return {};
         }
         if (CAJAS[original.tipo]) {
@@ -158,6 +168,7 @@ export const royale = crearJuego({
           r.municion[dueno] ??= {};
           r.municion[dueno][caja.municion] = Math.min(999, (r.municion[dueno][caja.municion] || 0) + caja.cantidad);
           r.tomados.push(id);
+          (r.propietarios ??= {})[id] = dueno;
           return {};
         }
         const cambio = msg.cambio;
@@ -205,7 +216,7 @@ export const royale = crearJuego({
       }
       case 'picar': {
         const id = String(msg.id || '');
-        const dueno = msg.bot && ctx.esHost && r.vivos.includes(msg.bot) ? msg.bot : yo;
+        const dueno = typeof msg.bot === 'string' && /^bot\d+$/.test(msg.bot) && simuladorBots(r, ctx.online) === pid && r.vivos.includes(msg.bot) ? msg.bot : yo;
         const mapa = generarMapa(r.semilla);
         const obstaculo = mapa.obstaculos.find(o => o.id === id);
         const baldosa = /^m\d+$/.test(id) ? Number(id.slice(1)) : -1;
@@ -225,7 +236,7 @@ export const royale = crearJuego({
       }
       case 'construir': {
         const p = msg.pieza;
-        const dueno = msg.bot && ctx.esHost && r.vivos.includes(msg.bot) ? msg.bot : yo;
+        const dueno = typeof msg.bot === 'string' && /^bot\d+$/.test(msg.bot) && simuladorBots(r, ctx.online) === pid && r.vivos.includes(msg.bot) ? msg.bot : yo;
         if (r.fase !== 'partida' || !r.vivos.includes(dueno) || !p || typeof p.id !== 'string' || !p.id.startsWith('pieza-' + dueno + '-') || p.id.length > 75 || r.construcciones.length >= 400 || r.construcciones.some(x => x.id === p.id)) return {error:'No podés construir ahí'};
         const materiales = r.materiales[dueno] || {};
         if (!validarPieza(generarMapa(r.semilla), r.construcciones, p, materiales)) return {error:'No podés construir ahí'};
@@ -266,8 +277,8 @@ export const royale = crearJuego({
         if (r.fase !== 'partida') return {};
         const victima = String(msg.victima || '');
         const por = String(msg.por || '').slice(0, 24);
-        // una persona avisa su propia muerte; las de los bots las avisa quien los simula
-        if (victima === yo || (victima.startsWith('bot') && r.participantes.includes(pid))) baja(r, victima, por, ctx);
+        // una persona avisa su propia muerte; las de los bots las avisa el simulador designado por la sala
+        if (victima === yo || (victima.startsWith('bot') && simuladorBots(r, ctx.online) === pid)) baja(r, victima, por, ctx);
         return {};
       }
       case 'botdice': {
@@ -314,7 +325,9 @@ export const royale = crearJuego({
     } else if (r.fase === 'partida') {
       r.chequeo = ctx.now;
       // los que se fueron quedan afuera
-      for (const p of r.participantes) if (!ctx.online.has(p) && r.vivos.includes(idPublico(p))) baja(r, idPublico(p), 'afuera', ctx);
+      const ausentes = r.participantes.filter((p) => !ctx.online.has(p) && r.vivos.includes(idPublico(p)));
+      for (const p of ausentes) baja(r, idPublico(p), 'afuera', ctx, false);
+      if (ausentes.length) terminarSiCorresponde(r, ctx);
       // red de seguridad: con la tormenta cerrada del todo (20 de daño por segundo) nadie aguanta 25 s;
       // si algún bot figura vivo es porque nadie lo estaba simulando: queda afuera
       if (r.fase === 'partida' && ctx.now >= r.inicio + (DURACION_MAX - 60 + 25) * 1000)
@@ -325,8 +338,9 @@ export const royale = crearJuego({
       r.botNpc = elegirNpcs(r.bots, r.semillaSala + r.partidas, r.npcElegidos);
     }
   },
-  vista(r) {
+  vista(r, ctx) {
     const id = idPublico;
+    const simulador = simuladorBots(r, ctx.online);
     return {
       fase: r.fase,
       palomas: vistaPalomas(r, `${r.partidas}`),
@@ -340,6 +354,7 @@ export const royale = crearJuego({
       maxBots: MAX_BOTS,
       botNombres: r.botNpc.map((_, i) => nombreBot(r, i)),
       participantes: r.participantes.map(id),
+      simuladorBots: simulador ? id(simulador) : null,
       vivos: r.vivos,
       tomados: r.tomados,
       sueltos: r.sueltos || [],

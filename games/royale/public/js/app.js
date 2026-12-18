@@ -240,9 +240,14 @@ function abrirSala(code) {
     if (libre && dp < 34 && performance.now() > avisoSala) { avisoSala = performance.now() + 2600; aviso('Tocá E para tomar EL CATALIZADOR DE WOPS'); }
     if (libre && dp < 34 && quiereAgarrar && !tomandoCat) {
       tomandoCat = true;
+      const jugador = yo;
       sala.enviar({ t: 'catalizador' }).then((r) => {
+        if (sala.cerrada || jugador !== yo) return;
         tomandoCat = false;
-        if (!r || r.error) { cat.marcarTomada(); return aviso(r?.error || 'No se pudo. Probá de nuevo.', true); }
+        if (!r || r.error) {
+          if (est.catalizador && est.catalizador !== yoId()) cat.marcarTomada();
+          return aviso(r?.error || 'No se pudo. Probá de nuevo.', true);
+        }
         // ¡es tuya!
         cat.estallidoSala(); cat.marcarTomada(); cartelCatalizador(); sonidoCat('agarrar');
         yo.recoger('catalizador', { id: 'catalizador-' + yoId(), rareza: 'legendaria' });
@@ -314,24 +319,15 @@ function abrirSala(code) {
   let espectando = 0;
   let muertePor = null;
   let lentoHasta = 0, finDesde = 0; // cámara lenta y reloj de la victoria
-  const reenvio = {}; // último reenvío de una muerte que el servidor no registró
+  let reenvio = {}; // último reenvío de una muerte que el servidor no registró
   let reportado = false;
+  let ultimoGuardado = -Infinity;
   const guardadoClave = 'cadalado-royale-' + code;
   const yoId = () => est?.yo;
   const nombreDe = (id) => (String(id).startsWith('bot') ? est?.botNombres?.[Number(String(id).slice(3))] : est?.jugadores.find((j) => j.id === id)?.nombre) || '—';
   const lookDe = (id) => (String(id).startsWith('bot') ? { ...POR_ID[est.botNpc[Number(String(id).slice(3))]]?.look } : lookDeJugador(est.jugadores.find((j) => j.id === id), id, colorDe(id)));
-  // quién simula los bots: el que armó la sala si está; si no, el primero conectado
-  // Si el que simula deja de mandar los bots (pestaña en segundo plano, se le cortó), toma la posta el siguiente.
-  let ultimosBots = performance.now();
-  const idAnfitrion = () => {
-    if (!est) return null;
-    const online = est.jugadores.filter((j) => j.online && est.participantes.includes(j.id)).map((j) => j.id).sort();
-    const host = online.includes(est.host) ? est.host : online[0];
-    const hayBots = (est.vivos || []).some((x) => String(x).startsWith('bot'));
-    const trabado = est.fase === 'partida' && hayBots && host !== est.yo && performance.now() - ultimosBots > 6000;
-    if (!trabado) return host;
-    return online.filter((x) => x !== host)[0] || host;
-  };
+  // Todos usan el mismo simulador designado por la sala.
+  const idAnfitrion = () => est?.simuladorBots || null;
   const soyAnfitrion = () => !!est && idAnfitrion() === est.yo;
   const mapa = new MapaGrande($('[data-mapa-grande]'), { alMarcar: (p) => { marca = p; if (p) aviso('Marcaste ' + (lugarEn(p.x, p.y)?.nombre || cuadricula(p.x, p.y))); } });
   $('[data-cerrar-mapa]').onclick = () => mapa.cerrar();
@@ -356,13 +352,19 @@ function abrirSala(code) {
       red.actual ??= new Red({ sala, code, miId: e.yo, alRecibir: recibir, alMensaje: mensaje, ruta: '/api/royale', accionPlanB: 'mensaje' });
       red.actual.sincronizar(e.jugadores.filter((j) => j.online && j.id !== e.yo).map((j) => j.id));
       for (const id of e.tomados) tomados.add(id);
-      if (mundo) for (const b of e.sueltos || []) if (!mundo.botin.some((x) => x.id === b.id)) { mundo.botin.push(b); vista.agregarBotin(b); }
       if (e.fase !== fase) cambioDeFase(e.fase);
+      if (e.fase !== 'lobby') for (const b of e.sueltos || []) agregarBotin(b);
+      if (yo?.vivo && e.fase === 'partida' && !e.vivos.includes(e.yo)) {
+        yo.vivo = false;
+        yo.vida = 0;
+        reportado = true;
+        liberar();
+      }
       // Una respuesta reciente de apertura no debe desaparecer por un poll anterior.
       abiertos = new Set([...abiertos, ...(e.abiertos || [])]);
       if (mundo) {
         const firma = JSON.stringify(e.construcciones || []);
-        if (firma !== firmaConstrucciones) { firmaConstrucciones = firma; mundo.construcciones = e.construcciones || []; vista.actualizarConstrucciones(mundo.construcciones); }
+        if (firma !== firmaConstrucciones) { firmaConstrucciones = firma; mundo.construcciones = e.construcciones || []; delete mundo._bloq; vista.actualizarConstrucciones(mundo.construcciones); }
         const fuentes = JSON.stringify(e.fuentes || {});
         if (fuentes !== firmaFuentes) {
           firmaFuentes = fuentes;
@@ -370,6 +372,7 @@ function abrirSala(code) {
             if (id.startsWith('o')) { const o = mundo.obstaculos.find((o) => o.id === id); if (o) o.roto = estado.vida <= 0; }
             else if (id.startsWith('m') && estado.vida <= 0) mundo.t[Number(id.slice(1))] = 3;
           }
+          delete mundo._bloq;
           vista.actualizarFuentes(mundo);
         }
       }
@@ -412,25 +415,30 @@ function abrirSala(code) {
   });
 
   // Estado compacto: yo (y, si soy anfitrión, los bots después de '#')
-  const codificarP = (p) => `${p.x | 0},${p.y | 0},${p.ang.toFixed(2)},${p.vida | 0},${p.escudo | 0},${CODIGO_ARMA[p.arma.tipo] || 'x'},${p.mueve ? 1 : 0},${p.vivo ? 1 : 0},${p.gesto ? GESTOS.findIndex((g) => g.id === p.gesto) + 1 : 0},${p.altura | 0},${p.enColectivo ? 1 : 0},${p.paracaidas ? 1 : 0},${p.usando?.tipo || ''},${p.usando ? (1 - p.usando.restante / p.usando.total).toFixed(2) : 0},${Math.max(0, RAREZA_N.indexOf(p.arma.rareza))},${p.agachado ? 1 : 0},${Math.round(p.brinco || 0)},${Math.round(p.vuelo || 0)},${p.sala ? 1 : 0}`;
+  const codificarP = (p) => `${p.x | 0},${p.y | 0},${p.ang.toFixed(2)},${p.vida | 0},${p.escudo | 0},${CODIGO_ARMA[p.arma.tipo] || 'x'},${p.mueve ? 1 : 0},${p.vivo ? 1 : 0},${p.gesto ? GESTOS.findIndex((g) => g.id === p.gesto) + 1 : 0},${p.altura | 0},${p.enColectivo ? 1 : 0},${p.paracaidas ? 1 : 0},${p.usando?.tipo || ''},${p.usando ? (1 - p.usando.restante / p.usando.total).toFixed(2) : 0},${Math.max(0, RAREZA_N.indexOf(p.arma.rareza))},${p.agachado ? 1 : 0},${Math.round(p.brinco || 0)},${Math.round(p.vuelo || 0)},${p.sala ? 1 : 0},${Math.round((p.elev || 0) * 100)},${p.recargando > 0 ? 1 : 0},${est.partidas}`;
   const decodificarP = (s) => {
-    const [x, y, ang, vida, escudo, arma, mueve, vivo, gesto, altura, enColectivo, paracaidas, uso, progreso, rareza, agachado, brinco, vuelo, enSala] = s.split(',');
-    return { x: +x, y: +y, ang: +ang, vida: +vida, escudo: +escudo, arma: ARMA_DE_CODIGO[arma] || 'vacio', rareza: RAREZA_N[+rareza || 0], mueve: mueve === '1', vivo: vivo === '1', gesto: GESTOS[(+gesto || 0) - 1]?.id || null, altura: +altura || 0, enColectivo: enColectivo === '1', paracaidas: paracaidas === '1', usando: OBJETOS[uso] ? { tipo: uso, progreso: +progreso || 0 } : null, agachado: agachado === '1', vuelo: +vuelo || 0, sala: enSala === '1', brinco: +brinco || 0 };
+    const [x, y, ang, vida, escudo, arma, mueve, vivo, gesto, altura, enColectivo, paracaidas, uso, progreso, rareza, agachado, brinco, vuelo, enSala, elev, recargando, ronda] = s.split(',');
+    if (ronda !== undefined && Number(ronda) !== est.partidas) return null;
+    if (![x, y, ang, vida, escudo].every((n) => n !== '' && Number.isFinite(Number(n)))) return null;
+    if (+x < 0 || +y < 0 || +x > LADO || +y > LADO) return null;
+    return { x: +x, y: +y, ang: +ang, vida: +vida, escudo: +escudo, arma: ARMA_DE_CODIGO[arma] || 'vacio', rareza: RAREZA_N[+rareza || 0], mueve: mueve === '1', vivo: vivo === '1', gesto: GESTOS[(+gesto || 0) - 1]?.id || null, altura: +altura || 0, enColectivo: enColectivo === '1', paracaidas: paracaidas === '1', usando: OBJETOS[uso] ? { tipo: uso, progreso: +progreso || 0 } : null, agachado: agachado === '1', vuelo: +vuelo || 0, sala: enSala === '1', brinco: +brinco || 0, elev: Number.isFinite(+elev) ? Math.max(-1.2, Math.min(1.25, +elev / 100)) : 0, recargando: recargando === '1' ? 1 : 0 };
   };
   function recibir(id, s) {
+    if (fase !== 'partida' && fase !== 'cuenta' && fase !== 'fin') return;
     const [mio, botsTxt] = String(s).split('#');
-    if (mio) {
-      const m = decodificarP(mio);
+    const m = mio && decodificarP(mio);
+    if (m) {
       let r = remotos.get(id);
       if (!r) remotos.set(id, (r = { obj: { ...m, id }, meta: m }));
       r.meta = m;
       r.visto = performance.now();
     }
-    if (botsTxt) ultimosBots = performance.now();
-    if (botsTxt && !soyAnfitrion()) for (const b of botsTxt.split(';')) {
+    if (botsTxt && id === idAnfitrion() && !soyAnfitrion()) for (const b of botsTxt.split(';')) {
       const i = b.indexOf(':');
       const bid = b.slice(0, i);
+      if (!botsSim.has(bid) || i < 0) continue;
       const m = decodificarP(b.slice(i + 1));
+      if (!m) continue;
       let r = botsVistos.get(bid);
       if (!r) botsVistos.set(bid, (r = { obj: { ...m, id: bid }, meta: m }));
       r.meta = m;
@@ -441,8 +449,11 @@ function abrirSala(code) {
     if (!m || typeof m !== 'object') return;
     const clave = `${de}:${m.n}`;
     if (m.n !== undefined && vistos.has(clave)) return;
-    vistos.add(clave);
-    if (m.k === 'bajaConfirmada' && m.por === yoId() && (de === m.id || (String(m.id).startsWith('bot') && de === est.host))) { mostrarBaja({ id: m.id, nombre: nombreDe(m.id) }, (est.kills?.[yoId()] || 0) + 1); }
+    if (m.n !== undefined) {
+      vistos.add(clave);
+      if (vistos.size > 2048) vistos.delete(vistos.values().next().value);
+    }
+    if (m.k === 'bajaConfirmada' && m.por === yoId() && (de === m.id || (String(m.id).startsWith('bot') && de === idAnfitrion()))) { mostrarBaja({ id: m.id, nombre: nombreDe(m.id) }, (est.kills?.[yoId()] || 0) + 1); }
     else if (m.k === 'tiro') {
       // disparo de otro: solo se ve (el daño lo calcula quien dispara)
       const d = ARMAS[m.arma] || ARMAS.pistola;
@@ -465,7 +476,13 @@ function abrirSala(code) {
     else if (m.k === 'agarre') tomados.add(m.id);
     else if (m.k === 'granada') granadas.push({ ...m.g, visual: true });
     else if (m.k === 'pico') { const o = mundo?.obstaculos.find((x) => x.id === m.id); if (o) vista.golpe(o.x, o.y); }
-    else if (m.k === 'drop' && m.b && mundo && !mundo.botin.some((b) => b.id === m.b.id)) { mundo.botin.push(m.b); vista.agregarBotin(m.b); }
+    else if (m.k === 'drop' && m.b) agregarBotin(m.b);
+  }
+
+  function agregarBotin(b) {
+    if (!mundo || mundo.botin.some((x) => x.id === b.id)) return;
+    mundo.botin.push(b);
+    vista.agregarBotin(b);
   }
 
   // ---------------------------------------------------------------- fases
@@ -498,7 +515,12 @@ function abrirSala(code) {
     if (est?.palomas) bandada?.sincronizar(est.palomas, sala.ahora(), sala.ahora() / 1000);
   }
   function cambioDeFase(nueva) {
-    if (nueva === 'fin' && fase === 'partida') { lentoHasta = performance.now() + 1700; finDesde = performance.now(); if (vista) vista.campeonT = 0; } // la última baja, en cámara lenta
+    if (nueva === 'fin') {
+      finDesde = performance.now();
+      lentoHasta = fase === 'partida' ? finDesde + 1700 : 0;
+      vista.campeonT = 0;
+      if (!mundo) prepararMundo(est.semilla);
+    }
     fase = nueva;
     if (nueva !== 'partida' && nueva !== 'cuenta' && document.pointerLockElement) document.exitPointerLock?.();
     if (nueva === 'cuenta' || (nueva === 'partida' && !yo)) empezarPartida();
@@ -518,6 +540,18 @@ function abrirSala(code) {
     tomados = new Set(est.tomados);
     abiertos = new Set(est.abiertos || []);
     balas = [];
+    granadas = [];
+    cofresPorConfirmar.clear();
+    cofreActual = null;
+    soltando = null;
+    reenvio = {};
+    lentoHasta = finDesde = 0;
+    fuegoT = zonaAcum = zonaBots = envio = 0;
+    simulabaBots = false;
+    ultimoGuardado = -Infinity;
+    ultimoLugar = null;
+    mouse.clic = 0;
+    teclas.clear();
     remotos.clear();
     botsSim.clear();
     botsVistos.clear();
@@ -530,6 +564,12 @@ function abrirSala(code) {
       const s = lugar(yoId());
       yo = new Peleador(yoId(), s.x, s.y);
       yo.subirColectivo();
+      if (!est.vivos.includes(yoId())) {
+        yo.vivo = false;
+        yo.vida = 0;
+        yo.enColectivo = false;
+        reportado = true;
+      }
     } else yo = null; // entró mirando
     // los bots: cada uno elige un lugar con nombre y salta cuando el colectivo pasa cerca (los simula el anfitrión)
     const aterrizajes = puntosAterrizaje(mundo, est.semilla, est.botNpc.length);
@@ -541,8 +581,13 @@ function abrirSala(code) {
       const destino = aterrizajes[i];
       botsSim.set(id, { p, destino, salto: tiempoParaLugar(est.semilla, destino.lugar) + (i % 3) * 0.45, cerebro: new CerebroBot(p, rng((est.semilla + i * 7919) >>> 0)) });
     });
-    try { const save = JSON.parse(sessionStorage.getItem(guardadoClave) || 'null'); if (save?.semilla === est.semilla && save.id === yoId()) { if (yo && save.yo) Object.assign(yo, save.yo, { vivo: est.vivos.includes(yoId()) }); for (const [id, data] of save.bots || []) if (botsSim.has(id)) Object.assign(botsSim.get(id).p, data, { vivo: est.vivos.includes(id) }); } } catch {}
-    if (soyAnfitrion()) est.botNpc.slice(0, 2).forEach((_, i) => setTimeout(() => sala.enviar({ t: 'botdice', bot: 'bot' + i, situacion: 'saludo' }), 1500 + i * 2500));
+    try { const save = JSON.parse(sessionStorage.getItem(guardadoClave) || 'null'); if (save?.semilla === est.semilla && save.id === yoId()) { if (yo && save.yo && yo.vivo) Object.assign(yo, save.yo, { vivo: save.yo.vivo !== false }); for (const [id, data] of save.bots || []) if (botsSim.has(id)) Object.assign(botsSim.get(id).p, data, { vivo: est.vivos.includes(id) }); } } catch {}
+    if (soyAnfitrion()) {
+      const ronda = est.partidas;
+      est.botNpc.slice(0, 2).forEach((_, i) => setTimeout(() => {
+        if (!sala.cerrada && est.partidas === ronda && fase !== 'lobby') sala.enviar({ t: 'botdice', bot: 'bot' + i, situacion: 'saludo' });
+      }, 1500 + i * 2500));
+    }
   }
 
   // la sala (antes de largar) y el final: menús arriba del juego
@@ -631,7 +676,8 @@ function abrirSala(code) {
 
   // ---------------------------------------------------------------- daño
   function recibirDano(d, por) {
-    if (!yo?.vivo) return;
+    if (!yo?.vivo || !Number.isFinite(d) || d <= 0) return;
+    if (por !== 'zona' && (yo.enColectivo || yo.altura > 0)) return;
     if (yo.sala) { if (por !== 'zona') return; d = Math.max(1, Math.round(d * 0.3)); } // en la habitación secreta solo llega un poco de tormenta
     numeros.push({ x: yo.x, y: yo.y - 16, texto: String(Math.round(d)), hasta: performance.now() + 800, malo: true, escudo: yo.escudo > 0 });
     $('[data-vineta]').classList.remove('golpe'); void $('[data-vineta]').offsetWidth; $('[data-vineta]').classList.add('golpe');
@@ -647,7 +693,7 @@ function abrirSala(code) {
     if (document.pointerLockElement) document.exitPointerLock?.(); // para poder elegir a quién mirar
   }
   function danarBot(b, d, por) {
-    if (!b.p.vivo) return;
+    if (!b.p.vivo || !Number.isFinite(d) || d <= 0) return;
     // el número de daño lo ve solo el que pegó (no la tormenta ni los tiros de otros)
     if (por === yoId()) numeros.push({ x: b.p.x, y: b.p.y - 16, texto: String(Math.round(d)), hasta: performance.now() + 800, escudo: b.p.escudo > 0 });
     const murio = b.p.dano(d, por === 'zona');
@@ -699,25 +745,38 @@ function abrirSala(code) {
   let rotacionPieza = 0;
   let pedirColocar = false;
   let ultimoGolpe = 0;
+  let soltando = null;
   let cofreActual = null;
   const ABRIR_COFRE_MS = 1500;
-  // Al completarse la barra el cofre se abre en el acto (en tu pantalla); el aviso al servidor se reintenta
-  // solo hasta que lo confirma (antes, si la respuesta tardaba, quedaba "Abriendo el cofre…" para siempre).
-  const cofresPorConfirmar = new Map(); // id → último envío
+  // La tapa y el contenido cambian juntos cuando la sala confirma la apertura.
+  const cofresPorConfirmar = new Map();
   function abrirCofreYa(a) {
-    a.enviado = true;
-    if (!abiertos.has(a.id)) { abiertos.add(a.id); aviso('¡Abriste un cofre!'); }
-    if (cofreActual === a) cofreActual = null;
-    cofresPorConfirmar.set(a.id, 0);
+    cofreActual = null;
+    cofresPorConfirmar.set(a.id, { ultimo: -Infinity, intentos: 0, enviando: false });
   }
   function confirmarCofres(ms) {
-    for (const [id, ultimo] of cofresPorConfirmar) {
-      if (est?.abiertos?.includes(id) || fase !== 'partida') { cofresPorConfirmar.delete(id); continue; }
-      if (ms - ultimo < 1500) continue;
-      cofresPorConfirmar.set(id, ms);
+    for (const [id, pedido] of cofresPorConfirmar) {
+      if (abiertos.has(id) || fase !== 'partida' || !yo?.vivo) {
+        cofresPorConfirmar.delete(id);
+        continue;
+      }
+      if (pedido.enviando || ms - pedido.ultimo < 1000) continue;
+      if (pedido.intentos >= 3) {
+        cofresPorConfirmar.delete(id);
+        aviso('El cofre no respondió. Volvé a pulsar E.', true);
+        continue;
+      }
+      pedido.ultimo = ms;
+      pedido.intentos++;
+      pedido.enviando = true;
       sala.enviar({ t: 'abrirCofre', id }).then((r) => {
-        if (!r) return; // sin respuesta: se reintenta en el próximo turno
-        if (!r.error || /no está disponible/.test(r.error)) cofresPorConfirmar.delete(id);
+        if (sala.cerrada || cofresPorConfirmar.get(id) !== pedido) return;
+        pedido.enviando = false;
+        if (!r) return;
+        cofresPorConfirmar.delete(id);
+        if (r.error) { aviso(r.error, true); return; }
+        abiertos.add(id);
+        aviso('¡Abriste un cofre!');
       });
     }
   }
@@ -733,9 +792,19 @@ function abrirSala(code) {
       liberar(); teclas.clear(); mouse.abajo = false; $('[data-chat]').classList.add('escribiendo'); $('[data-chat] input').focus();
       return e.preventDefault();
     }
-    if (e.code === 'Tab') { inventarioAbierto = !inventarioAbierto; invElegido = -1; teclas.clear(); if (inventarioAbierto) liberar(); else capturar(); return e.preventDefault(); }
+    if (e.code === 'Tab') { if (e.repeat) return e.preventDefault(); inventarioAbierto = !inventarioAbierto; invElegido = -1; teclas.clear(); if (inventarioAbierto) liberar(); else capturar(); return e.preventDefault(); }
     if (e.code === 'Escape' && mapa.abierto) { mapa.cerrar(); e.stopImmediatePropagation(); return; }
-    if (!teclas.has(e.code)) {
+    if (inventarioAbierto) {
+      if (/^Digit[1-5]$/.test(e.code) && !e.repeat) { yo?.cambiar(Number(e.code.slice(-1)) - 1); picoActivo = false; }
+      if (e.code === 'Escape') {
+        inventarioAbierto = false;
+        invElegido = -1;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+      return;
+    }
+    if (!teclas.has(e.code) && !e.repeat) {
       if (e.code === 'KeyR') { if (modoConstruccion) rotacionPieza = (rotacionPieza + 1) % 4; else yo?.recargar(); }
       if (e.code === 'KeyM' && (fase === 'partida' || fase === 'cuenta')) { mapa.alternar(yo); if (mapa.abierto) liberar(); else capturar(); }
       if (e.code === 'Space') { pedirSalto = true; if (!e.repeat) { const ah = performance.now(); if (ah - ultimoEspacio < 340) pedirVuelo = true; ultimoEspacio = ah; } }
@@ -756,13 +825,43 @@ function abrirSala(code) {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     teclas.add(e.code);
   };
-  function soltarActual() {
-    const it = yo.slots[yo.actual]; const id = 'drop-' + yoId() + '-' + Date.now();
-    const b = { id, tipo: it.tipo, rareza: it.rareza || 'comun', item: { ...it }, x: Math.max(0, Math.min(LADO, yo.x + Math.cos(yo.ang) * 16)), y: Math.max(0, Math.min(LADO, yo.y + Math.sin(yo.ang) * 16)) };
-    sala.enviar({ t: 'soltar', b }).then((r) => { if (r && !r.error) { mundo.botin.push(b); vista.agregarBotin(b); yo.slots[yo.actual] = null; yo.usando = null; red.actual?.todos({ k: 'drop', b, n: Math.random() }); } });
+  async function soltarActual() {
+    const jugador = yo, slot = jugador.actual, item = jugador.slots[slot];
+    if (!item || soltando) return;
+    const id = 'drop-' + yoId() + '-' + Date.now();
+    const b = {
+      id, tipo: item.tipo, rareza: item.rareza || 'comun', item: { ...item },
+      x: Math.max(0, Math.min(LADO, jugador.x + Math.cos(jugador.ang) * 16)),
+      y: Math.max(0, Math.min(LADO, jugador.y + Math.sin(jugador.ang) * 16)),
+    };
+    soltando = item;
+    jugador.recargando = 0;
+    jugador.usando = null;
+    try {
+      const r = await sala.enviar({ t: 'soltar', b });
+      if (sala.cerrada || jugador !== yo || !r || r.error) return;
+      agregarBotin(b);
+      const origen = jugador.slots.indexOf(item);
+      if (origen >= 0) {
+        jugador.slots[origen] = null;
+        if (jugador.actual === origen) { jugador.usando = null; jugador.recargando = 0; }
+      }
+      red.actual?.todos({ k: 'drop', b, n: Math.random() });
+    } finally {
+      if (soltando === item) soltando = null;
+    }
   }
   const arriba = (e) => teclas.delete(e.code);
-  const perderFoco = () => { teclas.clear(); mouse.abajo = false; };
+  const perderFoco = () => {
+    teclas.clear();
+    mouse.abajo = false;
+    mouse.clic = 0;
+    giro = null;
+    mira = false;
+    pedirVuelo = pedirSalto = pedirColocar = pedirAgarrar = false;
+    tactilE = false;
+    for (const j of Object.values(joys)) j.x = j.y = 0;
+  };
   addEventListener('blur', perderFoco); limpiar.push(() => removeEventListener('blur', perderFoco));
   addEventListener('keydown', abajo, true);
   addEventListener('keyup', arriba);
@@ -805,7 +904,7 @@ function abrirSala(code) {
   // clic derecho: en tercera persona mueve la cámara; desde arriba, apunta con la mira
   let giro = null;
   lienzo.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse') capturar();
+    if (e.pointerType === 'mouse' && e.button === 0) capturar();
     if (e.pointerType === 'mouse' && e.button === 0) { mouse.abajo = true; mouse.clic = performance.now(); }
     if (e.button === 0 && modoConstruccion) pedirColocar = true;
     if (e.button === 2) { e.preventDefault(); if (capturado() || vista.modoCamara !== 'tercera') mira = true; else { try { lienzo.setPointerCapture(e.pointerId); } catch {} giro = { x: e.clientX, y: e.clientY }; } }
@@ -824,11 +923,13 @@ function abrirSala(code) {
   limpiar.push(() => document.removeEventListener('contextmenu', sinMenuContextual, true));
   const soltar = () => { mouse.abajo = false; mira = false; giro = null; };
   addEventListener('pointerup', soltar);
+  addEventListener('pointercancel', perderFoco);
   lienzo.addEventListener('wheel', (e) => { if (modoConstruccion) materialPieza = ['madera', 'piedra', 'metal'][(['madera', 'piedra', 'metal'].indexOf(materialPieza) + (e.deltaY > 0 ? 1 : 2)) % 3]; else { yo?.cambiar(); picoActivo = false; } }, { passive: true });
   limpiar.push(() => {
     removeEventListener('keydown', abajo, true);
     removeEventListener('keyup', arriba);
     removeEventListener('pointerup', soltar);
+    removeEventListener('pointercancel', perderFoco);
   });
   app.querySelectorAll('[data-esp]').forEach((b) => (b.onclick = () => (espectando += Number(b.dataset.esp))));
   $('[data-chat]').onsubmit = (e) => {
@@ -875,13 +976,13 @@ function abrirSala(code) {
   app.querySelector('[data-btn="E"]').addEventListener('pointerup', () => (tactilE = false));
 
   function usarObjeto() {
-    if (fase !== 'partida' || !yo?.vivo) return;
+    if (fase !== 'partida' || !yo?.vivo || yo.enColectivo || yo.altura > 0 || yo.arma === soltando) return;
     const resultado = yo.usar();
     if (resultado === 'granada') { const g = { de: yoId(), x: yo.x, y: yo.y, vx: Math.cos(yo.ang) * 110, vy: Math.sin(yo.ang) * 110, t: 0 }; granadas.push(g); red.actual?.todos({ k: 'granada', g, n: Math.random() }); }
     else if (!resultado && OBJETOS[yo.arma.tipo] && !yo.usando) aviso(OBJETOS[yo.arma.tipo].vida ? 'Ya tenés la vida al máximo para esto' : 'Tu escudo ya está al máximo para esto');
   }
   function colocarPieza() {
-    if (!yo?.vivo || fase !== 'partida' || yo.altura > 0 || yo.enColectivo) return;
+    if (!yo?.vivo || fase !== 'partida' || yo.altura > 0 || yo.enColectivo || yo.sala) return;
     const punto = vista.apuntar(mouse.x, mouse.y);
     const pieza = { id: 'pieza-' + yoId() + '-' + Date.now(), ...alinearPieza(punto.x, punto.y), tipo: tipoPieza, material: materialPieza, rotacion: rotacionPieza };
     if ((yo.materiales?.[materialPieza] || 0) < COSTO_PIEZA) { aviso(`Te falta ${materialPieza}: juntá con el pico (C)`, true); return; }
@@ -889,7 +990,7 @@ function abrirSala(code) {
     sala.enviar({ t: 'construir', pieza }).then((r) => { if (r?.error) aviso(r.error, true); else red.actual?.todos({ k: 'pieza', pieza, n: Math.random() }); });
   }
   function golpearFuente(ahora) {
-    if (!yo?.vivo || yo.altura > 0 || ahora - ultimoGolpe < 550) return;
+    if (!yo?.vivo || yo.enColectivo || yo.altura > 0 || ahora - ultimoGolpe < 550) return;
     const dx = Math.cos(yo.ang), dy = Math.sin(yo.ang);
     const pieza = (mundo.construcciones || []).find((p) => p.vida > 0 && Math.hypot(p.x - yo.x, p.y - yo.y) < 42 && (p.x - yo.x) * dx + (p.y - yo.y) * dy > 0);
     if (pieza) { ultimoGolpe = ahora; vista.golpe(pieza.x, pieza.y); sala.enviar({ t: 'danarPieza', id: pieza.id, dano: 50 }); return; }
@@ -975,7 +1076,7 @@ function abrirSala(code) {
     const obra = `<button class="ranura obra ${tipoPieza === 'pared' ? 'on' : ''}" data-pieza="pared"><i>${ICONOS.pared}</i><small>F</small><span>Pared</span></button><button class="ranura obra ${tipoPieza === 'escalera' ? 'on' : ''}" data-pieza="escalera"><i>${ICONOS.escalera}</i><small>F</small><span>Escalera</span></button><span class="ranura-sep"></span>` +
       ['madera', 'piedra', 'metal'].map((k, i) => `<button class="ranura mat m-${k} ${materialPieza === k ? 'on' : ''} ${(mats[k] || 0) < COSTO_PIEZA ? 'falta' : ''}" data-material="${k}"><i>${ICONOS[k]}</i><small>${i + 1}</small><span>${mats[k] || 0}</span></button>`).join('');
     poner('[data-slots]', modoConstruccion ? obra : slots);
-    if (inventarioAbierto) poner('[data-inventario-panel]', `<div class="bs-inv-caja"><header><div><small>Battle Shmitz · mochila</small><h2>Tu inventario</h2></div><button data-cerrar-inv aria-label="Cerrar inventario">×</button></header><div class="bs-inv-grid">${yo.slots.map((s, i) => `<button data-inv-slot="${i}" class="bs-inv-item ${s?.tipo === 'catalizador' ? 'wops' : ''} ${i === yo.actual ? 'activo' : ''} ${i === invElegido ? 'mover' : ''}" style="--r:${RAREZAS[s?.rareza || OBJETOS[s?.tipo]?.rareza || 'comun'].color}"><small>CASILLERO ${i + 1}</small><i>${s ? imagenItem(s.tipo) : ''}</i><b>${esc(s ? nombreItem(s.tipo) : 'Libre')}</b><span>${s ? OBJETOS[s.tipo] ? `×${s.cantidad}` : s.tipo === 'catalizador' ? 'Balas infinitas · Única' : `${s.bala} balas · ${RAREZAS[s.rareza || 'comun'].nombre}` : '—'}</span></button>`).join('')}</div><footer><div><b>Materiales</b>${['madera','piedra','metal'].map(k => `<span>${ICONOS[k]} ${yo.materiales?.[k] || 0}</span>`).join('')}</div><div><b>Munición</b>${Object.entries(yo.municion).map(([k,n]) => `<span>${esc(k)} ${n}</span>`).join('')}</div></footer><p>${invElegido >= 0 ? '<b>Ahora tocá el casillero donde lo querés poner</b> (o el mismo para equiparlo)' : 'Tocá un casillero y después otro para cambiarlos de lugar, o arrastralo'} · <kbd>1–5</kbd> equipar · <kbd>F</kbd> usar · <kbd>Tab</kbd> cerrar</p></div>`);
+    if (inventarioAbierto) poner('[data-inventario-panel]', `<div class="bs-inv-caja"><header><div><small>Battle Shmitz · mochila</small><h2>Tu inventario</h2></div><button data-cerrar-inv aria-label="Cerrar inventario">×</button></header><div class="bs-inv-grid">${yo.slots.map((s, i) => `<button data-inv-slot="${i}" class="bs-inv-item ${s?.tipo === 'catalizador' ? 'wops' : ''} ${i === yo.actual ? 'activo' : ''} ${i === invElegido ? 'mover' : ''}" style="--r:${RAREZAS[s?.rareza || OBJETOS[s?.tipo]?.rareza || 'comun'].color}"><small>CASILLERO ${i + 1}</small><i>${s ? imagenItem(s.tipo) : ''}</i><b>${esc(s ? nombreItem(s.tipo) : 'Libre')}</b><span>${s ? OBJETOS[s.tipo] ? `×${s.cantidad}` : s.tipo === 'catalizador' ? 'Balas infinitas · Única' : `${s.bala} balas · ${RAREZAS[s.rareza || 'comun'].nombre}` : '—'}</span></button>`).join('')}</div><footer><div><b>Materiales</b>${['madera','piedra','metal'].map(k => `<span>${ICONOS[k]} ${yo.materiales?.[k] || 0}</span>`).join('')}</div><div><b>Munición</b>${Object.entries(yo.municion).map(([k,n]) => `<span>${esc(k)} ${n}</span>`).join('')}</div></footer><p>${invElegido >= 0 ? '<b>Ahora tocá el casillero donde lo querés poner</b> (o el mismo para equiparlo)' : 'Tocá un casillero y después otro para cambiarlos de lugar, o arrastralo'} · <kbd>1–5</kbd> equipar · <kbd>Tab</kbd> cerrar</p></div>`);
     const nombreArma = picoActivo ? 'Pico' : modoConstruccion ? `Construir ${tipoPieza}` : d ? `${d.nombre}` : OBJETOS[yo.arma.tipo]?.nombre || 'Mano vacía';
     poner('[data-arma-n]', `${esc(nombreArma)}${d && !picoActivo && !modoConstruccion ? yo.arma.tipo === 'catalizador' ? ' <em class="wops-txt">Única</em>' : ` <em style="color:${RAREZAS[yo.arma.rareza || 'comun'].color}">${RAREZAS[yo.arma.rareza || 'comun'].nombre}</em>` : ''}`);
     poner('[data-arma-balas]', d && !picoActivo && !modoConstruccion ? (yo.recargando > 0 ? '<b class="recarga">Recargando…</b>' : `<b>${yo.arma.bala}</b><small>${d.municion === 'wops' ? '∞' : yo.municion[d.municion] || 0}</small>`) : OBJETOS[yo.arma.tipo] ? `<b>×${yo.arma.cantidad}</b><small>F usar</small>` : '');
@@ -1032,6 +1133,8 @@ function abrirSala(code) {
   // Agarrar al instante (optimista). Si el servidor dice que no, se deshace SOLO este objeto:
   // antes se restauraba una foto vieja de todo el inventario y se perdía lo que hubieras agarrado en el medio.
   function agarrarYa(b, intento = 0) {
+    const jugador = yo;
+    if (soltando) return;
     const item = { ...b.item, id: b.id, rareza: b.rareza };
     const copia = { slots: yo.slots.map((s) => (s ? { ...s } : null)), actual: yo.actual };
     const plan = recoger({ slots: copia.slots.map((s) => (s ? { ...s } : null)), actual: yo.actual }, b.tipo, ARMAS, item);
@@ -1045,22 +1148,28 @@ function abrirSala(code) {
     const i = yo.slots.findIndex((s) => s?.id === b.id || (s?.tipo === b.tipo && OBJETOS[b.tipo]));
     if (ARMAS[b.tipo] && i >= 0) yo.cambiar(i);
     slotNuevo = { i, hasta: performance.now() + 700 };
-    if (cambio) { mundo.botin.push(cambio); vista.agregarBotin(cambio); red.actual?.todos({ k: 'drop', b: cambio, n: Math.random() }); }
-    red.actual?.todos({ k: 'agarre', id: b.id, n: Math.random() });
-    const mandar = (n) => sala.enviar({ t: 'agarrar', id: b.id, cambio }).then((r) => {
-      if (r && !r.error) return; // listo
-      if (!r && n < 3) return setTimeout(() => mandar(n + 1), 500); // no llegó la respuesta: se reintenta
-      if (r?.error && est?.propietarios?.[b.id] === yoId()) return; // un reintento que ya había entrado
-      // no se pudo: se deshace solo lo de este objeto
-      for (const t of tocados) {
-        const s = yo.slots[t.i];
-        if (OBJETOS[b.tipo] && s?.tipo === b.tipo && t.antes?.tipo === b.tipo) { s.cantidad -= t.despues.cantidad - t.antes.cantidad; if (s.cantidad <= 0) yo.slots[t.i] = null; } // se había apilado
-        else if (s && (s.id === b.id || JSON.stringify(s) === JSON.stringify(t.despues))) yo.slots[t.i] = t.antes ? { ...t.antes } : null;
-      }
-      tomados.delete(b.id); vista.soltarAgarrado(b.id);
-      if (cambio) { mundo.botin = mundo.botin.filter((x) => x.id !== cambio.id); vista.quitarBotin(cambio.id); }
-      aviso('Alguien lo agarró antes', true);
-    });
+    if (cambio) agregarBotin(cambio);
+    const mandar = (n) => {
+      if (sala.cerrada || fase !== 'partida' || jugador !== yo) return;
+      return sala.enviar({ t: 'agarrar', id: b.id, cambio }).then((r) => {
+        if (sala.cerrada || fase !== 'partida' || jugador !== yo) return;
+        if ((r && !r.error) || est?.propietarios?.[b.id] === yoId()) {
+          if (cambio) red.actual?.todos({ k: 'drop', b: cambio, n: Math.random() });
+          red.actual?.todos({ k: 'agarre', id: b.id, n: Math.random() });
+          return;
+        }
+        if (!r && n < 3) return setTimeout(() => mandar(n + 1), 500); // no llegó la respuesta: se reintenta
+        // no se pudo: se deshace solo lo de este objeto
+        for (const t of tocados) {
+          const s = yo.slots[t.i];
+          if (OBJETOS[b.tipo] && s?.tipo === b.tipo && t.antes?.tipo === b.tipo) { s.cantidad -= t.despues.cantidad - t.antes.cantidad; if (s.cantidad <= 0) yo.slots[t.i] = null; } // se había apilado
+          else if (s && (s.id === b.id || JSON.stringify(s) === JSON.stringify(t.despues))) yo.slots[t.i] = t.antes ? { ...t.antes } : null;
+        }
+        tomados.delete(b.id); vista.soltarAgarrado(b.id);
+        if (cambio) { mundo.botin = mundo.botin.filter((x) => x.id !== cambio.id); vista.quitarBotin(cambio.id); }
+        aviso('Alguien lo agarró antes', true);
+      });
+    };
     mandar(0);
   }
 
@@ -1072,6 +1181,7 @@ function abrirSala(code) {
   let envio = 0;
   let zonaAcum = 0;
   let zonaBots = 0;
+  let simulabaBots = false;
   let ultimaCuenta = null;
   let miniT = 0;
   function cuadro(ms) {
@@ -1092,10 +1202,10 @@ function abrirSala(code) {
     // en la cuenta regresiva ya estamos todos arriba del colectivo
     if (fase === 'cuenta') { const pos = posicionColectivo(est.semilla, 0); if (yo) { yo.x = pos.x; yo.y = pos.y; yo.enColectivo = true; } for (const b of botsSim.values()) { b.p.x = pos.x; b.p.y = pos.y; } }
     // yo
-    const puedoJugar = yo?.vivo && fase === 'partida' && t >= 0 && !document.querySelector('.cl-esc') && !document.activeElement?.matches('input,textarea') && !rueda.abierta && !mapa.abierto;
+    const puedoJugar = yo?.vivo && fase === 'partida' && t >= 0 && !document.querySelector('.cl-esc') && !document.activeElement?.matches('input,textarea') && !rueda.abierta && !mapa.abierto && !inventarioAbierto;
     if (yo) {
       yo.tiempo(dt);
-      if (!puedoJugar && fase === 'partida' && t >= 0) {
+      if (yo.vivo && !puedoJugar && fase === 'partida' && t >= 0) {
         if (yo.enColectivo) { const pos = posicionColectivo(est.semilla, t); yo.x = pos.x; yo.y = pos.y; if (saltoAutomatico(t) && yo.saltar(pos.x, pos.y)) red.actual?.todos({ k: 'salto', de: yoId(), x: yo.x, y: yo.y, n: Math.random() }); }
         else if (yo.altura > 0) yo.caer(dtReal);
       }
@@ -1147,13 +1257,13 @@ function abrirSala(code) {
         // un clic rápido (apretar y soltar entre dos cuadros, o mientras el arma se enfría) igual dispara
         const clicPendiente = mouse.clic && performance.now() - mouse.clic < 450;
         const disparo = mouse.abajo || clicPendiente || Math.hypot(joys.tiro.x, joys.tiro.y) > 0.65;
-        if (pedirColocar && modoConstruccion) colocarPieza();
+        if (pedirColocar && modoConstruccion && !yo.enColectivo && yo.altura <= 0) colocarPieza();
         pedirColocar = false;
         if (disparo && picoActivo) golpearFuente(ms);
         // un gesto dura lo suyo; moverse o tirar lo corta
         if (yo.gesto) { yo.gestoT -= dt; if (yo.gestoT <= 0 || yo.mueve || disparo) yo.gesto = null; }
-        if (disparo && OBJETOS[yo.arma.tipo] && !modoConstruccion && !picoActivo) { if (!mouse.usado) usarObjeto(); mouse.usado = true; } else if (!disparo) mouse.usado = false;
-        if (disparo && !modoConstruccion && !picoActivo) {
+        if (disparo && yo.arma !== soltando && OBJETOS[yo.arma.tipo] && !modoConstruccion && !picoActivo) { if (!mouse.usado) usarObjeto(); mouse.usado = true; } else if (!disparo) mouse.usado = false;
+        if (disparo && yo.arma !== soltando && !modoConstruccion && !picoActivo) {
           const nuevas = yo.disparar();
           if (nuevas.length) {
             mouse.clic = 0; // ese clic ya disparó
@@ -1162,30 +1272,36 @@ function abrirSala(code) {
             if (nuevas[0].tipo === 'catalizador') { sonidoCat('rayo'); cat.onda(nuevas[0].x, nuevas[0].z, nuevas[0].y, '#ffffff', 10, 0.25); }
           }
         }
-        // Balas y materiales no ocupan casilleros: se juntan al pasar (al instante; si el servidor dice que no, se devuelve).
+        // Balas y materiales no ocupan casilleros. La sala confirma a quién se los entrega.
         if (yo.altura <= 0) for (const b of mundo.botin) {
-          if (tomados.has(b.id) || (b.cofre !== undefined && (!abiertos.has(b.cofre) || cofresPorConfirmar.has(b.cofre))) || (!CAJAS[b.tipo] && !MATERIALES[b.tipo]) || Math.hypot(b.x - yo.x, b.y - yo.y) > 15) continue;
-          tomados.add(b.id); vista.agarrar(b.id, yo);
+          if (tomados.has(b.id) || (b.cofre !== undefined && !abiertos.has(b.cofre)) || (!CAJAS[b.tipo] && !MATERIALES[b.tipo]) || Math.hypot(b.x - yo.x, b.y - yo.y) > 15) continue;
+          const jugador = yo;
+          tomados.add(b.id);
+          vista.agarrar(b.id, jugador);
           const c = CAJAS[b.tipo];
-          if (c) yo.municion[c.municion] = Math.min(999, (yo.municion[c.municion] || 0) + c.cantidad);
-          else { yo.materiales ??= {}; yo.materiales[b.tipo] = Math.min(500, (yo.materiales[b.tipo] || 0) + 30); }
-          aviso('+ ' + (c ? `${c.cantidad} ${c.nombre.toLowerCase()}` : `30 de ${MATERIALES[b.tipo].nombre.toLowerCase()}`));
-          red.actual?.todos({ k: 'agarre', id: b.id, n: Math.random() });
-          sala.enviar({ t: 'agarrar', id: b.id }).then((r) => { if (r?.error) { tomados.delete(b.id); if (c) yo.municion[c.municion] = Math.max(0, yo.municion[c.municion] - c.cantidad); } });
+          sala.enviar({ t: 'agarrar', id: b.id }, { callado: true }).then((r) => {
+            if (sala.cerrada || fase !== 'partida' || jugador !== yo) return;
+            if ((!r || r.error) && est.propietarios?.[b.id] !== yoId()) {
+              if (!est.tomados?.includes(b.id)) { tomados.delete(b.id); vista.soltarAgarrado(b.id); }
+              return;
+            }
+            if (c) jugador.municion[c.municion] = Math.min(999, (jugador.municion[c.municion] || 0) + c.cantidad);
+            aviso('+ ' + (c ? `${c.cantidad} ${c.nombre.toLowerCase()}` : `30 de ${MATERIALES[b.tipo].nombre.toLowerCase()}`));
+            red.actual?.todos({ k: 'agarre', id: b.id, n: Math.random() });
+          });
         }
-        const cercaCofre = mundo.botin.find((b) => b.tipo === 'cofre' && !abiertos.has(b.id) && Math.hypot(b.x - yo.x, b.y - yo.y) < 22);
+        const cercaCofre = mundo.botin.find((b) => b.tipo === 'cofre' && !abiertos.has(b.id) && !cofresPorConfirmar.has(b.id) && Math.hypot(b.x - yo.x, b.y - yo.y) < 22);
         // Cofres: tocás E una vez y arranca la barra; al llenarse se abre solo (mantengas E o no).
         // Si te alejás, se corta. Si el servidor no contesta bien, reintenta un par de veces y no se queda trabado.
         if (cercaCofre && !cofreActual && (pedirAgarrar || teclas.has('KeyE') || tactilE)) {
-          cofreActual = { id: cercaCofre.id, desde: ms, enviado: false, intentos: 0 };
-          sala.enviar({ t: 'iniciarCofre', id: cercaCofre.id });
+          cofreActual = { id: cercaCofre.id, desde: ms };
         }
         if (cofreActual) {
           const c = mundo.botin.find((b) => b.id === cofreActual.id);
           if (!c || abiertos.has(c.id) || Math.hypot(c.x - yo.x, c.y - yo.y) > 45) cofreActual = null;
-          else if (ms - cofreActual.desde >= ABRIR_COFRE_MS && !cofreActual.enviado) abrirCofreYa(cofreActual);
+          else if (ms - cofreActual.desde >= ABRIR_COFRE_MS) abrirCofreYa(cofreActual);
         }
-        confirmarCofres(ms);
+
         // Los objetos de inventario se agarran con E (el más cercano). Si estás lleno, cambia el de la mano.
         // Mantener E junta solo lo que entra sin cambiar nada; cambiar el arma de la mano pide apretar E de nuevo.
         // Lo que acabás de soltar no se vuelve a agarrar enseguida (antes iba y venía y te cambiaba el arma).
@@ -1220,14 +1336,24 @@ function abrirSala(code) {
       if (yo.vivo === false && reportado && fase === 'partida' && vivosIds.has(yoId()) && ms - (reenvio.yo || 0) > 2500) { reenvio.yo = ms; sala.enviar({ t: 'muerte', victima: yoId(), por: muertePor || 'zona' }); }
     }
 
+    confirmarCofres(ms);
+
     // bots: el anfitrión los mueve; el resto los ve por la red
     const anfitrion = soyAnfitrion() && (fase === 'partida' || fase === 'cuenta');
+    const tomoBots = anfitrion && !simulabaBots;
+    simulabaBots = anfitrion;
     const listaBots = [];
     for (const [id, b] of botsSim) {
       if (!vivosIds.has(id) && fase !== 'cuenta') b.p.vivo = false;
-      if (anfitrion) {
-        const v = botsVistos.get(id);
-        if (v && !b.tomado) { Object.assign(b.p, { x: v.meta.x, y: v.meta.y, vida: v.meta.vida, escudo: v.meta.escudo }); b.tomado = true; }
+      const anterior = tomoBots ? botsVistos.get(id)?.meta : null;
+      if (anterior && b.p.vivo) {
+        const { x, y, ang, vida, escudo, altura, enColectivo, paracaidas, brinco, vuelo, agachado } = anterior;
+        Object.assign(b.p, { x, y, ang, vida, escudo, altura, enColectivo, paracaidas, brinco, vuelo, agachado });
+        // El arma visible se conserva. Si el inventario previo existe localmente, se reutiliza.
+        if (ARMAS[anterior.arma] && b.p.arma.tipo !== anterior.arma) {
+          const d = ARMAS[anterior.arma];
+          b.p.slots[b.p.actual] = { tipo: anterior.arma, rareza: anterior.rareza, bala: d.cargador };
+        }
       }
     }
     const blancos = [];
@@ -1237,7 +1363,8 @@ function abrirSala(code) {
       if (!vivosIds.has(id)) continue;
       const k = Math.min(1, dt * 12);
       for (const c of ['x', 'y']) r.obj[c] += (r.meta[c] - r.obj[c]) * (Math.abs(r.meta[c] - r.obj[c]) > 80 ? 1 : k);
-      Object.assign(r.obj, { ang: r.meta.ang, vida: r.meta.vida, escudo: r.meta.escudo, arma: r.meta.arma, rareza: r.meta.rareza, mueve: r.meta.mueve, gesto: r.meta.gesto, usando: r.meta.usando, altura: r.meta.altura, vuelo: r.meta.vuelo, sala: r.meta.sala, enColectivo: r.meta.enColectivo, paracaidas: r.meta.paracaidas, agachado: r.meta.agachado, brinco: r.meta.brinco || 0, vivo: r.meta.vivo && vivosIds.has(id), id });
+      const { x, y, ...pose } = r.meta;
+      Object.assign(r.obj, pose, { vivo: pose.vivo && vivosIds.has(id) });
       if (r.obj.vivo) blancos.push(r.obj);
     }
     if (anfitrion) {
@@ -1296,7 +1423,8 @@ function abrirSala(code) {
       for (const [id, r] of botsVistos) {
         const k = Math.min(1, dt * 12);
         for (const c of ['x', 'y']) r.obj[c] += (r.meta[c] - r.obj[c]) * (Math.abs(r.meta[c] - r.obj[c]) > 80 ? 1 : k);
-        Object.assign(r.obj, { ang: r.meta.ang, vida: r.meta.vida, escudo: r.meta.escudo, arma: r.meta.arma, rareza: r.meta.rareza, mueve: r.meta.mueve, gesto: r.meta.gesto, usando: r.meta.usando, altura: r.meta.altura, vuelo: r.meta.vuelo, sala: r.meta.sala, enColectivo: r.meta.enColectivo, paracaidas: r.meta.paracaidas, agachado: r.meta.agachado, brinco: r.meta.brinco || 0, vivo: r.meta.vivo && vivosIds.has(id), id });
+        const { x, y, ...pose } = r.meta;
+      Object.assign(r.obj, pose, { vivo: pose.vivo && vivosIds.has(id) });
         if (r.obj.vivo) { listaBots.push(r.obj); blancos.push(r.obj); }
       }
       if (!botsVistos.size) for (const b of botsSim.values()) if (vivosIds.has(b.p.id)) listaBots.push(b.p);
@@ -1355,7 +1483,10 @@ function abrirSala(code) {
     envio += dt;
     if (envio > 1 / 12 && enJuego && yo) {
       envio = 0;
-      try { const resumir = (p) => ({ x: p.x, y: p.y, vida: p.vida, escudo: p.escudo, slots: p.slots, actual: p.actual, vivo: p.vivo, altura: p.altura, enColectivo: p.enColectivo, paracaidas: p.paracaidas, municion: p.municion, usando: p.usando }); sessionStorage.setItem(guardadoClave, JSON.stringify({ semilla: est.semilla, id: yoId(), yo: resumir(yo), bots: [...botsSim].map(([id, b]) => [id, resumir(b.p)]) })); } catch {}
+      if (ms - ultimoGuardado >= 750 || (!yo.vivo && ultimoGuardado !== Infinity)) {
+        ultimoGuardado = yo.vivo ? ms : Infinity;
+        try { const resumir = (p) => ({ x: p.x, y: p.y, vida: p.vida, escudo: p.escudo, slots: p.slots, actual: p.actual, vivo: p.vivo, altura: p.altura, enColectivo: p.enColectivo, paracaidas: p.paracaidas, municion: p.municion, usando: p.usando }); sessionStorage.setItem(guardadoClave, JSON.stringify({ semilla: est.semilla, id: yoId(), yo: resumir(yo), bots: [...botsSim].map(([id, b]) => [id, resumir(b.p)]) })); } catch {}
+      }
       let s = codificarP(yo);
       if (anfitrion) s += '#' + [...botsSim.values()].map((b) => `${b.p.id}:${codificarP(b.p)}`).join(';');
       red.actual?.enviar(s);
@@ -1405,7 +1536,7 @@ function abrirSala(code) {
     const enSala = !!(yo?.vivo && yo.sala && posSala && mundo?.secreto);
     const miLugar = enSala ? { x: mundo.secreto.x + posSala.x, y: mundo.secreto.y + posSala.y, altura: PROFUNDIDAD } : null;
     if (yo?.vivo) gente.push({ ...yo, ...(miLugar || {}), id: yoId(), look: lookDe(yoId()), yo: true, arma: yo.arma.tipo, rareza: yo.arma.rareza });
-    for (const [id, r] of remotos) if (r.obj.vivo && !r.obj.sala) gente.push({ ...r.obj, look: lookDe(id) });
+    for (const [id, r] of remotos) if (vivosIds.has(id) && r.obj.vivo && !r.obj.sala) gente.push({ ...r.obj, look: lookDe(id) });
     if (foco === yo && enSala) foco = { ...miLugar };
     else if (foco === yo && yo.vuelo > 0) foco = { x: yo.x, y: yo.y, altura: yo.vuelo };
     // el Catalizador: brillo de la entrada (solo de muy cerca), la habitación, el rayo y las chispas del que vuela
@@ -1501,7 +1632,7 @@ function abrirSala(code) {
       if ((lugar?.id || null) !== ultimoLugar) { ultimoLugar = lugar?.id || null; if (lugar) anunciarLugar(lugar); }
     }
     // pista de la acción (abajo, al centro)
-    const cercaCofre = yo?.vivo && mundo.botin.find((b) => b.tipo === 'cofre' && !abiertos.has(b.id) && Math.hypot(b.x - yo.x, b.y - yo.y) < 22);
+    const cercaCofre = yo?.vivo && mundo.botin.find((b) => b.tipo === 'cofre' && !abiertos.has(b.id) && !cofresPorConfirmar.has(b.id) && Math.hypot(b.x - yo.x, b.y - yo.y) < 22);
     const pista = !yo?.vivo || fase !== 'partida' ? '' : yo.enColectivo ? '' : yo.altura > 0 ? (yo.paracaidas ? 'Dirigí el planeador con <kbd>W A S D</kbd>' : '<kbd>Espacio</kbd> abrí el planeador') : cercaCofre ? (cofreActual ? 'Abriendo el cofre…' : `<kbd>E</kbd> Pulsá para abrir el cofre`) : '';
     poner('[data-pista]', pista); ver('[data-pista]', !!pista);
     pintarHud(t, z, ms, colectivo);
