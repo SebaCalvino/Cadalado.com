@@ -42,6 +42,9 @@ const P = [
   ['milei', 'Viva la libertad', 'CARAJO', 'g-habla', 1.1, -0.2, 'rayos', ['#1d0636', '#8a3cf0', '#e3c2ff']],
   ['alfred', '¿Cómo me transferís?', 'ALFRED', 'g-baila', 1.2, 0.25, 'confeti', ['#1d0636', '#8a3cf0', '#e3c2ff']],
   ['cyborg', 'Sistema hackeado', 'CYBORG', 'g-musculos', 1.1, 0.25, 'hackeo', ['#0d0203', '#4a070c', '#ff2a3a']],
+  // estilos navideños (el id lleva -navidad: se usa el modelo navideño del personaje)
+  ['ferchus-navidad', 'Jo jo jo', 'PAPÁ NOEL', 'g-festeja', 1.1, 0.3, 'navidad', ['#2a0306', '#a3121f', '#ffe7a3']],
+  ['elidiprimio-navidad', 'Elidiprimio', 'DUENDE', 'g-baila', 1.1, -0.25, 'navidad', ['#02180c', '#14653a', '#d9ffc9']],
 ];
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -101,6 +104,36 @@ const P = [
         g.restore();
         g.strokeStyle = 'rgba(255,40,60,.5)'; g.lineWidth = 3; g.strokeRect(16, 16, W - 32, H - 32);
         g.fillStyle = 'rgba(255,40,60,.8)'; for (const [x, y] of [[16, 16], [W - 46, 16], [16, H - 46], [W - 46, H - 46]]) g.fillRect(x, y, 30, 30);
+      }
+      if (estilo === 'navidad') {
+        rayos(18, .1, c);
+        // guirnalda de luces arriba y abajo
+        const luces = ['#ffd36e', '#ff4d5e', '#5cf08a', '#6ec8ff', '#fff3d1'];
+        const guirnalda = (y0, caida, n) => { g.strokeStyle = '#0d2b18'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 60; i++) { const x = i / 60 * W; g.lineTo(x, y0 + Math.sin(i / 60 * Math.PI * 3) * caida); } g.stroke();
+          for (let i = 0; i < n; i++) { const x = (i + .5) / n * W, y = y0 + Math.sin((i + .5) / n * Math.PI * 3) * caida + 9; const col = luces[i % luces.length];
+            const halo = g.createRadialGradient(x, y, 0, x, y, 26); halo.addColorStop(0, col); halo.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = .55; g.fillStyle = halo; g.fillRect(x - 26, y - 26, 52, 52); g.globalAlpha = 1;
+            g.fillStyle = col; g.beginPath(); g.ellipse(x, y, 6, 9, 0, 0, 7); g.fill(); g.fillStyle = '#2b3a2f'; g.fillRect(x - 4, y - 13, 8, 5); } };
+        // pinos nevados al fondo
+        const pino = (x, y, esc, tono) => { g.save(); g.translate(x, y); g.scale(esc, esc); g.fillStyle = tono;
+          for (let k = 0; k < 4; k++) { const w2 = 70 - k * 14, y2 = -k * 34; g.beginPath(); g.moveTo(-w2, y2); g.lineTo(0, y2 - 60); g.lineTo(w2, y2); g.fill(); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(-w2 * .45, y2 - 33); g.lineTo(0, y2 - 60); g.lineTo(w2 * .45, y2 - 33); g.quadraticCurveTo(0, y2 - 40, -w2 * .45, y2 - 33); g.fill(); g.fillStyle = tono; }
+          g.fillStyle = '#ffe58a'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rad = k % 2 ? 7 : 17; g.lineTo(Math.cos(a) * rad, -162 + Math.sin(a) * rad); } g.fill(); g.restore(); };
+        pino(70, H * .98, 1.2, 'rgba(8,40,22,.85)'); pino(W - 60, H * .96, 1.4, 'rgba(8,40,22,.85)'); pino(W * .3, H * 1.02, .8, 'rgba(8,40,22,.6)');
+        // nieve en el piso
+        g.fillStyle = 'rgba(240,248,255,.92)'; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 20) g.lineTo(x, H * .9 + Math.sin(x / 70) * 14); g.lineTo(W, H); g.fill();
+        // regalos apilados abajo
+        const regalo = (x, y, w2, h2, papel, cinta) => { g.save(); g.translate(x, y); g.fillStyle = papel; g.fillRect(-w2 / 2, -h2, w2, h2); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(w2 * .2, -h2, w2 * .3, h2);
+          g.fillStyle = cinta; g.fillRect(-w2 * .07, -h2, w2 * .14, h2); g.fillRect(-w2 / 2, -h2 * .55, w2, h2 * .12);
+          g.beginPath(); g.ellipse(-w2 * .16, -h2 - 8, w2 * .17, 9, -.5, 0, 7); g.ellipse(w2 * .16, -h2 - 8, w2 * .17, 9, .5, 0, 7); g.fill(); g.restore(); };
+        regalo(70, H * .97, 90, 70, '#c8203a', '#ffd36e'); regalo(150, H * .985, 70, 52, '#1f7a45', '#f4f1ea'); regalo(W - 90, H * .975, 96, 80, '#2a5fb8', '#ffd36e'); regalo(W - 175, H * .99, 64, 46, '#ffd36e', '#c8203a');
+        // bastones de caramelo
+        const baston = (x, y, esc, rot) => { g.save(); g.translate(x, y); g.rotate(rot); g.scale(esc, esc); g.lineCap = 'round';
+          const trazo = () => { g.beginPath(); g.moveTo(0, 90); g.lineTo(0, -10); g.arc(-22, -10, 22, 0, Math.PI, true); };
+          g.lineWidth = 16; g.strokeStyle = '#fff6f0'; trazo(); g.stroke(); g.setLineDash([12, 12]); g.strokeStyle = '#d8203a'; trazo(); g.stroke(); g.restore(); };
+        baston(W - 70, H * .42, 1.1, .35); baston(60, H * .33, .9, -.4);
+        // copos
+        for (let i = 0; i < 110; i++) { const x = rr() * W, y = rr() * H, s2 = 1 + rr() * 3.5; g.fillStyle = 'rgba(255,255,255,' + (.35 + rr() * .6) + ')'; g.beginPath(); g.arc(x, y, s2, 0, 7); g.fill(); }
+        for (let i = 0; i < 10; i++) { const x = rr() * W, y = rr() * H * .8, s2 = 8 + rr() * 10; g.save(); g.translate(x, y); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; for (let k = 0; k < 6; k++) { g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, s2); g.moveTo(0, s2 * .6); g.lineTo(s2 * .25, s2 * .8); g.moveTo(0, s2 * .6); g.lineTo(-s2 * .25, s2 * .8); g.stroke(); } g.restore(); }
+        guirnalda(22, 16, 11);
       }
       if (estilo === 'kiosco') {
         rayos(16, .1, '#fff3c4');
@@ -173,7 +206,8 @@ const P = [
       g.restore();
     }
     window.portada = async (id, chico, grande, pose, t, rot, estilo, colores, lejos = 1) => {
-      const look = { ...POR_ID[id].look };
+      const base = id.replace(/-navidad$/, '');
+      const look = { ...POR_ID[base].look, ...(base !== id && { estiloNpc: 'navidad' }) };
       const pr = crearPersona(THREE, look, { sombras: false }); await pr.listo;
       esc.add(pr.grupo); pr.grupo.rotation.y = rot;
       const pasos = Math.round(t * 30); for (let i = 0; i < pasos; i++) pr.animar(pose, 1 / 30);
