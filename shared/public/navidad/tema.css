@@ -283,6 +283,12 @@ html[data-temporada="navidad"] .menu-hero h1 {
   text-shadow: 0 4px 0 #2a191c, 0 14px 35px #020b08;
 }
 
+/* la palabra con degradé (texto transparente) no lleva la sombra del título: se vería oscura a través de las letras */
+html[data-temporada="navidad"] .menu-hero h1 em {
+  text-shadow: none;
+  filter: drop-shadow(0 4px 0 #2a191c) drop-shadow(0 10px 24px #020b08);
+}
+
 html[data-temporada="navidad"] .menu-hero .etq {
   background: #172f23e0;
   border-color: var(--nav-borde);
@@ -354,9 +360,13 @@ html[data-temporada="navidad"] :is(
 }
 
 html[data-temporada="navidad"] .btn-lima:not(:disabled) {
-  --f: var(--nav-brillo);
+  --f: #f1cf87;
   --t: #251810;
   --b: var(--nav-oro-oscuro);
+  /* el destello de animaciones.css pisa background-image: se suman las dos capas para no perder el dorado */
+  background-image: linear-gradient(110deg, transparent 36%, rgba(255, 255, 255, .55) 50%, transparent 64%), var(--nav-brillo);
+  background-size: 260% 100%, 100% 100%;
+  background-repeat: no-repeat;
 }
 
 html[data-temporada="navidad"] .acceso-form .btn-lima:not(:disabled) {
