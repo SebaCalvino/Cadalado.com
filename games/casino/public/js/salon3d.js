@@ -1,3 +1,4 @@
+import { pinosNavidad, lucesNavidad } from '/comun/ambiente-navidad.js';
 // El salón del casino de Dobro como un casino de verdad: alfombra con arabescos, filas de tragamonedas
 // con pantallas encendidas y banquetas rojas, techo oscuro con luces y neones rojos, el cartel de RULETA
 // en neón y pantallas grandes. Se usa detrás de la mesa de blackjack y de fondo en el salón.
@@ -67,6 +68,8 @@ export function armarSalon(scene, { centroZ = 0, radio = 1 } = {}) {
   // techo oscuro con luces empotradas y neones rojos
   const techo = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x0c0a10, roughness: 1 }));
   techo.rotation.x = Math.PI / 2; techo.position.y = 5.6; g.add(techo);
+  pinosNavidad(THREE, g, [[-7, 0, centroZ - 9.2, 1.25], [7, 0, centroZ - 9.2, 1.25]]);
+  lucesNavidad(THREE, g, [-11, 5.05, centroZ - 9.9], [11, 5.05, centroZ - 9.9], { cantidad: 38, talla: .12 });
   const foquito = new THREE.MeshBasicMaterial({ color: 0xfff0d0 });
   const disco = new THREE.CircleGeometry(0.09, 10);
   for (let x = -16; x <= 16; x += 2.4) for (let z = -16; z <= 12; z += 2.4) { const f = new THREE.Mesh(disco, foquito); f.rotation.x = Math.PI / 2; f.position.set(x + ((z / 2.4) % 2) * 1.2, 5.58, z + centroZ); g.add(f); }

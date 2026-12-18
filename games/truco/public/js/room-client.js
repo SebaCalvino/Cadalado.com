@@ -5,7 +5,7 @@ import { cardName, team, validTanto, ENVIDO_NAMES, TRUCO_NAMES, FLOR_NAMES } fro
 import { lookFor, dressed, biteAt } from './characters.js';
 import { $, esc, api, store, KEYS, savedName, takeSession, takeValue, avatarHtml, DEFAULT_AVATAR } from './dom.js';
 import { PollingSocket } from './polling-socket.js';
-import { myPid, mySkin } from './menu.js';
+import { miEstilo, myPid, mySkin } from './menu.js';
 import { audio, flick, ding, say, hush, myVoice, setSeatVoices } from './audio.js';
 import { palitos, drawFace } from './hud.js';
 import { PartyStage } from './party.js';
@@ -129,7 +129,7 @@ export class RoomClient {
     const ws = new PollingSocket(ROUTES.api.room(this.code));
     this.ws = ws;
     ws.onopen = async () => {
-      this.send({ t: 'join', pid: myPid(), skin: mySkin(), spectate: this.spectate, invited: this.teamInvited, voice: myVoice() || null });
+      this.send({ t: 'join', pid: myPid(), skin: mySkin(), estiloNpc: miEstilo(), spectate: this.spectate, invited: this.teamInvited, voice: myVoice() || null });
       if (document.hidden) this.send({ t: 'away', on: true });
       this.retry = 0;
     };
@@ -169,7 +169,7 @@ export class RoomClient {
   }
 
   send(obj) {
-    if (obj?.t === 'sit') obj = { ...obj, skin: mySkin() }; // te sentás con tu skin (el servidor verifica que sea tuya)
+    if (obj?.t === 'sit') obj = { ...obj, skin: mySkin(), estiloNpc: miEstilo() }; // el servidor verifica que la skin sea tuya
     if (this.ws?.readyState === 1) {
       this.ws.send(JSON.stringify(obj));
       return true;

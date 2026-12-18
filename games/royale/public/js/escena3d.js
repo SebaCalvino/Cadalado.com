@@ -1,3 +1,4 @@
+import { navidadActiva } from '/comun/estilos-npc.js';
 // Escena 3D de Battle Shmitz: la isla (agua animada, pasto, calles, edificios con ventanas y techos que se
 // abren cuando entrás), los árboles, la decoración de cada lugar, el botín con su brillo de rareza, los cofres,
 // la gente, el colectivo volador, la tormenta y los efectos.
@@ -22,7 +23,7 @@ export class Isla3D {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#2a8fc4');
+    this.scene.background = new THREE.Color(navidadActiva() ? '#82a9b6' : '#2a8fc4');
     this.ortho = new THREE.OrthographicCamera(-200, 200, 112.5, -112.5, 1, 3000);
     this.tercera = new THREE.PerspectiveCamera(60, 1, 1, 3000);
     this.camera = this.ortho;
@@ -116,12 +117,13 @@ export class Isla3D {
     for (const p of this.people.values()) { this.scene.remove(p.raiz); p.persona.dispose?.(); }
     this.people.clear();
     this.mundo = m;
+    const navidad = navidadActiva();
     const casaDe = new Int16Array(TAM * TAM).fill(-1);
     m.casas.forEach((c, k) => { for (let y = c.y; y < c.y + c.h; y++) for (let x = c.x; x < c.x + c.w; x++) if (c.tipo !== 'estadio' || m.t[y * TAM + x] === T.PARED) casaDe[y * TAM + x] = k; });
     this.casaDe = casaDe;
     // piso
     const capas = {
-      [T.ARENA]: { h: 1.6, color: (i) => (hash(i) < 0.5 ? '#ead9a4' : '#e3d097') },
+      [T.ARENA]: { h: 1.6, color: (i) => (navidad ? (hash(i) < .5 ? '#e9efd9' : '#dce6cf') : (hash(i) < .5 ? '#ead9a4' : '#e3d097')) },
       [T.PASTO]: { h: 2, color: (i) => { const x = i % TAM, y = (i / TAM) | 0; const n = Math.sin(x * 0.31) * Math.cos(y * 0.27) + Math.sin((x + y) * 0.13); return n > 0.6 ? '#86bd5d' : n < -0.6 ? '#6fa64e' : hash(i) < 0.5 ? '#7cb456' : '#78b052'; } },
       [T.CAMINO]: { h: 2.05, color: (i) => (hash(i) < 0.5 ? '#4f5359' : '#4a4e54') },
       [T.TIERRA]: { h: 2.02, color: (i) => (hash(i) < 0.5 ? '#ad865a' : '#a57e53') },
@@ -217,6 +219,14 @@ export class Isla3D {
     const cono = new THREE.ConeGeometry(1, 1, 7); cono.translate(0, 0.5, 0);
     this.pinos1 = this.instancias(cono, new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), pinos.map((o) => ({ x: o.x, y: 8, z: o.y, sx: 11, sz: 11, sy: 18, color: o.tono < 0.5 ? '#2f6b45' : '#357a4c' })));
     this.pinos2 = this.instancias(cono, new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), pinos.map((o) => ({ x: o.x, y: 18, z: o.y, sx: 8, sz: 8, sy: 15, color: o.tono < 0.5 ? '#3a7d50' : '#418a57' })));
+    if (navidad) {
+      const paleta = ['#ffe7a7', '#dc7172', '#9bdfb6'];
+      const adornos = pinos.flatMap((o) => Array.from({ length: 9 }, (_, k) => {
+        const a = k * Math.PI * 2 / 9, alto = 11 + (k % 3) * 4, r = 8.7 - (k % 3) * 1.5;
+        return { x: o.x + Math.cos(a) * r, y: alto, z: o.y + Math.sin(a) * r, color: paleta[k % 3] };
+      }));
+      this.registrar(this.instancias(new THREE.OctahedronGeometry(1.32), new THREE.MeshBasicMaterial(), adornos, { sombra: false, recibe: false }), pinos, 9);
+    }
     this.registrar(this.instancias(tronco, material('#9b7a54'), palmeras.map((o) => ({ x: o.x, z: o.y, sx: 0.7, sz: 0.7, sy: 22, rz: (o.tono - 0.5) * 0.4 }))), palmeras);
     this.palmas = this.instancias(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 0.8, flatShading: true }), palmeras.map((o) => ({ x: o.x + (o.tono - 0.5) * 8, y: 22, z: o.y, sx: 13, sy: 3.5, sz: 13, ry: o.tono * 5, color: '#5aa047' })));
     this.registrar(this.instancias(tronco, material('#4a3a33'), muertos.map((o) => ({ x: o.x, z: o.y, sx: 0.9, sz: 0.9, sy: 17 }))), muertos);

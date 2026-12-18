@@ -1,3 +1,4 @@
+import { modeloVisual } from '/comun/estilos-npc.js';
 import {Sala,api,pid,nombreGuardado,guardarNombre,cuenta,esc} from '/comun/sala.js';
 import {seguirGrupo} from '/comun/seguir-grupo.js';
 import './identidad.css';
@@ -33,7 +34,7 @@ function pintar(e){estado=e;
   <div class="salas">${e.jugadores.map(j=>`<div class="sala-fila"><span class="avatar" style="--av:${COLOR}">${esc((j.nombre||'?')[0].toUpperCase())}</span><span class="q"><b>${esc(j.nombre)}</b><small>${j.id===e.host?'Anfitrión':'Invitado'}${!j.online?' · desconectado':''}</small></span></div>`).join('')}</div>
  </section>
  <section class="panel"><h2>Con quién salís</h2>
-  <div class="cd-protagonists">${['ferchus','vicky','cuenta'].map(id=>`<button data-personaje="${id}" class="${mio===id?'selected':''}" aria-pressed="${mio===id}">${id!=='cuenta'?`<img src="/img/personajes/${id}.webp" alt="">`:'<i class="cd-yo">Yo</i>'}<span>${id==='cuenta'?'Mi personaje':id==='ferchus'?'Ferchus':'Vicky'}<small>${id==='cuenta'?'Tu skin del casillero':'Protagonista'}</small></span></button>`).join('')}</div>
+  <div class="cd-protagonists">${['ferchus','vicky','cuenta'].map(id=>`<button data-personaje="${id}" class="${mio===id?'selected':''}" aria-pressed="${mio===id}">${id!=='cuenta'?`<img src="/img/personajes/${modeloVisual(id)}.webp" alt="">`:'<i class="cd-yo">Yo</i>'}<span>${id==='cuenta'?'Mi personaje':id==='ferchus'?'Ferchus':'Vicky'}<small>${id==='cuenta'?'Tu skin del casillero':'Protagonista'}</small></span></button>`).join('')}</div>
   <a class="cd-link" href="/personaje">Cambiar mi skin en el casillero</a>
   <button class="btn btn-lima btn-grande" id="cd-start" ${host?'':'disabled'}>${host?'Abrir la ciudad':'Esperando al anfitrión'}</button>
   <p class="cd-chico">WASD mover · Shift correr · Espacio saltar · Click pegar o disparar · F autos · E hablar y comprar · Esc menú</p>

@@ -1,3 +1,4 @@
+import { pinosNavidad, lucesNavidad } from '/comun/ambiente-navidad.js';
 // Dibujo 3D de Fall Pibes con three.js: mapas, obstáculos, personitas y cámara.
 import * as THREE from '../vendor/three.module.min.js';
 import { crearPersona } from '/comun/persona3d.js';
@@ -748,6 +749,10 @@ export class Escena {
     }
     this.ponerPlacas(est, g);
     decorar(this, mapaId, mapa, tema, g);
+    const navidad = mapa.CHECKPOINTS.map((cp) => [cp.x || 0, cp.y, cp.z]);
+    pinosNavidad(THREE, g, navidad.flatMap(([x, y, z]) => [[x - 9, y - .8, z, 1.55], [x + 9, y - .8, z, 1.55]]));
+    const [x0, y0, z0] = navidad[0];
+    lucesNavidad(THREE, g, [x0 - 10, y0 + 5.8, z0], [x0 + 10, y0 + 5.8, z0], { talla: .14 });
     const titulo = cartel(mapa.nombre.toUpperCase(), '#c5f04a');
     titulo.scale.set(7, 1.8, 1); titulo.position.set(0, 6.4, -4); g.add(titulo);
     // largada a rayas

@@ -1,3 +1,4 @@
+import { pinosNavidad, lucesNavidad } from '/comun/ambiente-navidad.js';
 // La ciudad dibujada: piso, calles, veredas, edificios (una sola malla con el atlas), interiores de los
 // locales, decoración instanciada, agua y carteles. Todo sale de lib/mapa.js.
 import * as T from 'three';
@@ -426,6 +427,9 @@ export async function construirCiudad(escena, graficos, uniformes) {
   const deco = construirDeco(escena, graficos.deco);
   const luces = construirLuces(escena);
   const estatua = construirPlaza(escena);
+  pinosNavidad(T, escena, [[-9, .22, -9, 1.85], [9, .22, -9, 1.85], [-9, .22, 9, 1.85], [9, .22, 9, 1.85]]);
+  lucesNavidad(T, escena, [-11, 5.8, -11], [11, 5.8, -11], { cantidad: 36, talla: .16 });
+  lucesNavidad(T, escena, [-11, 5.8, 11], [11, 5.8, 11], { cantidad: 36, talla: .16 });
   // agua: mar alrededor, lago del parque y piletas
   const aguaMat = materialAgua(uniformes);
   const mar = new T.Mesh(new T.PlaneGeometry(2400, 2400), aguaMat); mar.rotation.x = -Math.PI / 2; mar.position.y = -.6; escena.add(mar);

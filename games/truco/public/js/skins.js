@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '/comun/vendor/GLTFLoader.js';
 import { clone as clonar } from '/comun/vendor/SkeletonUtils.js';
 import { NPCS } from '/comun/npcs.js';
+import { modeloVisual, tieneEstilos } from '/comun/estilos-npc.js';
 import { Rig, EmojiFace } from './models.js';
 
 const ALTURA = 1.72; // lo que mide parado un personaje de la mesa (en metros de la escena)
@@ -26,8 +27,10 @@ const NECESARIOS = ['Hips', 'Spine', 'Spine2', 'Neck', 'Head', 'LeftArm', 'LeftF
 
 /** El archivo 3D de una skin de cadalado (o null si es una skin sin modelo). */
 export function modeloDe(id) {
-  const n = POR_ID.get(id);
-  return n?.look?.modelo ? { url: `/comun/modelos/${n.look.modelo}.glb`, girar: n.look.girar || 0 } : null;
+  const variante = /^(.+)-(original|navidad)$/.exec(id);
+  const estilo = variante && tieneEstilos(variante[1]) ? variante[2] : '';
+  const n = POR_ID.get(estilo ? variante[1] : id);
+  return n?.look?.modelo ? { url: `/comun/modelos/${modeloVisual(n.look.modelo, estilo)}.glb`, girar: n.look.girar || 0 } : null;
 }
 export const nombreDe = (id) => POR_ID.get(id)?.nombre || id;
 export const esSkin = (id) => !!modeloDe(id);
@@ -169,6 +172,10 @@ const hash = (s) => {
 };
 export function skinDeLaMesa(p) {
   if (!p) return null;
+  if (tieneEstilos(p.cos?.skin)) {
+    if (p.cos.estiloNpc === 'navidad') return `${p.cos.skin}-navidad`;
+    if (p.cos.estiloNpc === 'original') return `${p.cos.skin}-original`;
+  }
   if (p.cos?.skin && esSkin(p.cos.skin)) return p.cos.skin;
   const per = p.cos?.personaje;
   if (per && esSkin(per)) return per;

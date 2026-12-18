@@ -6,9 +6,10 @@ import { pintarCara, siluetaCabeza } from './caras/pintar.js';
 import { crearPersonaModelo } from './modelo3d.js';
 import { travieso, voltereta } from './gestos.js';
 import { enganchar } from './wooop.js';
+import { lookVisual } from './estilos-npc.js';
 
 export function crearPersona(THREE, look = {}, opciones = {}) {
-  return enganchar(crearPersonaBase(THREE, look, opciones), !!look.contagia);
+  return enganchar(crearPersonaBase(THREE, lookVisual(look), opciones), !!look.contagia);
 }
 function crearPersonaBase(THREE, look = {}, opciones = {}) {
   // Personajes del elenco con modelo propio (hechos en Meshy): cara y torso de sus capturas.

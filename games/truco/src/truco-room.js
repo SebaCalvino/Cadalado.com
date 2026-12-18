@@ -1572,6 +1572,7 @@ export class TrucoRoom extends DurableObject {
     // cos.look: tu personaje dibujado (el creador de personaje); viaja junto con lo que tenés puesto de la tienda
     const look = cleanLook(profile.look);
     const account = { pid, name: profile.username, cos: { ...cleanEquipped(profile.equipped), ...(look ? { look } : {}), ...(profile.skin ? { skin: profile.skin } : {}) }, elo: profile[`elo_${this.room.cfg.mode}`] ?? ELO_START, avatar: profile.avatar || null };
+    if (profile.skin && profile.estiloNpc) account.cos.estiloNpc = profile.estiloNpc;
     // el ELO de cada modo (para el desplegable del cartel)
     account.elos = Object.fromEntries(Object.keys(MODES).map((m) => [m, profile[`elo_${m}`] ?? ELO_START]));
     // las últimas 3 partidas, para el cartel de la mesa (si la base no contesta, sin historial)

@@ -1,3 +1,4 @@
+import { pinosNavidad, lucesNavidad } from '/comun/ambiente-navidad.js';
 // Dibujo de La Canchita: cancha de fútbol 5 a 8 cerrada, con los personajes 3D del club, la pelota y dos cámaras
 // (transmisión de costado y tercera persona detrás de tu jugador). Recibe una "vista" del partido en cada cuadro.
 import * as THREE from '/comun/vendor/three.module.min.js';
@@ -151,6 +152,8 @@ export function construirCancha(id, escena, part, m) {
   const anim = [];
   const { L, A, arco, altoArco } = m;
   const r = rng(77);
+  pinosNavidad(THREE, raiz, [[-L / 2 - 4, 0, -A / 2 - 2.5], [L / 2 + 4, 0, -A / 2 - 2.5]]);
+  lucesNavidad(THREE, raiz, [-L / 2, 3.25, -A / 2 - 1.2], [L / 2, 3.25, -A / 2 - 1.2], { cantidad: 54, caida: .8, talla: .15 });
   const lluvioso = id === 'lluvia';
   // piso de afuera (cemento) y el césped
   const afuera = new THREE.Mesh(new THREE.PlaneGeometry(160, 120), new THREE.MeshStandardMaterial({ color: lluvioso ? '#1c1c22' : '#2a2a30', roughness: lluvioso ? .3 : .9, metalness: lluvioso ? .3 : 0 }));
@@ -446,7 +449,7 @@ export function crearEscena(lienzoCanvas, { cancha = 'barrio' } = {}) {
     const promesas = [];
     for (const j of jugadores) {
       const base = POR_ID[j.npc]?.look || {};
-      const look = { ...base, travesuras: {}, alBailar: null, alGesto: null }; // contagia queda: el WOOOP de Elidiprimio lo gritan todos
+      const look = { ...base, estiloNpc: j.estiloNpc, travesuras: {}, alBailar: null, alGesto: null }; // contagia queda: el WOOOP de Elidiprimio lo gritan todos
       const p = crearPersona(THREE, look, { sombras: true, tamGlobo: .5 });
       const pivote = new THREE.Group(); pivote.add(p.grupo); escena.add(pivote);
       // camiseta: un aro del color del equipo en el piso y el número

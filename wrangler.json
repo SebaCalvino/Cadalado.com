@@ -53,5 +53,18 @@
   "keep_vars": true,
   "ai": {
     "binding": "AI"
+  },
+  "previews": {
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "OBJETOS",
+          "class_name": "Objeto"
+        }
+      ]
+    }
+  },
+  "build": {
+    "command": "node -e \"if (!require('node:fs').existsSync('dist/index.html')) import('./scripts/build.mjs')\""
   }
 }

@@ -1,3 +1,4 @@
+import { pinosNavidad } from '/comun/ambiente-navidad.js';
 // La Carrera de Elidiprimio: la escena 3D. Hecha para que ande en las notebooks del colegio: pocas piezas, nada de sombras
 // de verdad (una mancha oscura abajo de cada kart), árboles y público repetidos de una sola vez, y la
 // resolución se ajusta sola según cuántos cuadros por segundo da la compu.
@@ -373,6 +374,16 @@ export class Escena {
     };
     const armar = DECORADOS[pista.decorado] || DECORADOS.colegio;
     this.deco = armar({ THREE, mundo, pista, u: { lienzo, izq, cinta, lejos, azar, calidad: this.calidad } }) || {};
+    const adornos = [];
+    for (let i = 0; i < 10; i++) {
+      const s = pista.L * i / 10;
+      const p = pista.punto(s);
+      for (const lado of [-1, 1]) {
+        const borde = pista.punto(s, (p.w + BANQUINA + 3) * lado);
+        if (lejos(borde.x, borde.z, 1)) adornos.push([borde.x, borde.y, borde.z, 1.35]);
+      }
+    }
+    pinosNavidad(THREE, mundo, adornos);
     const c = this.deco.cielo;
     this.scene.background = new THREE.Color(c?.fondo || '#9fd3ee');
     this.scene.fog = new THREE.Fog(...(c?.niebla || ['#bfe2f2', 140, 420]));

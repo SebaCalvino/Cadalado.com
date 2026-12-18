@@ -2,6 +2,7 @@
 // Usan el mismo "look" que los muñecos 3D (ver npcs.js), así cada personaje se reconoce en todos los juegos.
 import { POR_ID, LOOKS_EXTRA, rngNpc } from './npcs.js';
 import { lookParaDibujo } from './look.js';
+import { modeloVisual } from './estilos-npc.js';
 
 // Look para una persona real (sale de su id, con el color que eligió).
 export function lookDeId(id, color = '#7aa2ff') {
@@ -37,9 +38,9 @@ const oscurecer = (hex, k = 0.75) => {
 
 // SVG cuadrado (viewBox 100x100): fondo redondo de color, hombros con la remera y la cabeza.
 // Personajes del elenco con modelo 3D: su foto ya sacada (más rápida y segura que dibujarla en vivo)
-export const FOTOS = new Set(['bigjeff', 'charliekirk', 'claude', 'capitan', 'chapa', 'pedro', 'guardian', 'esteban', 'angeles', 'angie', 'batata', 'dobro', 'dorin', 'elidiprimio', 'faur', 'ferchus', 'franba', 'glinsky', 'julo', 'maica', 'marti', 'mati', 'olcho', 'paloma', 'cyborg', 'netanyahu', 'trump', 'milei', 'alfred', 'brunorot', 'sandra', 'suti', 'teo', 'trosman', 'vicky', 'volcho']);
+export const FOTOS = new Set(['bigjeff', 'charliekirk', 'claude', 'capitan', 'chapa', 'pedro', 'guardian', 'esteban', 'angeles', 'angie', 'batata', 'dobro', 'dorin', 'elidiprimio', 'elidiprimio-navidad', 'faur', 'ferchus', 'ferchus-navidad', 'franba', 'glinsky', 'julo', 'maica', 'marti', 'mati', 'olcho', 'paloma', 'cyborg', 'netanyahu', 'trump', 'milei', 'alfred', 'brunorot', 'sandra', 'suti', 'teo', 'trosman', 'vicky', 'volcho']);
 export function avatarSvg(look = {}, { fondo = null, titulo = '' } = {}) {
-  const fotoId = look?.modelo || look?.foto;
+  const fotoId = modeloVisual(look?.modelo || look?.foto, look?.estiloNpc);
   if (fotoId && FOTOS.has(fotoId)) {
     const clip = `retrato-${++numeroAvatar}`, bg = fondo || '#414c47';
     const brillo = look.dorado ? `<circle cx="50" cy="50" r="47" fill="none" stroke="#f2c94c" stroke-width="5"/>` : '';
@@ -207,4 +208,4 @@ if (typeof window !== 'undefined' && typeof MutationObserver !== 'undefined') {
 }
 
 // La foto (retrato) de un personaje, si tiene: la misma que se ve en los avatares (para fichas y selectores)
-export const fotoPersonaje = (look) => { const f = look?.modelo || look?.foto; return f && FOTOS.has(f) ? `/img/personajes/${f}.webp` : null; };
+export const fotoPersonaje = (look) => { const f = modeloVisual(look?.modelo || look?.foto, look?.estiloNpc); return f && FOTOS.has(f) ? `/img/personajes/${f}.webp` : null; };

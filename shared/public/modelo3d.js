@@ -368,6 +368,19 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
     if (look.retarget && muestra) {
       m.updateMatrixWorld(true);
       todas = bibliotecaPasada(lib, new Map(), crearRetarget(THREE, look.modelo, m, muestra.scene));
+    } else if (look.modelo.endsWith('-navidad')) {
+      let cache = retargets.get(look.modelo);
+      if (!cache) { cache = new Map(); retargets.set(look.modelo, cache); }
+      todas = bibliotecaPasada(lib, new Map(), (clip) => {
+        if (!cache.has(clip.name)) {
+          const pistas = clip.tracks.filter((t) => {
+            const { nodeName, propertyName } = THREE.PropertyBinding.parseTrackName(t.name);
+            return propertyName === 'quaternion' && THREE.PropertyBinding.findNode(m, nodeName);
+          });
+          cache.set(clip.name, new THREE.AnimationClip(clip.name, clip.duration, pistas));
+        }
+        return cache.get(clip.name);
+      });
     } else todas = new Map(sinBiblioteca ? [] : lib);
     for (const a of g.animations) todas.set(a.name, a); // las propias primero
     if (look.modelo === 'esteban') for (const c of clipsEsteban(THREE, m)) todas.set(c.name, c);

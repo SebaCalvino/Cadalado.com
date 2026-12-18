@@ -5,6 +5,7 @@
 //   GET  /rooms/:code/me        si seguís sentado en esa partida
 //   GET  /rooms/:code/poll      novedades de la mesa (public/js/polling-socket.js)
 //   POST /rooms/:code/poll      mandar un mensaje de la sala y recibir novedades
+import { estiloPara, tieneEstilos } from '../../shared/public/estilos-npc.js';
 import { json, readJson, serverError, subruta } from '../../shared/http.js';
 import { usuarioActual } from '../../shared/cuenta.js';
 import { mias, puedeUsar } from '../../shared/tienda.js';
@@ -14,11 +15,12 @@ import { eloDe } from './src/matches.js';
 import * as sala from './src/sala.js';
 
 // La cuenta de quien pide, con la forma de un perfil de TRUKEADOS. Sin cuenta se juega como invitado.
-async function perfil(request, pid, skin = null) {
+async function perfil(request, pid, skin = null, estiloInvitado = '') {
   const u = await usuarioActual(request);
   const id = u ? `u:${u.id}` : `g:${pid}`;
   const elo = await eloDe(id);
   const skinOk = skin && typeof skin === 'string' && /^[a-z0-9_-]{1,40}$/.test(skin) && (await puedeUsar(pid, u, skin).catch(() => false));
+  const estilo = u ? estiloPara(skin, u.look) : estiloInvitado;
   const foto = u?.perfil?.foto ? `/api/club/perfil/imagen?usuario=${encodeURIComponent(u.usuario)}&tipo=foto&v=${u.perfil.foto}` : null;
   return {
     id,
@@ -26,6 +28,7 @@ async function perfil(request, pid, skin = null) {
     avatar: foto,
     equipped: {},
     skin: skinOk ? skin : null,
+    ...(skinOk && tieneEstilos(skin) && ['original', 'navidad'].includes(estilo) && { estiloNpc: estilo }),
     cuenta: !!u,
     ...elo,
   };
@@ -48,14 +51,14 @@ export async function handle(request) {
       const b = await readJson(request);
       const pid = sala.cleanPid(b.pid);
       if (!pid) return json({ error: 'pid inválido' }, 400);
-      return json({ code: await sala.crear(b, await perfil(request, pid, b.skin)) });
+      return json({ code: await sala.crear(b, await perfil(request, pid, b.skin, b.estiloNpc)) });
     }
     if (ruta === '/quick' && metodo === 'POST') {
       const b = await readJson(request);
       const pid = sala.cleanPid(b.pid);
       if (!pid) return json({ error: 'pid inválido' }, 400);
       if (!MODES[b.mode]) b.mode = '1v1';
-      return json(await sala.rapida(b, await perfil(request, pid, b.skin)));
+      return json(await sala.rapida(b, await perfil(request, pid, b.skin, b.estiloNpc)));
     }
     if (ruta === '/lobby' && metodo === 'GET') return json(await sala.listarLobby());
 
@@ -77,7 +80,7 @@ export async function handle(request) {
       const msg = metodo === 'POST' && q.msg && typeof q.msg === 'object' ? q.msg : null;
       if (!pid) return json({ msgs: [], cursor });
       // la cuenta se lee al entrar o al sentarse (con la skin que eligió en el menú)
-      const p = msg && (msg.t === 'join' || msg.t === 'sit') ? await perfil(request, pid, msg.skin) : null;
+      const p = msg && (msg.t === 'join' || msg.t === 'sit') ? await perfil(request, pid, msg.skin, msg.estiloNpc) : null;
       const out = await sala.consulta(poll[1], { pid, cursor: Number.isFinite(cursor) ? cursor : null, msg }, p);
       const { status, ...body } = out;
       return json(body, status || 200);

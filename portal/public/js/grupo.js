@@ -5,6 +5,7 @@
 //   · Lobbys: las abiertas y la configuración de la próxima partida.
 // También el menú que aparece al tocar a una persona (ver perfil, chatear, agregar, invitar, expulsar).
 // Habla con /api/club/grupo, /api/club/grupos, /api/club/amigos y /api/club/sugeridos.
+import { ESTILOS_NAVIDAD, tieneEstilos, modeloVisual } from '/comun/estilos-npc.js';
 import { api, esc, toast } from './comun.js';
 import { fotoDe, nombreCon } from '/comun/foto.js';
 import { conMenciones, instalarMenciones } from '/comun/menciones.js';
@@ -770,7 +771,7 @@ export function montarGrupo(opciones = {}) {
     const x = cas.tienda.skins.find((k) => k.id === id), r = cas.tienda.rarezas?.[x?.rareza];
     return { nombre: cas.m.POR_ID[id]?.nombre || id, rareza: r?.nombre || 'Del elenco', color: r?.color || '#9aa4ad', frase: x?.frase || '', orden: ['secreta', 'mitica', 'legendaria', 'epica', 'rara', 'comun'].indexOf(x?.rareza) };
   }
-  const casFoto = (id) => (id ? `<img src="/img/tienda/${esc(id)}.webp" alt="" loading="lazy">` : `<span class="av">${cas.m.avatarSvg(cas.m.lookParaDibujo({ ...cas.look, npc: '' }))}</span>`);
+  const casFoto = (id) => (id ? `<img src="/img/tienda/${esc(modeloVisual(id, id === cas.look.npc ? cas.look.estiloNpc : ''))}.webp" alt="" loading="lazy">` : `<span class="av">${cas.m.avatarSvg(cas.m.lookParaDibujo({ ...cas.look, npc: '' }))}</span>`);
   function vistaCasillero() {
     if (!cas.listo) { cargarCasillero(); return '<p class="sc-vacio" style="text-align:center;margin-top:40px">Abriendo el casillero…</p>'; }
     const L = cas.look, verId = casPrevia || L.npc, i = casInfo(verId);
@@ -786,6 +787,9 @@ export function montarGrupo(opciones = {}) {
         <div class="sc-cas-info"><span>${esc(i.rareza)}${casPrevia ? ' · <em class="sc-bloq">Bloqueada</em>' : ''}</span><b>${esc(i.nombre)}</b>${i.frase ? `<p>“${esc(i.frase)}”</p>` : ''}${casPrevia
           ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${deEvento(casPrevia) ? `<span class="sc-vacio" style="margin:0;font-size:13px">${esc(cas.tienda.skins.find((x) => x.id === casPrevia)?.mision || 'Se gana con las misiones del evento.')}</span>` : '<a class="sc-btn lima" href="/tienda" style="text-decoration:none">Conseguila en la tienda</a>'}<button class="sc-btn" data-cas-dejar>Volver a la mía</button></div>`
           : '<a class="sc-btn" href="/personaje" style="align-self:flex-start;text-decoration:none;margin-top:6px">Casillero completo en 3D</a>'}</div></div>
+      ${!casPrevia && tieneEstilos(L.npc) && casTuya(L.npc) ? `<label class="sc-h">Estilo de ${esc(i.nombre)}
+        <select class="sc-select" data-cas-estilo>${ESTILOS_NAVIDAD.map(([id, nombre]) => `<option value="${id}" ${id === (L.estiloNpc || '') ? 'selected' : ''}>${nombre}</option>`).join('')}</select>
+      </label>` : ''}
       <div class="sc-h">Personaje <span>${ids.length} tuyos</span></div>
       <div class="sc-skins">
         ${ids.map((id) => { const k = casInfo(id); return `<button class="sc-skin ${L.npc === id && !casPrevia ? 'on' : ''}" style="--r:${k.color}" data-cas-skin="${esc(id)}" title="${esc(k.rareza)}">${casFoto(id)}<b>${esc(k.nombre)}</b></button>`; }).join('')}
@@ -801,6 +805,7 @@ export function montarGrupo(opciones = {}) {
   function cambiarLook(cambio) {
     if (cambio.npc !== undefined && !casTuya(cambio.npc)) return toast('Esa skin no es tuya todavía.', true);
     const antes = cas.look.npc;
+    if (cambio.npc && cambio.npc !== antes) cambio.estiloNpc = undefined;
     cas.look = cas.m.limpiarLook({ ...cas.look, ...cambio });
     try { localStorage.setItem('cadalado.look', JSON.stringify(cas.look)); } catch {}
     if (usuario) usuario.look = cas.look;
@@ -987,6 +992,7 @@ const foco = document.activeElement?.matches?.('[data-buscar-amigo]') ? document
     panel.querySelectorAll('[data-conv]').forEach((b) => (b.onclick = () => abrirChat(b.dataset.conv)));
     panel.querySelector('[data-chat-volver]')?.addEventListener('click', () => { chatCon = null; pintar(); });
     panel.querySelectorAll('[data-cas-skin]').forEach((b) => (b.onclick = () => { const ver = !!casPrevia; casPrevia = null; if (ver && cas.look.npc === b.dataset.casSkin) return pintar(); cambiarLook({ npc: b.dataset.casSkin }); }));
+    panel.querySelector('[data-cas-estilo]')?.addEventListener('change', (e) => cambiarLook({ estiloNpc: e.target.value }));
     panel.querySelectorAll('[data-cas-previa]').forEach((b) => (b.onclick = () => { casPrevia = b.dataset.casPrevia; pintar(); panel.querySelector('.sc-cas-top')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }));
     panel.querySelector('[data-cas-dejar]')?.addEventListener('click', () => { casPrevia = null; pintar(); });
     panel.querySelectorAll('[data-cas-lugar]').forEach((b) => (b.onclick = () => { casLugar = casLugar === +b.dataset.casLugar ? null : +b.dataset.casLugar; pintar(); }));
