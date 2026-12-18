@@ -44,15 +44,41 @@ function pintarPerfil() {
   $('[data-usuario]').textContent = '@' + yoMismo.usuario + ' · en cadalado desde ' + new Date(yoMismo.creado).toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
 }
 
-// mail: para entrar y recuperar la cuenta (no lo ve nadie más)
+let correoHabilitado = false;
+function pintarCorreo(cuenta) {
+  const boton = $('[data-verificar-mail]');
+  boton.classList.toggle('hidden', !correoHabilitado || !cuenta?.email || cuenta.emailVerificado);
+  $('[data-estado-mail]').textContent = !cuenta?.email ? '' : cuenta.emailVerificado
+    ? 'Correo verificado para recuperar tu cuenta.'
+    : correoHabilitado ? 'Verificá tu correo para poder recuperar la cuenta.' : 'Correo guardado para iniciar sesión.';
+}
+
+async function prepararCorreo() {
+  if (!yoMismo) return;
+  const [{ correo }, { usuario }] = await Promise.all([api('/api/club/recuperacion/estado'), api('/api/club/yo')]);
+  correoHabilitado = correo;
+  pintarCorreo(usuario);
+}
+prepararCorreo().catch(() => {});
+
 $('[data-mail]')?.addEventListener('click', async () => {
   const actual = (await api('/api/club/yo').catch(() => ({})))?.usuario?.email || '';
-  const nuevo = prompt('Tu mail (para entrar y para recuperar la contraseña; no lo ve nadie). Dejalo vacío para sacarlo.', actual);
+  const nuevo = prompt('Tu correo para entrar. Dejalo vacío para sacarlo.', actual);
   if (nuevo === null) return;
   try {
     const r = await api('/api/club/yo', { email: nuevo.trim() });
-    toast(r.usuario.email ? `Listo: ${r.usuario.email}` : 'Sacamos el mail de tu cuenta');
+    pintarCorreo(r.usuario);
+    toast(r.usuario.email ? 'Correo guardado.' : 'Sacamos el correo de tu cuenta.');
   } catch (e) { toast(e.message, true); }
+});
+$('[data-verificar-mail]')?.addEventListener('click', async () => {
+  const boton = $('[data-verificar-mail]');
+  boton.disabled = true;
+  try {
+    await api('/api/club/recuperacion/verificar', {});
+    $('[data-estado-mail]').textContent = 'Revisá tu correo y abrí el enlace para verificarlo.';
+  } catch (e) { toast(e.message, true); }
+  finally { boton.disabled = false; }
 });
 // Google: atar la cuenta para poder entrar con un toque (solo si el sitio tiene Google configurado)
 (async () => {
@@ -68,12 +94,30 @@ $('[data-mail]')?.addEventListener('click', async () => {
 $('[data-recup-ver]')?.addEventListener('click', async () => {
   const caja = $('[data-recup]');
   caja.classList.toggle('hidden');
+  $('[data-recup-codigo]').textContent = '';
+  $('[data-recup-copiar]').disabled = true;
   if (caja.classList.contains('hidden')) return;
-  try { $('[data-recup-codigo]').textContent = (await api('/api/club/recuperacion')).codigo; } catch (e) { toast(e.message, true); }
+  try {
+    const { codigo } = await api('/api/club/recuperacion');
+    if (caja.classList.contains('hidden')) return;
+    $('[data-recup-codigo]').textContent = codigo;
+    $('[data-recup-copiar]').disabled = false;
+  } catch (e) { toast(e.message, true); }
+});
+$('[data-recup-copiar]')?.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('[data-recup-codigo]').textContent);
+    toast('Código copiado.');
+  } catch { toast('Seleccioná el código y copialo.', true); }
 });
 $('[data-recup-nuevo]')?.addEventListener('click', async () => {
   if (!await pregunta('¿Cambiar el código? El anterior deja de servir.')) return;
-  try { $('[data-recup-codigo]').textContent = (await api('/api/club/recuperacion', { nuevo: true })).codigo; } catch (e) { toast(e.message, true); }
+  try {
+    const { codigo } = await api('/api/club/recuperacion', { nuevo: true });
+    if ($('[data-recup]').classList.contains('hidden')) return;
+    $('[data-recup-codigo]').textContent = codigo;
+    $('[data-recup-copiar]').disabled = false;
+  } catch (e) { toast(e.message, true); }
 });
 $('[data-salir]')?.addEventListener('click', async () => {
   await api('/api/club/salir', {}).catch(() => {});

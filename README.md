@@ -85,6 +85,14 @@ npm run cf:deploy    publicar (necesita estar logueado: npx wrangler login)
 node scripts/migrar-upstash.mjs   pasar cuentas, fichas, chats… de Upstash al club (ver el archivo)
 ```
 
+#### Correo para recuperar cuentas
+
+En el Worker `cadalado-com`, agregá `RESEND_API_KEY` como secreto y `RECOVERY_MAIL_FROM` como variable
+(por ejemplo, `Cadalado <cuentas@cadalado.com>` con un dominio verificado en Resend). Las mismas
+variables sirven en el servidor Node. Los enlaces apuntan a `https://cadalado.com` y vencen en 20 minutos.
+Sin esos valores, los usuarios pueden recuperar la cuenta con su código personal o entrar mediante
+Google si ya lo habían vinculado. El correo guardado se verifica desde **Perfil → Cuenta**.
+
 ### Cómo funciona el multijugador
 
 Vercel no tiene WebSockets: cada navegador consulta su partida cerca de una vez por segundo y manda

@@ -1,64 +1,133 @@
 import { iniciarPagina, api, yo } from './comun.js';
 
-iniciarPagina();
 const $ = (s) => document.querySelector(s);
+const params = new URLSearchParams(location.search);
 const volver = (() => {
-  const v = new URLSearchParams(location.search).get('volver') || '/perfil';
-  return v.startsWith('/') && !v.startsWith('//') ? v : '/club';
+  try {
+    const destino = new URL(params.get('volver') || '/perfil', location.origin);
+    if (destino.origin === location.origin) return destino.href;
+  } catch {}
+  return location.origin + '/perfil';
 })();
-let modo = location.hash === '#crear' ? 'registro' : 'entrar';
+const fragmento = new URLSearchParams(location.hash.slice(1));
+const enlace = fragmento.get('restablecer');
+const verificar = fragmento.get('verificar');
+let modo = enlace ? 'enlace' : location.hash === '#crear' ? 'registro' : 'entrar';
+if (enlace || verificar) history.replaceState(null, '', location.pathname + location.search);
+iniciarPagina();
+
+const acciones = {
+  entrar: ['Entrar', '/api/club/entrar'],
+  registro: ['Crear cuenta', '/api/club/registro'],
+  correo: ['Enviar enlace', '/api/club/recuperacion/enlace'],
+  codigo: ['Cambiar la contraseña y entrar', '/api/club/recuperar'],
+  enlace: ['Cambiar la contraseña y entrar', '/api/club/recuperar'],
+};
+let correoHabilitado = false, googleHabilitado = false;
+const mostrar = (selector, visible) => $(selector).classList.toggle('hidden', !visible);
+const mostrarGrupo = (selector, visible) => document.querySelectorAll(selector).forEach((el) => el.classList.toggle('hidden', !visible));
 
 function pintar() {
+  const acceso = modo === 'entrar' || modo === 'registro';
   document.querySelectorAll('[data-modo]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.modo === modo)));
-  document.querySelectorAll('[data-solo-registro]').forEach((e) => e.classList.toggle('hidden', modo !== 'registro'));
-  document.querySelectorAll('[data-solo-recuperar]').forEach((e) => e.classList.toggle('hidden', modo !== 'recuperar'));
-  $('[data-enviar]').textContent = modo === 'registro' ? 'Crear cuenta' : modo === 'recuperar' ? 'Cambiar la contraseña y entrar' : 'Entrar';
-  $('[data-label-clave]').textContent = modo === 'recuperar' ? 'Contraseña nueva' : 'Contraseña';
-  $('[data-label-usuario]').textContent = modo === 'registro' ? 'Usuario' : 'Usuario o mail';
-  $('#usuario').autocomplete = modo === 'registro' ? 'username' : 'username email';
-  $('[data-olvide]').textContent = modo === 'recuperar' ? 'Volver a entrar con mi contraseña' : '¿Te olvidaste la contraseña?';
+  mostrarGrupo('[data-solo-registro]', modo === 'registro');
+  mostrar('[data-solo-recuperar]', modo === 'codigo');
+  mostrar('[data-campo-usuario]', modo !== 'enlace');
+  mostrar('[data-campo-clave]', modo !== 'correo');
+  mostrar('[data-ayuda-correo]', modo === 'correo');
+  mostrar('[data-ayuda-enlace]', modo === 'enlace');
+  mostrar('[data-google]', googleHabilitado && modo !== 'enlace');
+  mostrar('[data-google-o]', googleHabilitado && acceso);
+  mostrar('[data-otro-metodo]', modo === 'correo' || (modo === 'codigo' && correoHabilitado));
+  $('[data-otro-metodo]').textContent = modo === 'correo' ? 'Usar mi código personal' : 'Recibir un enlace por correo';
+  $('[data-enviar]').textContent = acciones[modo][0];
+  $('[data-label-clave]').textContent = acceso ? 'Contraseña' : 'Contraseña nueva';
+  $('[data-label-usuario]').textContent = modo === 'registro' ? 'Usuario' : 'Usuario o correo';
   $('#clave').autocomplete = modo === 'entrar' ? 'current-password' : 'new-password';
-  $('[data-error]').textContent = '';
+  $('[data-olvide]').textContent = acceso ? '¿Te olvidaste la contraseña?' : 'Volver a entrar';
 }
-$('[data-olvide]').onclick = () => {
-  modo = modo === 'recuperar' ? 'entrar' : 'recuperar';
+
+function elegir(nuevo) {
+  if ($('[data-enviar]').disabled) return;
+  modo = nuevo;
+  $('[data-error]').textContent = '';
+  $('[data-estado]').textContent = '';
+  $('#clave').value = '';
   pintar();
-  (modo === 'recuperar' ? $('#usuario').value ? $('#codigo') : $('#usuario') : $('#clave')).focus();
-};
-document.querySelectorAll('[data-modo]').forEach((b) => (b.onclick = () => ((modo = b.dataset.modo), pintar())));
+  $(modo === 'enlace' ? '#clave' : modo === 'codigo' && $('#usuario').value ? '#codigo' : '#usuario').focus();
+}
+
+$('[data-olvide]').onclick = () => elegir(['entrar', 'registro'].includes(modo) ? correoHabilitado ? 'correo' : 'codigo' : 'entrar');
+$('[data-otro-metodo]').onclick = () => elegir(modo === 'correo' ? 'codigo' : 'correo');
+document.querySelectorAll('[data-modo]').forEach((b) => (b.onclick = () => elegir(b.dataset.modo)));
 pintar();
 
-yo().then((u) => u && location.replace(volver));
-
-// Entrar con Google: el botón se muestra solo si el sitio lo tiene configurado. Si algo falló, Google vuelve con ?error=
-api('/api/club/google/estado').then(({ habilitado }) => {
-  if (!habilitado) return;
-  const g = $('[data-google]');
-  g.href = '/api/club/google?volver=' + encodeURIComponent(volver);
-  g.classList.remove('hidden');
-  $('[data-google-o]').classList.remove('hidden');
+if (verificar) {
+  yo().then(async (u) => {
+    if (!u) {
+      $('[data-estado]').textContent = 'Entrá con tu cuenta para verificar tu correo.';
+      return;
+    }
+    await api('/api/club/recuperacion/verificar', { enlace: verificar });
+    location.replace('/perfil#cuenta');
+  }).catch((e) => { $('[data-error]').textContent = e.message; });
+} else if (!enlace) yo().then((u) => u && location.replace(volver));
+api('/api/club/recuperacion/estado').then(({ correo }) => {
+  correoHabilitado = !!correo;
+  pintar();
 }).catch(() => {});
-const errorGoogle = new URLSearchParams(location.search).get('error');
-if (errorGoogle) $('[data-error]').textContent = errorGoogle.slice(0, 160);
+api('/api/club/google/estado').then(({ habilitado }) => {
+  googleHabilitado = !!habilitado;
+  const ruta = new URL(volver);
+  const destino = ruta.pathname.startsWith('//') ? '/perfil' : ruta.pathname + ruta.search + ruta.hash;
+  $('[data-google]').href = '/api/club/google?volver=' + encodeURIComponent(destino);
+  pintar();
+}).catch(() => {});
+if (params.has('error')) $('[data-error]').textContent = params.get('error').slice(0, 160);
 
 $('[data-form]').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const boton = $('[data-enviar]');
-  const datos = { usuario: $('#usuario').value.trim(), clave: $('#clave').value, nombre: $('#nombre').value.trim(), codigo: $('#codigo').value.trim(), email: $('#email').value.trim() };
-  if (modo === 'recuperar' && !datos.codigo) return ($('[data-error]').textContent = 'Poné tu código de recuperación.');
-  if (datos.usuario.length < 3) return ($('[data-error]').textContent = modo === 'registro' ? 'Poné tu usuario.' : 'Poné tu usuario o tu mail.');
-  if (datos.clave.length < 6) return ($('[data-error]').textContent = 'La contraseña tiene al menos 6 caracteres.');
+  const boton = $('[data-enviar]'), error = $('[data-error]'), estado = $('[data-estado]');
+  if (boton.disabled) return;
+  error.textContent = '';
+  estado.textContent = '';
+  const usuario = $('#usuario').value.trim();
+  const clave = $('#clave').value;
+  const codigo = $('#codigo').value.trim();
+  if (modo !== 'enlace' && usuario.length < 3) {
+    error.textContent = modo === 'registro' ? 'Poné tu usuario.' : 'Poné tu usuario o tu correo.';
+    return;
+  }
+  if (modo === 'codigo' && !codigo) { error.textContent = 'Poné tu código personal.'; return; }
+  if (modo !== 'correo' && clave.length < (modo === 'entrar' ? 1 : 6)) {
+    error.textContent = modo === 'entrar' ? 'Poné tu contraseña.' : 'La contraseña tiene que tener al menos 6 caracteres.';
+    return;
+  }
+  const datos = { usuario };
+  if (modo !== 'correo') datos.clave = clave;
+  if (modo === 'registro') Object.assign(datos, { nombre: $('#nombre').value.trim(), email: $('#email').value.trim() });
+  if (modo === 'codigo') datos.codigo = codigo;
+  if (modo === 'enlace') datos.enlace = enlace;
   boton.disabled = true;
   try {
-    const { usuario } = await api(modo === 'registro' ? '/api/club/registro' : modo === 'recuperar' ? '/api/club/recuperar' : '/api/club/entrar', datos);
-    // los juegos usan el nombre guardado: que coincida con el de la cuenta
+    const r = await api(acciones[modo][1], datos);
+    if (modo === 'correo') {
+      estado.textContent = 'Si la cuenta tiene un correo verificado, te va a llegar un enlace. Revisá también el correo no deseado.';
+      return;
+    }
     try {
-      localStorage.setItem('chessort.name', usuario.nombre);
-      localStorage.setItem('truco-name', usuario.nombre);
+      localStorage.setItem('chessort.name', r.usuario.nombre);
+      localStorage.setItem('truco-name', r.usuario.nombre);
     } catch {}
+    if (verificar && modo === 'entrar') {
+      await api('/api/club/recuperacion/verificar', { enlace: verificar });
+      location.replace('/perfil#cuenta');
+      return;
+    }
     location.replace(volver);
   } catch (err) {
-    $('[data-error]').textContent = err.message;
+    error.textContent = err.message;
+  } finally {
     boton.disabled = false;
   }
 });

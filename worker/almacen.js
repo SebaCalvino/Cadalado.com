@@ -74,6 +74,17 @@ export class AlmacenLocal {
   async set(k, v, ttlSec) {
     await this.guardar(k, { v: String(v), exp: this.vence(ttlSec) });
   }
+  async compararYGuardar(k, esperado, valor) {
+    // Solo se usa con claves persistentes. La transacción arbitra escrituras simultáneas.
+    const entrada = { v: valor, exp: 0 };
+    const guardado = await this.storage.transaction(async (tx) => {
+      if (((await tx.get(k))?.v ?? null) !== esperado) return false;
+      await tx.put(k, entrada);
+      return true;
+    });
+    if (guardado) this.olvidar(k);
+    return guardado;
+  }
   async setNX(k, v, ttlMs) {
     if (await this.entrada(k)) return false;
     await this.guardar(k, { v: String(v), exp: Date.now() + ttlMs });
@@ -133,7 +144,7 @@ export class AlmacenLocal {
   }
 }
 
-export const OPERACIONES = ['get', 'set', 'setNX', 'del', 'hset', 'hgetall', 'hget', 'hdel', 'lpush', 'lrange', 'incr', 'incrby', 'ping', 'claves'];
+export const OPERACIONES = ['get', 'set', 'setNX', 'compararYGuardar', 'del', 'hset', 'hgetall', 'hget', 'hdel', 'lpush', 'lrange', 'incr', 'incrby', 'ping', 'claves'];
 
 // ---------------------------------------------------------------- almacén con ruteo
 // Lo que es de este objeto se resuelve acá; lo de otro, se le pide por la red interna de Cloudflare.
