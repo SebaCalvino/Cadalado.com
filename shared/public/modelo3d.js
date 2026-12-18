@@ -181,18 +181,27 @@ const MAPA_ADVANCED = {
   LeftUpLeg: 'Hip_L', LeftLeg: 'Knee_L', LeftFoot: 'Ankle_L', LeftToeBase: 'Toes_L',
   RightUpLeg: 'Hip_R', RightLeg: 'Knee_R', RightFoot: 'Ankle_R', RightToeBase: 'Toes_R',
 };
+// Los modelos navideños de Meshy (Ferchus y Elidiprimio) traen esqueleto de Mixamo, pero con los huesos
+// orientados distinto que los de la biblioteca: copiar los giros tal cual les doblaba los pies y les torcía los
+// brazos. Se pasan con el mismo método, tomando de muestra el modelo original del personaje.
+const MAPA_MIXAMO = Object.fromEntries(['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase'].map((n) => [n, n]));
 const retargets = new Map(); // modelo → Map(nombre de clip → clip pasado)
 let esqueletoMuestra = null;
 function cargarMuestra() {
   esqueletoMuestra ??= cargar(new URL('./modelos/teo.glb', import.meta.url).href);
   return esqueletoMuestra;
 }
-function crearRetarget(THREE, modelo, destinoRaiz, muestraEscena) {
+function crearRetarget(THREE, modelo, destinoRaiz, muestraEscena, mapa = MAPA_ADVANCED) {
   const fuente = clonarEsqueleto(muestraEscena);
   const huesosF = {}, huesosD = {};
   fuente.traverse((o) => { if (o.isBone) huesosF[o.name.replace(/^mixamorig:?/, '')] = o; });
-  destinoRaiz.traverse((o) => { if (o.isBone) { const base = Object.values(MAPA_ADVANCED).find((n) => o.name.startsWith(n + '_') || o.name === n); if (base) huesosD[base] = o; } });
-  const pares = Object.entries(MAPA_ADVANCED).filter(([f, d]) => huesosF[f] && huesosD[d]).map(([f, d]) => ({ f: huesosF[f], d: huesosD[d] }));
+  destinoRaiz.traverse((o) => {
+    if (!o.isBone) return;
+    const nombre = o.name.replace(/^mixamorig:?/, '');
+    const base = Object.values(mapa).find((n) => nombre === n || o.name.startsWith(n + '_') || o.name === n);
+    if (base && !huesosD[base]) huesosD[base] = o;
+  });
+  const pares = Object.entries(mapa).filter(([f, d]) => huesosF[f] && huesosD[d]).map(([f, d]) => ({ f: huesosF[f], d: huesosD[d] }));
   // orden: padres antes que hijos (por profundidad en el árbol del destino)
   const prof = (o) => { let n = 0; for (let p = o.parent; p; p = p.parent) n++; return n; };
   pares.sort((a, b) => prof(a.d) - prof(b.d));
@@ -215,7 +224,7 @@ function crearRetarget(THREE, modelo, destinoRaiz, muestraEscena) {
   // los que no tienen hijo (manos, cabeza, puntas de pie) siguen la corrección de su padre
   for (const p of pares) if (!p.corr) p.corr = pares.find((c) => c.d === p.d.parent || c.d === p.d.parent?.parent)?.corr?.clone() || new THREE.Quaternion();
   for (const p of pares) p.dBindT = p.corr.clone().multiply(p.dBind);
-  const caderaF = huesosF.Hips, caderaD = huesosD.Root_M;
+  const caderaF = huesosF.Hips, caderaD = huesosD[mapa.Hips];
   const yF = caderaF ? caderaF.getWorldPosition(new THREE.Vector3()).y - fuente.getWorldPosition(new THREE.Vector3()).y : 1;
   const yD = caderaD ? caderaD.getWorldPosition(new THREE.Vector3()).y - destinoRaiz.getWorldPosition(new THREE.Vector3()).y : 1;
   const posF0 = caderaF?.position.clone(), posD0 = caderaD?.position.clone();
@@ -339,7 +348,9 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
   let todas = new Map(); // todas las animaciones (propias y de la biblioteca), por nombre
   let globo = null, globoHasta = 0, hablaHasta = 0, reloj = 0, transcurrido = 0, zzz = false;
   const trav = travieso(look);
-  const listo = Promise.all([cargar(url), cargarBiblioteca(), look.retarget ? cargarMuestra() : null]).then(([g, lib, muestra]) => {
+  const navideño = look.modelo.endsWith('-navidad');
+  const muestraUrl = navideño ? new URL(`./modelos/${look.modelo.replace(/-navidad$/, '')}.glb`, import.meta.url).href : null;
+  const listo = Promise.all([cargar(url), cargarBiblioteca(), look.retarget ? cargarMuestra() : navideño ? cargar(muestraUrl).catch(() => cargarMuestra()) : null]).then(([g, lib, muestra]) => {
     const m = clonarEsqueleto(g.scene);
     if (look.girar) m.rotation.y = look.girar; // modelos que vienen mirando para atrás (el Warden)
     const caja = new THREE.Box3().setFromObject(m);
@@ -368,19 +379,9 @@ export function crearPersonaModelo(THREE, look, opciones = {}, { sprite, liberar
     if (look.retarget && muestra) {
       m.updateMatrixWorld(true);
       todas = bibliotecaPasada(lib, new Map(), crearRetarget(THREE, look.modelo, m, muestra.scene));
-    } else if (look.modelo.endsWith('-navidad')) {
-      let cache = retargets.get(look.modelo);
-      if (!cache) { cache = new Map(); retargets.set(look.modelo, cache); }
-      todas = bibliotecaPasada(lib, new Map(), (clip) => {
-        if (!cache.has(clip.name)) {
-          const pistas = clip.tracks.filter((t) => {
-            const { nodeName, propertyName } = THREE.PropertyBinding.parseTrackName(t.name);
-            return propertyName === 'quaternion' && THREE.PropertyBinding.findNode(m, nodeName);
-          });
-          cache.set(clip.name, new THREE.AnimationClip(clip.name, clip.duration, pistas));
-        }
-        return cache.get(clip.name);
-      });
+    } else if (navideño && muestra) {
+      m.updateMatrixWorld(true);
+      todas = bibliotecaPasada(lib, new Map(), crearRetarget(THREE, look.modelo, m, muestra.scene, MAPA_MIXAMO));
     } else todas = new Map(sinBiblioteca ? [] : lib);
     for (const a of g.animations) todas.set(a.name, a); // las propias primero
     if (look.modelo === 'esteban') for (const c of clipsEsteban(THREE, m)) todas.set(c.name, c);
