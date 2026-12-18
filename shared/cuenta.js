@@ -1,11 +1,12 @@
 // Cuentas de cadalado: registro, sesión, historial de partidas, amigos y chats.
 // Todo vive en Redis (shared/store.js). Las contraseñas se guardan con scrypt (nunca en texto plano).
-import { scrypt, randomBytes, timingSafeEqual } from 'node:crypto';
+import { scrypt, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { nombreFeo } from './nombres.js';
 import { getStore } from './store.js';
 import { limpiarLook } from './public/look.js';
 import { IDS_BANNER, bannerDePerfil } from './public/banners.js';
 import { sumar as sumarMision } from './misiones.js';
+import { correoRecuperacionHabilitado, enviarCorreoRecuperacion } from './correo-recuperacion.js';
 
 const SESSION_DAYS = 60;
 const COOKIE = 'cl_ses';
@@ -92,7 +93,7 @@ export async function usuarioPorNombre(usuario) {
   const id = await getStore().get(`uname:${limpiarUsuario(usuario)}`);
   return usuarioPorId(id);
 }
-// Mail (opcional): sirve para entrar y para recuperar la contraseña en lugar del usuario. No se muestra a nadie.
+// Mail (opcional): sirve para entrar y, tras verificarlo, para recibir un enlace de recuperación.
 export const limpiarMail = (m) => String(m ?? '').trim().toLowerCase();
 const mailValido = (m) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/.test(m);
 // Busca la cuenta por usuario o por mail (lo que la persona haya puesto)
@@ -114,8 +115,10 @@ export async function cambiarMail(u, email) {
     }
   }
   if (u.email && u.email !== m) await store.del(`email:${u.email}`);
+  if ((u.email || '') !== m) u.emailRevision = randomId(16);
   u.email = m || undefined;
   await store.set(`u:${u.id}`, JSON.stringify(u));
+  olvidarCuenta(u.id);
   return m;
 }
 
@@ -139,21 +142,23 @@ export async function usuarioActual(request) {
   if (!token || !/^[A-Za-z0-9_-]{20,80}$/.test(token)) return null;
   const ahora = Date.now();
   const mem = sesionesMem.get(token);
-  let u;
-  if (mem && ahora - mem.t < SESION_MEM_MS) u = mem.u;
+  let sesion;
+  if (mem && ahora - mem.t < SESION_MEM_MS) sesion = mem;
   else {
-    const store = getStore();
-    const id = await store.get(`ses:${token}`);
-    u = await usuarioPorId(id);
+    const dato = await getStore().get(`ses:${token}`);
+    const { id, version } = (dato?.startsWith('{') && parse(dato)) || { id: dato, version: '' };
+    sesion = { u: await usuarioPorId(id), version, t: ahora };
     if (sesionesMem.size > 2000) sesionesMem.clear();
-    sesionesMem.set(token, { u, t: ahora });
+    sesionesMem.set(token, sesion);
   }
-  return u;
+  if (!sesion.u) return null;
+  const cred = leerCredencial(sesion.u, await getStore().get(claveCredencial(sesion.u.id)));
+  return cred.version === sesion.version ? sesion.u : null;
 }
 
-async function abrirSesion(id) {
+async function abrirSesion(id, version = '') {
   const token = randomBytes(32).toString('base64url');
-  await getStore().set(`ses:${token}`, id, SESSION_DAYS * 86400);
+  await getStore().set(`ses:${token}`, JSON.stringify({ id, version }), SESSION_DAYS * 86400);
   await marcarActivo({ id }, true);
   return token;
 }
@@ -194,11 +199,13 @@ export async function entrar(request, { usuario, clave }) {
   await limitar(request, 'entrar');
   const u = await buscarCuenta(usuario);
   const malo = new ErrorCuenta('Usuario (o mail) o contraseña incorrectos.', 401);
-  if (!u || !u.hash) throw malo; // las cuentas creadas con Google no tienen contraseña (hasta que se pongan una)
-  const hash = await scryptAsync(String(clave ?? ''), u.sal);
-  const guardado = Buffer.from(u.hash, 'base64url');
+  if (!u || typeof clave !== 'string' || clave.length > 200) throw malo;
+  const cred = leerCredencial(u, await getStore().get(claveCredencial(u.id)));
+  if (!cred.hash) throw malo; // las cuentas creadas con Google pueden no tener contraseña
+  const hash = await scryptAsync(clave, cred.sal);
+  const guardado = Buffer.from(cred.hash, 'base64url');
   if (guardado.length !== hash.length || !timingSafeEqual(guardado, hash)) throw malo;
-  return { usuario: publico(u), token: await abrirSesion(u.id) };
+  return { usuario: publico(u), token: await abrirSesion(u.id, cred.version) };
 }
 
 // ---------------------------------------------------------------- entrar con Google
@@ -226,7 +233,7 @@ export async function cuentaGoogle(request, { sub, email, nombre }, uidVincular 
   if (atada) {
     if (uidVincular && atada !== uidVincular) throw new ErrorCuenta('Esa cuenta de Google ya está en otra cuenta de cadalado.', 409);
     const u = await usuarioPorId(atada);
-    if (u) return { usuario: publico(u), token: await abrirSesion(u.id), nuevo: false };
+    if (u) return { usuario: publico(u), token: await sesionGoogle(u), nuevo: false };
   }
   if (uidVincular) {
     const u = await usuarioPorId(uidVincular);
@@ -235,7 +242,7 @@ export async function cuentaGoogle(request, { sub, email, nombre }, uidVincular 
     await store.set(`google:${sid}`, u.id);
     u.google = { sub: sid, email: limpiarMail(email) || undefined };
     await store.set(`u:${u.id}`, JSON.stringify(u));
-    return { usuario: publico(u), token: await abrirSesion(u.id), nuevo: false, vinculada: true };
+    return { usuario: publico(u), token: await sesionGoogle(u), nuevo: false, vinculada: true };
   }
   // cuenta nueva
   const id = randomId();
@@ -252,7 +259,7 @@ export async function cuentaGoogle(request, { sub, email, nombre }, uidVincular 
     await store.del(`uname:${usuario}`);
     const u = await usuarioPorId(await store.get(`google:${sid}`));
     if (!u) throw new ErrorCuenta('No se pudo entrar. Probá de nuevo.', 500);
-    return { usuario: publico(u), token: await abrirSesion(u.id), nuevo: false };
+    return { usuario: publico(u), token: await sesionGoogle(u), nuevo: false };
   }
   const u = { id, usuario, nombre: limpiarNombre(nombre) || usuario, creado: Date.now(), google: { sub: sid, email: limpiarMail(email) || undefined } };
   await store.set(`u:${id}`, JSON.stringify(u));
@@ -261,43 +268,137 @@ export async function cuentaGoogle(request, { sub, email, nombre }, uidVincular 
   return { usuario: publico(u), token: await abrirSesion(id), nuevo: true };
 }
 
-// ---------------------------------------------------------------- recuperar la contraseña (simple, sin mail)
-// Cada cuenta tiene un código de recuperación (se ve en el club estando adentro). Con usuario + código se
-// pone una contraseña nueva. La clave de administrador (ADMIN_CLAVE, secreto del servidor) sirve para
-// cualquier cuenta: así el admin puede resetearle la contraseña a quien se la olvidó.
+// ---------------------------------------------------------------- recuperar la contraseña
+// Los datos de acceso se guardan aparte para que guardar un perfil nunca revierta una recuperación.
+const claveCredencial = (id) => `cred:${id}`;
+function leerCredencial(u, raw) {
+  return raw === null ? { sal: u.sal, hash: u.hash, version: '' } : JSON.parse(raw);
+}
+async function sesionGoogle(u) {
+  const cred = leerCredencial(u, await getStore().get(claveCredencial(u.id)));
+  return abrirSesion(u.id, cred.version);
+}
+const mailConfirmado = (u, cred) => !!u.email && (
+  u.google?.email === u.email || (cred.mail === u.email && cred.mailRevision === (u.emailRevision || ''))
+);
+export async function estadoAcceso(u) {
+  const cred = leerCredencial(u, await getStore().get(claveCredencial(u.id)));
+  return { sinClave: !cred.hash, emailVerificado: mailConfirmado(u, cred) };
+}
+
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const normalizarCodigo = (c) => String(c ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const normalizarCodigo = (c) => typeof c === 'string' && c.length <= 32 ? c.toUpperCase().replace(/[\s-]/g, '') : '';
+const generarCodigo = () => Array.from(randomBytes(16), (x) => LETRAS[x % LETRAS.length]).join('').match(/.{4}/g).join('-');
+const digest = (s) => createHash('sha256').update(s).digest('hex');
+const coincide = (a, b) => !!b && timingSafeEqual(Buffer.from(digest(a), 'hex'), Buffer.from(digest(b), 'hex'));
+const errorCodigo = () => new ErrorCuenta('El código de recuperación no es válido.', 401);
+const errorEnlace = () => new ErrorCuenta('El enlace venció o ya fue usado. Pedí uno nuevo.', 401);
+
+async function codigoGuardado(store, u, cred) {
+  return cred.codigo ?? await store.get(`recup:${u.id}`);
+}
+
 export async function codigoRecuperacion(u, nuevo = false) {
   const store = getStore();
-  let codigo = nuevo ? null : await store.get(`recup:${u.id}`);
-  if (!codigo) {
-    const b = randomBytes(8);
-    codigo = Array.from(b, (x) => LETRAS[x % LETRAS.length]).join('').replace(/^(.{4})/, '$1-');
-    await store.set(`recup:${u.id}`, codigo);
-  }
+  const key = claveCredencial(u.id);
+  const raw = await store.get(key);
+  const cred = leerCredencial(u, raw);
+  const actual = await codigoGuardado(store, u, cred);
+  if (!nuevo && actual) return actual;
+  const codigo = generarCodigo();
+  if (!await store.compararYGuardar(key, raw, JSON.stringify({ ...cred, codigo }))) throw new ErrorCuenta('La cuenta cambió. Probá de nuevo.', 409);
   return codigo;
 }
-export async function recuperarClave(request, { usuario, codigo, clave }) {
-  await limitar(request, 'recuperar', 8);
-  const u = await buscarCuenta(usuario);
-  if (!u) throw new ErrorCuenta('No hay ninguna cuenta con ese usuario o mail en este sitio.', 404);
-  if (String(clave ?? '').length < 6) throw new ErrorCuenta('La contraseña nueva tiene que tener al menos 6 caracteres.');
-  if (String(clave).length > 200) throw new ErrorCuenta('La contraseña es demasiado larga.');
+
+const MINUTOS_ENLACE = 20;
+const claveEnlace = (uso, id) => `recup:enlace:${uso}:${id}`;
+async function mandarEnlace(u, cred, uso) {
   const store = getStore();
-  const dado = normalizarCodigo(codigo);
-  const propio = normalizarCodigo(await store.get(`recup:${u.id}`));
-  // la clave del admin (secreto ADMIN_CLAVE del servidor); sin importar espacios de más al copiar y pegar
-  const admin = String(process.env.ADMIN_CLAVE || '').trim().replace(/^["']|["']$/g, '');
-  const esAdmin = admin.length >= 4 && String(codigo ?? '').trim() === admin;
-  if (!esAdmin && !(propio && dado === propio)) {
-    if (admin.length < 4 && !propio) throw new ErrorCuenta('Este sitio todavía no tiene la clave de admin configurada.', 401);
-    throw new ErrorCuenta('La clave o el código no coinciden.', 401);
+  const key = claveEnlace(uso, u.id);
+  const anterior = await store.get(key);
+  const ahora = Date.now();
+  const previo = parse(anterior);
+  const mailRevision = u.emailRevision || '';
+  if (previo?.version === cred.version && previo.mailRevision === mailRevision && ahora - previo.enviado < 120_000) return;
+  const secreto = randomId(32);
+  const dato = { hash: digest(secreto), version: cred.version, email: u.email, mailRevision, enviado: ahora, expira: ahora + MINUTOS_ENLACE * 60_000 };
+  if (!await store.compararYGuardar(key, anterior, JSON.stringify(dato))) return;
+  await enviarCorreoRecuperacion(u.email, uso, `${u.id}.${secreto}`, MINUTOS_ENLACE);
+}
+
+export async function solicitarRecuperacion(request, { usuario }) {
+  await limitar(request, 'recuperar-correo', 5);
+  if (typeof usuario !== 'string' || usuario.length > 255) return;
+  const u = await buscarCuenta(usuario);
+  if (!u?.email) return;
+  const cred = leerCredencial(u, await getStore().get(claveCredencial(u.id)));
+  if (!mailConfirmado(u, cred)) return;
+  // La respuesta pública es la misma aunque no exista la cuenta o falle la entrega.
+  try { await mandarEnlace(u, cred, 'restablecer'); }
+  catch { console.warn('No se pudo enviar el correo de recuperación.'); }
+}
+
+export async function solicitarVerificacion(request, u) {
+  await limitar(request, 'verificar-correo', 5);
+  if (!correoRecuperacionHabilitado()) throw new ErrorCuenta('La verificación por correo no está disponible.', 503);
+  u = await usuarioPorId(u.id);
+  if (!u?.email) throw new ErrorCuenta('Primero agregá un correo a tu cuenta.');
+  const cred = leerCredencial(u, await getStore().get(claveCredencial(u.id)));
+  if (mailConfirmado(u, cred)) return;
+  try { await mandarEnlace(u, cred, 'verificar'); }
+  catch { throw new ErrorCuenta('No pudimos enviar el correo. Probá de nuevo en unos minutos.', 503); }
+}
+
+async function comprobarEnlace(enlace, uso) {
+  const m = typeof enlace === 'string' && /^([A-Za-z0-9_-]{12})\.([A-Za-z0-9_-]{43})$/.exec(enlace);
+  if (!m) throw errorEnlace();
+  const [, id, secreto] = m;
+  const store = getStore();
+  const [u, raw, token] = await Promise.all([usuarioPorId(id), store.get(claveCredencial(id)), store.get(claveEnlace(uso, id))]);
+  const link = parse(token);
+  if (!u?.email || !link || !(link.expira > Date.now()) || u.email !== link.email || (u.emailRevision || '') !== link.mailRevision) throw errorEnlace();
+  const cred = leerCredencial(u, raw);
+  if (link.version !== cred.version || !coincide(digest(secreto), link.hash)) throw errorEnlace();
+  return { u, cred, raw };
+}
+
+export async function confirmarVerificacion(request, actual, enlace) {
+  await limitar(request, 'confirmar-correo', 8);
+  const { u, cred, raw } = await comprobarEnlace(enlace, 'verificar');
+  if (u.id !== actual.id || mailConfirmado(u, cred)) throw errorEnlace();
+  const siguiente = { ...cred, mail: u.email, mailRevision: u.emailRevision || '' };
+  if (!await getStore().compararYGuardar(claveCredencial(u.id), raw, JSON.stringify(siguiente))) throw errorEnlace();
+}
+
+export async function recuperarClave(request, { usuario, codigo, enlace, clave }) {
+  await limitar(request, 'recuperar', 8);
+  if (typeof clave !== 'string' || clave.length < 6) throw new ErrorCuenta('La contraseña nueva tiene que tener al menos 6 caracteres.');
+  if (clave.length > 200) throw new ErrorCuenta('La contraseña es demasiado larga.');
+  const store = getStore();
+  let u, cred, raw;
+  const fallo = enlace ? errorEnlace : errorCodigo;
+  if (enlace) {
+    ({ u, cred, raw } = await comprobarEnlace(enlace, 'restablecer'));
+    if (!mailConfirmado(u, cred)) throw fallo();
+  } else {
+    u = await buscarCuenta(usuario);
+    if (!u) throw fallo();
+    raw = await store.get(claveCredencial(u.id));
+    cred = leerCredencial(u, raw);
+    const propio = normalizarCodigo(await codigoGuardado(store, u, cred));
+    if (!coincide(normalizarCodigo(codigo), propio)) throw fallo();
   }
-  u.sal = randomBytes(16).toString('base64url');
-  u.hash = (await scryptAsync(String(clave), u.sal)).toString('base64url');
-  await store.set(`u:${u.id}`, JSON.stringify(u));
-  if (!esAdmin) await codigoRecuperacion(u, true); // el código usado ya no sirve: queda uno nuevo
-  return { usuario: publico(u), token: await abrirSesion(u.id) };
+  const sal = randomId(16);
+  const hash = (await scryptAsync(clave, sal)).toString('base64url');
+  if (enlace) {
+    const actual = await comprobarEnlace(enlace, 'restablecer');
+    if (actual.raw !== raw) throw fallo();
+  }
+  const version = randomId(16);
+  const siguiente = { ...cred, sal, hash, version, codigo: generarCodigo() };
+  if (!await store.compararYGuardar(claveCredencial(u.id), raw, JSON.stringify(siguiente))) throw fallo();
+  olvidarCuenta(u.id);
+  return { usuario: publico(u), token: await abrirSesion(u.id, version) };
 }
 
 export async function salir(request) {

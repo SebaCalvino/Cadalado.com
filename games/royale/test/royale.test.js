@@ -302,3 +302,66 @@ test('bots: van a la zona esquivando paredes y árboles, y no se quedan en la to
   }
   assert.ok(peor < 9, `un bot estuvo ${peor.toFixed(1)} s seguidos en la tormenta`);
 });
+
+test('el servidor asigna los bots al mismo jugador para toda la sala', async () => {
+  const A = 'simuladorA01', B = 'simuladorB01';
+  const { code } = (await req('POST', '/crear', { pid: A, nombre: 'Ana', opciones: { bots: 2 } })).data;
+  await accion(code, A, { t: 'join', nombre: 'Ana' });
+  await accion(code, B, { t: 'join', nombre: 'Bea' });
+  await accion(code, A, { t: 'empezar' });
+  await tocar(code, { inicio: Date.now() - 1000 });
+  const a = (await ver(code, A)).estado;
+  const b = (await ver(code, B)).estado;
+  assert.equal(a.simuladorBots, a.yo);
+  assert.equal(b.simuladorBots, a.yo);
+
+  await accion(code, B, { t: 'muerte', victima: 'bot0', por: b.yo });
+  assert.ok((await ver(code, A)).estado.vivos.includes('bot0'));
+  await getStore().hset(`pres:royale:${code}`, A, '0');
+  await tocar(code, { chequeo: 0 });
+  assert.equal((await ver(code, B)).estado.simuladorBots, b.yo);
+  await accion(code, B, { t: 'muerte', victima: 'bot0', por: b.yo });
+  assert.ok(!(await ver(code, B)).estado.vivos.includes('bot0'));
+});
+
+test('una desconexión simultánea no premia a un jugador que ya se fue', async () => {
+  const A = 'sinGanadorA', B = 'sinGanadorB', C = 'soloEspecta';
+  const { code } = (await req('POST', '/crear', { pid: A, nombre: 'Ana', opciones: { bots: 0 } })).data;
+  await accion(code, A, { t: 'join', nombre: 'Ana' });
+  await accion(code, B, { t: 'join', nombre: 'Bea' });
+  await accion(code, A, { t: 'empezar' });
+  await tocar(code, { inicio: Date.now() - 1000 });
+  await ver(code, A);
+  await accion(code, C, { t: 'join', nombre: 'Espectador' });
+  await getStore().hset(`pres:royale:${code}`, A, '0');
+  await getStore().hset(`pres:royale:${code}`, B, '0');
+  await tocar(code, { chequeo: 0 });
+  const { estado } = await ver(code, C);
+  assert.equal(estado.fase, 'fin');
+  assert.equal(estado.ganador, null);
+  assert.equal(estado.kills.afuera, undefined);
+});
+
+test('un obstáculo cercano intercepta el impacto antes que una pared más lejana', () => {
+  const mundo = { t: new Uint8Array(TAM * TAM).fill(T.PASTO), obstaculos: [{ x: 70, y: 56, r: 6, tipo: 'roca' }] };
+  mundo.t[3 * TAM + 7] = T.PARED;
+  const f = choqueBala(mundo, 48, 56, 135, 56);
+  assert.ok(Math.abs((48 + 87 * f) - 64) < .001);
+  const bala = nuevaBala('ana', 48, 56, 0, 'rifle');
+  const blanco = new Peleador('bea', 90, 56);
+  assert.equal(avanzarBala(mundo, bala, .25, [blanco]), null);
+  assert.equal(bala.viva, false);
+  assert.ok(Math.abs(bala.x - 64) < .001);
+});
+
+test('una bala termina en su alcance y un impacto inválido no cambia la vida', () => {
+  const mundo = { t: new Uint8Array(TAM * TAM).fill(T.PASTO), obstaculos: [] };
+  const bala = nuevaBala('ana', 48, 56, 0, 'rifle');
+  bala.alcance = 20;
+  const blanco = new Peleador('bea', 83, 56);
+  assert.equal(avanzarBala(mundo, bala, .25, [blanco]), null);
+  assert.equal(bala.x, 68);
+  assert.equal(bala.viva, false);
+  for (const dano of [NaN, Infinity, -5, 0]) assert.equal(blanco.dano(dano), false);
+  assert.equal(blanco.vida, 100);
+});

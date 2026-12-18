@@ -24,8 +24,17 @@ async function rest(...command) {
   return data.result;
 }
 
+const CAS = `local cur = redis.call('GET', KEYS[1])
+if (ARGV[1] == '0' and cur) or (ARGV[1] == '1' and cur ~= ARGV[2]) then return 0 end
+redis.call('SET', KEYS[1], ARGV[3])
+return 1`;
+const argumentosCAS = (esperado, valor) => [esperado === null ? '0' : '1', esperado ?? '', valor];
+
 const restStore = {
   get: (key) => rest('GET', key),
+  async compararYGuardar(key, esperado, valor) {
+    return Number(await rest('EVAL', CAS, 1, key, ...argumentosCAS(esperado, valor))) === 1;
+  },
   async set(key, value, ttlSec) {
     if (ttlSec) await rest('SET', key, value, 'EX', ttlSec);
     else await rest('SET', key, value);
@@ -85,6 +94,9 @@ const redisStore = {
   async get(key) {
     return (await redis()).get(key);
   },
+  async compararYGuardar(key, esperado, valor) {
+    return Number(await (await redis()).eval(CAS, { keys: [key], arguments: argumentosCAS(esperado, valor) })) === 1;
+  },
   async set(key, value, ttlSec) {
     await (await redis()).set(key, value, ttlSec ? { EX: ttlSec } : undefined);
   },
@@ -134,6 +146,11 @@ const alive = (k) => {
 const memoryStore = {
   async get(key) {
     return alive(key)?.v ?? null;
+  },
+  async compararYGuardar(key, esperado, valor) {
+    if ((alive(key)?.v ?? null) !== esperado) return false;
+    mem.set(key, { v: valor, exp: 0 });
+    return true;
   },
   async set(key, value, ttlSec) {
     mem.set(key, { v: value, exp: ttlSec ? Date.now() + ttlSec * 1000 : 0 });

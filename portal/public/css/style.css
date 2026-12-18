@@ -415,10 +415,14 @@ a.novedad:hover { transform: translateY(-4px); }
 @media (max-width: 1000px) { .juegos { grid-template-columns: 1fr 1fr; } .juego-grande, .juego-chico { grid-column: span 1; } .ideas { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) { .juegos, .ideas { grid-template-columns: 1fr; } }
 
-/* código de recuperación de la contraseña (club) */
+/* recuperación de cuenta */
+.acceso-enlace { background: none; border: 0; color: var(--lima); font: 600 15px Barlow, sans-serif; cursor: pointer; align-self: center; padding: 6px; }
+.acceso-estado { color: var(--blanco-2); font-size: 15px; }
+.acceso-estado:empty { display: none; }
+.pf-cuenta-acciones + .acceso-estado:not(:empty) { margin-top: 12px; }
 .recup { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 12px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--carbon-2); box-shadow: inset 0 0 0 1px var(--borde); color: var(--blanco-2); font-size: 15px; }
 .recup span { flex: 1 1 280px; }
-.recup code { font: 700 26px var(--mono); letter-spacing: .12em; color: var(--lima); background: var(--carbon); padding: 6px 14px; border-radius: 10px; }
+.recup code { font: 700 clamp(13px, 3.8vw, 22px) var(--mono); color: var(--lima); background: var(--carbon); padding: 6px 10px; border-radius: 10px; }
 
 /* dónde anda bien cada juego */
 .chip-rend-liviano { background: rgba(197,240,74,.16); color: #c5f04a; box-shadow: inset 0 0 0 1px rgba(197,240,74,.4); }
