@@ -126,15 +126,25 @@ export async function montarLobby(raiz) {
   // piso: oscuro, con anillos finos y un círculo lima para vos
   const piso = new THREE.Mesh(new THREE.CircleGeometry(14, 64), new THREE.MeshStandardMaterial({ color: '#1b1f19', roughness: .9, transparent: true, opacity: .55 }));
   piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; escena.add(piso);
+  const anillos = [];
   for (const r of [1.6, 3.2, 4.8]) {
     const a = new THREE.Mesh(new THREE.RingGeometry(r, r + .012, 96), new THREE.MeshBasicMaterial({ color: '#c5f04a', transparent: true, opacity: .16 }));
-    a.rotation.x = -Math.PI / 2; a.position.set(0, .002, 1.2); escena.add(a);
+    a.rotation.x = -Math.PI / 2; a.position.set(0, .002, 1.2); escena.add(a); anillos.push(a);
   }
   const aro = new THREE.Mesh(new THREE.RingGeometry(.55, .62, 64), new THREE.MeshBasicMaterial({ color: '#c5f04a' }));
   aro.rotation.x = -Math.PI / 2; aro.position.set(0, .004, -.9); escena.add(aro);
   const halo = new THREE.Mesh(new THREE.CircleGeometry(.95, 48), new THREE.MeshBasicMaterial({ color: '#c5f04a', transparent: true, opacity: .14, depthWrite: false }));
   halo.rotation.x = -Math.PI / 2; halo.position.set(0, .003, -.9); escena.add(halo);
   const camara = new THREE.PerspectiveCamera(30, 1, .1, 60);
+  // en Navidad: pinos, regalos, muñeco de nieve y nieve que cae (los colores lima pasan a dorado y rojo)
+  let navidad3d = null;
+  if (document.documentElement.dataset.temporada === 'navidad') {
+    import('/comun/navidad/lobby3d.js').then((m) => {
+      navidad3d = m.montarNavidadLobby(THREE, escena, { chico: innerWidth < 860 });
+      aro.material.color.set('#ffd36e'); halo.material.color.set('#ff4d5e'); lima.color.set('#ffd36e');
+      anillos.forEach((a, k) => { a.material.color.set(k % 2 ? '#d8203a' : '#ffd36e'); a.material.opacity = .5; });
+    }).catch(() => {});
+  }
 
   // el elenco en semicírculo detrás tuyo; vos adelante, en el aro
   // en el celular, menos personajes y sin sombras (para que ande liviano)
@@ -288,6 +298,7 @@ export async function montarLobby(raiz) {
     yoP.animar('quieto', dt);
     for (const p of personas) p.animar('quieto', dt);
     for (const p of compas.values()) p.animar('quieto', dt);
+    navidad3d?.animar(t, dt);
     renderer.render(escena, camara);
     const usados = compas.size + libres.length;
     if (usados && centroEl && cuadros++ % 20 === 0) {

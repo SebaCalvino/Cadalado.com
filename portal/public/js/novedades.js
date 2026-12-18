@@ -1,4 +1,4 @@
-import { modeloVisual } from '/comun/estilos-npc.js';
+import { modeloVisual, navidadActiva } from '/comun/estilos-npc.js';
 // Novedades: una pantalla grande que tapa la lobby cuando hay algo nuevo (como las noticias de Fortnite):
 // un póster gigante que va rotando solo, la lista al costado y "Continuar". Se muestra sola una vez por
 // versión (si ya la viste, se abre desde el botón de la lobby). También la pantalla de misiones del evento.
@@ -9,9 +9,17 @@ import { novedadCuenta, arteCuenta, arrancarReloj, montarPanelLobby, quitarPanel
 
 // La primera es la más nueva. Cambiar VERSION cuando se agreguen novedades (así se vuelve a mostrar).
 // El creador puede borrar cualquiera desde la pantalla de novedades (queda oculta para todos).
-const VERSION = '2026-12-06';
+const VERSION = '2026-12-18';
 const CLAVE = 'cadalado.novedades.vistas';
 let NOVEDADES = [
+  // Navidad en el club (solo mientras dura la temporada: del 1 de diciembre al 6 de enero)
+  ...(navidadActiva() ? [{
+    id: 'navidad-club', etiqueta: 'Navidad', color: '#ff4d5e',
+    titulo: '¡Llegó la Navidad al club!',
+    puntos: ['Ferchus se vistió de Papá Noel y Elidiprimio de duende', 'La lobby se llenó de pinos, regalos, luces y nieve', 'Elegí el estilo navideño desde el casillero', 'La fiesta dura hasta el 6 de enero'],
+    imagenes: ['/img/tienda/ferchus-navidad.webp', '/comun/navidad/plaza.webp', '/img/tienda/elidiprimio-navidad.webp'],
+    accion: { texto: 'Ir al casillero', href: '/personaje' },
+  }] : []),
   // la cuenta regresiva de los 10 personajes nuevos (el texto cambia solo cuando llegan; ver cuenta-regresiva.js)
   novedadCuenta(),
   {
