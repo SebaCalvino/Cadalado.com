@@ -264,7 +264,7 @@ export function dondeRegalo(g, rec) {
 
 // ¿Lo agarra el kart? Solo cuando está cerca del piso (los que van por el aire se esquivan solos).
 export function tocaRegalo(g, k, rec) {
-  if (g.tomado || g.h > 1.4) return false;
+  if (g.tomado || g.h > 2.3) return false; // también se atajan en el aire (Papá Noel estira el brazo)
   const p = dondeRegalo(g, rec);
   return Math.hypot(p.x - k.x, p.z - k.z) < RADIO_REGALO;
 }

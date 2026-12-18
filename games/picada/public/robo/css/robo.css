@@ -35,3 +35,5 @@
   .robo-subtitulo { bottom: 42%; font-size: 15px; }
   .robo-panel { padding: 16px; }
 }
+/* los botones táctiles no tapan los paneles (inicio y resultado) */
+body:has(.robo-panel:not(.hidden)) [data-tactil] { display: none; }
