@@ -231,6 +231,8 @@ BASE.triangulo = (() => {
   g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0.5, 1], 2));
   return g;
 })();
+// una corona de pino (de frente, en el plano xy)
+BASE.corona = sinIndice(new THREE.TorusGeometry(0.72, 0.24, 6, 14));
 // una guirnalda de pino que cuelga en tres comba, de x -0.5 a 0.5
 BASE.guirnalda = sinIndice(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
   V(-0.5, 0, 0), V(-0.33, -0.22, 0.05), V(-0.17, 0, 0), V(0, -0.22, 0.05), V(0.17, 0, 0), V(0.33, -0.22, 0.05), V(0.5, 0, 0),
@@ -342,11 +344,20 @@ export function armarCiudad(ctx) {
     // bastones de caramelo en la puerta (en Candy Lane)
     if (carameloso) for (const l of [-1, 1]) { const q = p(an * 0.32 + l * 0.9, 0, fo / 2 + 0.5); lote.add(BASE.cilindro, matBaston, M(q.x, 1.1, q.z, 0, 0.2, 2.2, 0.2)); }
     // un pinito con regalos al lado de la puerta, a veces
-    if (azar() < 0.3) { const q = p(an / 2 - 0.9, 0, fo / 2 + 0.9); pinitos.push([q.x, q.z, 0.65 + azar() * 0.25]); pilas.push([q.x - fz * 0.2 + fx * 0.4, q.z + fx * 0.2 + fz * 0.4, 3]); }
+    if (pisos > 1 && azar() < 0.7) {
+      // una corona con moño rojo en el medio del primer piso
+      const q = p(0, 5.1, fo / 2 + 0.12);
+      lote.add(BASE.corona, matPino, M(q.x, q.y, q.z, Math.atan2(fx, fz), 1, 1, 1));
+      const m = p(0, 4.55, fo / 2 + 0.25);
+      lote.add(BASE.caja, matMono, M(m.x, m.y, m.z, Math.atan2(fx, fz), 0.5, 0.36, 0.12));
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; const f2 = p(Math.cos(a) * 0.72, 5.1 + Math.sin(a) * 0.72, fo / 2 + 0.3); focos.add(f2.x, f2.y, f2.z, i % 2 ? '#ffd36e' : '#ff4d5e', 0.09); }
+    }
+    if (azar() < 0.45) { const q = p(an / 2 - 0.9, 0, fo / 2 + 0.9); pinitos.push([q.x, q.z, 0.65 + azar() * 0.25]); pilas.push([q.x - fz * 0.2 + fx * 0.4, q.z + fx * 0.2 + fz * 0.4, 3]); }
     nCasa++;
   };
   const matHieloC = new THREE.MeshLambertMaterial({ color: '#dff6ff', emissive: '#4aa8e8', emissiveIntensity: 0.6, transparent: true, opacity: 0.9 });
   const pinitos = [], pilas = [], faroles = [];
+  const matMono = new THREE.MeshLambertMaterial({ color: '#c41e2e', emissive: '#4a0810', emissiveIntensity: 0.5 });
 
   // ---------------------------------------------------------------- casas a lo largo de cada calle
   const izq = (c, s, d) => c.punto(s, d);
@@ -527,6 +538,7 @@ export function armarCiudad(ctx) {
     m.grupo.rotation.y = ry ?? azar() * 6;
     mundo.add(m.grupo);
     animables.push(m.animar);
+    pila(x + Math.sin((ry ?? 0)) * 4 * e, z + Math.cos((ry ?? 0)) * 4 * e, 4, 1.5 * e);
   }
 
   // ---------------------------------------------------------------- bastones de caramelo en las esquinas
