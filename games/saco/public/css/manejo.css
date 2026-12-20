@@ -1,0 +1,40 @@
+/* El robo del saco: lo visual del manejo del trineo (contramano y destello de los golpes).
+   Aislado del resto de la interfaz: el banner usa la clase genérica .saco-banner más una propia. */
+
+/* destello de los golpes: un fogonazo corto, blanco, violeta (trampa) u oscuro (carbón) */
+.saco .saco-flash { inset: 0; pointer-events: none; opacity: 0; z-index: 6; mix-blend-mode: screen; }
+.saco .saco-flash.blanco { background: radial-gradient(ellipse at 50% 60%, rgba(255, 255, 255, .95), rgba(200, 235, 255, .55) 45%, rgba(255, 255, 255, 0) 80%); }
+.saco .saco-flash.violeta { background: radial-gradient(ellipse at 50% 60%, rgba(255, 220, 255, .95), rgba(180, 70, 255, .6) 45%, rgba(120, 40, 255, 0) 80%); }
+.saco .saco-flash.humo { mix-blend-mode: normal; background: radial-gradient(ellipse at 50% 60%, rgba(255, 140, 60, .55), rgba(20, 20, 24, .55) 50%, rgba(0, 0, 0, 0) 85%); }
+.saco .saco-flash.on { animation: saco-flash .32s cubic-bezier(.2, .7, .3, 1); }
+@keyframes saco-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+/* contramano: banner grande en el centro con una flecha que gira hacia el camino */
+.saco .saco-contramano {
+  inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 7;
+  opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility 0s linear .25s;
+}
+.saco .saco-contramano.on { opacity: 1; visibility: visible; transition: opacity .2s ease; }
+.saco .saco-cm-caja {
+  display: grid; justify-items: center; gap: .25rem; padding: .8rem 1.8rem .75rem;
+  border-radius: 18px; color: #fff; text-align: center;
+  background: linear-gradient(180deg, rgba(196, 26, 46, .92), rgba(120, 10, 28, .92));
+  border: 3px solid #ffd36e; box-shadow: 0 0 0 4px rgba(20, 0, 6, .55), 0 18px 60px rgba(255, 40, 70, .45);
+  transform: scale(.6) translateY(-17vh);
+}
+.saco .saco-contramano.on .saco-cm-caja { animation: saco-cm-entra .45s cubic-bezier(.2, 1.6, .4, 1) forwards, saco-cm-late 1s ease-in-out .45s infinite; }
+.saco .saco-cm-caja b {
+  font: 900 clamp(1.7rem, 5.2vw, 3.2rem)/1 'Barlow Condensed', Barlow, Arial, sans-serif; letter-spacing: .06em;
+  text-shadow: 0 3px 0 #5a0010, 0 0 24px rgba(255, 210, 110, .7);
+}
+.saco .saco-cm-caja small { font: 700 clamp(.8rem, 2vw, 1rem)/1.2 Barlow, Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #ffe9b8; }
+.saco .saco-cm-flecha {
+  width: clamp(44px, 7vw, 66px); height: auto; fill: #ffd36e; stroke: #5a0010; stroke-width: 3; stroke-linejoin: round;
+  filter: drop-shadow(0 0 10px rgba(255, 211, 110, .8)); transition: transform .18s ease-out;
+}
+@keyframes saco-cm-entra { from { transform: scale(.6) translateY(-17vh); opacity: 0; } to { transform: scale(1) translateY(-17vh); opacity: 1; } }
+@keyframes saco-cm-late { 0%, 100% { transform: scale(1) translateY(-17vh); } 50% { transform: scale(1.05) translateY(-17vh); box-shadow: 0 0 0 4px rgba(20, 0, 6, .55), 0 18px 80px rgba(255, 60, 90, .75); } }
+@media (prefers-reduced-motion: reduce) {
+  .saco .saco-contramano.on .saco-cm-caja { animation: none; transform: translateY(-17vh); }
+  .saco .saco-flash.on { animation-duration: .15s; }
+}

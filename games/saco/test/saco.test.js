@@ -8,7 +8,7 @@ import {
 } from '../public/js/ruta.js';
 import {
   crearGigantes, moverGigante, tocaPinchos, moverRoca, tocaRoca, piesGranGigante, pisotones, sGranGigante,
-  lanzarBola, moverBola, bolaPegaLadron, R_GOLPE, PERIODO_GRAN,
+  lanzarBola, moverBola, bolaPegaLadron, bolaPegaGigante, aturdirGigante, R_GOLPE, PERIODO_GRAN,
 } from '../public/js/peligros.js';
 import { crearKart, paso, DT } from '../../picada/public/js/kart.js';
 
@@ -64,9 +64,9 @@ function jugar({ atajos = [], pericia = 1, manejar = true, dif = DIFICULTADES.no
 }
 
 test('saco: el recorrido tiene tres actos y dos atajos que se juntan con la ruta', () => {
-  assert.ok(rec.ruta.L > 1900 && rec.ruta.L < 2500, `largo ${rec.ruta.L}`);
+  assert.ok(rec.ruta.L > 1400 && rec.ruta.L < 1800, `largo ${rec.ruta.L}`);
   assert.equal(rec.actos.length, 3);
-  assert.ok(rec.actos[0] === 0 && rec.actos[1] > 500 && rec.actos[2] > rec.actos[1] + 500 && rec.actos[2] < rec.sMeta - 400, JSON.stringify(rec.actos));
+  assert.ok(rec.actos[0] === 0 && rec.actos[1] > 500 && rec.actos[2] > rec.actos[1] + 420 && rec.actos[2] < rec.sMeta - 380, JSON.stringify(rec.actos));
   for (const a of rec.atajos) {
     const vuelta = a.sB - a.sA;
     assert.ok(a.c.L < vuelta - 80, `atajo ${a.j}: ${a.c.L} vs vuelta ${vuelta}`);
@@ -158,7 +158,7 @@ test('saco: los atajos existen de verdad: entran, salen y acortan camino, pero s
   for (const j of [0, 1]) {
     assert.ok(r.tB[j] != null, `volvió a la ruta después del atajo ${j}`);
   }
-  assert.ok(r.tB[1] < larga.tB[1] - 5, `atajos ${r.tB[1]} s, larga ${larga.tB[1]} s`);
+  assert.ok(r.tB[1] < larga.tB[1] - 4, `atajos ${r.tB[1]} s, larga ${larga.tB[1]} s`);
   assert.ok(r.juntoB[1] < larga.juntoB[1] - 8, `regalos: atajos ${r.juntoB[1]}, larga ${larga.juntoB[1]}`);
 });
 
@@ -166,7 +166,7 @@ test('saco: si no lo perseguís, se escapa', () => {
   const r = jugar({ manejar: false });
   assert.equal(r.gano, false);
   assert.equal(r.motivo, 'escapo');
-  assert.ok(r.t > 70 && r.t < 120, `tardó ${r.t}`);
+  assert.ok(r.t > 45 && r.t < 90, `tardó ${r.t}`);
 });
 
 test('saco: estrellas y montones de nieve quedan adentro de la calle; los atajos traen más estrellas', () => {
@@ -257,6 +257,26 @@ test('saco: una bola de nieve sigue a Elidiprimio y le pega', () => {
     pego = bolaPegaLadron(b, L);
   }
   assert.ok(pego, 'le pegó');
+});
+
+test('saco: una bola de nieve corta el ataque de un gigante que está avisando', () => {
+  const g = crearGigantes(rec).find((x) => x.cam === -1 && x.tipo === 'golpe');
+  const k = { s: g.s - 40, d: 0, v: 20, x: 0, z: 0 };
+  const p = rec.ruta.punto(k.s);
+  Object.assign(k, { x: p.x, z: p.z });
+  moverGigante(g, k, rec, DIFICULTADES.normal, DT);
+  assert.equal(g.estado, 'alza');
+  const b = lanzarBola(k, rec);
+  let pego = false;
+  for (let t = 0; t < 1.5 && !pego; t += DT) { moverBola(b, rec, null, DT); pego = bolaPegaGigante(b, g, rec); }
+  assert.ok(pego, 'la bola le pegó al gigante');
+  aturdirGigante(g);
+  assert.equal(g.estado, 'descansa');
+  // ya no golpea: el aviso se cortó
+  const ev = [];
+  for (let t = 0; t < 2; t += DT) ev.push(...moverGigante(g, k, rec, DIFICULTADES.normal, DT));
+  assert.ok(!ev.some((e) => e.tipo === 'golpe'));
+  assert.equal(bolaPegaGigante(b, g, rec), false, 'tambaleándose no recibe otra');
 });
 
 test('saco: las estrellas de la nota', () => {

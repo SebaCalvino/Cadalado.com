@@ -54,6 +54,22 @@ export function crearEfectos(escena) {
     hielo(x, z) { this.estallido(x, 0.4, z, { n: 50, colores: ['#bff0ff', '#ffffff', '#6ec8ff'], fuerza: 9, tam: 0.7, dura: 1, grav: 14, arriba: 6 }); },
     carbon(x, z) { this.estallido(x, 0.8, z, { n: 30, colores: ['#3a3a3a', '#ff7a2a', '#1a1a1a'], fuerza: 6, tam: 0.7, dura: 0.9 }); },
     trampa(x, z) { this.estallido(x, 1, z, { n: 60, colores: ['#b04aff', '#ff4fd8', '#ffffff'], fuerza: 8, tam: 0.9, dura: 1.2, grav: 3 }); },
+    // un golpe al trineo: regalos (papel y moño) que saltan para todos lados, un anillo de nieve al ras
+    // del piso y lo propio de cada golpe (chispas violetas de la trampa, humo del carbón, astillas de hielo)
+    choque(x, y, z, motivo) {
+      this.estallido(x, y + 0.4, z, { n: 26, colores: ['#e8474f', '#2fa860', '#ffd36e', '#ffffff'], fuerza: 6.5, tam: 0.95, dura: 1.1, grav: 13, arriba: 7 });
+      for (let k = 0; k < 36; k++) {
+        const a = (k / 36) * Math.PI * 2, f = 7 + Math.random() * 3;
+        una(x + Math.cos(a) * 0.8, 0.25, z + Math.sin(a) * 0.8, Math.cos(a) * f, 0.8 + Math.random(), Math.sin(a) * f, k % 3 ? '#ffffff' : '#cfeaff', 0.9, 0.7 + Math.random() * 0.3, 3);
+      }
+      if (motivo === 'trampa') {
+        this.estallido(x, y + 0.6, z, { n: 70, colores: ['#c04aff', '#ff4fd8', '#ffffff', '#7a5cff'], fuerza: 9, tam: 0.65, dura: 0.9, grav: 2, arriba: 2 });
+      } else if (motivo === 'carbon') {
+        this.estallido(x, y + 0.3, z, { n: 40, colores: ['#2a2a2a', '#444444', '#ff7a2a'], fuerza: 4, tam: 1.3, dura: 1.3, grav: -1.5, arriba: 1 });
+      } else {
+        this.estallido(x, y + 0.2, z, { n: 44, colores: ['#bff0ff', '#ffffff', '#6ec8ff'], fuerza: 8, tam: 0.6, dura: 0.9, grav: 16, arriba: 5 });
+      }
+    },
     fuegos(x, y, z) {
       const colores = [['#ff4d5e', '#ffd36e'], ['#6ec8ff', '#ffffff'], ['#8affc8', '#ffe07a'], ['#c070ff', '#ffb0f0']][Math.floor(Math.random() * 4)];
       for (let k = 0; k < 70; k++) {
@@ -64,6 +80,10 @@ export function crearEfectos(escena) {
     // la estela de polvo de estrellas del vuelo (se llama cada cuadro)
     estela(x, y, z) {
       for (let k = 0; k < 3; k++) una(x + al() * 0.8, y + al() * 0.4, z + al() * 0.8, al() * 1.2, al() * 1.2, al() * 1.2, ['#ffe07a', '#ffffff', '#ffb84a'][k], 0.55, 0.7, -0.5);
+    },
+    // la estela de una roca de hielo que vuela (se llama cada cuadro)
+    estelaRoca(x, y, z) {
+      for (let k = 0; k < 2; k++) una(x + al() * 0.5, y + al() * 0.5, z + al() * 0.5, al() * 0.6, al() * 0.6, al() * 0.6, k ? '#bff0ff' : '#ffffff', 0.9, 0.5, 0);
     },
     bola(x, y, z) { una(x, y, z, al() * 0.5, al() * 0.5, al() * 0.5, '#e8f8ff', 0.35, 0.3, 0); },
     animar(dt) {

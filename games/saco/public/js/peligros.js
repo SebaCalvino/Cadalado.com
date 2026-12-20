@@ -11,31 +11,40 @@ import { cualAtajo } from './ruta.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let nId = 0;
 
-export const R_GOLPE = 4.2; // radio del golpe de un gigante
+export const R_GOLPE = 3.8; // radio del golpe de un gigante
 export const R_ROCA = 1.7; // radio de una roca de hielo en la calle
 export const R_PIE = 2.5; // radio de un pie del gran gigante
 export const R_PISOTON = 4.6; // la onda cuando apoya un pie
 export const V_BOLA = 58; // qué tan rápido va una bola de nieve (además de la velocidad del trineo)
 export const MAX_BOLAS = 3;
+export const MAX_ATAQUES = 6; // cuántas veces ataca cada gigante como mucho
 
 // dónde va cada gigante: camino (-1 la ruta, j el atajo j), s en ese camino, de qué lado y qué hace
 export function crearGigantes(rec) {
   const [, a1, a2] = rec.actos;
+  const [t1, t2] = rec.atajos;
   const fin = rec.sMeta;
-  const atajo2 = rec.atajos[1];
+  // se asoman entre las casas: en cada lugar queda un hueco (un patio) para que se los vea
   const lista = [
-    // el valle: la entrada, el bosque de cristal (ruta larga) y el puente (atajo 2)
-    { cam: -1, s: a1 + 70, lado: 1, tipo: 'golpe' },
-    { cam: -1, s: a1 + 150, lado: -1, tipo: 'roca' },
-    { cam: -1, s: atajo2.sA + 70, lado: 1, tipo: 'golpe' },
-    { cam: -1, s: atajo2.sA + 175, lado: -1, tipo: 'golpe' },
-    { cam: -1, s: atajo2.sA + 280, lado: 1, tipo: 'roca' },
-    { cam: 1, s: 80, lado: -1, tipo: 'roca' },
-    { cam: 1, s: 190, lado: 1, tipo: 'roca' },
-    // el glaciar
-    { cam: -1, s: a2 + 80, lado: -1, tipo: 'golpe' },
-    { cam: -1, s: a2 + 300, lado: 1, tipo: 'roca' },
-    { cam: -1, s: fin - 120, lado: -1, tipo: 'golpe' },
+    // Main Street
+    { cam: -1, s: 190, lado: 1, tipo: 'golpe' },
+    { cam: -1, s: t1.sA + 95, lado: -1, tipo: 'roca' },
+    { cam: -1, s: t1.sA + 200, lado: 1, tipo: 'golpe' },
+    { cam: 0, s: 105, lado: -1, tipo: 'golpe' },
+    // Frozen Square
+    { cam: -1, s: a1 + 45, lado: 1, tipo: 'golpe' },
+    { cam: -1, s: a1 + 120, lado: -1, tipo: 'roca' },
+    { cam: -1, s: t2.sA + 55, lado: 1, tipo: 'golpe' },
+    { cam: -1, s: t2.sA + 125, lado: -1, tipo: 'golpe' },
+    { cam: -1, s: t2.sA + 195, lado: 1, tipo: 'roca' },
+    { cam: 1, s: 65, lado: -1, tipo: 'roca' },
+    { cam: 1, s: 140, lado: 1, tipo: 'golpe' },
+    { cam: -1, s: a2 - 30, lado: -1, tipo: 'golpe' },
+    // Castle Hill
+    { cam: -1, s: a2 + 60, lado: 1, tipo: 'roca' },
+    { cam: -1, s: a2 + 125, lado: -1, tipo: 'golpe' },
+    { cam: -1, s: fin - 110, lado: 1, tipo: 'golpe' },
+    { cam: -1, s: fin - 55, lado: -1, tipo: 'roca' },
   ];
   return lista.map((g) => ({ id: ++nId, ...g, estado: 'duerme', t: 0, espera: 0, objetivo: null, golpes: 0 }));
 }
@@ -52,7 +61,7 @@ const corrida = (rec, cam, s) => (cam < 0 ? s : s + rec.atajos[cam].off);
 export const puntoGigante = (rec, g) => {
   const c = g.cam < 0 ? rec.ruta : rec.atajos[g.cam].c;
   const w = c.punto(g.s).w;
-  return c.punto(g.s, g.lado * (w + 12));
+  return c.punto(g.s, g.lado * (w + 9.5)); // en el patio entre las casas, pegado a la vereda
 };
 
 // Avanza un gigante. k: el trineo (en coordenadas del recorrido), dif: la dificultad.
@@ -62,10 +71,10 @@ export function moverGigante(g, k, rec, dif, dt, inmune = false) {
   const ev = [];
   g.t += dt;
   const yo = enCamino(rec, k.s);
-  const cerca = yo.cam === g.cam && yo.s > g.s - 75 && yo.s < g.s + 12;
+  const cerca = yo.cam === g.cam && yo.s > g.s - 85 && yo.s < g.s + 14;
   if (g.estado === 'duerme' || g.estado === 'descansa') {
     if (g.estado === 'descansa' && g.t >= g.espera) { g.estado = 'duerme'; g.t = 0; }
-    if (g.estado === 'duerme' && cerca && g.golpes < 3) {
+    if (g.estado === 'duerme' && cerca && g.golpes < MAX_ATAQUES) {
       // apunta adelante del trineo, donde va a estar cuando baje los brazos
       const c = g.cam < 0 ? rec.ruta : rec.atajos[g.cam].c;
       const sObj = clamp(yo.s + Math.max(6, k.v) * dif.aviso * 0.92, 0, c.L);
@@ -160,6 +169,19 @@ export function moverBola(b, rec, L, dt) {
 export const dondeBola = (b, rec) => { const p = rec.punto(b.s, b.d); return { x: p.x, y: b.h, z: p.z }; };
 export function bolaPegaLadron(b, L) {
   return cualAtajo(b.s) < 0 && !L.escapo && Math.abs(b.s - L.s) < 2.4 && Math.abs(b.d - L.d) < 2.2;
+}
+// Una bola de nieve que pasa al lado de un gigante que está avisando le pega en la cara: el ataque se
+// corta y el gigante queda un rato tambaleándose.
+export function bolaPegaGigante(b, g, rec) {
+  if (g.estado !== 'alza') return false;
+  const e = enCamino(rec, b.s);
+  return e.cam === g.cam && Math.abs(e.s - g.s) < 7;
+}
+export function aturdirGigante(g) {
+  g.estado = 'descansa';
+  g.t = 0;
+  g.espera = 2.8;
+  g.golpes++;
 }
 export function bolaPegaCosa(b, rec, x, z, r = 1.6) {
   const p = dondeBola(b, rec);

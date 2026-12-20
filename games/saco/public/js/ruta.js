@@ -1,13 +1,13 @@
 // El robo del saco: el recorrido y las reglas de la persecución. Todo lo de acá es puro (sin navegador):
 // lo usan el juego y los tests.
 //
-// El recorrido es de ida y tiene tres actos:
-//   I.   El pueblo: de los boxes del taller a la salida del pueblo. Bifurcación 1: la ruta larga por la
-//        plaza o el atajo por la laguna congelada.
-//   II.  El valle de los gigantes: gigantes de hielo a los costados que golpean la calle y tiran rocas.
-//        Bifurcación 2: la ruta larga por el bosque de cristal o el puente de hielo.
-//   III. El glaciar de la aurora: el gran gigante cruza la calle y al final está el palacio de hielo,
-//        la meta. Si Elidiprimio entra con el saco, se escapó.
+// El recorrido es de ida, por un pueblo navideño cerrado (casas a los dos lados), y tiene tres actos:
+//   I.   Main Street: de los boxes del taller por la calle principal. Bifurcación 1: la vuelta larga
+//        por el mercado o el callejón de los caramelos.
+//   II.  Frozen Square: los gigantes de hielo se asoman entre las casas, golpean la calle y tiran rocas.
+//        Bifurcación 2: la vuelta larga o el callejón del hielo.
+//   III. Castle Hill: el gran gigante cruza la avenida y al final está el castillo de Navidad, la meta.
+//        Si Elidiprimio entra con el saco, se escapó.
 // Por las rutas largas va Elidiprimio y se le caen los regalos. Los atajos son más cortos y tienen
 // polvo de estrellas (para el vuelo de los renos), pero ningún regalo.
 // El kart usa la misma física que La Carrera de Elidiprimio: este módulo le arma una "pista" que sabe
@@ -16,62 +16,37 @@
 export const DS = 1; // metros entre muestras
 export const ATAJO = 100000; // las distancias del atajo j van corridas en ATAJO * (j + 1)
 
-// [x, z, medio ancho]. Sale de los boxes hacia +x.
+// [x, z, medio ancho]. Sale de los boxes hacia +x. Calles angostas: lo que se luce es la decoración.
 export const PUNTOS_RUTA = [
-  [-60, 0, 8.5],
-  [0, 0, 8.5],
-  [70, 0, 8.5],
-  [115, 15, 8],
-  [140, 50, 8],
-  [148, 100, 8],
-  [150, 160, 8], // bifurcación 1 (derecho: la laguna)
-  [180, 200, 8],
-  [240, 230, 8],
-  [270, 270, 8],
-  [260, 320, 8],
-  [210, 350, 8],
-  [165, 370, 8],
-  [150, 395, 8], // se juntan
-  [150, 440, 8.5],
-  [143, 500, 9], // fin del pueblo
-  [152, 560, 9],
-  [190, 620, 9],
-  [250, 650, 9],
-  [305, 688, 9], // bifurcación 2 (derecho: el puente de hielo)
-  [360, 740, 9],
-  [420, 770, 9],
-  [470, 830, 9],
-  [462, 900, 9],
-  [410, 940, 9],
-  [350, 962, 9], // se juntan
-  [338, 1020, 9.5],
-  [300, 1080, 10], // fin del valle
-  [240, 1120, 10],
-  [170, 1140, 10],
-  [100, 1170, 10],
-  [60, 1230, 10.5],
-  [58, 1300, 10.5],
-  [88, 1360, 10],
-  [150, 1392, 10],
-  [222, 1402, 10],
-  [275, 1404, 10],
+  [-50, 0, 5], [0, 0, 5], [70, 0, 5], [115, 12, 5], [142, 45, 5], [148, 90, 5],
+  [156, 118, 5], // bifurcación 1 (derecho: el callejón)
+  [180, 142, 5], [218, 165, 5], [250, 200, 5], [256, 252, 5], [226, 287, 5], [182, 300, 5],
+  [152, 318, 5], // se juntan
+  [146, 350, 5], [146, 390, 5.2], // fin de Main Street
+  [160, 430, 5.2], [195, 455, 5.2], [240, 462, 5.2],
+  [290, 470, 5.2], // bifurcación 2 (derecho: el callejón del hielo)
+  [342, 488, 5.2], [370, 535, 5.2], [366, 595, 5.2], [325, 630, 5.2],
+  [262, 632, 5.2], // se juntan
+  [238, 660, 5.2], [232, 700, 5.2], // fin de la plaza
+  [222, 745, 5.5], [195, 780, 5.5], [162, 805, 5.5], [140, 845, 5.5], [145, 895, 5.5],
+  [170, 935, 5.5], [200, 965, 6], [210, 1010, 6], [210, 1060, 6.5],
 ];
 export const PUNTOS_ATAJOS = [
-  // la laguna congelada
-  [[150, 150, 5], [150, 160, 5], [151, 220, 4.6], [152, 280, 4.4], [151, 340, 4.6], [150, 395, 5], [150, 405, 5]],
-  // el puente de hielo sobre el río
-  [[298, 680, 5], [305, 688, 5], [318, 760, 4.2], [330, 830, 3.8], [342, 900, 4.2], [350, 962, 5], [349, 972, 5]],
+  // Candy Lane: el callejón de los caramelos
+  [[148, 96, 3.6], [150, 118, 3.6], [151, 165, 3.4], [153, 225, 3.4], [152, 292, 3.6], [152, 318, 3.6], [151, 330, 3.6]],
+  // Icicle Alley: el callejón del hielo
+  [[262, 466.8, 3.6], [282, 471, 3.6], [293, 488, 3.6], [296, 520, 3.4], [295, 575, 3.4], [284, 612, 3.6], [266, 630, 3.6], [252, 636, 3.6]],
 ];
-export const NOMBRES_ATAJO = ['Atajo · laguna', 'Atajo · puente de hielo'];
+export const NOMBRES_ATAJO = ['Candy Lane', 'Icicle Alley'];
 export const ACTOS = [
-  { n: 'I', nombre: 'El pueblo', lema: 'Elidiprimio se escapa entre las casas' },
-  { n: 'II', nombre: 'El valle de los gigantes', lema: 'Los gigantes de hielo se despertaron' },
-  { n: 'III', nombre: 'El glaciar de la aurora', lema: 'Llega al palacio de hielo: no lo dejes entrar' },
+  { n: 'I', nombre: 'Main Street', lema: 'He’s getting away' },
+  { n: 'II', nombre: 'Frozen Square', lema: 'The ice giants are awake' },
+  { n: 'III', nombre: 'Castle Hill', lema: 'Stop him before the gate' },
 ];
 // los puntos donde termina cada acto (en PUNTOS_RUTA)
-const FIN_ACTO = [[143, 500], [300, 1080]];
+const FIN_ACTO = [[146, 372], [238, 660]];
 export const S_META_DESDE_FIN = 48; // la meta (la puerta del palacio) queda a esta distancia del final
-export const CADA_REGALO = 24; // cada cuántos metros se le cae uno a Elidiprimio
+export const CADA_REGALO = 19; // cada cuántos metros se le cae uno a Elidiprimio
 export const RADIO_REGALO = 2.4;
 export const RADIO_ATRAPA = 2.7;
 
@@ -80,9 +55,9 @@ export const RADIO_ATRAPA = 2.7;
 // sea trampa. pierde: regalos que se caen con cada golpe. aviso: segundos que avisa un gigante antes de
 // golpear. bolas: bolas de nieve al empezar. niebla: hasta dónde se ve.
 export const DIFICULTADES = {
-  facil: { id: 'facil', nombre: 'Duende aprendiz', min: 12, vel: 0.93, carbon: 9, trampa: 0, pierde: 1, aviso: 1.55, bolas: 2, niebla: 1, par: 120 },
-  normal: { id: 'normal', nombre: 'Papá Noel', min: 18, vel: 1, carbon: 5.5, trampa: 0.12, pierde: 2, aviso: 1.2, bolas: 1, niebla: 1, par: 112 },
-  dificil: { id: 'dificil', nombre: 'Noche de tormenta', min: 24, vel: 1.045, carbon: 3.6, trampa: 0.22, pierde: 3, aviso: 0.95, bolas: 0, niebla: 0.62, par: 106 },
+  facil: { id: 'facil', nombre: 'Elf', min: 14, vel: 0.93, carbon: 8, trampa: 0, pierde: 1, aviso: 1.5, bolas: 2, niebla: 1, par: 88 },
+  normal: { id: 'normal', nombre: 'Santa', min: 22, vel: 1, carbon: 5, trampa: 0.14, pierde: 2, aviso: 1.15, bolas: 1, niebla: 1, par: 82 },
+  dificil: { id: 'dificil', nombre: 'Blizzard', min: 30, vel: 1.045, carbon: 3.4, trampa: 0.24, pierde: 3, aviso: 0.9, bolas: 0, niebla: 0.7, par: 78 },
 };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
