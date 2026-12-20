@@ -17,6 +17,7 @@ export const R_PIE = 2.5; // radio de un pie del gran gigante
 export const R_PISOTON = 4.6; // la onda cuando apoya un pie
 export const V_BOLA = 58; // qué tan rápido va una bola de nieve (además de la velocidad del trineo)
 export const MAX_BOLAS = 3;
+export const MAX_ATAQUES = 6; // cuántas veces ataca cada gigante como mucho
 
 // dónde va cada gigante: camino (-1 la ruta, j el atajo j), s en ese camino, de qué lado y qué hace
 export function crearGigantes(rec) {
@@ -70,10 +71,10 @@ export function moverGigante(g, k, rec, dif, dt, inmune = false) {
   const ev = [];
   g.t += dt;
   const yo = enCamino(rec, k.s);
-  const cerca = yo.cam === g.cam && yo.s > g.s - 75 && yo.s < g.s + 12;
+  const cerca = yo.cam === g.cam && yo.s > g.s - 85 && yo.s < g.s + 14;
   if (g.estado === 'duerme' || g.estado === 'descansa') {
     if (g.estado === 'descansa' && g.t >= g.espera) { g.estado = 'duerme'; g.t = 0; }
-    if (g.estado === 'duerme' && cerca && g.golpes < 4) {
+    if (g.estado === 'duerme' && cerca && g.golpes < MAX_ATAQUES) {
       // apunta adelante del trineo, donde va a estar cuando baje los brazos
       const c = g.cam < 0 ? rec.ruta : rec.atajos[g.cam].c;
       const sObj = clamp(yo.s + Math.max(6, k.v) * dif.aviso * 0.92, 0, c.L);
@@ -168,6 +169,19 @@ export function moverBola(b, rec, L, dt) {
 export const dondeBola = (b, rec) => { const p = rec.punto(b.s, b.d); return { x: p.x, y: b.h, z: p.z }; };
 export function bolaPegaLadron(b, L) {
   return cualAtajo(b.s) < 0 && !L.escapo && Math.abs(b.s - L.s) < 2.4 && Math.abs(b.d - L.d) < 2.2;
+}
+// Una bola de nieve que pasa al lado de un gigante que está avisando le pega en la cara: el ataque se
+// corta y el gigante queda un rato tambaleándose.
+export function bolaPegaGigante(b, g, rec) {
+  if (g.estado !== 'alza') return false;
+  const e = enCamino(rec, b.s);
+  return e.cam === g.cam && Math.abs(e.s - g.s) < 7;
+}
+export function aturdirGigante(g) {
+  g.estado = 'descansa';
+  g.t = 0;
+  g.espera = 2.8;
+  g.golpes++;
 }
 export function bolaPegaCosa(b, rec, x, z, r = 1.6) {
   const p = dondeBola(b, rec);

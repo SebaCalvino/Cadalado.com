@@ -11,7 +11,9 @@ let cargaReno = null;
 
 // frente: cuánto sobresale el trineo hacia adelante desde el centro del kart (metros, en -z)
 // altoTiro: a qué altura salen los tiros del frente del trineo
-export function atarRenos(THREE, escena, idKart, { frente = 1.6, altoTiro = 0.55, anchoTiro = 0.42, largo = 1.5, separacion = 1.85, lado = 0.6 } = {}) {
+// ancla: (opcional) un objeto en la punta del trineo; si el trineo se mueve (golpes, derrapes) los tiros
+// lo siguen en vez de quedar atados a un punto fijo
+export function atarRenos(THREE, escena, idKart, { frente = 1.6, altoTiro = 0.55, anchoTiro = 0.42, largo = 1.5, separacion = 1.85, lado = 0.6, ancla = null } = {}) {
   const k = escena.karts.get(idKart);
   if (!k) return null;
   cargaReno ??= new GLTFLoader().loadAsync(URL_RENO);
@@ -93,7 +95,8 @@ export function atarRenos(THREE, escena, idKart, { frente = 1.6, altoTiro = 0.55
       for (const s of [[0, -1], [1, 1]]) {
         const malla = new THREE.Mesh(geoTiro, tiroMat);
         equipo.add(malla);
-        tiros.push({ malla, desde: r.ancla[s[0]], hasta: atras ? atras.ancla[s[0]] : null, fijo: atras ? null : frenteTrineo(r.izq, s[1]) });
+        const fijo = atras ? null : frenteTrineo(r.izq, s[1]);
+        tiros.push({ malla, desde: r.ancla[s[0]], hasta: atras ? atras.ancla[s[0]] : null, fijo, enAncla: fijo && ancla ? fijo.clone().setZ(0) : null });
       }
     }
     return true;
@@ -117,9 +120,12 @@ export function atarRenos(THREE, escena, idKart, { frente = 1.6, altoTiro = 0.55
       equipo.updateMatrixWorld(true);
       for (const r of renos) r.acomodar();
       equipo.updateMatrixWorld(true);
+      ancla?.updateWorldMatrix(true, false);
       for (const t of tiros) {
         equipo.worldToLocal(t.desde.getWorldPosition(pa));
-        if (t.hasta) equipo.worldToLocal(t.hasta.getWorldPosition(pb)); else pb.copy(t.fijo);
+        if (t.hasta) equipo.worldToLocal(t.hasta.getWorldPosition(pb));
+        else if (t.enAncla) equipo.worldToLocal(ancla.localToWorld(pb.copy(t.enAncla)));
+        else pb.copy(t.fijo);
         const largoTiro = pa.distanceTo(pb);
         t.malla.position.copy(pa);
         t.malla.scale.set(0.018, 0.018, largoTiro);

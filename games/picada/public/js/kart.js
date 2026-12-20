@@ -107,12 +107,26 @@ export function paso(k, e, pista, dt = DT) {
     }
   }
   if (k.salto > 0) k.salto -= dt;
+  // derrape progresivo (opcional: k.derrapeSuave = segundos que tarda en entrar y salir). Sin la opción
+  // el derrape cambia de golpe, como siempre.
+  let mez = k.derrape ? 1 : 0;
+  if (k.derrapeSuave) {
+    if (k.derrape) k.derDir = k.derrape;
+    const paso = dt / k.derrapeSuave;
+    k.mezDer = clamp((k.mezDer || 0) + (k.derrape ? paso : -paso), 0, 1);
+    mez = k.mezDer * k.mezDer * (3 - 2 * k.mezDer);
+  }
+  const dirDer = k.derrapeSuave ? k.derDir || 0 : k.derrape;
 
   // --------------------------------------------------- volante
   const rapidez = clamp(Math.abs(k.v) / 9, 0, 1) * (1 - 0.3 * clamp((Math.abs(k.v) - 18) / 14, 0, 1));
   let giroRad;
   // derrapando: contravolante abre la curva, volante adentro la cierra
-  if (k.derrape) giroRad = k.derrape * (0.35 + 0.85 * (g * k.derrape + 1) / 2) * clamp(k.v / 12, 0, 1);
+  const giroDerrape = () => dirDer * (0.35 + 0.85 * (g * dirDer + 1) / 2) * clamp(k.v / 12, 0, 1);
+  if (k.derrapeSuave) {
+    const normal = k.giro * 2.05 * rapidez * Math.sign(k.v || 1);
+    giroRad = mez > 0 && dirDer ? normal + (giroDerrape() - normal) * mez : normal;
+  } else if (k.derrape) giroRad = giroDerrape();
   else giroRad = k.giro * 2.05 * rapidez * Math.sign(k.v || 1);
   if (k.aire) giroRad *= k.planea ? 0.7 : 0.35;
   if (k.trompo > 0) {
@@ -123,8 +137,8 @@ export function paso(k, e, pista, dt = DT) {
   k.h = angulo(k.h);
 
   // derrapando, el kart se va de costado hacia afuera de la curva
-  const latObj = k.derrape ? -k.derrape * Math.min(2.2, k.v * 0.09) : 0;
-  k.lat += (latObj - k.lat) * Math.min(1, dt * (k.derrape ? 3 : 6));
+  const latObj = dirDer ? -dirDer * Math.min(2.2, k.v * 0.09) * mez : 0;
+  k.lat += (latObj - k.lat) * Math.min(1, dt * (k.derrape ? 3 : k.derrapeSuave ? 4 : 6));
 
   // --------------------------------------------------- moverse
   const fx = -Math.sin(k.h), fz = -Math.cos(k.h); // adelante
