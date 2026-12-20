@@ -55,9 +55,9 @@ export const RADIO_ATRAPA = 2.7;
 // sea trampa. pierde: regalos que se caen con cada golpe. aviso: segundos que avisa un gigante antes de
 // golpear. bolas: bolas de nieve al empezar. niebla: hasta dónde se ve.
 export const DIFICULTADES = {
-  facil: { id: 'facil', nombre: 'Elf', min: 12, vel: 0.93, carbon: 8, trampa: 0, pierde: 1, aviso: 1.5, bolas: 2, niebla: 1, par: 88 },
-  normal: { id: 'normal', nombre: 'Santa', min: 18, vel: 1, carbon: 5, trampa: 0.14, pierde: 2, aviso: 1.15, bolas: 1, niebla: 1, par: 82 },
-  dificil: { id: 'dificil', nombre: 'Blizzard', min: 24, vel: 1.045, carbon: 3.4, trampa: 0.24, pierde: 3, aviso: 0.9, bolas: 0, niebla: 0.7, par: 78 },
+  facil: { id: 'facil', nombre: 'Elf', min: 14, vel: 0.93, carbon: 8, trampa: 0, pierde: 1, aviso: 1.5, bolas: 2, niebla: 1, par: 88 },
+  normal: { id: 'normal', nombre: 'Santa', min: 22, vel: 1, carbon: 5, trampa: 0.14, pierde: 2, aviso: 1.15, bolas: 1, niebla: 1, par: 82 },
+  dificil: { id: 'dificil', nombre: 'Blizzard', min: 30, vel: 1.045, carbon: 3.4, trampa: 0.24, pierde: 3, aviso: 0.9, bolas: 0, niebla: 0.7, par: 78 },
 };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
