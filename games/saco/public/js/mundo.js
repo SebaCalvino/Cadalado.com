@@ -247,23 +247,24 @@ export class EscenaSaco extends Escena {
       const p = c.punto(s, lado * (c.punto(s).w + BANQUINA + 7.5));
       if (adentro(p.x, p.z, 4)) return;
       huecos.push([p.x, p.z, 6.5 * e]);
-      munecos.push([p.x, p.z, e]);
+      const q = c.punto(s + 6, 0); // mira a la calle, un poco hacia los que vienen
+      munecos.push([p.x, p.z, e, Math.atan2(q.x - p.x, q.z - p.z)]);
     };
-    asomar(ruta, 150, -1, 1.15);
+    asomar(ruta, 150, -1, 1.35);
     asomar(ruta, atajos[0].sA - 40, 1, 1.0);
-    asomar(ruta, actos[1] - 70, -1, 1.25);
+    asomar(ruta, actos[1] - 70, -1, 1.45);
     asomar(atajos[0].c, atajos[0].c.L * 0.5, -1, 0.95);
     asomar(ruta, actos[1] + 85, -1, 1.2);
     asomar(atajos[1].c, atajos[1].c.L * 0.45, 1, 1.0);
     asomar(ruta, actos[2] - 70, 1, 1.15);
-    asomar(ruta, actos[2] + 95, 1, 1.3);
+    asomar(ruta, actos[2] + 95, 1, 1.5);
     asomar(ruta, rec.sMeta - 150, -1, 1.2);
     // las plazas adentro de las vueltas: el mercado con el árbol gigante y la pista de patinaje
-    const plazasDeco = [[205, 222, 20, 'arbol'], [330, 556, 14, 'pista']];
+    const plazasDeco = [[205, 222, 20, 'arbol'], [333, 556, 13, 'pista']];
     const plazas = plazasDeco.map(([x, z, r]) => [x, z, r]);
     for (const [x, z, r] of plazasDeco) {
       // muñecos alrededor de la plaza (mirando a la calle)
-      munecos.push([x + r * 0.95, z - r * 0.4, 0.75], [x - r * 0.9, z + r * 0.5, 0.7]);
+      munecos.push([x + r * 0.95, z - r * 0.4, 0.75, Math.atan2(-0.95, 0.4)], [x - r * 0.9, z + r * 0.5, 0.7, Math.atan2(0.9, -0.5)]);
     }
     // bastones de caramelo a los dos lados de los arcos
     const bastones = [];

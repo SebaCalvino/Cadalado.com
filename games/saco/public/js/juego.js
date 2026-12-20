@@ -232,9 +232,25 @@ function nueva(conIntro) {
   }
 }
 // Con los regalos que hacen falta, Papá Noel lo puede frenar, pero recién en el tercer acto: antes,
-// Elidiprimio se le escapa con el turbo de caramelo (el final es siempre en Castle Hill).
+// Elidiprimio se le escapa con el turbo de caramelo (el final es siempre en Castle Hill, después del
+// gran gigante).
+// En las esquinas cerradas la cámara de atrás puede quedar adentro de una casa: la acerca al trineo
+// (y la sube un poco) hasta que vuelva a estar sobre la calle.
+function camaraEnLaCalle(k) {
+  const c = escena.camPos;
+  if (escena.adentro(c.x, c.z, -0.4)) return;
+  for (let f = 0.85; f > 0.05; f -= 0.1) {
+    const x = k.x + (c.x - k.x) * f, z = k.z + (c.z - k.z) * f;
+    if (escena.adentro(x, z, -0.4) || f < 0.2) {
+      c.x = x; c.z = z; c.y += (1 - f) * 1.6;
+      escena.camara.position.copy(c);
+      escena.camara.lookAt(escena.camMira);
+      return;
+    }
+  }
+}
 function puedeFrenar() {
-  return est.junto >= dif.min && rec.equivalente(est.k.s) >= rec.actos[2] - 30;
+  return est.junto >= dif.min && rec.equivalente(est.k.s) >= S_GRAN - 50;
 }
 function ponerSacoEn(donde) {
   saco.removeFromParent();
@@ -394,6 +410,16 @@ function entradas() {
 const angulo = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 function piloto() {
   const { k, L, regalos, junto } = est;
+  // si quedó trabado contra una pared, retrocede un momento girando para el otro lado
+  const ahora = performance.now();
+  if (piloto.retro && ahora < piloto.retro.hasta) return { acel: false, freno: true, giro: piloto.retro.giro, derrape: false };
+  // (trabado: en un segundo avanzó menos de dos metros por la ruta)
+  if (est.fase !== 'juego' || est.t < 2) piloto.marca = null;
+  else if (!piloto.marca || ahora - piloto.marca.t > 1000) {
+    const trabado = piloto.marca && Math.abs(k.s - piloto.marca.s) < 2 && !k.vuela && k.trompo <= 0;
+    piloto.marca = { t: ahora, s: k.s };
+    if (trabado) { piloto.retro = { hasta: ahora + 800, giro: (k.d || 0) > 0 ? -1 : 1 }; piloto.marca = { t: ahora + 1400, s: k.s }; }
+  }
   const j = cualAtajo(k.s);
   let s = k.s + 8 + Math.abs(k.v) * 0.5, d = 0;
   let p, vMax = VMAX;
@@ -405,12 +431,16 @@ function piloto() {
     const g = junto <= dif.min && regalos.filter((g) => !g.tomado && !g.trampa && g.s > k.s + 4 && g.s < k.s + 40).sort((a, b) => a.s - b.s)[0];
     if (g) { d = g.d; s = Math.max(s, g.s); } else if (junto > dif.min) { d = L.d; s = Math.max(s, L.s); }
     // esquiva los círculos rojos
-    for (const gg of est.gigantes) if (gg.estado === 'alza' && gg.objetivo && Math.abs(gg.objetivo.s - k.s) < 45) d = gg.objetivo.d > 0 ? -6 : 6;
+    const wAca = rec.ruta.punto(k.s).w;
+    for (const gg of est.gigantes) if (gg.estado === 'alza' && gg.objetivo && Math.abs(gg.objetivo.s - k.s) < 45) d = gg.objetivo.d > 0 ? -(wAca - 0.5) : wAca - 0.5;
     p = junto >= dif.min && Math.abs(L.s - k.s) < 25 ? { x: L.x, z: L.z } : rec.punto(s, d);
     // esquiva los regalos trampa que tira Elidiprimio
     const dVa = rec.ruta.proyectar(p.x, p.z).d;
     const trampa = regalos.find((g) => !g.tomado && g.trampa && g.s > k.s && g.s < k.s + 22 && Math.abs(g.d - (k.d + dVa) / 2) < 3.2);
     if (trampa) p = rec.punto(trampa.s + 5, trampa.d + (trampa.d > 0 ? -4.5 : 4.5));
+    // y las rocas de hielo que quedaron en la calle
+    const roca = est.rocas.find((r) => r.suelo && r.vida > 0 && r.s > k.s - 2 && r.s < k.s + 28 && Math.abs(r.d - (k.d + dVa) / 2) < 3.6);
+    if (roca) p = rec.punto(roca.s + 5, Math.max(-(wAca - 0.8), Math.min(wAca - 0.8, roca.d + (roca.d > 0 ? -4.2 : 4.2))));
     const ventaja = L.s - k.s;
     if (est.bolasN > 0 && ventaja > 8 && ventaja < 45) tirarBola();
     if (est.polvo >= 1 && (junto < dif.min || ventaja > 30)) volar();
@@ -1089,6 +1119,7 @@ function dibujar(dt) {
   $('[data-helado]').classList.toggle('on', amb > 1.4);
   if (est.fase === 'intro') camaraIntro(dt);
   else if (est.fase === 'juego') escena.seguir({ ...k, y: k.y }, dt, { turbo: k.turbo > 0, ...camaraOpc() });
+  if (est.fase === 'juego') camaraEnLaCalle(k);
   $('[data-rayas]').classList.toggle('on', est.fase === 'juego' && (est.vuelo > 0 || k.turbo > 0));
   sonido.motor(k.v, est.fase === 'juego' || est.fase === 'intro');
   if (est.fase !== 'juego') return;

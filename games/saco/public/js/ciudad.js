@@ -311,6 +311,7 @@ export function armarCiudad(ctx) {
     const altoTecho = an * 0.5 + 0.6;
     lote.add(BASE.triangulo, f.fronton, en(M(0, alto, fo / 2 + 0.02, 0, an, altoTecho, 1)));
     lote.add(BASE.triangulo, f.cuerpo, en(M(0, alto, -fo / 2 - 0.02, Math.PI, an, altoTecho, 1)));
+    lote.add(planoUV(mod, pisos), f.piso, en(M(0, alto / 2, -fo / 2 - 0.03, Math.PI, an, alto, 1)));
     // el techo: dos aguas con nieve, que sobresalen adelante
     const pend = Math.atan2(altoTecho, an / 2), largo = Math.hypot(altoTecho, an / 2) + 0.7;
     for (const l of [-1, 1]) {
@@ -520,10 +521,10 @@ export function armarCiudad(ctx) {
   }
 
   // ---------------------------------------------------------------- muñecos de nieve gigantes (terroríficos)
-  for (const [x, z, e] of ctx.munecos) {
+  for (const [x, z, e, ry] of ctx.munecos) {
     const m = munecoTerrorifico(e);
     m.grupo.position.set(x, 0, z);
-    m.grupo.rotation.y = azar() * 6;
+    m.grupo.rotation.y = ry ?? azar() * 6;
     mundo.add(m.grupo);
     animables.push(m.animar);
   }
@@ -578,35 +579,52 @@ export function munecoTerrorifico(escala = 1) {
   const cabeza = new THREE.Group();
   cabeza.position.y = 9.0;
   cuerpo.add(cabeza);
-  cabeza.add(bola(1.5, 0));
-  const ojoMat = new THREE.MeshBasicMaterial({ color: '#9ff4ff', toneMapped: false });
+  cabeza.add(bola(1.6, 0));
+  cuerpo.rotation.x = 0.16; // encorvado, sobre la calle
+  const ojoMat = new THREE.MeshBasicMaterial({ color: '#ff5a1f', toneMapped: false });
+  const negro = new THREE.MeshBasicMaterial({ color: '#07050a' });
   const ojos = [];
   for (const l of [-1, 1]) {
-    const cuenca = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), new THREE.MeshBasicMaterial({ color: '#0a0a14' }));
-    cuenca.position.set(l * 0.55, 0.35, 1.25); cuenca.scale.set(1.2, 0.8, 0.6); cuenca.rotation.z = l * 0.4;
-    const ojo = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), ojoMat);
-    ojo.position.set(l * 0.55, 0.33, 1.42);
+    // cuencas hundidas y rasgadas hacia el medio (cara de enojo)
+    const cuenca = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8), negro);
+    cuenca.position.set(l * 0.62, 0.38, 1.12); cuenca.scale.set(1.25, 0.62, 0.7); cuenca.rotation.z = l * 0.5;
+    const ojo = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), ojoMat);
+    ojo.position.set(l * 0.6, 0.34, 1.4); ojo.scale.set(1.3, 0.7, 0.6); ojo.rotation.z = l * 0.5;
     cabeza.add(cuenca, ojo);
     ojos.push(ojo);
-    // ceja enojada
-    const ceja = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.14, 0.2), rama);
-    ceja.position.set(l * 0.55, 0.72, 1.3); ceja.rotation.z = l * -0.45;
+    // ceja de rama, bien bajada
+    const ceja = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.2, 0.3), rama);
+    ceja.position.set(l * 0.58, 0.78, 1.28); ceja.rotation.z = l * -0.55;
     cabeza.add(ceja);
   }
-  const brilloOjos = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBrillo(), color: '#7fe8ff', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  brilloOjos.scale.set(2.6, 1.2, 1);
-  brilloOjos.position.set(0, 0.35, 1.5);
+  const brilloOjos = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBrillo(), color: '#ff3a10', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  brilloOjos.scale.set(3.6, 1.6, 1);
+  brilloOjos.position.set(0, 0.36, 1.6);
   cabeza.add(brilloOjos);
-  // boca: una mueca oscura con dientes
-  const boca = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.17, 6, 16, Math.PI), new THREE.MeshBasicMaterial({ color: '#120a10' }));
-  boca.position.set(0, -0.35, 1.25); boca.rotation.set(-0.25, 0, Math.PI);
+  // boca: una sonrisa enorme de oreja a oreja (una media luna oscura), con brillo rojo y dientes torcidos
+  const arriba = (x) => -0.12 - 0.32 * (1 - x * x), abajo = (x) => -0.12 - 0.95 * (1 - x * x);
+  const forma = new THREE.Shape();
+  const N = 16;
+  for (let i = 0; i <= N; i++) { const x = -1.05 + (2.1 * i) / N; i ? forma.lineTo(x, arriba(x / 1.05)) : forma.moveTo(x, arriba(x / 1.05)); }
+  for (let i = N; i >= 0; i--) { const x = -1.05 + (2.1 * i) / N; forma.lineTo(x, abajo(x / 1.05)); }
+  const boca = new THREE.Mesh(new THREE.ShapeGeometry(forma), new THREE.MeshBasicMaterial({ color: '#1c0306', side: THREE.DoubleSide }));
+  boca.position.set(0, -0.12, 1.47); boca.rotation.x = -0.32;
   cabeza.add(boca);
-  for (let i = 0; i < 7; i++) {
-    const a = Math.PI * (0.12 + (i / 6) * 0.76);
-    const d = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.28, 4), new THREE.MeshLambertMaterial({ color: '#fffbe8' }));
-    d.position.set(Math.cos(a) * 0.62, -0.35 - Math.sin(a) * 0.62 + 0.12, 1.36);
-    d.rotation.z = Math.PI;
-    cabeza.add(d);
+  const garganta = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBrillo(), color: '#ff2a10', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }));
+  garganta.scale.set(1.5, 0.6, 1); garganta.position.set(0, -0.75, 1.6);
+  cabeza.add(garganta);
+  const diente = new THREE.MeshLambertMaterial({ color: '#fffbe8', emissive: '#6a6050', emissiveIntensity: 0.4 });
+  for (let i = 0; i < 9; i++) {
+    const u = -0.8 + (1.6 * i) / 8;
+    for (const deArriba of [true, false]) {
+      if (!deArriba && i % 2) continue;
+      const largo = (deArriba ? 0.32 : 0.26) + ((i * 7) % 3) * 0.06;
+      const d = new THREE.Mesh(new THREE.ConeGeometry(0.085, largo, 4), diente);
+      const y = deArriba ? arriba(u) - largo / 2 + 0.03 : abajo(u) + largo / 2 - 0.03;
+      d.position.set(u * 1.05, y - 0.12, 1.52 + (deArriba ? 0.06 : -0.05));
+      d.rotation.set(-0.32, 0, deArriba ? Math.PI + ((i % 3) - 1) * 0.12 : ((i % 3) - 1) * 0.12);
+      cabeza.add(d);
+    }
   }
   const nariz = new THREE.Mesh(new THREE.ConeGeometry(0.2, 1.4, 7), new THREE.MeshLambertMaterial({ color: '#e56f1a' }));
   nariz.rotation.set(Math.PI / 2 + 0.15, 0, 0.2);
@@ -652,7 +670,8 @@ export function munecoTerrorifico(escala = 1) {
     animar(t, cam) {
       cuerpo.scale.set(1 + Math.sin(t * 1.3 + fase) * 0.015, 1 - Math.sin(t * 1.3 + fase) * 0.015, 1);
       brazos.forEach((h, i) => { h.rotation.z = Math.sin(t * 0.9 + fase + i * 1.7) * 0.22; h.rotation.x = Math.sin(t * 0.6 + i) * 0.25; });
-      const pulso = 0.75 + Math.sin(t * 4 + fase) * 0.25;
+      const pulso = 0.7 + Math.sin(t * 4 + fase) * 0.3;
+      garganta.material.opacity = 0.35 + pulso * 0.3;
       brilloOjos.material.opacity = pulso;
       for (const o of ojos) o.scale.setScalar(0.85 + pulso * 0.3);
       // mira a la cámara si está cerca
