@@ -30,8 +30,8 @@ const TODOS_LOS_JUEGOS = [
     linea: 'Elidiprimio le robó el saco a Papá Noel. Perseguilo en el trineo de seis renos por el pueblo nevado, el valle de los gigantes de hielo y el glaciar de la aurora: juntá los regalos que se le caen, tirale bolas de nieve y volá con el polvo de estrellas antes de que llegue al palacio.',
     datos: [['Jugadores', '1'], ['Modalidad', 'Persecución navideña'], ['Actos', '3']],
     color: '#c0392b',
-    captura: '/img/saco-poster-chico.webp?v=1',
-    poster: '/img/saco-poster.webp?v=1',
+    captura: '/img/saco-poster-chico.webp?v=2',
+    poster: '/img/saco-poster.webp?v=2',
   },
   {
     id: 'despacho',
