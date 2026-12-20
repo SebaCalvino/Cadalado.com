@@ -27,6 +27,7 @@ import {
 } from './peligros.js';
 import { sonido } from './sonido.js';
 import { atarRenos } from './renos.js';
+import { montarTrineo } from './trineo.js';
 
 // este juego es navideño siempre (los pinos, las luces y los modelos navideños dependen de esta marca)
 document.documentElement.dataset.temporada = 'navidad';
@@ -132,6 +133,22 @@ app.innerHTML = `
   </div>
 </div>`;
 const $ = (s) => app.querySelector(s);
+// los banners grandes del manejo (contramano) y el destello de los golpes: estilos propios en manejo.css
+{
+  const css = document.createElement('link');
+  css.rel = 'stylesheet';
+  css.href = new URL('../css/manejo.css', import.meta.url).href;
+  document.head.append(css);
+  const flash = document.createElement('div');
+  flash.className = 'capa saco-flash';
+  flash.dataset.flash = '';
+  const cm = document.createElement('div');
+  cm.className = 'capa saco-banner saco-contramano';
+  cm.dataset.contramano = '';
+  cm.setAttribute('role', 'alert');
+  cm.innerHTML = '<div class="saco-cm-caja"><svg class="saco-cm-flecha" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 56 34H41v24H23V34H8z"/></svg><b>WRONG WAY</b><small>Turn around · follow the arrow</small></div>';
+  $('.juego').append(flash, cm);
+}
 
 // ---------------------------------------------------------------- el mundo
 const rec = crearRecorrido();
@@ -141,11 +158,14 @@ addEventListener('resize', () => escena.redimensionar());
 const efectos = crearEfectos(escena);
 const sacudida = crearSacudida();
 
-// karts: Ferchus en el trineo (por ahora el cohete de caramelo) y Elidiprimio en el kart verde
-escena.kart('ferchus', { color: '#c0392b', look: LOOK_FERCHUS, nombre: 'Ferchus Papá Noel', esYo: true, vehiculo: 'caramelo' });
+// karts: Ferchus en el trineo (el modelo de Meshy reemplaza lo que se ve del kart) y Elidiprimio en el kart
+escena.kart('ferchus', { color: '#c0392b', look: LOOK_FERCHUS, nombre: 'Ferchus Papá Noel', esYo: true, vehiculo: 'clasico' });
 escena.kart('elidi', { color: '#1f6b45', look: LOOK_ELIDI, nombre: 'Elidiprimio', vehiculo: 'kart' });
 const kF = escena.karts.get('ferchus'), kE = escena.karts.get('elidi');
-const renos = atarRenos(THREE, escena, 'ferchus', { frente: 1.5 });
+const trineo = montarTrineo(THREE, escena, 'ferchus', { frente: 1.5 });
+kF.piloto.grupo.position.set(0, 0.26, 0.28);
+kF.piloto.grupo.scale.setScalar(0.8);
+const renos = atarRenos(THREE, escena, 'ferchus', { frente: 1.5, ancla: trineo.punta });
 // los actores que se bajan del kart (el robo y el salto final)
 const actor = (look, nombre) => {
   const p = crearPersona(THREE, look, { nombre, sombras: false, tamCartel: 0.55, tamGlobo: 0.55 });
@@ -158,7 +178,7 @@ const aF = actor(LOOK_FERCHUS, 'Ferchus Papá Noel');
 const saco = crearSaco(0.9);
 escena.scene.add(saco);
 // un brillo dorado alrededor del saco: se ve de lejos dónde va
-const listos = Promise.all([kF.piloto.listo, kE.piloto.listo, aE.listo, aF.listo, renos?.listo].map((p) => Promise.resolve(p).catch(() => null)));
+const listos = Promise.all([kF.piloto.listo, kE.piloto.listo, aE.listo, aF.listo, renos?.listo, trineo?.listo].map((p) => Promise.resolve(p).catch(() => null)));
 
 // los gigantes de hielo (uno por lugar), con su marca de golpe y sus pinchos
 const gigantes3d = new Map();
@@ -189,6 +209,7 @@ function nueva(conIntro) {
   escena.limpiarSueltas();
   efectos.limpiar();
   const k = crearKart(rec, 1);
+  k.derrapeSuave = 0.3; // en el trineo el derrape entra y sale de a poco (en Karts sigue de golpe)
   const L = crearLadron(rec, dif);
   if (ACTO_INICIO > 0 && !conIntro) {
     // para probar: empieza en otro acto
@@ -210,7 +231,9 @@ function nueva(conIntro) {
     avisos: new Set(), atajos: new Set(), maxDist: 1e9,
     polvo: 0, vuelo: 0, alto: 0, vuelos: 0, bolasN: dif.bolas, golpes: 0, perdidos: 0, punteria: 0, estrellasN: 0,
     acto: -1, granT: 0, pausa: false, frase: 6, camb: 0,
+    choque: null, contra: 0, contraOn: false,
   };
+  contramano(false);
   escena.palacio && escena.palacio.hojas.forEach((p, i) => { p.rotation.y = (i ? 1 : -1) * 1.45; });
   escena.factorNiebla = dif.niebla;
   escena.velNieve = dif.id === 'dificil' ? 2.2 : 1;
@@ -238,7 +261,7 @@ function puedeFrenar() {
 }
 function ponerSacoEn(donde) {
   saco.removeFromParent();
-  if (donde === 'ferchus') { kF.cuerpo.add(saco); saco.position.set(0, 0.55, 1.35); saco.rotation.set(0, 0.4, 0); saco.scale.setScalar(0.85); }
+  if (donde === 'ferchus') { trineo.interior.add(saco); saco.position.set(0, 0.95, 1.2); saco.rotation.set(-0.2, 0.4, 0); saco.scale.setScalar(0.8); }
   else if (donde === 'elidi') { kE.cuerpo.add(saco); saco.position.set(0, 0.55, 1.25); saco.rotation.set(-0.15, 0, 0); saco.scale.setScalar(0.85); }
   else if (donde === 'actorE') { aE.grupo.add(saco); saco.position.set(0.15, 1.15, 0.35); saco.rotation.set(0.5, 0, 0.3); saco.scale.setScalar(0.72); }
   else if (donde === 'actorF') { aF.grupo.add(saco); saco.position.set(0, 1.85, 0.1); saco.rotation.set(0, 0, 0.1); saco.scale.setScalar(0.75); }
@@ -575,10 +598,26 @@ function sumarPolvo(x) {
   if (est.polvo >= 1) { sonido.polvoLleno(); aviso(tactil ? '¡Polvo lleno! Tocá VUELO' : '¡Polvo de estrellas lleno! Apretá Q para volar'); }
 }
 
-// Un golpe al trineo: trompo, sacudida y se caen regalos (que se pueden volver a juntar)
+// Un golpe al trineo: rebota, se sacude y coletea, pero sigue mirando para adelante (no hay trompo: el
+// rumbo real nunca cambia, así nadie queda de contramano por un golpe). Se caen regalos que se pueden
+// volver a juntar.
 function golpe(motivo, fuerte = 1, x = est.k.x, z = est.k.z) {
   const { k } = est;
+  const vAntes = k.v;
   if (est.vuelo > 0 || !golpear(k, fuerte)) return false;
+  k.trompo = 0;
+  k.v = Math.max(0, vAntes) * 0.45;
+  k.aturdido = Math.max(k.aturdido, 0.85);
+  // lo empuja hacia el costado contrario al golpe (si el golpe es justo abajo, a cualquier lado)
+  const rx = Math.cos(k.h), rz = -Math.sin(k.h);
+  const lado = Math.sign((k.x - x) * rx + (k.z - z) * rz) || (Math.random() < 0.5 ? -1 : 1);
+  k.lat += lado * 3.2;
+  est.choque = { t: 0, dur: 1.1, f: Math.min(1.3, fuerte), lado };
+  efectos.choque(k.x, k.y + 0.8, k.z, motivo);
+  escena.onda(k.x, 0, k.z, motivo === 'trampa' ? '#d06aff' : '#e8f6ff', 8);
+  escena.camara.fov += 9 * Math.min(1.2, fuerte);
+  escena.camara.updateProjectionMatrix();
+  flash(motivo === 'trampa' ? 'violeta' : motivo === 'carbon' ? 'humo' : 'blanco');
   est.golpes++;
   // el gran gigante pisa seguido: después de un pisotón hay más tiempo para salir de abajo
   if (motivo === 'pie') k.invencible = Math.max(k.invencible, 2.6);
@@ -588,7 +627,7 @@ function golpe(motivo, fuerte = 1, x = est.k.x, z = est.k.z) {
     est.perdidos += n;
     if (cualAtajo(k.s) < 0) for (const g of regalosDelGolpe(k, rec, n)) { est.regalos.push(g); escena.ponerRegalo(g); }
   }
-  sacudida.golpe(0.55 * fuerte);
+  sacudida.golpe(0.42 * fuerte);
   golpeVisual();
   sonido.golpe();
   const textos = { carbon: '¡Carbón!', trampa: '¡Era una trampa!', gigante: '¡Golpe de gigante!', roca: '¡Roca de hielo!', pie: '¡Te pisó el gigante!', pinchos: '¡Pinchos de hielo!' };
@@ -613,6 +652,13 @@ function juego(dt) {
   }
   k.vuela = est.vuelo > 0;
   est.alto += ((k.vuela ? 3.2 : 0) - est.alto) * Math.min(1, dt * 3);
+  // recién golpeado: un instante sin volante ni derrape (el trineo se está acomodando)
+  if (est.choque) {
+    est.choque.t += dt;
+    if (est.choque.t < 0.35) { e.giro *= 0.25; e.derrape = false; }
+    if (est.choque.t >= est.choque.dur) est.choque = null;
+  }
+  vigilarContramano(dt);
   for (const x of paso(k, e, rec)) {
     if (x.startsWith('miniturbo')) sonido.turbo();
     else if (x === 'muro') sonido.muro();
@@ -859,6 +905,7 @@ const xz = (p) => [p.x, p.z];
 
 // ---------------------------------------------------------------- el final
 function terminar(como) {
+  contramano(false);
   est.fase = 'final';
   est.final = como;
   est.finalT = 0;
@@ -1072,11 +1119,73 @@ function animarGigantes(dt) {
   if (gran.grupo.visible) gran.animar({ x: pc.x, z: pc.z }, [piesW[1], piesW[0]], escena.reloj, pc.rumbo);
 }
 
+// ---------------------------------------------------------------- el trineo: derrape, golpes y contramano
+// derrape visible: dirección (-1, 0, 1) y cuánto (0..1), con la curva suave que usa la física
+function derrapeVisible(k) {
+  const m = k.mezDer || 0;
+  return { dir: k.derDir || 0, m: m * m * (3 - 2 * m) };
+}
+// el carro gira desde la punta (donde tiran los renos): en el derrape la cola se abre; en un golpe salta,
+// coletea y se sacude, y vuelve solo al rumbo
+function animarTrineo(der) {
+  const c = trineo.carro;
+  let ry = -der.dir * der.m * 0.2, rz = der.dir * der.m * 0.07, rx = 0, py = 0;
+  const ch = est.choque;
+  if (ch) {
+    const u = Math.min(1, ch.t / ch.dur), f = ch.f;
+    const brinco = u < 0.4 ? Math.sin((u / 0.4) * Math.PI) : u < 0.65 ? Math.sin(((u - 0.4) / 0.25) * Math.PI) * 0.28 : 0;
+    const calma = (1 - u) * (1 - u);
+    py += brinco * 0.85 * f;
+    rx -= brinco * 0.2 * f;
+    ry += ch.lado * 0.7 * f * Math.sin(u * Math.PI * 3) * calma;
+    rz += ch.lado * 0.38 * f * Math.sin(u * Math.PI * 2.2 + 0.4) * calma;
+  }
+  c.position.y = py;
+  c.rotation.set(rx, ry, rz);
+}
+// la cámara se ladea un instante con el golpe (la sacudida y el zoom se suman aparte)
+function camaraGolpe() {
+  const ch = est.choque;
+  if (!ch) return;
+  const u = Math.min(1, ch.t / ch.dur);
+  escena.camara.rotateZ(ch.lado * 0.06 * ch.f * Math.sin(u * Math.PI) * (1 - u));
+}
+// contramano: va (o mira) al revés de la ruta más de un segundo
+function vigilarContramano(dt) {
+  const { k } = est;
+  const rumbo = rec.punto(k.s).rumbo;
+  const mira = Math.abs(angulo(k.h - rumbo));
+  const mal = est.choque == null && ((mira > 1.85 && k.v > 2.5) || (mira < 1.3 && k.v < -3.5));
+  est.contra = mal ? est.contra + dt : Math.max(0, est.contra - dt * 3);
+  if (!est.contraOn && est.contra > 1) contramano(true);
+  else if (est.contraOn && est.contra < 0.4) contramano(false);
+  if (est.contraOn) {
+    // la flecha apunta hacia dónde está el camino, visto desde atrás del trineo (arriba = adelante)
+    const a = angulo(rumbo - k.h);
+    $('[data-contramano] .saco-cm-flecha').style.transform = `rotate(${(-a * 180) / Math.PI}deg)`;
+  }
+}
+function contramano(si) {
+  if (est) est.contraOn = si;
+  const b = $('[data-contramano]');
+  if (b.classList.contains('on') === si) return;
+  b.classList.toggle('on', si);
+  if (si) sonido.contramano?.();
+}
+function flash(tipo) {
+  const f = $('[data-flash]');
+  f.className = `capa saco-flash ${tipo}`;
+  void f.offsetWidth;
+  f.classList.add('on');
+}
+
 function dibujar(dt) {
   const { k, L } = est;
   const camPos = escena.camara.position;
-  const vuelo = { ...k, y: k.y + est.alto, incl: 0, aire: est.alto > 0.4, planea: false };
+  const der = derrapeVisible(k);
+  const vuelo = { ...k, y: k.y + est.alto, incl: 0, aire: est.alto > 0.4, planea: false, derrape: der.dir * der.m, nivel: k.derrape ? k.nivel : 0 };
   escena.moverKart('ferchus', vuelo, dt, camPos);
+  animarTrineo(der);
   if (est.fase !== 'final' && est.fase !== 'resultado') {
     escena.moverKart('elidi', { x: L.x, y: 0, z: L.z, h: L.h + (L.aturdido > 0 ? L.aturdido * 9 : 0), v: L.v, giro: 0, incl: 0, turbo: L.turbo > 0 ? 1 : 0 }, dt, camPos);
     if (est.fase === 'intro' && est.intro === 'larga' && est.t < ROBO.sube) kE.piloto.grupo.visible = false;
@@ -1088,7 +1197,11 @@ function dibujar(dt) {
   if (Math.abs(amb - (est.amb ?? -1)) > 0.004) { est.amb = amb; escena.ponerAmbiente(amb); }
   $('[data-helado]').classList.toggle('on', amb > 1.4);
   if (est.fase === 'intro') camaraIntro(dt);
-  else if (est.fase === 'juego') escena.seguir({ ...k, y: k.y }, dt, { turbo: k.turbo > 0, ...camaraOpc() });
+  else if (est.fase === 'juego') {
+    // en el derrape la cámara acompaña: gira un poco hacia afuera para que se vea el trineo cruzado
+    escena.seguir({ ...k, y: k.y, h: k.h + der.dir * der.m * 0.14 }, dt, { turbo: k.turbo > 0, ...camaraOpc() });
+    camaraGolpe();
+  }
   $('[data-rayas]').classList.toggle('on', est.fase === 'juego' && (est.vuelo > 0 || k.turbo > 0));
   sonido.motor(k.v, est.fase === 'juego' || est.fase === 'intro');
   if (est.fase !== 'juego') return;
@@ -1124,6 +1237,6 @@ function dibujar(dt) {
 requestAnimationFrame(bucle);
 // para las pruebas automáticas y la grabación del tráiler
 window.__saco = {
-  get est() { return est; }, S_GRAN, rec, escena, THREE, aE, aF, kF, kE, renos, saco, ponerSacoEn, empezar, reintentar, saltar, alMenu, pausar, tirarBola, volar, teclas, dibujar, animarGigantes, efectos, sonido,
+  get est() { return est; }, S_GRAN, rec, escena, THREE, aE, aF, kF, kE, renos, saco, trineo, golpe, ponerSacoEn, empezar, reintentar, saltar, alMenu, pausar, tirarBola, volar, teclas, dibujar, animarGigantes, efectos, sonido,
   get dif() { return dif; }, set dif(id) { dif = DIFICULTADES[id]; pintarMenu(); },
 };
