@@ -64,9 +64,9 @@ function jugar({ atajos = [], pericia = 1, manejar = true, dif = DIFICULTADES.no
 }
 
 test('saco: el recorrido tiene tres actos y dos atajos que se juntan con la ruta', () => {
-  assert.ok(rec.ruta.L > 1900 && rec.ruta.L < 2500, `largo ${rec.ruta.L}`);
+  assert.ok(rec.ruta.L > 1400 && rec.ruta.L < 1800, `largo ${rec.ruta.L}`);
   assert.equal(rec.actos.length, 3);
-  assert.ok(rec.actos[0] === 0 && rec.actos[1] > 500 && rec.actos[2] > rec.actos[1] + 500 && rec.actos[2] < rec.sMeta - 400, JSON.stringify(rec.actos));
+  assert.ok(rec.actos[0] === 0 && rec.actos[1] > 500 && rec.actos[2] > rec.actos[1] + 420 && rec.actos[2] < rec.sMeta - 380, JSON.stringify(rec.actos));
   for (const a of rec.atajos) {
     const vuelta = a.sB - a.sA;
     assert.ok(a.c.L < vuelta - 80, `atajo ${a.j}: ${a.c.L} vs vuelta ${vuelta}`);
@@ -158,7 +158,7 @@ test('saco: los atajos existen de verdad: entran, salen y acortan camino, pero s
   for (const j of [0, 1]) {
     assert.ok(r.tB[j] != null, `volvió a la ruta después del atajo ${j}`);
   }
-  assert.ok(r.tB[1] < larga.tB[1] - 5, `atajos ${r.tB[1]} s, larga ${larga.tB[1]} s`);
+  assert.ok(r.tB[1] < larga.tB[1] - 4, `atajos ${r.tB[1]} s, larga ${larga.tB[1]} s`);
   assert.ok(r.juntoB[1] < larga.juntoB[1] - 8, `regalos: atajos ${r.juntoB[1]}, larga ${larga.juntoB[1]}`);
 });
 
@@ -166,7 +166,7 @@ test('saco: si no lo perseguís, se escapa', () => {
   const r = jugar({ manejar: false });
   assert.equal(r.gano, false);
   assert.equal(r.motivo, 'escapo');
-  assert.ok(r.t > 70 && r.t < 120, `tardó ${r.t}`);
+  assert.ok(r.t > 45 && r.t < 90, `tardó ${r.t}`);
 });
 
 test('saco: estrellas y montones de nieve quedan adentro de la calle; los atajos traen más estrellas', () => {

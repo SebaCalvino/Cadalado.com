@@ -231,6 +231,11 @@ function nueva(conIntro) {
     subtitulo('¡Otra vez! Que no se escape.', 1.6);
   }
 }
+// Con los regalos que hacen falta, Papá Noel lo puede frenar, pero recién en el tercer acto: antes,
+// Elidiprimio se le escapa con el turbo de caramelo (el final es siempre en Castle Hill).
+function puedeFrenar() {
+  return est.junto >= dif.min && rec.equivalente(est.k.s) >= rec.actos[2] - 30;
+}
 function ponerSacoEn(donde) {
   saco.removeFromParent();
   if (donde === 'ferchus') { kF.cuerpo.add(saco); saco.position.set(0, 0.55, 1.35); saco.rotation.set(0, 0.4, 0); saco.scale.setScalar(0.85); }
@@ -632,7 +637,7 @@ function juego(dt) {
       subtitulo(a.j === 0 ? 'Bifurcación: a la izquierda, la plaza (con regalos). Derecho, la laguna (más corto, con estrellas).' : 'Bifurcación: la ruta larga por el bosque de cristal (regalos) o el puente de hielo (más corto, con rocas).', 4);
     }
   }
-  if (!est.avisos.has('paso') && est.junto >= dif.min && L.s - rec.equivalente(k.s) < -8) {
+  if (!est.avisos.has('paso') && puedeFrenar() && L.s - rec.equivalente(k.s) < -8) {
     est.avisos.add('paso');
     subtitulo('¡Lo pasaste! Aflojá y cerrale el paso: cuando te quiera pasar, lo agarrás', 3.5);
   }
@@ -642,14 +647,14 @@ function juego(dt) {
   if (est.fase !== 'juego') return;
   recoger(dt);
   if (tocaLadron(L, k)) {
-    if (est.junto >= dif.min) return terminar('atrapado');
+    if (puedeFrenar()) return terminar('atrapado');
     if (est.zafo <= 0) {
       est.zafo = 3;
       L.turbo = 0.9;
       k.v *= 0.6;
       sonido.zafa();
-      escena.decir('elidi', '¡Ja! ¡No me agarrás!', 2);
-      aviso(`¡Se zafó! Te faltan ${dif.min - est.junto} regalos para poder frenarlo`, true);
+      escena.decir('elidi', 'Ha! Too slow, old man!', 2);
+      aviso(est.junto < dif.min ? `He slipped away · ${dif.min - est.junto} gifts to go` : 'He slipped away · catch him on Castle Hill', true);
     }
   }
   est.zafo -= dt;
@@ -665,7 +670,7 @@ function juego(dt) {
 function ladron(dt) {
   const { k, L } = est;
   const ventaja = L.s - rec.equivalente(k.s);
-  for (const ev of moverLadron(L, rec, ventaja, dt, !!L.arranco, est.junto >= dif.min)) {
+  for (const ev of moverLadron(L, rec, ventaja, dt, !!L.arranco, puedeFrenar())) {
     if (ev.tipo === 'regalo') {
       est.regalos.push(ev.regalo);
       escena.ponerRegalo(ev.regalo);
@@ -1119,6 +1124,6 @@ function dibujar(dt) {
 requestAnimationFrame(bucle);
 // para las pruebas automáticas y la grabación del tráiler
 window.__saco = {
-  get est() { return est; }, S_GRAN, rec, escena, empezar, reintentar, saltar, alMenu, pausar, tirarBola, volar, teclas, dibujar, animarGigantes, efectos, sonido,
+  get est() { return est; }, S_GRAN, rec, escena, THREE, aE, aF, kF, kE, renos, saco, ponerSacoEn, empezar, reintentar, saltar, alMenu, pausar, tirarBola, volar, teclas, dibujar, animarGigantes, efectos, sonido,
   get dif() { return dif; }, set dif(id) { dif = DIFICULTADES[id]; pintarMenu(); },
 };
