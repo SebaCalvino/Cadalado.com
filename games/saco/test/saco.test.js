@@ -8,7 +8,7 @@ import {
 } from '../public/js/ruta.js';
 import {
   crearGigantes, moverGigante, tocaPinchos, moverRoca, tocaRoca, piesGranGigante, pisotones, sGranGigante,
-  lanzarBola, moverBola, bolaPegaLadron, R_GOLPE, PERIODO_GRAN,
+  lanzarBola, moverBola, bolaPegaLadron, bolaPegaGigante, aturdirGigante, R_GOLPE, PERIODO_GRAN,
 } from '../public/js/peligros.js';
 import { crearKart, paso, DT } from '../../picada/public/js/kart.js';
 
@@ -257,6 +257,26 @@ test('saco: una bola de nieve sigue a Elidiprimio y le pega', () => {
     pego = bolaPegaLadron(b, L);
   }
   assert.ok(pego, 'le pegó');
+});
+
+test('saco: una bola de nieve corta el ataque de un gigante que está avisando', () => {
+  const g = crearGigantes(rec).find((x) => x.cam === -1 && x.tipo === 'golpe');
+  const k = { s: g.s - 40, d: 0, v: 20, x: 0, z: 0 };
+  const p = rec.ruta.punto(k.s);
+  Object.assign(k, { x: p.x, z: p.z });
+  moverGigante(g, k, rec, DIFICULTADES.normal, DT);
+  assert.equal(g.estado, 'alza');
+  const b = lanzarBola(k, rec);
+  let pego = false;
+  for (let t = 0; t < 1.5 && !pego; t += DT) { moverBola(b, rec, null, DT); pego = bolaPegaGigante(b, g, rec); }
+  assert.ok(pego, 'la bola le pegó al gigante');
+  aturdirGigante(g);
+  assert.equal(g.estado, 'descansa');
+  // ya no golpea: el aviso se cortó
+  const ev = [];
+  for (let t = 0; t < 2; t += DT) ev.push(...moverGigante(g, k, rec, DIFICULTADES.normal, DT));
+  assert.ok(!ev.some((e) => e.tipo === 'golpe'));
+  assert.equal(bolaPegaGigante(b, g, rec), false, 'tambaleándose no recibe otra');
 });
 
 test('saco: las estrellas de la nota', () => {

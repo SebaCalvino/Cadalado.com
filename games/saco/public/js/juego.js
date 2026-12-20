@@ -23,7 +23,7 @@ import {
 } from './ruta.js';
 import {
   crearGigantes, moverGigante, tocaPinchos, moverRoca, dondeRoca, tocaRoca, puntoGigante, sGranGigante,
-  piesGranGigante, lanzarBola, moverBola, dondeBola, bolaPegaLadron, bolaPegaCosa, MAX_BOLAS, R_GOLPE, R_PIE, R_PISOTON,
+  piesGranGigante, lanzarBola, moverBola, dondeBola, bolaPegaLadron, bolaPegaCosa, bolaPegaGigante, aturdirGigante, MAX_BOLAS, R_GOLPE, R_PIE, R_PISOTON,
 } from './peligros.js';
 import { sonido } from './sonido.js';
 import { atarRenos } from './renos.js';
@@ -614,7 +614,7 @@ function golpe(motivo, fuerte = 1, x = est.k.x, z = est.k.z) {
   k.lat += lado * 3.2;
   est.choque = { t: 0, dur: 1.1, f: Math.min(1.3, fuerte), lado };
   efectos.choque(k.x, k.y + 0.8, k.z, motivo);
-  escena.onda(k.x, 0, k.z, motivo === 'trampa' ? '#d06aff' : '#e8f6ff', 8);
+  escena.onda(k.x, 0, k.z, motivo === 'trampa' ? '#d06aff' : '#e8f6ff', 6);
   escena.camara.fov += 9 * Math.min(1.2, fuerte);
   escena.camara.updateProjectionMatrix();
   flash(motivo === 'trampa' ? 'violeta' : motivo === 'carbon' ? 'humo' : 'blanco');
@@ -827,7 +827,9 @@ function peligros(dt) {
       else if (ev.tipo === 'golpe') {
         sonido.hielo();
         efectos.hielo(ev.x, ev.z);
-        sacudida.golpe(Math.max(0.08, 0.5 - dist / 120));
+        efectos.nieve(ev.x, ev.z, 50);
+        escena.onda(ev.x, 0, ev.z, '#bff0ff', R_GOLPE * 2.2);
+        sacudida.golpe(Math.max(0.08, 0.55 - dist / 110));
         if (ev.pega) golpe('gigante', 1.1);
       } else if (ev.tipo === 'tira') {
         est.rocas.push(ev.roca);
@@ -842,12 +844,15 @@ function peligros(dt) {
   for (const r of est.rocas) {
     if (moverRoca(r, dt) === 'cae') {
       efectos.hielo(r.x, r.z);
+      escena.onda(r.x, 0, r.z, '#9fe0ff', 7);
       sonido.pisoton(Math.max(0.2, 1 - Math.hypot(r.x - k.x, r.z - k.z) / 80));
       sacudida.golpe(0.2);
     }
     const p = dondeRoca(r);
-    escena.moverCosa(r.id, p.x, p.y, p.z, r.t);
+    escena.moverCosa(r.id, p.x, p.y, p.z, r.t * (r.suelo ? 0 : 7));
     const m = escena.cosasSueltas.get(r.id);
+    if (m && !r.suelo) { m.rotation.x = r.t * 9; m.rotation.z = r.t * 5; efectos.estelaRoca(p.x, p.y, p.z); }
+    else if (m) m.rotation.x = m.rotation.z = 0;
     if (m?.sombra) { const u = Math.min(1, r.t / r.vuelo); m.sombra.scale.setScalar(0.3 + u * 0.7); }
     if (tocaRoca(r, kk)) { r.vida = 0; efectos.hielo(r.x, r.z); golpe('roca', 0.9); }
   }
@@ -859,14 +864,18 @@ function peligros(dt) {
     const t0 = est.granT, t1 = (est.granT += dt);
     const antes = piesGranGigante(t0, w), ahora = piesGranGigante(t1, w);
     const dCentro = Math.hypot(rec.ruta.punto(S_GRAN).x - k.x, rec.ruta.punto(S_GRAN).z - k.z);
-    if (!est.avisos.has('gran') && dCentro < 170) { est.avisos.add('gran'); sonido.rugido(); subtitulo('¡El gran gigante del glaciar! Pasá entre sus pies', 3); }
+    if (!est.avisos.has('gran') && dCentro < 170) { est.avisos.add('gran'); sonido.rugido(); gran.rugir(); sacudida.golpe(0.25); subtitulo('¡El gran gigante del glaciar! Pasá entre sus pies', 3); est.granRuge = 7; }
+    est.granRuge = (est.granRuge ?? 7) - dt;
+    if (est.granRuge <= 0 && dCentro < 140) { est.granRuge = 6 + Math.random() * 3; gran.rugir(); sonido.rugido(); sacudida.golpe(0.15); }
     ahora.pies.forEach((pie, i) => {
       const P = rec.ruta.punto(S_GRAN, pie.d);
       const distPie = Math.hypot(P.x - k.x, P.z - k.z);
       if (pie.apoyado && !antes.pies[i].apoyado) {
         sonido.pisoton(Math.max(0.15, 1 - dCentro / 140));
         sacudida.golpe(Math.max(0.05, 0.6 - dCentro / 140));
-        efectos.nieve(P.x, P.z, 50);
+        efectos.nieve(P.x, P.z, 70);
+        efectos.hielo(P.x, P.z);
+        escena.onda(P.x, 0, P.z, '#e0c8ff', R_PISOTON * 2.2);
         if (distPie < R_PISOTON && !k.vuela) golpe('pie', 1);
       } else if (pie.apoyado && distPie < R_PIE && !k.vuela) golpe('pie', 1);
       // el pie apoyado es sólido: empuja el trineo afuera para que no quede trabado recibiendo golpes
@@ -895,6 +904,21 @@ function peligros(dt) {
       for (let i = 0; i < 3; i++) { const g = soltarRegalo(L, rec, false); est.regalos.push(g); escena.ponerRegalo(g); }
       aviso('¡Le diste! Se le cayeron tres regalos');
       continue;
+    }
+    if (!b.fuera) for (const g of est.gigantes) {
+      if (!bolaPegaGigante(b, g, rec)) continue;
+      b.fuera = true;
+      aturdirGigante(g);
+      const g3 = gigantes3d.get(g.id);
+      const rx = Math.cos(k.h), rz = -Math.sin(k.h);
+      g3.cuerpo.pegado(Math.sign((g3.p.x - k.x) * rx + (g3.p.z - k.z) * rz) || 1);
+      // la bola vuela hasta la cara del gigante y revienta
+      const alto = 9.5 * (g.tipo === 'roca' ? 1 : 1.18);
+      for (let i = 0; i <= 8; i++) { const u = i / 8; efectos.bola(p.x + (g3.p.x - p.x) * u, p.y + (alto - p.y) * u, p.z + (g3.p.z - p.z) * u); }
+      efectos.estallido(g3.p.x, alto, g3.p.z, { n: 70, colores: ['#ffffff', '#d8f0ff', '#9ff4ff'], fuerza: 8, tam: 1.1, dura: 1.2, grav: 8 });
+      sonido.gigantePega();
+      aviso('Snowball to the face! The giant is stunned');
+      break;
     }
     for (const x of est.bolsas) if (x.suelo && bolaPegaCosa(b, rec, ...xz(dondeRegalo(x, rec)), 1.2)) { x.fuera = true; b.fuera = true; escena.quitarCosa(x.id); efectos.carbon(...xz(dondeRegalo(x, rec))); }
     for (const r of est.rocas) if (r.suelo && bolaPegaCosa(b, rec, r.x, r.z, r.r)) { r.vida = 0; b.fuera = true; efectos.hielo(r.x, r.z); sonido.hielo(); }
@@ -1103,7 +1127,9 @@ function animarGigantes(dt) {
     g3.cuerpo.grupo.visible = !lejos;
     if (lejos) continue;
     const dur = g.estado === 'alza' ? dif.aviso : g.estado === 'pinchos' ? 1 : g.estado === 'descansa' ? g.espera || 1 : 1;
-    g3.cuerpo.animar(g.estado, Math.min(1, g.t / dur), escena.reloj, dt, { x: k.x, z: k.z }, g.tipo);
+    const dist = Math.hypot(g3.p.x - k.x, g3.p.z - k.z);
+    const cerca = Math.max(0, Math.min(1, (95 - dist) / 55));
+    if (g3.cuerpo.animar(g.estado, Math.min(1, g.t / dur), escena.reloj, dt, { x: k.x, z: k.z }, g.tipo, cerca) === 'ruge' && est.fase === 'juego') sonido.asoma(Math.max(0.3, 1 - dist / 100));
     const o = g.objetivo;
     g3.marca.grupo.visible = g.estado === 'alza' && g.tipo === 'golpe' || (g.estado === 'alza' && g.tipo === 'roca');
     if (g3.marca.grupo.visible && o) { g3.marca.grupo.position.set(o.x, 0, o.z); g3.marca.poner(Math.min(1, g.t / dif.aviso), escena.reloj); }
@@ -1116,7 +1142,7 @@ function animarGigantes(dt) {
   const pc = rec.ruta.punto(S_GRAN, centro);
   const piesW = pies.map((pie) => { const p = rec.ruta.punto(S_GRAN, pie.d); return { x: p.x, z: p.z, alto: pie.alto }; });
   gran.grupo.visible = Math.hypot(pc.x - cam.x, pc.z - cam.z) < 420;
-  if (gran.grupo.visible) gran.animar({ x: pc.x, z: pc.z }, [piesW[1], piesW[0]], escena.reloj, pc.rumbo);
+  if (gran.grupo.visible) gran.animar({ x: pc.x, z: pc.z }, [piesW[1], piesW[0]], escena.reloj, pc.rumbo, { mirar: { x: k.x, z: k.z }, dt });
 }
 
 // ---------------------------------------------------------------- el trineo: derrape, golpes y contramano

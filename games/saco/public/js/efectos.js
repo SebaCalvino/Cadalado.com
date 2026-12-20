@@ -81,6 +81,10 @@ export function crearEfectos(escena) {
     estela(x, y, z) {
       for (let k = 0; k < 3; k++) una(x + al() * 0.8, y + al() * 0.4, z + al() * 0.8, al() * 1.2, al() * 1.2, al() * 1.2, ['#ffe07a', '#ffffff', '#ffb84a'][k], 0.55, 0.7, -0.5);
     },
+    // la estela de una roca de hielo que vuela (se llama cada cuadro)
+    estelaRoca(x, y, z) {
+      for (let k = 0; k < 2; k++) una(x + al() * 0.5, y + al() * 0.5, z + al() * 0.5, al() * 0.6, al() * 0.6, al() * 0.6, k ? '#bff0ff' : '#ffffff', 0.9, 0.5, 0);
+    },
     bola(x, y, z) { una(x, y, z, al() * 0.5, al() * 0.5, al() * 0.5, '#e8f8ff', 0.35, 0.3, 0); },
     animar(dt) {
       for (let i = 0; i < MAX; i++) {
