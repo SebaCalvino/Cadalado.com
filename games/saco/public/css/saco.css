@@ -131,9 +131,7 @@ body:has(.juego.saco.jugando) .cl-esc-btn { display: none; }
 
 /* títulos de acto ("ACT II · FROZEN SQUARE") y subtítulos */
 .saco-tarjeta { left: 50%; top: 22%; transform: translateX(-50%); text-align: center; pointer-events: none; color: #fff; animation: saco-tarjeta 3.6s ease both; width: min(760px, calc(100% - 32px)); }
-.saco-tarjeta small { display: inline-flex; align-items: center; gap: 14px; font: 900 16px var(--titulo); letter-spacing: .5em; text-transform: uppercase; color: var(--saco-oro); text-shadow: 0 2px 8px rgba(0, 0, 0, .7); }
-.saco-tarjeta small::before, .saco-tarjeta small::after { content: ''; width: 60px; height: 2px; background: linear-gradient(90deg, transparent, var(--saco-oro)); }
-.saco-tarjeta small::after { transform: scaleX(-1); }
+.saco-tarjeta small { display: inline-block; padding: 5px 8px 5px 14px; border-radius: 6px; background: linear-gradient(180deg, #fff3c4, #e2b257); color: #3a1606; font: 900 15px/1 var(--titulo); letter-spacing: .5em; text-transform: uppercase; box-shadow: 0 3px 0 #7a4f12, 0 8px 20px rgba(0, 0, 0, .4); }
 .saco-tarjeta b { display: block; font: 900 clamp(44px, 8vw, 96px)/1 var(--titulo); text-transform: uppercase; font-style: italic; -webkit-text-stroke: 5px #2a0d14; paint-order: stroke fill; background: linear-gradient(180deg, #fff6df 20%, #f4d27a 60%, #c99a3a); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 0 #2a0d14) drop-shadow(0 14px 30px rgba(0, 0, 0, .5)); margin: 4px 0; }
 .saco-tarjeta b.grande { font-size: clamp(52px, 11vw, 130px); }
 .saco-tarjeta span { display: inline-block; padding: 5px 14px; border-radius: 8px; background: rgba(122, 22, 34, .85); font: 800 16px var(--titulo); letter-spacing: .14em; text-transform: uppercase; box-shadow: inset 0 0 0 1px rgba(244, 210, 122, .5); }
@@ -189,7 +187,7 @@ body:has(.juego.saco.jugando) .cl-esc-btn { display: none; }
 .saco-panel h2 { margin: 0 0 16px; font: 900 clamp(36px, 6vw, 52px)/.95 var(--titulo); font-style: italic; text-transform: uppercase; text-align: center; color: #fff6df; -webkit-text-stroke: 4px #2a0d14; paint-order: stroke fill; filter: drop-shadow(0 4px 0 #2a0d14); }
 .saco-panel h2 small { font-size: .55em; color: var(--saco-oro); -webkit-text-stroke: 0; }
 .saco-panel h2 em { font-style: italic; background: linear-gradient(180deg, #fff6df 15%, #f4d27a 55%, #c99a3a); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.saco-cerrar { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 10px; cursor: pointer; color: #fff; background: rgba(255, 255, 255, .08); }
+.saco-cerrar { position: absolute; z-index: 2; top: 12px; right: 12px; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 10px; cursor: pointer; color: #fff; background: rgba(255, 255, 255, .08); }
 .saco-cerrar svg { width: 18px; height: 18px; }
 .saco-cerrar:hover { background: rgba(244, 210, 122, .2); }
 .saco-teclas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -316,7 +314,6 @@ body:has(.saco-panel:not(.hidden)) [data-tactil], body:has(.saco-menu:not(.hidde
   .saco-subtitulo { bottom: auto; top: 38%; font-size: 18px; }
   .saco-tarjeta { top: 18%; }
   .saco-tarjeta small { font-size: 12px; letter-spacing: .3em; }
-  .saco-tarjeta small::before, .saco-tarjeta small::after { width: 24px; }
   .saco-panel { padding: 22px 14px 16px; }
   .saco-teclas { grid-template-columns: 1fr 1fr; gap: 6px; }
   .saco-tecla { padding: 8px; }
@@ -330,7 +327,7 @@ body:has(.saco-panel:not(.hidden)) [data-tactil], body:has(.saco-menu:not(.hidde
   .saco-nota span:nth-child(2) { width: 62px; height: 62px; }
   .saco-botones-fila { grid-template-columns: 1fr 1fr auto; }
   .saco-btn { font-size: 17px; padding: 12px 12px; }
-  .saco-btn kbd { display: none; }
+  .juego.saco .saco-btn kbd { display: none; }
 }
 /* celular o tablet: los poderes van en los botones táctiles, el velocímetro chico arriba */
 @media (pointer: coarse) {
@@ -401,3 +398,5 @@ body:has(.saco-panel:not(.hidden)) [data-tactil], body:has(.saco-menu:not(.hidde
 @media (prefers-reduced-motion: reduce) {
   .saco-empezar, .saco-h-centro.urgente, .saco-polvo.lleno { animation: none; }
 }
+/* con "how to play" o los trofeos abiertos, el menú queda de fondo */
+.juego.saco:has(.saco-como:not(.hidden), .saco-logros:not(.hidden)) .saco-menu { opacity: .2; filter: blur(3px); pointer-events: none; transition: opacity .2s; }
