@@ -15,7 +15,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const path
   await p.addStyleTag({ content: 'header,.cl-barra,.cl-esc-btn{display:none!important} [data-juego]{top:0!important} [data-juego] .capa:not(.saco-rayas):not(.saco-golpe):not(.saco-helado){display:none!important}' });
   await p.evaluate(() => window.dispatchEvent(new Event('resize')));
   await p.waitForTimeout(1500);
-  await p.evaluate((rig) => {
+  await p.evaluate(([rig, GLOBOS]) => {
     window.__virtual();
     const S = __saco, T = S.THREE, E = S.escena;
     const pos = new T.Vector3(), mira = new T.Vector3(), w = new T.Vector3(), wl = new T.Vector3();
@@ -44,13 +44,13 @@ const { chromium } = require('playwright'); const fs = require('fs'); const path
       if (E.adentro) for (let i = 0; i < 8 && !E.adentro(o.x, o.z, -0.4); i++) o.lerp(rig === 'elidi' ? wl : w, 0.25);
       if (!listo) { pos.copy(o); mira.copy(m); listo = true; } else { const a = rig === 'cerca' || rig === 'bajo' ? 0.6 : rig === 'elidi' ? 0.45 : 0.22; pos.lerp(o, a); mira.lerp(m, Math.max(a, 0.32)); }
       // sin los carteles con el nombre (los globos de diálogo van más arriba y quedan)
-      for (const g of [S.kE.grupo, S.kF.grupo]) g.traverse((o) => { if (o.isSprite && (process.env.GLOBOS ? Math.abs(o.position.y - 2.13) < 0.06 : o.position.y > 2)) o.visible = false; });
+      for (const g of [S.kE.grupo, S.kF.grupo]) g.traverse((o) => { if (o.isSprite && (GLOBOS ? Math.abs(o.position.y - 2.13) < 0.06 : o.position.y > 2)) o.visible = false; });
       E.camara.fov = fov; E.camara.updateProjectionMatrix();
       E.camara.position.copy(pos); E.camara.lookAt(mira);
       E.render(0);
       return 1;
     };
-  }, rig);
+  }, [rig, !!process.env.GLOBOS]);
   const log = []; let fin = -1; const t0 = Date.now();
   const MAX = +(process.env.MAX || 4500);
   for (let n = 0; n < MAX; n++) {
