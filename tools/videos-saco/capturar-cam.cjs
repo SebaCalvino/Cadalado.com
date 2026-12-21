@@ -44,7 +44,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const path
       if (E.adentro) for (let i = 0; i < 8 && !E.adentro(o.x, o.z, -0.4); i++) o.lerp(rig === 'elidi' ? wl : w, 0.25);
       if (!listo) { pos.copy(o); mira.copy(m); listo = true; } else { const a = rig === 'cerca' || rig === 'bajo' ? 0.6 : rig === 'elidi' ? 0.45 : 0.22; pos.lerp(o, a); mira.lerp(m, Math.max(a, 0.32)); }
       // sin los carteles con el nombre (los globos de diálogo van más arriba y quedan)
-      for (const g of [S.kE.grupo, S.kF.grupo]) g.traverse((o) => { if (o.isSprite && (process.env.GLOBOS ? Math.abs(o.position.y - 2.13) < 0.06 : o.position.y > 2)) o.visible = false; });
+      for (const g of [S.kE.grupo, S.kF.grupo]) g.traverse((o) => { if (o.isSprite && o.position.y > 2) o.visible = false; });
       E.camara.fov = fov; E.camara.updateProjectionMatrix();
       E.camara.position.copy(pos); E.camara.lookAt(mira);
       E.render(0);
