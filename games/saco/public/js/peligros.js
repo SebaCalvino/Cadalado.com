@@ -46,7 +46,8 @@ export function crearGigantes(rec) {
     { cam: -1, s: fin - 110, lado: 1, tipo: 'golpe' },
     { cam: -1, s: fin - 55, lado: -1, tipo: 'roca' },
   ];
-  return lista.map((g) => ({ id: ++nId, ...g, estado: 'duerme', t: 0, espera: 0, objetivo: null, golpes: 0 }));
+  // Los puestos son fijos. El render reutiliza su modelo al reiniciar la carrera.
+  return lista.map((g, i) => ({ id: 'gigante-' + i, ...g, estado: 'duerme', t: 0, espera: 0, objetivo: null, golpes: 0 }));
 }
 
 // el gran gigante del glaciar: cruza la calle en este punto de la ruta

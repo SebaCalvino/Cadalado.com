@@ -55,9 +55,9 @@ export const RADIO_ATRAPA = 2.7;
 // sea trampa. pierde: regalos que se caen con cada golpe. aviso: segundos que avisa un gigante antes de
 // golpear. bolas: bolas de nieve al empezar. niebla: hasta dónde se ve.
 export const DIFICULTADES = {
-  facil: { id: 'facil', nombre: 'Elf', min: 14, vel: 0.93, carbon: 8, trampa: 0, pierde: 1, aviso: 1.5, bolas: 2, niebla: 1, par: 88 },
-  normal: { id: 'normal', nombre: 'Santa', min: 22, vel: 1, carbon: 5, trampa: 0.14, pierde: 2, aviso: 1.15, bolas: 1, niebla: 1, par: 82 },
-  dificil: { id: 'dificil', nombre: 'Blizzard', min: 30, vel: 1.045, carbon: 3.4, trampa: 0.24, pierde: 3, aviso: 0.9, bolas: 0, niebla: 0.7, par: 78 },
+  facil: { id: 'facil', nombre: 'Elf', min: 14, crucero: 29, galleta: 19, vel: 0.95, carbon: 8, trampa: 0, pierde: 1, aviso: 1.5, bolas: 2, niebla: 1, par: 88 },
+  normal: { id: 'normal', nombre: 'Santa', min: 22, crucero: 28.6, galleta: 14, vel: 1.012, carbon: 5, trampa: 0.14, pierde: 2, aviso: 1.15, bolas: 1, niebla: 1, par: 82 },
+  dificil: { id: 'dificil', nombre: 'Blizzard', min: 30, crucero: 28.3, galleta: 10, vel: 1.045, carbon: 3.4, trampa: 0.24, pierde: 3, aviso: 0.9, bolas: 0, niebla: 0.7, par: 78 },
 };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -218,7 +218,7 @@ export const azar = (semilla) => () => ((semilla = (semilla * 1664525 + 10139042
 
 export function crearLadron(rec, dif = DIFICULTADES.normal, s = 34) {
   return {
-    s, d: 0, v: 0, h: rec.ruta.punto(s).rumbo, x: 0, z: 0, y: 0,
+    ...rec.ruta.punto(s), s, d: 0, v: 0, h: rec.ruta.punto(s).rumbo, inmune: 0,
     proximo: 60, turbo: 0, aturdido: 0, escapo: false, regalos: 0, azar: azar(1234), fase: 0,
     dif, carbon: dif.carbon, tira: 0,
   };
@@ -247,11 +247,12 @@ export function moverLadron(L, rec, ventaja, dt, arrancado = true, listo = false
   if (arrancado && !listo && ventaja < 12) vObj = Math.max(vObj, ventaja < 0 ? 36 : 33);
   // si Papá Noel lo pasó (por un atajo), apura para volver a pasarlo: ahí se lo puede agarrar
   if (arrancado && listo && ventaja < 0) vObj = Math.max(vObj, 30.5);
-  if (L.aturdido > 0) { vObj = 8; L.aturdido -= dt; }
+  if (L.inmune > 0) L.inmune -= dt;
+  if (L.aturdido > 0) { vObj *= .8; L.aturdido = Math.max(0, L.aturdido - dt); }
   else if (L.turbo > 0) { vObj = 36; L.turbo -= dt; }
   L.v += clamp(vObj - L.v, -(L.aturdido > 0 ? 40 : 18) * dt, 15 * dt);
   L.s += L.v * dt;
-  L.fase += dt;
+  if (arrancado) L.fase += dt;
   // zigzaguea un poco (no va por el medio como un tren)
   const p0 = rec.ruta.punto(L.s);
   L.d = Math.sin(L.fase * 0.7) * (p0.w - 3) * 0.55;
@@ -261,7 +262,7 @@ export function moverLadron(L, rec, ventaja, dt, arrancado = true, listo = false
   if (!arrancado) return ev;
   if (L.s >= L.proximo && L.s < rec.sMeta - 40) {
     L.proximo += CADA_REGALO;
-    ev.push({ tipo: 'regalo', regalo: soltarRegalo(L, rec, L.azar() < L.dif.trampa) });
+    ev.push({ tipo: 'regalo', regalo: soltarRegalo(L, rec, L.azar() < L.dif.trampa && L.regalos >= 3) });
   }
   // las bolsas de carbón: solo si lo vienen siguiendo de cerca (entre 12 y 70 metros)
   L.carbon -= dt;
@@ -277,6 +278,14 @@ export function moverLadron(L, rec, ventaja, dt, arrancado = true, listo = false
   return ev;
 }
 
+// Una ráfaga no encadena frenazos. Sigue tirando regalos al recibir el impacto.
+export const FRENO_NIEVE = .45;
+export function impactoNieve(L) {
+  if (L.inmune > 0) return false;
+  L.aturdido = FRENO_NIEVE;
+  L.inmune = 1.8;
+  return true;
+}
 let nCosa = 0;
 // Un regalo sale volando del saco: sube, cae atrás y para un costado, siempre adentro de la calle.
 export function soltarRegalo(L, rec, trampa = false) {
@@ -288,7 +297,7 @@ export function soltarRegalo(L, rec, trampa = false) {
   return {
     id: ++nCosa,
     s: L.s - 1.4, d: L.d, h: 1.6,
-    vs: L.v * 0.45, vd: (dObj - L.d) / vuelo, vh: 4.6,
+    vs: L.v * 0.45, vd: ((L.regalos === 1 ? 1.8 : dObj) - L.d) / vuelo, vh: 4.6,
     suelo: false, tomado: false, t: 0, trampa,
     color: Math.floor(r() * 5),
   };

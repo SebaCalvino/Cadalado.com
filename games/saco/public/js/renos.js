@@ -68,6 +68,7 @@ export function atarRenos(THREE, escena, idKart, { frente = 1.6, altoTiro = 0.55
       const enPivote = (hueso, v) => pivote.worldToLocal(hueso.getWorldPosition(v));
       const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), eje = new THREE.Vector3(), arriba = new THREE.Vector3(), lat = new THREE.Vector3();
       const q = new THREE.Quaternion(), mat = new THREE.Matrix4(), Z = new THREE.Vector3(0, 0, 1);
+      const lomoA = new THREE.Vector3(), lomoB = new THREE.Vector3(), dorsal = new THREE.Vector3();
       const acomodar = () => {
         const pP = enPivote(pecho, v1), pC = enPivote(cuello, v2), pB = enPivote(panza, v3);
         eje.subVectors(pC, pB).normalize();
@@ -77,8 +78,9 @@ export function atarRenos(THREE, escena, idKart, { frente = 1.6, altoTiro = 0.55
         mat.makeBasis(lat, arriba, eje); q.setFromRotationMatrix(mat);
         pechera.position.copy(pP).lerp(pC, 0.3); pechera.quaternion.copy(q); pechera.scale.set(1, 1.25, 1);
         cincha.position.copy(pB).lerp(pP, 0.15); cincha.quaternion.copy(q); cincha.scale.set(1, 1.25, 1);
-        const lomoA = pechera.position.clone().addScaledVector(arriba, radio * 1.25), lomoB = cincha.position.clone().addScaledVector(arriba, radio * 1.44);
-        lomo.position.copy(lomoA).lerp(lomoB, 0.5); lomo.quaternion.setFromUnitVectors(Z, lomoB.clone().sub(lomoA).normalize()); lomo.scale.z = lomoA.distanceTo(lomoB);
+        lomoA.copy(pechera.position).addScaledVector(arriba, radio * 1.25);
+        lomoB.copy(cincha.position).addScaledVector(arriba, radio * 1.44);
+        lomo.position.copy(lomoA).lerp(lomoB, 0.5); lomo.quaternion.setFromUnitVectors(Z, dorsal.subVectors(lomoB, lomoA).normalize()); lomo.scale.z = lomoA.distanceTo(lomoB);
         hebilla.position.copy(lomoB); hebilla.quaternion.copy(q);
         for (const c of cascabeles) c.position.copy(pechera.position).addScaledVector(arriba, -radio * 1.3).addScaledVector(lat, c.userData.dx);
         for (const o of ancla) o.position.copy(pechera.position).addScaledVector(lat, o.userData.s * radio * 1.02);
@@ -86,7 +88,7 @@ export function atarRenos(THREE, escena, idKart, { frente = 1.6, altoTiro = 0.55
       acomodar();
       aCorre.time = (i * 0.137) % corre.duration; // cada uno a su paso, para que no galopen en espejo
       aQuieto.time = (i * 0.83) % quieto.duration;
-      renos.push({ pivote, mezcla, aCorre, aQuieto, ancla, fila, izq, acomodar });
+      renos.push({ pivote, x, z, curva: 0, mezcla, aCorre, aQuieto, ancla, fila, izq, acomodar });
     }
     // tiros: cada reno al de atrás (mismo lado) y la última pareja al frente del trineo
     const frenteTrineo = (izq, s) => new THREE.Vector3((izq ? -lado : lado) * 0.55 + s * anchoTiro * 0.5, altoTiro, -frente);
@@ -103,16 +105,26 @@ export function atarRenos(THREE, escena, idKart, { frente = 1.6, altoTiro = 0.55
   });
 
   const pa = new THREE.Vector3(), pb = new THREE.Vector3();
-  let mezclaRun = 0;
+  let mezclaRun = 0, reloj = 0;
   return {
     equipo, listo,
     // v: velocidad del kart (m/s); dt en segundos
-    animar(v, dt) {
+    animar(v, dt, giro = 0, vuelo = 0) {
+      reloj += dt;
       if (!renos.length) return;
       const rapido = Math.min(1, Math.abs(v) / 6);
       mezclaRun += (rapido - mezclaRun) * Math.min(1, dt * 4);
       const ritmo = 0.6 + Math.min(0.75, Math.abs(v) / 40);
       for (const r of renos) {
+        // La primera pareja se inclina antes y el resto sigue describiendo un arco.
+        const fase = reloj * 9 + r.fila * 1.15 + (r.izq ? 0 : .7);
+        r.curva += (giro * rapido - r.curva) * (1 - Math.exp(-dt * (5 + 3*r.fila)));
+        const avance = mezclaRun * Math.sin(fase);
+        const angulo = r.curva * (.16 + r.fila * .06);
+        r.pivote.position.set(r.x - r.z * Math.sin(angulo) * .65,
+          (.036 + vuelo * .09) * (mezclaRun + avance) + vuelo * (.14 + r.fila * .1),
+          r.z * Math.cos(angulo) + avance * .06);
+        r.pivote.rotation.set(.035 * avance, Math.PI - angulo, r.curva * .14, 'YXZ');
         r.aCorre.setEffectiveWeight(mezclaRun); r.aQuieto.setEffectiveWeight(1 - mezclaRun);
         r.aCorre.timeScale = ritmo;
         r.mezcla.update(dt);
@@ -129,7 +141,7 @@ export function atarRenos(THREE, escena, idKart, { frente = 1.6, altoTiro = 0.55
         const largoTiro = pa.distanceTo(pb);
         t.malla.position.copy(pa);
         t.malla.scale.set(0.018, 0.018, largoTiro);
-        t.malla.lookAt(equipo.localToWorld(pb.clone()));
+        t.malla.lookAt(equipo.localToWorld(pb));
       }
     },
   };

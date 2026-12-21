@@ -5,7 +5,7 @@
 // brillan, dientes y cuernos de ramas: siguen con la cabeza al que pasa), el árbol gigante del mercado y
 // el castillo de Navidad de la meta.
 // Todo lo repetido va unido en pocas mallas (una por material, por tandas cercanas) o instanciado, así
-// la ciudad entera son unas pocas decenas de llamadas de dibujo.
+// la cámara puede omitir los barrios fuera de encuadre.
 import * as THREE from '/comun/vendor/three.module.min.js';
 import { lienzo, texBrillo, crearRegalo, COLORES_REGALO } from './mundo.js';
 
@@ -17,22 +17,34 @@ const M = (x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) =>
 
 // Junta geometrías por material y las une en mallas (de a tandas, para que la cámara descarte lo que no ve).
 class Lote {
-  constructor(tanda = 90) { this.porMat = new Map(); this.tanda = tanda; }
+  constructor() {
+    this.zonas = new Map();
+    this.pintura = new THREE.MeshLambertMaterial({ vertexColors: true });
+  }
   add(geo, mat, m4) {
-    const g = geo.clone().applyMatrix4(m4);
-    if (!this.porMat.has(mat)) this.porMat.set(mat, []);
-    this.porMat.get(mat).push(g);
+    // Agrupar por cercanía real, incluso cuando las casas se generan en otro orden.
+    const m = m4.elements, clave = Math.floor((m[12] + 45) / 124) + ',' + Math.floor((m[14] + 62) / 124);
+    if (!this.zonas.has(clave)) this.zonas.set(clave, new Map());
+    const lote = this.zonas.get(clave);
+    const copia = geo.clone().applyMatrix4(m4);
+    // La madera y los muros sólidos comparten una sola pasada por barrio.
+    if (mat.isMeshLambertMaterial && !mat.map && !mat.transparent && mat.emissive.getHex() === 0 && mat.side === THREE.FrontSide) {
+      copia.userData = { tinte: mat.color };
+      mat = this.pintura;
+    }
+    if (!lote.has(mat)) lote.set(mat, []);
+    lote.get(mat).push(copia);
   }
   armar(padre) {
-    for (const [mat, lista] of this.porMat) {
-      for (let i = 0; i < lista.length; i += this.tanda) {
-        const partes = lista.slice(i, i + this.tanda);
-        const geo = unir(partes);
-        const m = new THREE.Mesh(geo, mat);
-        padre.add(m);
-      }
+    for (const lote of this.zonas.values()) {
+      const zona = new THREE.Group();
+      for (const [mat, partes] of lote) zona.add(new THREE.Mesh(unir(partes), mat));
+      zona.userData.limite = new THREE.Box3().setFromObject(zona);
+      zona.updateMatrixWorld(true);
+      zona.traverse(o => { o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; });
+      padre.add(zona);
     }
-    this.porMat.clear();
+    this.zonas.clear();
   }
 }
 // une geometrías sin índice que tienen position, normal y uv
@@ -40,9 +52,11 @@ function unir(lista) {
   let n = 0;
   for (const g of lista) n += g.attributes.position.count;
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+  const colores = lista[0].userData.tinte ? new Float32Array(n * 3) : null;
   let o = 0;
   for (const g of lista) {
     const c = g.attributes.position.count;
+    if (colores) for (let i = o; i < o + c; i++) g.userData.tinte.toArray(colores, 3*i);
     pos.set(g.attributes.position.array, o * 3);
     nor.set(g.attributes.normal.array, o * 3);
     if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2);
@@ -50,30 +64,58 @@ function unir(lista) {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  if (colores) geo.setAttribute('color', new THREE.BufferAttribute(colores, 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geo.computeBoundingSphere();
   return geo;
 }
 
-// Luces sueltas (focos de las guirnaldas, de los aleros, adornos): una sola malla instanciada.
+// Cada lamparita ocupa un solo vértice. El halo y el núcleo se dibujan juntos.
 class Focos {
-  constructor() { this.lista = []; }
-  add(x, y, z, color, tam = 0.09) { this.lista.push([x, y, z, color, tam]); }
+  constructor() { this.pos = []; this.col = []; this.tam = []; }
+  add(x, y, z, color, tam = .09) {
+    this.pos.push(x, y, z);
+    const c = new THREE.Color(color);
+    this.col.push(c.r, c.g, c.b);
+    this.tam.push(tam);
+  }
   armar(padre) {
-    if (!this.lista.length) return null;
-    const malla = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ toneMapped: false }), this.lista.length);
-    const o = new THREE.Object3D(), c = new THREE.Color();
-    this.lista.forEach(([x, y, z, color, tam], i) => {
-      o.position.set(x, y, z); o.scale.setScalar(tam); o.updateMatrix();
-      malla.setMatrixAt(i, o.matrix);
-      malla.setColorAt(i, c.set(color));
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    geo.setAttribute('tam', new THREE.Float32BufferAttribute(this.tam, 1));
+    const material = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, vertexColors: true,
+      uniforms: { alto: { value: 600 }, t: { value: 0 } },
+      vertexShader: `
+        attribute float tam;
+        uniform float alto,t;
+        varying vec3 tono; varying float intensidad;
+        void main(){
+          vec4 p = modelViewMatrix * vec4(position,1.);
+          float d = max(1.,-p.z);
+          float luz = .88 + .12 * sin(t*2.5 + position.x*.8 + position.z);
+          gl_Position = projectionMatrix * p;
+          gl_PointSize = clamp(4.8 * tam * alto * luz/d, 2., 112.);
+          tono = sqrt(color);
+          intensidad = luz*(1.-smoothstep(55.,145.,d));
+        }`,
+      fragmentShader: `
+        varying vec3 tono; varying float intensidad;
+        void main(){
+          float r = length(gl_PointCoord-.5)*2.;
+          float nucleo = 1.-smoothstep(.22,.38,r);
+          gl_FragColor = vec4(tono + .28*nucleo, intensidad*min(1.,nucleo+pow(max(0.,1.-r),2.)*.72));
+        }`,
     });
-    malla.frustumCulled = false;
-    padre.add(malla);
-    return malla;
+    const luces = new THREE.Points(geo, material);
+    luces.onBeforeRender = renderer => { material.uniforms.alto.value = renderer.domElement.height; };
+    padre.add(luces);
+    this.material = material;
   }
 }
+
 // Brillos (halos de faroles, estrellas, ventanas grandes): una nube de puntos con el brillo redondo.
 class Halos {
   constructor() { this.pos = []; this.col = []; this.tam = []; }
@@ -170,6 +212,17 @@ function texNegocio(e, emis, r, k) {
     g.fillStyle = '#1f6b3c'; g.beginPath(); g.moveTo(x + w - 40, y + 30); g.lineTo(x + w - 12, y + h - 40); g.lineTo(x + w - 68, y + h - 40); g.fill();
     for (let i = 0; i < 6; i++) { g.fillStyle = cols[(i + 2) % 5]; g.beginPath(); g.arc(x + 20 + i * 26, y + 30 + (i % 2) * 22, 7, 0, 7); g.fill(); }
     g.fillStyle = 'rgba(60,30,10,.7)'; g.fillRect(x + w / 2 - 2, y, 4, h);
+    // Rótulos de cada tienda y cinta de los paquetes. Se pintan sólo una vez.
+    const nombre = ['GINGER', 'NOËL', 'TOYS', 'COCOA', 'NORTH POLE', 'CANDY'][k % 6];
+    g.fillStyle = ['#8e1837', '#125844', '#1d3862'][k % 3];
+    g.fillRect(30, 12, 160, 34);
+    g.textAlign = 'center';
+    g.font = 'bold 21px sans-serif';
+    g.fillStyle = '#ffdf99';
+    g.fillText(nombre, 110, 37, 143);
+    for (let i = 0; i < 7; i++) {
+      g.fillRect(x + 17 + i * 23, y + h - 34 - (i % 2) * 12, 4, 24 + (i % 2) * 12);
+    }
     // puerta
     const px = 222, pw = 76;
     if (!emis) {
@@ -211,7 +264,7 @@ function texEdificio(e, emis, r) {
 }
 function repetir(t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
 function materialFachada(color, emisiva) {
-  return new THREE.MeshLambertMaterial({ map: repetir(color), emissive: '#ffffff', emissiveMap: repetir(emisiva), emissiveIntensity: 0.95 });
+  return new THREE.MeshLambertMaterial({ map: repetir(color), emissive: '#ffffff', emissiveMap: repetir(emisiva), emissiveIntensity: 1.15 });
 }
 
 // ------------------------------------------------------------------ piezas base (sin índice, para unir)
@@ -221,7 +274,7 @@ const BASE = {
   cilindro: sinIndice(new THREE.CylinderGeometry(0.5, 0.5, 1, 8)),
   cono: sinIndice(new THREE.ConeGeometry(0.5, 1, 8)),
   cono6: sinIndice(new THREE.ConeGeometry(0.5, 1, 6)),
-  esfera: sinIndice(new THREE.IcosahedronGeometry(0.5, 1)),
+  esfera: sinIndice(new THREE.IcosahedronGeometry(0.5, 0)),
 };
 // el frontón: un triángulo de 1 x 1 (base de -0.5 a 0.5, punta arriba) con uv
 BASE.triangulo = (() => {
@@ -263,7 +316,7 @@ export function armarCiudad(ctx) {
   }));
   const edificios = ESTILOS.map((e) => materialFachada(texEdificio(e, false, azar), texEdificio(e, true, azar)));
   const matNieve = new THREE.MeshLambertMaterial({ color: '#f5f8ff', emissive: '#5c74a0', emissiveIntensity: 0.32 });
-  const matPino = new THREE.MeshLambertMaterial({ color: '#1f5a35', emissive: '#0b2a18', emissiveIntensity: 0.4, flatShading: true });
+  const matPino = new THREE.MeshLambertMaterial({ color: '#137e61', emissive: '#0b2a18', emissiveIntensity: 0.4, flatShading: true });
   const matMadera = new THREE.MeshLambertMaterial({ color: '#4a2c1a' });
   const matHierro = new THREE.MeshLambertMaterial({ color: '#1d1c22' });
   const matFarol = new THREE.MeshBasicMaterial({ color: '#ffd98a' });
@@ -272,6 +325,14 @@ export function armarCiudad(ctx) {
   const toldos = [rayas('#c0392b', '#f4efe2'), rayas('#1f6b45', '#f4efe2'), rayas('#7a1f2b', '#e8c35a')].map((t) => new THREE.MeshLambertMaterial({ map: t, emissive: '#3a1a10', emissiveIntensity: 0.35 }));
   const matBaston = new THREE.MeshLambertMaterial({ map: repetir(lienzo(64, 256, (g, W, H) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H); g.fillStyle = '#d8203a'; for (let y = -W; y < H + W; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y + W * 0.8); g.lineTo(W, y + W * 0.8 + 18); g.lineTo(0, y + 18); g.fill(); } })), emissive: '#401010', emissiveIntensity: 0.3 });
 
+  const oro = new THREE.MeshBasicMaterial({ color: '#ffdf77' });
+  const rubi = new THREE.MeshLambertMaterial({ color: '#ff2649', emissive: '#922039' });
+  const estrella = new THREE.Shape();
+  for (let i = 0; i < 16; i++) {
+    const a = Math.PI * i / 8, radio = i % 2 ? .32 : i % 4 ? .72 : 1;
+    estrella[i ? 'lineTo' : 'moveTo'](Math.cos(a) * radio, Math.sin(a) * radio);
+  }
+  const farolEstrella = new THREE.ExtrudeGeometry(estrella, { depth: .12, bevelEnabled: false });
   // ---------------------------------------------------------------- ¿hay lugar?
   // grilla de lo que ya se ocupó (círculos), para no encimar casas en las curvas de adentro
   const grilla = new Map();
@@ -307,6 +368,11 @@ export function armarCiudad(ctx) {
     const alto = pisos * 3.3;
     // el cuerpo, la fachada (planta baja + pisos) y el frontón
     lote.add(BASE.caja, f.cuerpo, en(M(0, alto / 2, 0, 0, an, alto, fo)));
+    // Las paredes que asoman en las curvas también tienen ventanas encendidas.
+    for (const lado of [-1, 1]) {
+      lote.add(planoUV(2, pisos), f.piso,
+        en(M(lado * (an / 2 + .025), alto / 2, 0, lado * Math.PI / 2, fo, alto, 1)));
+    }
     const mod = Math.max(1, Math.round(an / 4));
     lote.add(planoUV(mod, 1), f.negocio, en(M(0, 1.65, fo / 2 + 0.02, 0, an, 3.3, 1)));
     if (pisos > 1) lote.add(planoUV(mod, pisos - 1), f.piso, en(M(0, 3.3 + (alto - 3.3) / 2, fo / 2 + 0.02, 0, an, alto - 3.3, 1)));
@@ -319,6 +385,16 @@ export function armarCiudad(ctx) {
     for (const l of [-1, 1]) {
       lote.add(BASE.caja, matNieve, en(M(l * (an / 4 + 0.12), alto + altoTecho / 2 + 0.12, 0.4, 0, largo, 0.45, fo + 1.6, 0, -l * pend)));
     }
+    // Fachadas de casitas de jengibre, con glaseado y botones de caramelo.
+    const frente = fo / 2 + .12;
+    for (const signo of [-1, 1]) {
+      lote.add(BASE.cilindro, matBaston, en(M(signo * (an/2 - .16), alto/2, frente, 0, .38, alto, .38)));
+      for (let j = 0; j < 7; j++) {
+        const u = j / 7;
+        lote.add(BASE.esfera, j % 2 ? rubi : oro, en(M(signo * (an/2 * (1-u)), alto + u*altoTecho - .33, frente, 0, .42,.42,.31)));
+      }
+    }
+    lote.add(BASE.caja, matNieve, en(M(0, 3.45, fo/2+.65, 0, an*.96, .27, 1.65, .35)));
     // chimenea
     if (azar() < 0.6) {
       const chx = (azar() - 0.5) * an * 0.4, chz = -fo * 0.2;
@@ -439,9 +515,18 @@ export function armarCiudad(ctx) {
       if (enPlaza(a.x, a.z) || enPlaza(b.x, b.z)) continue;
       const cols = Math.floor(s / 15) % 3 === 0 ? ['#ff5a5a', '#ffd36e', '#6ec8ff', '#7dff9a'] : ['#ffe7a8', '#ffd38a'];
       guirnalda(a, b, 7.6, 1.3, 22, cols);
+      // Tiras de faroles de papel. El centro se mantiene libre para volar.
+      const tramo = rec.acto(ic ? rec.atajos[ic-1].sA : s);
+      if (Math.floor(s / 15) % 2 === 0) for (const lado of [-1, 1]) {
+        const q = c.punto(s, lado * d * .66);
+        const x = q.x, z = q.z;
+        lote.add(BASE.cilindro, oro, M(x, 6.65, z, 0, .045, 1, .045));
+        lote.add(farolEstrella, oro, M(x, 6, z, p.rumbo, .82, .82, 1));
+        halos.add(x, 6, z, ['#ffa633','#64d8ff','#ed77ff'][tramo], 3.6);
+      }
       // una estrella dorada colgando en el medio, cada tanto
       if (Math.floor(s / 15) % 4 === 1) {
-        lote.add(BASE.esfera, new THREE.MeshBasicMaterial({ color: '#ffd36e' }), M(p.x, 5.6, p.z, 0, 0.9, 0.9, 0.25));
+        lote.add(farolEstrella, oro, M(p.x, 6.2, p.z, p.rumbo, .72, .72, 1));
         halos.add(p.x, 5.6, p.z, '#ffd36e', 5);
       }
     }
@@ -458,7 +543,7 @@ export function armarCiudad(ctx) {
   const pino = (x, z, e, luces = true) => {
     for (let k = 0; k < 3; k++) lote.add(BASE.cono, matPino, M(x, (1.3 + k * 1.05) * e, z, k, (2.6 - k * 0.62) * e, 1.7 * e, (2.6 - k * 0.62) * e));
     lote.add(BASE.cilindro, matMadera, M(x, 0.35 * e, z, 0, 0.35 * e, 0.7 * e, 0.35 * e));
-    lote.add(BASE.esfera, new THREE.MeshBasicMaterial({ color: '#ffe07a' }), M(x, 4.15 * e, z, 0, 0.42 * e, 0.42 * e, 0.42 * e));
+    lote.add(BASE.esfera, oro, M(x, 4.15 * e, z, 0, 0.42 * e, 0.42 * e, 0.42 * e));
     halos.add(x, 4.15 * e, z, '#ffe07a', 2.2 * e);
     if (!luces) return;
     for (let k = 0; k < 3; k++) for (let j = 0; j < 8; j++) {
@@ -551,6 +636,7 @@ export function armarCiudad(ctx) {
   // ---------------------------------------------------------------- se arma todo
   lote.armar(mundo);
   focos.armar(mundo);
+  animables.push(t => { focos.material.uniforms.t.value = t; });
   halos.armar(mundo);
   if (cajas.length) {
     const mCaja = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ emissive: '#331a10', emissiveIntensity: 0.5 }), cajas.length);
@@ -727,7 +813,7 @@ export function castilloNavidad(azar) {
   const nieve = new THREE.MeshLambertMaterial({ color: '#f6f9ff', emissive: '#6a7aa8', emissiveIntensity: 0.35 });
   const oro = new THREE.MeshLambertMaterial({ color: '#ffd36e', emissive: '#a8741a', emissiveIntensity: 0.6 });
   const vidrio = new THREE.MeshBasicMaterial({ color: '#ffcf7a', toneMapped: false });
-  const pino = new THREE.MeshLambertMaterial({ color: '#1f5a35', emissive: '#0b2a18', emissiveIntensity: 0.45, flatShading: true });
+  const pino = new THREE.MeshLambertMaterial({ color: '#137e61', emissive: '#0b2a18', emissiveIntensity: 0.45, flatShading: true });
   const rojo = new THREE.MeshLambertMaterial({ color: '#c41e2e', emissive: '#4a0810', emissiveIntensity: 0.5 });
   const cono = sinIndice(new THREE.ConeGeometry(0.5, 1, 16, 1, true));
   const cil = sinIndice(new THREE.CylinderGeometry(0.5, 0.5, 1, 16));

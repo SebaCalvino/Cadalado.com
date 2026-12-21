@@ -35,7 +35,7 @@ function cartel(texto, { fondo = '#7a1f2b', color = '#fff6df', borde = '#f4d27a'
     g.fillStyle = color; g.font = `800 ${tam}px "Barlow Condensed", Arial Narrow, sans-serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const lineas = String(texto).split('\n');
-    lineas.forEach((l, i) => g.fillText(l, W / 2, H / 2 + (i - (lineas.length - 1) / 2) * tam * 0.95 + 3));
+    lineas.forEach((l, i) => g.fillText(l, W / 2, H / 2 + (i - (lineas.length - 1) / 2) * tam * 0.95 + 3, W - 46));
   });
 }
 
@@ -111,13 +111,13 @@ const hieloMat = (color = '#9fe3ff', emis = '#2a8fc4', intens = 0.45, opacidad =
 
 // Los colores de cielo, niebla y luz de cada acto
 const AMBIENTES = [
-  { arriba: '#0f1d3d', horizonte: '#5a4a6a', niebla: '#2a2f4a', luz: '#ffd9a0', hemi: '#8aa0d8', suelo: '#3a3040', sol: 0.9, cerca: 60, lejos: 230 },
-  { arriba: '#0a1630', horizonte: '#3a5a8a', niebla: '#24375a', luz: '#bcd8ff', hemi: '#7f9fd8', suelo: '#2a3550', sol: 0.8, cerca: 50, lejos: 210 },
-  { arriba: '#060b22', horizonte: '#4a2f6a', niebla: '#2a2548', luz: '#ffc8e8', hemi: '#9a90d8', suelo: '#2d2a50', sol: 0.85, cerca: 55, lejos: 260 },
+  { arriba: '#261266', horizonte: '#ed85be', niebla: '#8763b1', luz: '#ffd9a0', hemi: '#d2e7ff', suelo: '#3a3040', sol: 0.9, cerca: 60, lejos: 230 },
+  { arriba: '#0a1630', horizonte: '#3a5a8a', niebla: '#24375a', luz: '#bcd8ff', hemi: '#bceaff', suelo: '#2a3550', sol: 0.8, cerca: 50, lejos: 210 },
+  { arriba: '#060b22', horizonte: '#4a2f6a', niebla: '#2a2548', luz: '#ffc8e8', hemi: '#dec8ff', suelo: '#2d2a50', sol: 0.85, cerca: 55, lejos: 260 },
 ];
 
 export class EscenaSaco extends Escena {
-  construirMundo(rec, { nieve = 'alta', niebla = 1 } = {}) {
+  construirMundo(rec, { nieve = 'alta', niebla = 1, es = false } = {}) {
     const { ruta, atajos, actos } = rec;
     const caminos = [ruta, ...atajos.map((a) => a.c)];
     this.pista = ruta; // moverKart usa la pista para el peralte (acá todo es plano)
@@ -128,9 +128,10 @@ export class EscenaSaco extends Escena {
     const azar = rng(11);
     this.animables = [];
 
-    this.camara.far = 700;
+    this.camara.far = 295;
+    this.camara.near = .2;
     this.camara.updateProjectionMatrix();
-    this.scene.fog = new THREE.Fog('#2a2f4a', 60, 230);
+    this.scene.fog = new THREE.Fog('#8763b1', 60, 230);
     this.sol.position.set(-120, 160, 80);
     this.cielo = crearCielo();
     this.scene.add(this.cielo.grupo);
@@ -202,7 +203,30 @@ export class EscenaSaco extends Escena {
       t.anisotropy = 4;
       return t;
     };
-    const matCalle = new THREE.MeshLambertMaterial({ map: adoquines(96, false), emissive: '#1a1622', emissiveIntensity: 0.4 });
+    // Glaseado azul continuo, bordes de caramelo y huellas de patines.
+    const pista = lienzo(1024, 512, (g, w, h) => {
+      const gr = g.createLinearGradient(0,0,w,0);
+      for (const [u,c] of [[0,'#d7f7ff'],[.13,'#aabfeb'],[.5,'#8399ce'],[.87,'#aabfeb'],[1,'#d7f7ff']]) gr.addColorStop(u,c);
+      g.fillStyle = gr; g.fillRect(0,0,w,h);
+      const r = rng(95);
+      for(let i=0;i<160;i++){
+        g.fillStyle='rgba(242,249,255,.17)';
+        g.fillRect(r()*w,r()*h,1+r()*4,5+r()*64);
+      }
+      for(const x of [12,w-36]){
+        g.fillStyle='#fff8ee';g.fillRect(x,0,24,h);
+        for(let y=-64;y<h;y+=64){
+          g.fillStyle='#e44864'; g.beginPath();
+          g.moveTo(x,y);g.lineTo(x+24,y+14);g.lineTo(x+24,y+46);g.lineTo(x,y+32);g.fill();
+        }
+      }
+      for(const x of [218,367,657,806]){
+        g.fillStyle='#556faf55';g.fillRect(x,0,10,h);
+        g.fillStyle='#ffffff66';g.fillRect(x+10,0,4,h);
+      }
+    });
+    pista.wrapT = THREE.RepeatWrapping;
+    const matCalle = new THREE.MeshLambertMaterial({ map: pista, emissive: '#34315e', emissiveIntensity: .32 });
     const matVereda = new THREE.MeshLambertMaterial({ map: adoquines(120, true), emissive: '#2a2a3a', emissiveIntensity: 0.35 });
     const matAdoquin = new THREE.MeshLambertMaterial({ map: (() => { const t = adoquines(110, false).clone(); t.needsUpdate = true; t.repeat.set(8, 8); return t; })(), emissive: '#1f1a28', emissiveIntensity: 0.4 });
     for (const [ic, c] of caminos.entries()) {
@@ -288,11 +312,44 @@ export class EscenaSaco extends Escena {
       cuerpo.position.set(0, 3.5, 0);
       const tejado = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 9, 4, 4, 1).rotateY(Math.PI / 4).scale(1.75, 1, 1), techo);
       tejado.position.set(0, 9, 0);
-      const puerta = new THREE.Mesh(new THREE.PlaneGeometry(14, 5.2), new THREE.MeshBasicMaterial({ color: '#ffc77a', toneMapped: false }));
+      const puerta = new THREE.Mesh(new THREE.PlaneGeometry(14, 5.2), new THREE.MeshBasicMaterial({ map: lienzo(1024,384, (g,w,h) => {
+        // Vidrieras del taller detrás de la escena del robo.
+        const luz = g.createLinearGradient(0,0,0,h);
+        luz.addColorStop(0, '#f28e45');
+        luz.addColorStop(1, '#fff0b2');
+        g.fillStyle = luz;
+        g.fillRect(0,0,w,h);
+        for (let i = 0; i < 8; i++) {
+          const x = i * 128;
+          g.fillStyle = '#644055';
+          g.fillRect(x,0,10,h);
+          g.fillRect(x,h-44,128,44);
+          g.fillRect(x,108,128,9);
+          for (let j = 0; j < 3; j++) {
+            const alto = [52,84,39][(i+j)%3];
+            g.fillStyle = ['#b1253f','#156056','#42519d'][(i+j)%3];
+            g.fillRect(x+14+j*37,h-alto-44,36,alto);
+            g.fillStyle = '#ffd47d';
+            g.fillRect(x+28+j*37,h-alto-44,8,alto);
+          }
+          g.fillStyle = '#fff9d1';
+          g.beginPath();
+          for (let a = 0; a < 10; a++) {
+            const r = a%2 ? 13 : 33;
+            g.lineTo(x+69+r*Math.sin(a*Math.PI/5),162-r*Math.cos(a*Math.PI/5));
+          }
+          g.fill();
+        }
+        g.strokeStyle = '#286047';
+        g.lineWidth = 20;
+        for (let i=0;i<4;i++) {
+          g.beginPath();g.arc(128+i*256,-74,154,.56,Math.PI-.56);g.stroke();
+        }
+      }) }));
       puerta.position.set(0, 2.6, 6.02);
-      const letrero = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.6), new THREE.MeshBasicMaterial({ map: cartel("SANTA'S WORKSHOP", { tam: 70, ancho: 1024 }) }));
+      const letrero = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.6), new THREE.MeshBasicMaterial({ map: cartel(es ? "TALLER DE PAPÁ NOEL" : "SANTA'S WORKSHOP", { tam: 70, ancho: 1024 }) }));
       letrero.position.set(0, 6.4, 6.05);
-      const resplandor = brillo('#ffb060', 14);
+      const resplandor = brillo('#ffb060', 7);
       resplandor.position.set(0, 2.6, 7);
       boxes.add(cuerpo, tejado, puerta, letrero, resplandor);
       for (let i = 0; i < 12; i++) {
@@ -303,7 +360,7 @@ export class EscenaSaco extends Escena {
       }
       lucesNavidad(THREE, boxes, [-11, 7.2, 6.3], [11, 7.2, 6.3], { cantidad: 30, caida: 0.5, talla: 0.14 });
       boxes.position.set(pBox.x, 0, pBox.z);
-      boxes.rotation.y = pB.rumbo - Math.PI / 2;
+      boxes.rotation.y = pB.rumbo + Math.PI / 2;
       mundo.add(boxes);
       this.lugarBoxes = { x: pBox.x, z: pBox.z, rumbo: pB.rumbo };
     }
@@ -362,33 +419,34 @@ export class EscenaSaco extends Escena {
       mundo.add(g);
       lucesNavidad(THREE, mundo, [p.x + p.tz * -(ancho + 0.5), 8.6, p.z - p.tx * -(ancho + 0.5)], [p.x + p.tz * (ancho + 0.5), 8.6, p.z - p.tx * (ancho + 0.5)], { cantidad: 26, caida: 0.6, talla: 0.13 });
     };
-    arco(sArcos[0], 'THE SACK HEIST', '#1f5a3c');
-    arco(sArcos[1], 'II · FROZEN SQUARE', '#1d4f7a');
-    arco(sArcos[2], 'III · CASTLE HILL', '#5a1d3c');
+    arco(sArcos[0], es ? 'EL ROBO DEL SACO' : 'THE SACK HEIST', '#1f5a3c');
+    arco(sArcos[1], es ? 'II · PLAZA HELADA' : 'II · FROZEN SQUARE', '#1d4f7a');
+    arco(sArcos[2], es ? 'III · COLINA DEL CASTILLO' : 'III · CASTLE HILL', '#5a1d3c');
 
     // carteles de las bifurcaciones: el atajo para un lado, los regalos para el otro
     const flecha = (s, d, texto, fondo, giro) => {
       const p = ruta.punto(s, d);
       const g = new THREE.Group();
-      const palo = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 3.4, 6), madera);
-      palo.position.y = 1.7;
-      const tabla = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.6), new THREE.MeshBasicMaterial({ map: cartel(texto, { fondo, tam: 46 }), side: THREE.DoubleSide }));
+      const palo = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.6, 6), madera);
+      palo.position.y = 1.3;
+      const tabla = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.6), new THREE.MeshBasicMaterial({ map: cartel(texto, { fondo, tam: 46 }) }));
       tabla.position.y = 3.3;
       tabla.rotation.y = giro;
       const luz = brillo('#ffd27a', 2.4);
       luz.position.y = 4.4;
       g.add(palo, tabla, luz);
       g.position.set(p.x, 0, p.z);
-      g.rotation.y = p.rumbo + Math.PI;
+      g.rotation.y = p.rumbo;
       mundo.add(g);
     };
     for (const [j, a] of atajos.entries()) {
       const pa = a.c.punto(40), q = ruta.proyectar(pa.x, pa.z);
       const ladoAtajo = Math.sign(q.d) || 1;
       const s = a.sA - 28, w = ruta.punto(s).w + BANQUINA - 0.6;
-      const nombre = `${NOMBRES_ATAJO[j].toUpperCase()} · SHORTCUT`;
+      const nombre = `${NOMBRES_ATAJO[j].toUpperCase()} · ${es ? 'ATAJO' : 'SHORTCUT'}`;
       flecha(s, ladoAtajo * w, ladoAtajo > 0 ? `← ${nombre}` : `${nombre} →`, '#1d5577', ladoAtajo * 0.25);
-      flecha(s, -ladoAtajo * w, ladoAtajo > 0 ? 'MORE GIFTS →' : '← MORE GIFTS', '#7a1f2b', -ladoAtajo * 0.25);
+      const regalos = es ? 'MÁS REGALOS' : 'MORE GIFTS';
+      flecha(s, -ladoAtajo * w, ladoAtajo > 0 ? regalos + ' →' : '← ' + regalos, '#7a1f2b', -ladoAtajo * 0.25);
     }
 
     // ------------------------------------------------------------ el castillo de Navidad: la meta.
@@ -399,7 +457,7 @@ export class EscenaSaco extends Escena {
       castillo.grupo.rotation.y = pm.rumbo;
       mundo.add(castillo.grupo);
       this.animables.push(castillo.animar);
-      const letrero = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.4), new THREE.MeshBasicMaterial({ map: cartel("SANTA'S CASTLE", { fondo: '#7a1f2b', borde: '#ffd36e', ancho: 1024, tam: 82 }) }));
+      const letrero = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.4), new THREE.MeshBasicMaterial({ map: cartel(es ? "CASTILLO DE NAVIDAD" : "SANTA'S CASTLE", { fondo: '#7a1f2b', borde: '#ffd36e', ancho: 1024, tam: 82 }) }));
       letrero.position.set(0, 13.4, -1.4);
       castillo.grupo.add(letrero);
       this.palacio = { grupo: castillo.grupo, hojas: castillo.hojas, cerrar: 0 };
@@ -440,6 +498,11 @@ export class EscenaSaco extends Escena {
     this.cosasSueltas = new Map(); // bolsas, rocas, bolas de nieve
     this.crearEstrellas();
     this.crearMontones();
+    this.barrios = mundo.children.filter(o => o.userData.limite);
+    this.lejanos = mundo.children.filter(o => o.isGroup && !o.userData.limite && o.position.lengthSq() > 1);
+    // Luz de relleno sobre el piloto y las astas, sin sombras dinámicas.
+    this.rebote = new THREE.PointLight('#ffe9cd', 46, 14, 2);
+    this.scene.add(this.rebote);
   }
 
   // ---------------------------------------------------------------- cielo y ambiente por acto
@@ -455,7 +518,7 @@ export class EscenaSaco extends Escena {
     this.scene.background = mix('niebla');
     this.hemi.color.copy(mix('hemi'));
     this.hemi.groundColor.copy(mix('suelo'));
-    this.hemi.intensity = 1.35 - a * 0.12;
+    this.hemi.intensity = 1.82 - a * 0.06;
     this.sol.color.copy(mix('luz'));
     this.sol.intensity = A.sol + (B.sol - A.sol) * u;
     this.cielo?.colores(mix('arriba'), mix('horizonte'), a);
@@ -473,7 +536,8 @@ export class EscenaSaco extends Escena {
     this.estrellasMalla = null;
   }
   ponerEstrellas(lista) {
-    if (this.estrellasMalla) { this.scene.remove(this.estrellasMalla); this.estrellasMalla.dispose?.(); }
+    if (this.estrellasMalla?.count === lista.length) { this.estrellasLista = lista; return; }
+    if (this.estrellasMalla) { this.scene.remove(this.estrellasMalla); this.estrellasMalla.dispose(); }
     const m = new THREE.InstancedMesh(this._geoEstrella, new THREE.MeshBasicMaterial({ color: '#ffd84a' }), lista.length);
     m.frustumCulled = false;
     this.scene.add(m);
@@ -501,10 +565,19 @@ export class EscenaSaco extends Escena {
     this.montones = new Map();
   }
   ponerMontones(lista) {
-    for (const m of this.montones.values()) this.scene.remove(m);
+    // Reciclar los mismos grupos al reintentar. El mapa siempre tiene los mismos montones.
+    const anteriores = [...this.montones.values()];
     this.montones.clear();
     for (const mo of lista) {
       const p = this.rec.punto(mo.s, mo.d);
+      const m = anteriores.pop();
+      if (m) {
+        m.g.visible = true;
+        m.g.userData.recogido = false;
+        m.g.position.set(p.x, 0, p.z);
+        this.montones.set(mo.id, m);
+        continue;
+      }
       const g = new THREE.Group();
       const base = new THREE.Mesh(this._geoMonton, this._matMonton);
       base.scale.set(1.2, 0.8, 1.2);
@@ -517,21 +590,28 @@ export class EscenaSaco extends Escena {
       this.scene.add(g);
       this.montones.set(mo.id, { g, bola, luz });
     }
+    for (const m of anteriores) this.scene.remove(m.g);
   }
-  tomarMonton(id) { const m = this.montones.get(id); if (m) m.g.visible = false; }
+  tomarMonton(id) { const m = this.montones.get(id); if (m) { m.g.visible = false; m.g.userData.recogido = true; } }
 
   // ---------------------------------------------------------------- regalos (y trampas) sueltos
   ponerRegalo(g) {
     if (this.regalos.has(g.id)) return;
-    const m = crearRegalo(g.trampa ? 'trampa' : g.color);
+    const m = crearRegalo(g.trampa ? 'trampa' : g.color % 4, 1.14);
     const halo = new THREE.Mesh((this._halo ??= new THREE.RingGeometry(0.9, 1.25, 24)), g.trampa ? (this._haloT ??= new THREE.MeshBasicMaterial({ color: '#b04aff', transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })) : (this._haloMat ??= new THREE.MeshBasicMaterial({ color: '#ffe07a', transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false })));
     halo.rotation.x = -Math.PI / 2;
     const g3 = new THREE.Group();
     g3.add(m, halo);
     if (g.trampa) {
-      // la trampa: una calavera de chispas violetas arriba (se reconoce de lejos)
-      const ojo = brillo('#c070ff', 1.8);
-      ojo.position.y = 1.5;
+      // La señal violeta se reconoce incluso sin distinguir el color del papel.
+      const ojo = new THREE.Sprite((this.trampaIcono ??= new THREE.SpriteMaterial({
+        map: lienzo(128,128,(ctx) => {
+          ctx.fillStyle = '#8415d1';ctx.beginPath();ctx.arc(64,64,62,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle = '#fff';ctx.font = 'bold 104px sans-serif';ctx.textAlign = 'center';ctx.fillText('!',64,102);
+        }),depthWrite: false,
+      })));
+      ojo.scale.setScalar(.92);
+      ojo.position.y = 2;
       g3.add(ojo);
     }
     this.scene.add(g3);
@@ -541,9 +621,10 @@ export class EscenaSaco extends Escena {
     const r = this.regalos.get(g.id);
     if (!r) return;
     r.g.position.set(pos.x, 0, pos.z);
-    r.caja.position.y = 0.45 + pos.y + (g.suelo ? Math.sin(t * 3 + g.id) * 0.12 : 0);
+    r.caja.position.y = 0.7 + pos.y + (g.suelo ? Math.sin(t * 3 + g.id) * 0.12 : 0);
     r.caja.rotation.set(g.suelo ? (g.trampa ? Math.sin(t * 20) * 0.08 : 0) : t * 7, r.giro + t * 1.5, g.suelo ? 0 : t * 5);
     r.halo.visible = g.suelo;
+    r.halo.scale.setScalar(1 + .1 * Math.sin(t * 4 + g.id));
     r.halo.position.y = 0.06;
   }
   quitarRegalo(id) {
@@ -585,6 +666,9 @@ export class EscenaSaco extends Escena {
     if (!m) return;
     this.scene.remove(m);
     if (m.sombra) this.scene.remove(m.sombra);
+    // La esfera de nieve es compartida. La roca, el carbón y sus sombras son únicos.
+    if (m.isGroup) m.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+    if (m.sombra) { m.sombra.geometry.dispose(); m.sombra.material.dispose(); }
     this.cosasSueltas.delete(id);
   }
   limpiarSueltas() {
@@ -592,18 +676,45 @@ export class EscenaSaco extends Escena {
     for (const id of [...this.cosasSueltas.keys()]) this.quitarCosa(id);
   }
 
+  ajustarCalidad() {
+    // Evitar redimensionar dos veces el canvas cuando ya llegó al mínimo.
+    if (this.calidad !== 'auto') return;
+    const ahora = performance.now();
+    this.fps.cuadros++;
+    const ms = ahora - this.fps.desde;
+    if (ms < 2500) return;
+    const fps = this.fps.cuadros * 1000 / ms;
+    this.fps = { cuadros: 0, desde: ahora, ultimo: fps };
+    const paso = fps < 28 ? -.2 : fps < 42 ? -.1 : fps > 57 ? .08 : 0;
+    const res = Math.max(.8, Math.min(this.maxRes, this.res + paso));
+    if (res === this.res) return;
+    this.res = res;
+    this.renderer.setPixelRatio(res);
+    this.redimensionar();
+  }
+
   render(dt) {
-    if (this.copos) {
+    const ojo = this.camara.position;
+    this.rebote.position.copy(ojo).y += 2;
+    for (const zona of this.barrios) zona.visible = zona.userData.limite.distanceToPoint(ojo) < this.scene.fog.far;
+    for (const o of this.lejanos) o.visible = o.position.distanceTo(ojo) < this.scene.fog.far + 45;
+    for (const {g} of this.montones.values()) {
+      g.visible = !g.userData.recogido && g.position.distanceToSquared(ojo) < 145 * 145;
+    }
+    if (this.copos?.visible) {
       const p = this.copos.geometry.attributes.position, a = p.array;
       const v = this.velNieve || 1;
       for (let i = 0; i < a.length; i += 3) {
         a[i + 1] -= dt * (2.2 + (i % 7) * 0.25) * v;
         a[i] += (Math.sin(this.reloj + i) * 0.4 + (v > 1 ? 4 : 0)) * dt;
         if (a[i + 1] < 0) a[i + 1] += 40;
-        if (a[i] > 45) a[i] -= 90;
+        // Reciclar los copos individualmente para evitar saltos de la nube.
+        a[i] -= Math.round((a[i]-ojo.x)/90)*90;
+        a[i+2] -= Math.round((a[i+2]-ojo.z)/90)*90;
       }
       p.needsUpdate = true;
-      this.copos.position.set(Math.round(this.camara.position.x / 10) * 10, this.camara.position.y - 18, Math.round(this.camara.position.z / 10) * 10);
+      this.copos.position.set(0, -10, 0);
+      this.copos.frustumCulled = false;
     }
     for (const f of this.animables) f(this.reloj, this.camara.position);
     this.cielo?.animar(this.reloj, this.camara.position);
@@ -615,10 +726,10 @@ export class EscenaSaco extends Escena {
 function crearCielo() {
   const grupo = new THREE.Group();
   const uni = { arriba: { value: new THREE.Color('#6f9fd6') }, horizonte: { value: new THREE.Color('#f2c7b0') } };
-  const cupula = new THREE.Mesh(new THREE.SphereGeometry(800, 24, 12), new THREE.ShaderMaterial({
+  const cupula = new THREE.Mesh(new THREE.SphereGeometry(270, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: uni,
     vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'uniform vec3 arriba; uniform vec3 horizonte; varying vec3 vP; void main(){ float h = clamp(vP.y * 1.6, 0.0, 1.0); gl_FragColor = vec4(mix(horizonte, arriba, pow(h, 0.7)), 1.0); }',
+    fragmentShader: 'uniform vec3 arriba; uniform vec3 horizonte; varying vec3 vP; void main(){ float h = clamp(vP.y * 1.6, 0.0, 1.0); gl_FragColor = vec4(mix(horizonte, arriba, pow(h, 0.7)), 1.0);\n#include <colorspace_fragment>\n}',
   }));
   cupula.renderOrder = -10;
   grupo.add(cupula);
@@ -626,7 +737,7 @@ function crearCielo() {
   const n = 900, pos = new Float32Array(n * 3), r = rng(5);
   for (let i = 0; i < n; i++) {
     const a = r() * Math.PI * 2, y = 0.15 + r() * 0.85, rr = Math.sqrt(1 - y * y);
-    pos.set([Math.cos(a) * rr * 760, y * 760, Math.sin(a) * rr * 760], i * 3);
+    pos.set([Math.cos(a) * rr * 255, y * 255, Math.sin(a) * rr * 255], i * 3);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -641,9 +752,9 @@ function crearCielo() {
   });
   const auroras = [];
   for (let i = 0; i < 3; i++) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1200, 140, 80, 1), auroraMat);
-    m.position.set(0, 230 + i * 50, -380 - i * 60);
-    m.rotation.y = (i - 1) * 0.5;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(470, 82, 60, 1), auroraMat);
+    m.position.set(0, 62 + i * 9, -164).applyAxisAngle(new THREE.Vector3(0,1,0), i * 2.094);
+    m.rotation.y = i * 2.094;
     m.renderOrder = -5;
     grupo.add(m);
     auroras.push(m);
@@ -656,7 +767,7 @@ function crearCielo() {
       uni.horizonte.value.copy(horizonte);
       noche = 0.55 + 0.45 * Math.max(0, Math.min(1, a - 1.2)); // siempre de noche
       estrellas.material.opacity = noche;
-      auroraUni.fuerza.value = Math.max(0, Math.min(1, (a - 1.4) * 1.4));
+      auroraUni.fuerza.value = Math.max(.66, Math.min(1, (a - 1.4) * 1.4));
     },
     animar(t, cam) {
       grupo.position.set(cam.x, 0, cam.z);
