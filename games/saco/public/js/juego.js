@@ -1441,7 +1441,10 @@ function finalFuga(t, dt) {
     const lado = d0 > 0 ? 1 : -1;
     // si el trineo llegó pegado, la cámara va por delante de los renos
     const desde = cerca ? -6.5 : -11;
-    escena.mirar(local(m, desde + 2.2 * w, lado * 1.3, 1.6 + .6 * w), local(m, 2, 0, 2.6 + .6 * w));
+    // en pantalla vertical, tan cerca, el arco encendido llenaba todo el cuadro: ahí va más atrás y por
+    // encima de los renos, para que entren Elidiprimio, el portón y la fachada del castillo
+    if (vertical) escena.mirar(local(m, -20 + 3 * w, lado * 2, 6.2 - 1.2 * w), local(m, 0, 0, 3));
+    else escena.mirar(local(m, desde + 2.2 * w, lado * 1.3, 1.6 + .6 * w), local(m, 2, 0, 2.6 + .6 * w));
   } else if (t < FUGA.reaccion) {
     // el portazo: por encima del hombro de Ferchus si llegó cerca; si no, de frente al castillo
     const w = suave((t - FUGA.entra) / (FUGA.reaccion - FUGA.entra));
