@@ -3,16 +3,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  crearRecorrido, crearLadron, moverLadron, moverRegalo, tocaRegalo, tocaLadron, dondeRegalo, regalosDelGolpe,
+  crearRecorrido, crearLadron, moverLadron, impactoNieve, moverRegalo, tocaRegalo, tocaLadron, dondeRegalo, regalosDelGolpe,
   crearEstrellas, crearMontones, estrellasDe, cualAtajo, DIFICULTADES, ATAJO,
 } from '../public/js/ruta.js';
 import {
   crearGigantes, moverGigante, tocaPinchos, moverRoca, tocaRoca, piesGranGigante, pisotones, sGranGigante,
   lanzarBola, moverBola, bolaPegaLadron, bolaPegaGigante, aturdirGigante, R_GOLPE, PERIODO_GRAN,
 } from '../public/js/peligros.js';
-import { crearKart, paso, DT } from '../../picada/public/js/kart.js';
+import { conducir, ataqueGalleta, capturaHabilitada } from '../public/js/manejo.js';
+import { crearKart, paso, DT, VMAX } from '../../picada/public/js/kart.js';
 
 const rec = crearRecorrido();
+const motor = { paso, DT, VMAX };
 const ang = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // Un piloto simple: mira adelante, junta regalos hasta tener los que hacen falta y después va por Elidiprimio.
@@ -21,17 +23,17 @@ function jugar({ atajos = [], pericia = 1, manejar = true, dif = DIFICULTADES.no
   const k = crearKart(rec, 1);
   const L = crearLadron(rec, dif);
   const regalos = [];
-  let t = 0, junto = 0, zafo = 0, res = null;
+  let t = 0, junto = 0, zafo = 0, res = null, polvo = 0, vuelos = 0;
   const entro = new Set(), tB = {}, juntoB = {};
   while (t < 200 && !res) {
     t += DT;
-    for (const e of moverLadron(L, rec, L.s - rec.equivalente(k.s), DT, true, junto >= dif.min)) {
+    for (const e of moverLadron(L, rec, L.s - rec.equivalente(k.s), DT, true, capturaHabilitada(rec, k.s, junto, dif))) {
       if (e.tipo === 'regalo' && !e.regalo.trampa) regalos.push(e.regalo);
       if (e.tipo === 'meta') res = { gano: false, motivo: 'escapo' };
     }
     for (const g of regalos) {
       moverRegalo(g, rec, DT);
-      if (!g.tomado && tocaRegalo(g, k, rec)) { g.tomado = true; junto++; }
+      if (!g.tomado && tocaRegalo(g, k, rec)) { g.tomado = true; junto++; polvo = Math.min(1, polvo + .04); }
     }
     if (!manejar || t < 2.5) continue;
     const j = cualAtajo(k.s);
@@ -52,10 +54,16 @@ function jugar({ atajos = [], pericia = 1, manejar = true, dif = DIFICULTADES.no
       p = s - a.off > a.c.L ? rec.ruta.punto(a.sB + (s - a.off - a.c.L)) : rec.punto(s, 0);
     }
     const giro = Math.max(-1, Math.min(1, -ang(Math.atan2(-(p.x - k.x), -(p.z - k.z)) - k.h) * 2.6));
-    const vObj = 31 * pericia * (Math.abs(giro) > 0.7 ? 0.8 : 1);
-    paso(k, { acel: k.v < vObj, freno: k.v > vObj + 3, giro }, rec);
+    // El piloto reserva el vuelo ganado con regalos para la recta final.
+    if (polvo >= 1 && capturaHabilitada(rec, k.s, junto, dif) && !vuelos) {
+      k.turbo = 4;
+      vuelos++;
+      polvo = 0;
+    }
+    const vObj = k.turbo > 0 ? 38 : 31 * pericia * (Math.abs(giro) > 0.7 ? 0.8 : 1);
+    conducir(k, { acel: k.v < vObj, freno: k.v > vObj + 3, giro }, rec, dif, motor);
     if (tocaLadron(L, k)) {
-      if (junto >= dif.min) res = { gano: true };
+      if (capturaHabilitada(rec, k.s, junto, dif)) res = { gano: true };
       else if (zafo <= 0) { L.turbo = 0.9; zafo = 3; }
     }
     zafo -= DT;
@@ -291,4 +299,96 @@ test('saco: las distancias de los atajos no se confunden con la ruta', () => {
   assert.equal(cualAtajo(10), -1);
   assert.equal(cualAtajo(ATAJO + 5), 0);
   assert.equal(cualAtajo(2 * ATAJO + 5), 1);
+});
+
+test('saco: el freno detiene el trineo sin invertir la marcha, incluso con el volante girado', () => {
+  for (const dif of Object.values(DIFICULTADES)) {
+    const k = crearKart(rec, 1);
+    const inicio = k.s;
+    for (let i = 0; i < 300; i++) conducir(k, { freno: true, giro: -1 }, rec, dif, motor);
+    assert.equal(k.v, 0);
+    assert.equal(k.s, inicio);
+    for (let i = 0; i < 250; i++) conducir(k, { acel: true }, rec, dif, motor);
+    assert.equal(k.v, dif.crucero);
+    for (let i = 0; i < 360; i++) {
+      const s = k.s;
+      conducir(k, { freno: true, giro: 1 }, rec, dif, motor);
+      assert.ok(k.s >= s && k.v >= 0);
+      assert.ok(Math.abs(ang(k.h - rec.punto(k.s).rumbo)) < Math.PI/2);
+    }
+    assert.equal(k.v, 0);
+  }
+});
+
+test('saco: acelerar y girar contra un borde no permite un giro en U ni salir de la calle', () => {
+  for (const giro of [-1, 1]) {
+    const k = crearKart(rec, 1);
+    for (let i = 0; i < 900; i++) {
+      const s = k.s;
+      conducir(k, { acel: true, giro, derrape: true }, rec, DIFICULTADES.normal, motor);
+      assert.ok(cualAtajo(s) !== cualAtajo(k.s) || k.s >= s);
+      assert.ok(Math.abs(ang(k.h - rec.punto(k.s).rumbo)) < Math.PI/2);
+      assert.ok(Math.abs(k.d) < k.w0 + 3);
+    }
+  }
+});
+
+test('saco: las bolas de nieve frenan menos de medio segundo y no encadenan impactos', () => {
+  const L = crearLadron(rec);
+  L.v = 27;
+  assert.ok(impactoNieve(L));
+  for (let i = 0; i < 30; i++) {
+    moverLadron(L, rec, 36, DT);
+    assert.ok(L.v > 19);
+    assert.equal(impactoNieve(L), false);
+  }
+  assert.equal(L.aturdido, 0);
+  for (let i = 0; i < 85; i++) moverLadron(L, rec, 36, DT);
+  assert.ok(impactoNieve(L));
+});
+
+test('saco: la galletita apunta una vez, se esquiva al girar o volar y Ferchus la echa a los 2 s', () => {
+  for (const dif of Object.values(DIFICULTADES)) {
+    for (const respuesta of ['giro', 'vuelo', 'recibir']) {
+      const est = { k: crearKart(rec, 1), L: crearLadron(rec, dif, 61), esperaGalleta: .5 };
+      assert.equal(ataqueGalleta(est, rec, .3), undefined);
+      assert.equal(ataqueGalleta(est, rec, .3), 'lanza');
+      const carril = est.galleta.carril;
+      if (respuesta === 'giro') est.k.d += 2.5;
+      if (respuesta === 'vuelo') est.k.vuela = true;
+      assert.equal(ataqueGalleta(est, rec, .5), undefined);
+      assert.equal(est.galleta.carril, carril);
+      const evento = ataqueGalleta(est, rec, est.galleta.duracion - .49);
+      if (respuesta === 'recibir') {
+        assert.equal(evento, 'muerde');
+        assert.equal(ataqueGalleta(est, rec, 1.99), undefined);
+        assert.equal(ataqueGalleta(est, rec, .01), 'fuera');
+        assert.equal(est.galleta.fase, 'sale');
+        ataqueGalleta(est, rec, .8);
+      } else assert.equal(evento, 'esquiva');
+      assert.equal(est.galleta, null);
+      assert.equal(est.esperaGalleta, dif.galleta);
+    }
+  }
+});
+
+test('saco: la captura exige llegar al tramo del gigante y conservar los regalos del modo', () => {
+  const limite = sGranGigante(rec) - 50;
+  for (const dif of Object.values(DIFICULTADES)) {
+    assert.equal(capturaHabilitada(rec, limite - 1, dif.min + 12, dif), false);
+    assert.equal(capturaHabilitada(rec, limite, dif.min, dif), true);
+    assert.equal(capturaHabilitada(rec, limite + 1, dif.min - 1, dif), false);
+  }
+});
+
+test('saco: con los dos pedales apretados manda el freno y no se avanza más allá del portón', () => {
+  const k = crearKart(rec, 1);
+  const inicio = k.s;
+  for (let i = 0; i < 60; i++) conducir(k, { acel: true, freno: true }, rec, DIFICULTADES.normal, motor);
+  assert.equal(k.s, inicio);
+  const p = rec.punto(rec.sMeta - .05);
+  Object.assign(k, { s: rec.sMeta - .05, h: p.rumbo, x: p.x, z: p.z, v: 30, i: null });
+  for (let i = 0; i < 60; i++) conducir(k, { acel: true }, rec, DIFICULTADES.normal, motor);
+  assert.equal(k.s, rec.sMeta);
+  assert.equal(k.v, 0);
 });

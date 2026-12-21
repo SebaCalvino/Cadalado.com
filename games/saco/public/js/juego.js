@@ -4,7 +4,7 @@
 // el glaciar de la aurora), juntando los regalos que se le caen al ladrón. Para frenarlo hacen falta
 // regalos (el mínimo depende de la dificultad); si llega al palacio con el saco, se escapó.
 //
-// Armas y peligros: bolas de nieve (E) que aturden a Elidiprimio, el vuelo de los renos (Q) cuando se
+// Armas y peligros: bolas de nieve (E) que frenan un instante a a Elidiprimio, el vuelo de los renos (Q) cuando se
 // llena el polvo de estrellas, bolsas de carbón, regalos trampa, gigantes de hielo que golpean la calle,
 // rocas de hielo y el gran gigante del glaciar que cruza la calle.
 //
@@ -19,7 +19,7 @@ import { crearGigante, crearGranGigante, crearMarca, crearPinchos } from './giga
 import { crearEfectos, crearSacudida } from './efectos.js';
 import {
   crearRecorrido, crearLadron, moverLadron, soltarRegalo, moverRegalo, dondeRegalo, tocaRegalo, tocaLadron,
-  regalosDelGolpe, crearEstrellas, crearMontones, estrellasDe, cualAtajo, DIFICULTADES, ACTOS, NOMBRES_ATAJO,
+  impactoNieve, regalosDelGolpe, crearEstrellas, crearMontones, estrellasDe, cualAtajo, DIFICULTADES, ACTOS, NOMBRES_ATAJO,
 } from './ruta.js';
 import {
   crearGigantes, moverGigante, tocaPinchos, moverRoca, dondeRoca, tocaRoca, puntoGigante, sGranGigante,
@@ -27,15 +27,21 @@ import {
 } from './peligros.js';
 import { sonido } from './sonido.js';
 import { atarRenos } from './renos.js';
+import { conducir, ataqueGalleta, capturaHabilitada } from './manejo.js';
+import { crearGalleta } from './galleta.js';
 import { montarTrineo } from './trineo.js';
 
 // este juego es navideño siempre (los pinos, las luces y los modelos navideños dependen de esta marca)
 document.documentElement.dataset.temporada = 'navidad';
 const PARAMS = new URLSearchParams(location.search);
 const DEMO = PARAMS.has('demo');
+const es = (PARAMS.get('lang') || (DEMO ? 'en' : navigator.language)).startsWith('es');
+const tr = (en, esp) => es ? esp : en;
+const motor = { paso, DT, VMAX };
 const ACTO_INICIO = Math.max(0, Math.min(2, (parseInt(PARAMS.get('acto'), 10) || 1) - 1));
 const COLOR = '#c0392b';
-await marco({ juego: 'The Sack Heist', color: COLOR, volver: '/' });
+document.documentElement.lang = es ? 'es-AR' : 'en';
+await marco({ juego: tr('The Sack Heist','El robo del saco'), color: COLOR, volver: '/' });
 document.body.classList.add('en-carrera');
 
 // ---------------------------------------------------------------- guardado (opciones, récords, logros)
@@ -45,15 +51,15 @@ const opciones = leer('saco.opciones', { dif: 'normal', camara: 'trineo', musica
 const records = leer('saco.records', {});
 const logros = leer('saco.logros', {});
 const LOGROS = [
-  { id: 'primer', nombre: 'Christmas Saved', desc: 'Get the sack back' },
-  { id: 'tormenta', nombre: 'Eye of the Storm', desc: 'Win on Blizzard' },
-  { id: 'intocable', nombre: 'Untouchable', desc: 'Win without a single hit' },
-  { id: 'punteria', nombre: 'Elf Sniper', desc: '3 snowball hits in one run' },
-  { id: 'atajos', nombre: 'Shortcut King', desc: 'Win using both shortcuts' },
-  { id: 'largo', nombre: 'The Long Way', desc: 'Win without shortcuts' },
-  { id: 'avaro', nombre: 'Full Sack', desc: 'Finish with 40+ gifts' },
-  { id: 'aviador', nombre: 'Flying Reindeer', desc: 'Fly 3 times in one run' },
-  { id: 'perfecto', nombre: 'Three Stars', desc: '3 stars on Santa or Blizzard' },
+  { id: 'primer', nombre: tr('Christmas Saved', 'Navidad a salvo'), desc: tr('Get the sack back', 'Recuperá el saco') },
+  { id: 'tormenta', nombre: tr('Eye of the Storm', 'Ojo de la tormenta'), desc: tr('Win on Hard', 'Ganá en Difícil') },
+  { id: 'intocable', nombre: tr('Untouchable', 'Intocable'), desc: tr('Win without a single hit', 'Ganá sin recibir golpes') },
+  { id: 'punteria', nombre: tr('Elf Sniper', 'Puntería de duende'), desc: tr('3 snowball hits in one run', 'Acertá 3 bolas en una carrera') },
+  { id: 'atajos', nombre: tr('Shortcut King', 'Rey del atajo'), desc: tr('Win using both shortcuts', 'Ganá tomando los dos atajos') },
+  { id: 'largo', nombre: tr('The Long Way', 'Camino largo'), desc: tr('Win without shortcuts', 'Ganá sin usar atajos') },
+  { id: 'avaro', nombre: tr('Full Sack', 'Saco lleno'), desc: tr('Finish with 40+ gifts', 'Terminá con 40 regalos o más') },
+  { id: 'aviador', nombre: tr('Flying Reindeer', 'Renos voladores'), desc: tr('Fly 3 times in one run', 'Volá 3 veces en una carrera') },
+  { id: 'perfecto', nombre: tr('Three Stars', 'Tres estrellas'), desc: tr('3 stars on Normal or Hard', 'Lográ 3 estrellas en Normal o Difícil') },
 ];
 
 // los dos protagonistas, con sus modelos navideños hechos en Meshy (sin travesuras: acá actúan)
@@ -94,19 +100,25 @@ const IC = {
   ladron: ico('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.3-7 8-7s7 2.5 8 7M7.5 7.5h9"/>'),
 };
 const DIF_ICONO = { facil: IC.copo, normal: IC.estrella, dificil: IC.rayo };
-const DIF_LEMA = { facil: 'Easy ride', normal: 'The real chase', dificil: 'Storm night' };
+const lugares = es ? ['Calle Mayor', 'Plaza Helada', 'Colina del Castillo'] : ACTOS.map(a => a.nombre);
+const NIVEL = { facil: tr('Easy','Fácil'), normal: 'Normal', dificil: tr('Hard','Difícil') };
+const RETO = {
+  facil: tr('Slower thief, no trap gifts', 'Ladrón más lento, sin regalos trampa'),
+  normal: tr('Dodge purple gifts and coal', 'Esquivá los regalos violetas y el carbón'),
+  dificil: tr('Fast thief, fog and more traps', 'Ladrón veloz, niebla y más trampas'),
+};
 // las teclas de "cómo se juega": teclas dibujadas y la acción en dos o tres palabras
 const TECLAS = [
-  [['W', '↑'], 'Accelerate'], [['S', '↓'], 'Brake'], [['A', 'D'], 'Steer'], [['Shift'], 'Drift · mini boost'],
-  [['E', 'J'], 'Throw snowball'], [['Q', 'K'], 'Reindeer flight'], [['P', 'Esc'], 'Pause'],
+  [['W', '↑'], tr('Accelerate', 'Acelerá')], [['S', '↓'], tr('Brake', 'Frená')], [['A', 'D'], tr('Steer', 'Girá')], [['Shift'], tr('Drift · mini boost', 'Derrapá para ganar turbo')],
+  [['E', 'J'], tr('Throw snowball', 'Tirá una bola')], [['Q', 'K'], tr('Reindeer flight', 'Volá')], [['P', 'Esc'], tr('Pause', 'Pausa')],
 ];
-const TOQUES = [[['◀', '▶'], 'Steer'], [['GO'], 'Accelerate'], [['BRAKE'], 'Brake'], [['DRIFT'], 'Drift · mini boost'], [['BALL'], 'Throw snowball'], [['FLY'], 'Reindeer flight']];
+const TOQUES = [[['◀', '▶'], tr('Steer', 'Girá')], [['GO'], tr('Accelerate', 'Acelerá')], [[tr('BRAKE','FRENO')], tr('Brake', 'Frená')], [[tr('DRIFT','DERRAPE')], tr('Drift · mini boost', 'Derrapá para ganar turbo')], [[tr('BALL','BOLA')], tr('Throw snowball', 'Tirá una bola')], [[tr('FLY','VOLAR')], tr('Reindeer flight', 'Volá')]];
 const PISTAS = [
-  [REGALO_SVG, 'Grab gifts', 'Enough gifts lets you stop him'],
-  ['<i class="saco-pi-monton"></i>', 'Blue snow piles', 'Snowballs: he drops 3 gifts'],
-  [ESTRELLA_SVG, 'Gold stars', 'Fill the bar, then fly'],
-  ['<i class="saco-pi-circulo"></i>', 'Red circle', 'Get out before it hits'],
-  ['<i class="saco-pi-trampa"></i>' + REGALO_SVG, 'Purple glow', 'Trap gift · avoid it'],
+  [REGALO_SVG, tr('Drive through gifts','Pasá sobre los regalos'), tr('Meet the target. Catch him in Act III.', 'Completá la meta. Atrapalo en el acto III.')],
+  ['<i class="saco-pi-monton"></i>', tr('Snowballs','Bolas de nieve'), tr('Blue piles reload. Hits drop 3 gifts.', 'Recargá en la nieve azul. Cada acierto suelta 3 regalos.')],
+  [ESTRELLA_SVG, tr('Gold stars','Estrellas'), tr('Fill the bar to fly and attract gifts.', 'Llená la barra para volar y atraer regalos.')],
+  ['<i class="saco-pi-circulo"></i>', tr('Red circle','Círculo rojo'), tr('Steer clear of giants and cookies.', 'Salí del círculo para esquivar gigantes y galletitas.')],
+  ['<i class="saco-pi-trampa"></i>' + REGALO_SVG, tr('Purple glow','Brillo violeta'), tr('Trap! Hits cost you gifts.', '¡Trampa! Si te pega, perdés regalos.')],
 ];
 const teclasHtml = (lista) => lista.map(([ks, txt]) => `<div class="saco-tecla">${ks.map((k) => `<kbd>${k}</kbd>`).join('')}<span>${txt}</span></div>`).join('');
 app.innerHTML = `
@@ -116,82 +128,87 @@ app.innerHTML = `
   <div class="capa saco-helado" data-helado></div>
   <div class="capa saco-rayas" data-rayas></div>
   <div class="capa saco-golpe" data-golpe></div>
+  <div class="capa saco-gesto" data-gesto aria-hidden="true"></div>
   <div class="capa saco-cine" data-cine><i></i><i></i></div>
   <div class="capa saco-hud hidden" data-hud>
     <div class="saco-h-regalos" data-regalos-chip>
       <span class="saco-h-ico">${REGALO_SVG}</span>
-      <div><div class="saco-h-num"><b data-regalos>0</b><small data-min>/18</small></div><i class="saco-h-barra"><b data-regalos-barra></b></i></div>
-      <em class="saco-h-listo">Ready</em>
+      <div><div class="saco-h-num"><b data-regalos>0</b><small data-min></small></div><i class="saco-h-barra"><b data-regalos-barra></b></i></div>
+      <em class="saco-h-listo" data-meta aria-live="polite"></em>
     </div>
     <div class="saco-h-centro">
-      <span class="saco-acto-mini" data-acto-mini>Act I</span>
+      <span class="saco-acto-mini" data-acto-mini>${tr('Act','Acto')} I</span>
       <div class="saco-dist" data-dist><span class="saco-dist-ico">${IC.ladron}</span><b data-dist-n>0</b><small>m</small></div>
       <div class="saco-dist-lbl" data-dist-lbl>Elidiprimio</div>
       <div class="cronometro" data-crono>0:00.0</div>
     </div>
     <div class="saco-h-der">
       <span class="saco-camino" data-camino>Main Street</span>
-      <button class="saco-h-pausa" data-pausar aria-label="Pause" title="Pause (P)">${IC.pausa}</button>
+      <button class="saco-h-pausa" data-pausar aria-label="${tr('Pause','Pausa')}" title="Pause (P)">${IC.pausa}</button>
     </div>
   </div>
+  <div class="capa saco-guia" data-guia role="status"></div>
   <canvas class="capa saco-mapa hidden" data-mapa width="150" height="300"></canvas>
   <div class="capa saco-poderes hidden" data-poderes>
-    <div class="saco-polvo" data-polvo title="Reindeer flight"><span class="saco-p-ico">${ESTRELLA_SVG}</span><i><b></b></i><kbd>Q</kbd></div>
-    <div class="saco-bolas" data-bolas title="Snowballs"><span class="saco-p-ico saco-p-bola"></span><em></em><em></em><em></em><kbd>E</kbd></div>
+    <div class="saco-polvo" data-polvo title="${tr('Reindeer flight','Volar')}"><span class="saco-p-ico">${ESTRELLA_SVG}</span><i><b></b></i><kbd>Q</kbd></div>
+    <div class="saco-bolas" data-bolas title="${tr('Snowballs','Bolas de nieve')}"><span class="saco-p-ico saco-p-bola"></span><em></em><em></em><em></em><kbd>E</kbd></div>
   </div>
   <div class="capa saco-velo hidden" data-velo><i class="saco-velo-aro"></i><b>0</b><small>km/h</small><i class="saco-velo-carga" data-carga></i></div>
   <div class="capa aviso saco-aviso" data-aviso></div>
-  <div class="capa pk-banda saco-banda hidden" data-banda></div>
   <div class="capa saco-banner hidden" data-banner></div>
   <div class="capa saco-cuenta hidden" data-cuenta></div>
   <div class="capa saco-tarjeta hidden" data-tarjeta></div>
   <div class="capa saco-subtitulo hidden" data-sub></div>
-  <button class="capa saco-saltar hidden" data-saltar>Skip <kbd>Enter</kbd></button>
+  <button class="capa saco-saltar hidden" data-saltar>${tr('Skip','Saltar')} <kbd>Enter</kbd></button>
   <div class="capa saco-menu" data-inicio>
-    <div class="saco-logo"><small>A Christmas chase</small><h1><span>The Sack</span><em>Heist</em></h1></div>
+    <div class="saco-logo"><small>${tr('Christmas Eve','Nochebuena')}</small>
+      <h1><span>${tr('The Sack','El robo')}</span><em>${tr('Heist','del saco')}</em></h1>
+    </div>
     <div class="saco-menu-caja">
-      <div class="saco-difs" data-difs>
-        ${Object.values(DIFICULTADES).map((d) => `<button class="saco-dif" data-dif="${d.id}"><span class="saco-dif-ico">${DIF_ICONO[d.id]}</span><b>${d.nombre}</b><span class="saco-dif-lema">${DIF_LEMA[d.id]}</span><span class="saco-dif-min">${REGALO_SVG}${d.min}</span><span class="saco-dif-rec" data-rec="${d.id}"></span></button>`).join('')}
+      <p class="saco-objetivo" data-objetivo></p>
+      <div class="saco-difs" data-difs role="group" aria-label="${tr('Difficulty','Dificultad')}">
+        ${Object.values(DIFICULTADES).map((d) => `<button class="saco-dif" data-dif="${d.id}"><span class="saco-dif-ico">${DIF_ICONO[d.id]}</span><b>${NIVEL[d.id]}</b><span class="saco-dif-min">${REGALO_SVG}${d.min} ${tr('gifts','regalos')}</span><span class="saco-dif-rec" data-rec="${d.id}"></span></button>`).join('')}
       </div>
-      <button class="saco-btn saco-btn-oro saco-empezar" data-empezar disabled><span data-empezar-txt>Loading…</span><kbd>Enter</kbd></button>
+      <div class="saco-reto" data-reto aria-live="polite"></div>
+      <button class="saco-btn saco-btn-oro saco-empezar" data-empezar disabled><span data-empezar-txt>${tr('Loading…','Cargando…')}</span><kbd>Enter</kbd></button>
       <div class="saco-iconos">
-        <button data-abrir="como" title="How to play">${IC.ayuda}<span>How to play</span></button>
-        <button data-abrir="logros" title="Trophies">${IC.copa}<span data-logros-n>0/9</span></button>
+        <button data-abrir="como" title="${tr('How to play','Cómo jugar')}">${IC.ayuda}<span>${tr('How to play','Cómo jugar')}</span></button>
+        <button data-abrir="logros" title="${tr('Trophies','Trofeos')}">${IC.copa}<span data-logros-n>0/9</span></button>
         <span class="saco-iconos-sep"></span>
-        <button data-op="camara" title="Camera">${IC.camara}<span></span></button>
-        <button data-op="musica" title="Music">${IC.musica}<span></span></button>
-        <button data-op="nieve" title="Snowfall">${IC.copo}<span></span></button>
+        <button data-op="camara" title="${tr('Camera','Cámara')}">${IC.camara}<span></span></button>
+        <button data-op="musica" title="${tr('Music','Música')}">${IC.musica}<span></span></button>
+        <button data-op="nieve" title="${tr('Snowfall','Nieve')}">${IC.copo}<span></span></button>
       </div>
     </div>
   </div>
   <div class="capa saco-panel saco-como hidden" data-como>
-    <button class="saco-cerrar" data-cerrar aria-label="Close">${IC.cerrar}</button>
-    <h2>How to play</h2>
+    <button class="saco-cerrar" data-cerrar aria-label="${tr('Close','Cerrar')}">${IC.cerrar}</button>
+    <h2>${tr('How to play','Cómo jugar')}</h2>
     <div class="saco-teclas">${teclasHtml(tactil ? TOQUES : TECLAS)}</div>
     <div class="saco-pistas">${PISTAS.map(([i, b, t]) => `<div><span class="saco-pi-ico">${i}</span><b>${b}</b><small>${t}</small></div>`).join('')}</div>
   </div>
   <div class="capa saco-panel saco-logros hidden" data-logros>
-    <button class="saco-cerrar" data-cerrar aria-label="Close">${IC.cerrar}</button>
-    <h2>Trophies <small data-logros-cuenta></small></h2>
+    <button class="saco-cerrar" data-cerrar aria-label="${tr('Close','Cerrar')}">${IC.cerrar}</button>
+    <h2>${tr('Trophies','Trofeos')} <small data-logros-cuenta></small></h2>
     <div class="saco-medallas" data-medallas></div>
   </div>
   <div class="capa saco-panel saco-pausa hidden" data-pausa>
-    <h2>Paused</h2>
+    <h2>${tr('Paused','Pausa')}</h2>
     <div class="saco-botones">
-      <button class="saco-btn saco-btn-oro" data-seguir>${IC.play}<span>Resume</span><kbd>P</kbd></button>
-      <button class="saco-btn" data-repetir>${IC.otra}<span>Restart</span></button>
-      <button class="saco-btn" data-al-menu>${IC.menu}<span>Main menu</span></button>
+      <button class="saco-btn saco-btn-oro" data-seguir>${IC.play}<span>${tr('Resume','Seguir')}</span><kbd>P</kbd></button>
+      <button class="saco-btn" data-repetir>${IC.otra}<span>${tr('Restart','Reiniciar')}</span></button>
+      <button class="saco-btn" data-al-menu>${IC.menu}<span>${tr('Main menu','Menú')}</span></button>
     </div>
-    <div class="saco-iconos"><button data-op="camara" title="Camera">${IC.camara}<span></span></button><button data-op="musica" title="Music">${IC.musica}<span></span></button><button data-op="nieve" title="Snowfall">${IC.copo}<span></span></button></div>
+    <div class="saco-iconos"><button data-op="camara" title="${tr('Camera','Cámara')}">${IC.camara}<span></span></button><button data-op="musica" title="${tr('Music','Música')}">${IC.musica}<span></span></button><button data-op="nieve" title="${tr('Snowfall','Nieve')}">${IC.copo}<span></span></button></div>
   </div>
   <div class="capa saco-panel saco-final hidden" data-final></div>
   <div class="capa tactil saco-tactil ${tactil ? '' : 'hidden'}" data-tactil>
-    <div class="saco-t-izq"><button data-t="izq" aria-label="Steer left">&#9664;</button><button data-t="der" aria-label="Steer right">&#9654;</button></div>
+    <div class="saco-t-izq"><button data-t="izq" aria-label="${tr('Steer left','Girar a la izquierda')}">&#9664;</button><button data-t="der" aria-label="${tr('Steer right','Girar a la derecha')}">&#9654;</button></div>
     <div class="saco-t-der">
-      <button data-t="bola" class="saco-t-bola" aria-label="Throw snowball"><span class="saco-t-orbes" data-t-orbes><em></em><em></em><em></em></span><small>Ball</small></button>
-      <button data-t="vuelo" class="saco-t-vuelo" aria-label="Reindeer flight">${ESTRELLA_SVG}<small>Fly</small></button>
-      <button data-t="derrape" class="saco-t-derrape"><small>Drift</small></button>
-      <button data-t="freno" class="saco-t-freno"><small>Brake</small></button>
+      <button data-t="bola" class="saco-t-bola" aria-label="${tr('Throw snowball','Tirar bola de nieve')}"><span class="saco-t-orbes" data-t-orbes><em></em><em></em><em></em></span><small>${tr('Ball','Bola')}</small></button>
+      <button data-t="vuelo" class="saco-t-vuelo" aria-label="${tr('Reindeer flight','Volar')}">${ESTRELLA_SVG}<small>${tr('Fly','Volar')}</small></button>
+      <button data-t="derrape" class="saco-t-derrape"><small>${tr('Drift','Derrape')}</small></button>
+      <button data-t="freno" class="saco-t-freno"><small>${tr('Brake','Freno')}</small></button>
       <button data-t="acel" class="saco-t-acel"><b>GO</b></button>
     </div>
   </div>
@@ -217,28 +234,30 @@ const $ = (s) => app.querySelector(s);
 // ---------------------------------------------------------------- el mundo
 const rec = crearRecorrido();
 const escena = new EscenaSaco($('[data-lienzo]'));
-escena.construirMundo(rec, { nieve: 'alta', niebla: 1 });
+escena.construirMundo(rec, { nieve: 'alta', niebla: 1, es });
 addEventListener('resize', () => escena.redimensionar());
 const efectos = crearEfectos(escena);
 const sacudida = crearSacudida();
 
 // karts: Ferchus en el trineo (el modelo de Meshy reemplaza lo que se ve del kart) y Elidiprimio en el kart
-escena.kart('ferchus', { color: '#c0392b', look: LOOK_FERCHUS, nombre: 'Santa Ferchus', esYo: true, vehiculo: 'clasico' });
+escena.kart('ferchus', { color: '#c0392b', look: LOOK_FERCHUS, nombre: '', esYo: true, vehiculo: 'clasico' });
 escena.kart('elidi', { color: '#1f6b45', look: LOOK_ELIDI, nombre: 'Elidiprimio', vehiculo: 'kart' });
 const kF = escena.karts.get('ferchus'), kE = escena.karts.get('elidi');
 const trineo = montarTrineo(THREE, escena, 'ferchus', { frente: 1.5 });
 kF.piloto.grupo.position.set(0, 0.26, 0.28);
-kF.piloto.grupo.scale.setScalar(0.8);
+kF.piloto.grupo.scale.setScalar(1.02);
+kE.grupo.scale.setScalar(1.24);
+const dibujarGalleta = crearGalleta(escena, trineo.interior);
 const renos = atarRenos(THREE, escena, 'ferchus', { frente: 1.5, ancla: trineo.punta });
 // los actores que se bajan del kart (el robo y el salto final)
-const actor = (look, nombre) => {
-  const p = crearPersona(THREE, look, { nombre, sombras: false, tamCartel: 0.55, tamGlobo: 0.55 });
+const actor = (look) => {
+  const p = crearPersona(THREE, look, { nombre: '', sombras: false, tamCartel: 0.55, tamGlobo: 0.55 });
   p.grupo.visible = false;
   escena.scene.add(p.grupo);
   return p;
 };
-const aE = actor(LOOK_ELIDI, 'Elidiprimio');
-const aF = actor(LOOK_FERCHUS, 'Santa Ferchus');
+const aE = actor(LOOK_ELIDI);
+const aF = actor(LOOK_FERCHUS);
 const saco = crearSaco(0.9);
 escena.scene.add(saco);
 // un brillo dorado alrededor del saco: se ve de lejos dónde va
@@ -247,9 +266,12 @@ const listos = Promise.all([kF.piloto.listo, kE.piloto.listo, aE.listo, aF.listo
 // los gigantes de hielo (uno por lugar), con su marca de golpe y sus pinchos
 const gigantes3d = new Map();
 function armarGigantes(lista) {
-  for (const g3 of gigantes3d.values()) { escena.scene.remove(g3.cuerpo.grupo, g3.marca.grupo, g3.pinchos.grupo); }
-  gigantes3d.clear();
   for (const g of lista) {
+    const anterior = gigantes3d.get(g.id);
+    if (anterior) {
+      anterior.marca.grupo.visible = anterior.pinchos.grupo.visible = false;
+      continue;
+    }
     const cuerpo = crearGigante(g.tipo === 'roca' ? 1 : 1.18);
     const p = puntoGigante(rec, g);
     cuerpo.grupo.position.set(p.x, 0, p.z);
@@ -266,19 +288,21 @@ const S_GRAN = sGranGigante(rec);
 
 // ---------------------------------------------------------------- estado de la partida
 let est = null;
-let primera = true;
 let dif = DIFICULTADES[opciones.dif] || DIFICULTADES.normal;
 
 function nueva(conIntro) {
   escena.limpiarSueltas();
   efectos.limpiar();
   const k = crearKart(rec, 1);
+  k.d = 2.6;
+  acum = 0;
+  escena.fps = { cuadros: 0, desde: performance.now() };
   k.derrapeSuave = 0.3; // en el trineo el derrape entra y sale de a poco (en Karts sigue de golpe)
   const L = crearLadron(rec, dif);
   if (ACTO_INICIO > 0 && !conIntro) {
     // para probar: empieza en otro acto
     const s = rec.actos[ACTO_INICIO] + 12, p = rec.ruta.punto(s);
-    Object.assign(k, { s, x: p.x, z: p.z, h: p.rumbo, i: null });
+    Object.assign(k, { s, d: 0, x: p.x, z: p.z, h: p.rumbo, i: null });
     const sl = s + 36, pl = rec.ruta.punto(sl);
     Object.assign(L, { s: sl, x: pl.x, z: pl.z, h: pl.rumbo, proximo: sl + 8 });
   }
@@ -288,14 +312,14 @@ function nueva(conIntro) {
   escena.ponerEstrellas(estrellas);
   escena.ponerMontones(montones);
   est = {
-    k, L, gigantes, estrellas, montones,
+    k, L, gigantes, estrellas, montones, anteriorK: {}, anteriorL: {},
     regalos: [], bolsas: [], rocas: [], bolas: [],
     junto: ACTO_INICIO > 0 && !conIntro ? Math.round(dif.min * 0.5 * ACTO_INICIO) : 0,
     t: 0, fase: 'intro', intro: conIntro ? 'larga' : 'corta', zafo: 0, final: null, finalT: 0,
     avisos: new Set(), atajos: new Set(), maxDist: 1e9,
     polvo: 0, vuelo: 0, alto: 0, vuelos: 0, bolasN: dif.bolas, golpes: 0, perdidos: 0, punteria: 0, estrellasN: 0,
     acto: -1, granT: 0, pausa: false, frase: 6, camb: 0,
-    choque: null, contra: 0, contraOn: false,
+    esperaGalleta: 7.5, galleta: null, rumboCam: k.h, giro: 0, choque: null, contra: 0, contraOn: false,
   };
   contramano(false);
   escena.palacio && escena.palacio.hojas.forEach((p, i) => { p.rotation.y = (i ? 1 : -1) * 1.45; });
@@ -312,9 +336,14 @@ function nueva(conIntro) {
   $('[data-saltar]').classList.toggle('hidden', !conIntro);
   $('[data-min]').textContent = `/${dif.min}`;
   $('[data-juego]').classList.add('jugando');
+  escena.camara.fov = escena.camara.aspect < .95 ? 67 : 61;
+  escena.camara.updateProjectionMatrix();
   cine(conIntro);
   mostrarHud(false);
   cerrarPaneles();
+  $('[data-aviso]').replaceChildren();
+  for (const sel of ['[data-tarjeta]', '[data-cuenta]', '[data-banner]', '[data-sub]']) $(sel).classList.add('hidden');
+  if (conIntro) subtitulo(tr('Christmas Eve. Santa Ferchus fell asleep…','Nochebuena. Papá Noel Ferchus se quedó dormido…'), 3.5);
   // sin intro: cuenta 3-2-1 y Elidiprimio arranca con la misma ventaja de siempre (1,2 s antes del GO)
   if (!conIntro) cuentaRegresiva();
 }
@@ -337,18 +366,17 @@ function camaraEnLaCalle(k) {
   }
 }
 function puedeFrenar() {
-  return est.junto >= dif.min && rec.equivalente(est.k.s) >= S_GRAN - 50;
+  return capturaHabilitada(rec, est.k.s, est.junto, dif);
 }
 function ponerSacoEn(donde) {
   saco.removeFromParent();
   if (donde === 'ferchus') { trineo.interior.add(saco); saco.position.set(0, 0.95, 1.2); saco.rotation.set(-0.2, 0.4, 0); saco.scale.setScalar(0.8); }
   else if (donde === 'elidi') { kE.cuerpo.add(saco); saco.position.set(0, 0.55, 1.25); saco.rotation.set(-0.15, 0, 0); saco.scale.setScalar(0.85); }
-  else if (donde === 'actorE') { aE.grupo.add(saco); saco.position.set(0.15, 1.15, 0.35); saco.rotation.set(0.5, 0, 0.3); saco.scale.setScalar(0.72); }
-  else if (donde === 'actorF') { aF.grupo.add(saco); saco.position.set(0, 1.85, 0.1); saco.rotation.set(0, 0, 0.1); saco.scale.setScalar(0.75); }
+  else if (donde === 'actorE') { aE.grupo.add(saco); saco.position.set(0.12, .83, .20); saco.rotation.set(.23, 0, .26); saco.scale.setScalar(0.72); }
+  else if (donde === 'actorF') { aF.grupo.add(saco); saco.position.set(.48, .81, .06); saco.rotation.set(.22, 0, -.29); saco.scale.setScalar(.68); }
 }
 
 // ---------------------------------------------------------------- HUD y textos
-const banda = (txt) => { const b = $('[data-banda]'); b.classList.add('hidden'); void b.offsetWidth; b.textContent = txt; b.classList.remove('hidden'); };
 const aviso = (txt, malo = false) => { $('[data-aviso]').innerHTML = `<span class="${malo ? 'malo' : ''}">${txt}</span>`; clearTimeout(aviso.t); aviso.t = setTimeout(() => { $('[data-aviso]').innerHTML = ''; }, 2200); };
 // Cartel grande en el centro (para "WRONG WAY", golpes fuertes, etc.): bannerGrande('WRONG WAY', { tipo: 'malo', seg: 1.6 }).
 // tipo: '' (dorado), 'malo' (rojo, titila) o 'hielo' (celeste). seg: 0 lo deja fijo hasta bannerGrande('').
@@ -377,13 +405,14 @@ function pintarCuenta(n) {
   if (n > 0) sonido.cuenta();
 }
 let subHasta = 0;
-function subtitulo(txt, seg = 2.4) { const s = $('[data-sub]'); s.textContent = txt; s.classList.remove('hidden'); subHasta = performance.now() + seg * 1000; }
+function subtitulo(txt, seg = 2.4) { const s = $('[data-sub]'); s.textContent = txt; s.classList.remove('hidden'); subHasta = seg * 1000; }
 function mostrarHud(si) { for (const s of ['[data-hud]', '[data-mapa]', '[data-velo]', '[data-poderes]']) $(s).classList.toggle('hidden', !si); $('[data-tactil]').classList.toggle('apagado', !si); }
 const cine = (si) => $('[data-cine]').classList.toggle('on', si);
 const reloj = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 function tarjetaActo(n) {
   const a = ACTOS[n], t = $('[data-tarjeta]');
-  t.innerHTML = `<small>Act ${a.n}</small><b>${a.nombre}</b><span>${a.lema}</span>`;
+  const lema = es ? ['Recuperá los regalos','Esquivá a los gigantes','Frenalo antes del castillo'][n] : a.lema;
+  t.innerHTML = `<small>${tr('Act','Acto')} ${a.n}</small><b>${lugares[n]}</b><span>${lema}</span>`;
   t.classList.add('hidden'); void t.offsetWidth; t.classList.remove('hidden');
   clearTimeout(tarjetaActo.t);
   tarjetaActo.t = setTimeout(() => t.classList.add('hidden'), 3600);
@@ -443,13 +472,20 @@ function pintarMapa() {
 
 // ---------------------------------------------------------------- menú y opciones
 const NOMBRES_OP = {
-  camara: (v) => (v === 'trineo' ? 'Far' : 'Close'),
-  musica: (v) => (v ? 'On' : 'Off'),
-  nieve: (v) => (v ? 'On' : 'Off'),
+  camara: (v) => (v === 'trineo' ? tr('Far', 'Lejos') : tr('Close', 'Cerca')),
+  musica: (v) => (v ? tr('On', 'Sí') : tr('Off', 'No')),
+  nieve: (v) => (v ? tr('On', 'Sí') : tr('Off', 'No')),
 };
 const estrellitas = (n) => [0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}">${ESTRELLA_SVG}</i>`).join('');
 function pintarMenu() {
-  for (const b of app.querySelectorAll('[data-dif]')) b.classList.toggle('elegida', b.dataset.dif === dif.id);
+  for (const b of app.querySelectorAll('[data-dif]')) {
+    b.classList.toggle('elegida', b.dataset.dif === dif.id);
+    b.setAttribute('aria-pressed', String(b.dataset.dif === dif.id));
+  }
+  $('[data-objetivo]').innerHTML = tr(
+    `Recover <strong>${dif.min} gifts</strong> on the road. In Act III, catch Elidiprimio before he reaches the castle.`,
+    `Juntá <strong>${dif.min} regalos</strong> en la calle. En el acto III, atrapá a Elidiprimio antes de que llegue al castillo.`);
+  $('[data-reto]').textContent = `${RETO[dif.id]} · −${dif.pierde} ${tr('per hit','por golpe')}`;
   for (const b of app.querySelectorAll('[data-op]')) {
     const op = b.dataset.op, v = opciones[op];
     b.querySelector('span').textContent = NOMBRES_OP[op](v);
@@ -457,7 +493,7 @@ function pintarMenu() {
   }
   for (const r of app.querySelectorAll('[data-rec]')) {
     const x = records[r.dataset.rec];
-    r.innerHTML = `<span class="saco-mini-estrellas">${estrellitas(x?.estrellas || 0)}</span>${x?.t ? `<small>${reloj(x.t)}</small>` : ''}`;
+    r.innerHTML = !x?.t ? '' : `<span class="saco-mini-estrellas">${estrellitas(x?.estrellas || 0)}</span>${x?.t ? `<small>${reloj(x.t)}</small>` : ''}`;
   }
   const n = LOGROS.filter((l) => logros[l.id]).length;
   $('[data-logros-n]').textContent = `${n}/${LOGROS.length}`;
@@ -506,6 +542,8 @@ addEventListener('keydown', (e) => {
   sonido.encender();
   if (e.repeat) return;
   if (k === 'enter') {
+    if (e.target.closest?.('button:not(.hidden)') && e.target.getClientRects().length && !e.target.closest('[data-dif]')) return;
+    e.preventDefault();
     if (panelAbierto()) cerrarPaneles();
     else if (est?.fase === 'resultado') reintentar();
     else if (est?.fase === 'intro' && est.intro === 'larga') saltar();
@@ -530,11 +568,13 @@ $('[data-tactil]').addEventListener('pointerdown', (e) => {
   sonido.encender();
   if (b.dataset.t === 'bola') return tirarBola();
   if (b.dataset.t === 'vuelo') return volar();
+  b.setPointerCapture(e.pointerId);
   toques.set(e.pointerId, b.dataset.t);
 });
 const soltar = (e) => toques.delete(e.pointerId);
 $('[data-tactil]').addEventListener('pointerup', soltar);
 $('[data-tactil]').addEventListener('pointercancel', soltar);
+$('[data-tactil]').addEventListener('lostpointercapture', soltar);
 const tocando = (q) => [...toques.values()].includes(q);
 function entradas() {
   if (DEMO) return piloto();
@@ -548,16 +588,6 @@ function entradas() {
 const angulo = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 function piloto() {
   const { k, L, regalos, junto } = est;
-  // si quedó trabado contra una pared, retrocede un momento girando para el otro lado
-  const ahora = performance.now();
-  if (piloto.retro && ahora < piloto.retro.hasta) return { acel: false, freno: true, giro: piloto.retro.giro, derrape: false };
-  // (trabado: en un segundo avanzó menos de dos metros por la ruta)
-  if (est.fase !== 'juego' || est.t < 2) piloto.marca = null;
-  else if (!piloto.marca || ahora - piloto.marca.t > 1000) {
-    const trabado = piloto.marca && Math.abs(k.s - piloto.marca.s) < 2 && !k.vuela && k.trompo <= 0;
-    piloto.marca = { t: ahora, s: k.s };
-    if (trabado) { piloto.retro = { hasta: ahora + 800, giro: (k.d || 0) > 0 ? -1 : 1 }; piloto.marca = { t: ahora + 1400, s: k.s }; }
-  }
   const j = cualAtajo(k.s);
   let s = k.s + 8 + Math.abs(k.v) * 0.5, d = 0;
   let p, vMax = VMAX;
@@ -579,14 +609,19 @@ function piloto() {
     // y las rocas de hielo que quedaron en la calle
     const roca = est.rocas.find((r) => r.suelo && r.vida > 0 && r.s > k.s - 2 && r.s < k.s + 28 && Math.abs(r.d - (k.d + dVa) / 2) < 3.6);
     if (roca) p = rec.punto(roca.s + 5, Math.max(-(wAca - 0.8), Math.min(wAca - 0.8, roca.d + (roca.d > 0 ? -4.2 : 4.2))));
+    if (est.galleta?.fase === 'aire') {
+      const carril = est.galleta.carril;
+      p = rec.punto(k.s + 15, carril > 0 ? carril - 3.7 : carril + 3.7);
+    }
     const ventaja = L.s - k.s;
-    if (est.bolasN > 0 && ventaja > 8 && ventaja < 45) tirarBola();
-    if (est.polvo >= 1 && (junto < dif.min || ventaja > 30)) volar();
+    if (est.bolasN > 0 && ventaja > 8 && ventaja < 45 && L.inmune <= 0) tirarBola();
+    if (est.polvo >= 1 && (junto < dif.min || (k.s < rec.actos[2] - 320 && ventaja > 30) || puedeFrenar())) volar();
   } else {
     const a = rec.atajos[j];
     p = s - a.off > a.c.L ? rec.ruta.punto(a.sB + (s - a.off - a.c.L)) : rec.punto(s, 0);
   }
   const giro = Math.max(-1, Math.min(1, -angulo(Math.atan2(-(p.x - k.x), -(p.z - k.z)) - k.h) * 2.6));
+  if (k.vuela) vMax = 38;
   const vObj = vMax * (Math.abs(giro) > 0.7 ? 0.8 : 1);
   return { acel: k.v < vObj, freno: k.v > vObj + 3, giro, derrape: false };
 }
@@ -595,7 +630,7 @@ function piloto() {
 listos.then(() => {
   const b = $('[data-empezar]');
   b.disabled = false;
-  $('[data-empezar-txt]').textContent = 'Start chase';
+  $('[data-empezar-txt]').textContent = tr('Start chase', 'Iniciar persecución');
   if (DEMO) setTimeout(empezar, 600);
 });
 $('[data-empezar]').onclick = empezar;
@@ -606,9 +641,7 @@ $('[data-repetir]').onclick = () => { pausar(false); reintentar(); };
 $('[data-al-menu]').onclick = () => { pausar(false); alMenu(); };
 function empezar() {
   sonido.encender();
-  const intro = primera && ACTO_INICIO === 0;
-  nueva(intro);
-  primera = false;
+  nueva(ACTO_INICIO === 0);
 }
 function saltar() { if (est?.fase === 'intro') nueva(false); }
 function reintentar() { nueva(false); }
@@ -619,6 +652,7 @@ function alMenu() {
   mostrarHud(false);
   cine(false);
   for (const s of ['[data-final]', '[data-pausa]', '[data-saltar]', '[data-cuenta]', '[data-banner]', '[data-sub]']) $(s).classList.add('hidden');
+  $('[data-gesto]').textContent = $('[data-guia]').textContent = '';
   $('[data-juego]').classList.remove('jugando');
   pintarMenu();
   $('[data-inicio]').classList.remove('hidden');
@@ -630,10 +664,13 @@ function pausar(si) {
   $('[data-pausa]').classList.toggle('hidden', !si);
   sonido.pausa(si);
   teclas.clear();
+  toques.clear();
+  escena.fps.desde = performance.now();
+  escena.fps.cuadros = 0;
 }
 
 // Las escenas del robo (la intro larga), en segundos
-const ROBO = { corre1: [0.4, 1.9], agarra: 2.05, corre2: [2.3, 3.5], sube: 3.6, arranca: 3.9, control: 6.2 };
+const ROBO = { corre1: [1.65, 3.45], agarra: 3.55, corre2: [4.25, 6.2], sube: 6.28, arranca: 6.52, control: 7.72 };
 const V3 = THREE.Vector3;
 const lugar = (s, d = 0) => { const p = rec.ruta.punto(s, d); return new V3(p.x, 0, p.z); };
 
@@ -649,9 +686,9 @@ function intro(dt) {
     if (t > CUENTA) arrancarPersecucion();
     return;
   }
-  const kartF = lugar(k.s, k.d), kartE = lugar(L.s, L.d);
-  const puerta = new V3(escena.lugarBoxes.x, 0, escena.lugarBoxes.z).lerp(kartF, 0.45);
-  const atrasF = kartF.clone().add(new V3(Math.sin(k.h) * 1.8, 0, Math.cos(k.h) * 1.8));
+  const kartE = lugar(L.s, L.d);
+  const puerta = lugar(k.s - 7, -.8);
+  const atrasF = local(k, -2.24, .68, 0);
   const corre = (desde, hasta, [a, b]) => {
     const u = Math.min(1, Math.max(0, (t - a) / (b - a)));
     aE.grupo.position.copy(desde.clone().lerp(hasta, u));
@@ -665,30 +702,39 @@ function intro(dt) {
       if (saco.parent !== aE.grupo) {
         ponerSacoEn('actorE');
         sonido.robo();
-        aE.decir('This is mine now!', 2.2);
+        subtitulo(tr('Elidiprimio stole the sack!', '¡Elidiprimio le robó el saco!'), 2.1);
         efectos.estallido(atrasF.x, 1.2, atrasF.z, { n: 24, colores: ['#ffe07a', '#ff6b5e'], fuerza: 3 });
       }
       aE.grupo.rotation.y = Math.atan2(-(kartE.x - atrasF.x), -(kartE.z - atrasF.z));
+      const u = suave((t - ROBO.agarra) / .55);
+      saco.position.y = .83 + .26 * Math.sin(u*Math.PI);
+      saco.rotation.x = .23 + .29 * Math.sin(u*Math.PI);
       aE.animar('quieto', dt);
-    } else { corre(atrasF, kartE.clone().add(new V3(1.6, 0, 0)), ROBO.corre2); aE.animar('corre', dt); }
+    } else {
+      const u = corre(atrasF, kartE, ROBO.corre2);
+      // Rodea la cola del trineo y toma impulso para saltar al kart.
+      const desvio = .82 * Math.sin(Math.PI * Math.min(1, u * 1.45));
+      aE.grupo.position.x += Math.cos(k.h) * desvio;
+      aE.grupo.position.z -= Math.sin(k.h) * desvio;
+      aE.grupo.position.y = Math.sin(Math.max(0, u - .73) / .27 * Math.PI * .78) * 1.33;
+      aE.animar('corre', dt);
+    }
   }
   if (t > ROBO.agarra + 0.25 && !est.avisos.has('ehh')) {
     est.avisos.add('ehh');
-    escena.decir('ferchus', 'Hey! My sack!', 2.6);
+    escena.decir('ferchus', tr('My sack!', '¡Mi saco!'), 1.2);
     sonido.ehh();
-    subtitulo('Elidiprimio stole Santa’s sack!', 3);
+
   }
   if (t >= ROBO.sube && !kE.piloto.grupo.visible) {
     aE.grupo.visible = false;
     kE.piloto.grupo.visible = true;
     ponerSacoEn('elidi');
   }
-  if (t >= ROBO.arranca && !L.arranco) { L.arranco = true; escena.decir('elidi', 'Bye, old man! See you at the castle!', 2.4); sonido.turbo(); }
-  if (t >= ROBO.arranca + 0.8 && !est.avisos.has('titulo')) {
+  if (t >= ROBO.arranca && !L.arranco) { L.arranco = true; sonido.turbo(); }
+  if (t >= 5.7 && !est.avisos.has('titulo')) {
     est.avisos.add('titulo');
-    const tj = $('[data-tarjeta]');
-    tj.innerHTML = '<small>A Christmas chase</small><b class="grande">The Sack Heist</b><span>Santa Ferchus vs. Elidiprimio</span>';
-    tj.classList.add('hidden'); void tj.offsetWidth; tj.classList.remove('hidden');
+    subtitulo(mision(), 3.6);
     sonido.acto();
   }
   if (t >= ROBO.control) arrancarPersecucion();
@@ -696,6 +742,7 @@ function intro(dt) {
 
 function arrancarPersecucion() {
   est.fase = 'juego';
+  if (est.intro === 'corta') subtitulo(mision(), 2.5);
   est.t = 0;
   $('[data-saltar]').classList.add('hidden');
   cine(false);
@@ -705,30 +752,113 @@ function arrancarPersecucion() {
   sonido.musica(rec.acto(est.k.s), opciones.musica);
 }
 
-// cámara de la intro: mira el taller desde la calle, sube y se pone atrás del trineo
-function camaraIntro(dt) {
-  const { k } = est;
-  const t = est.t;
-  if (est.intro === 'larga' && t < ROBO.arranca + 0.3) {
-    // desde la calle (no desde adentro de las casas, que ahora están pegadas): se acerca despacio al robo
-    const u = Math.min(1, t / ROBO.arranca), suave = u * u * (3 - 2 * u);
-    const ojo = lugar(k.s + 9, -2.5).setY(3).lerp(lugar(k.s + 7, -1.5).setY(2.2), suave);
-    const mira = lugar(k.s + 1, 3).setY(1.2).lerp(lugar(k.s, 2).setY(1.1), suave);
-    escena.mirar(ojo, mira);
-  } else if (est.intro === 'larga' && t < ROBO.control - 0.6) {
-    // vista alta: se ve a Elidiprimio escapándose con el saco
-    const u = Math.min(1, (t - ROBO.arranca - 0.3) / 1.4);
-    const ojo = lugar(k.s - 10, 0).setY(4 + u * 10), mira = new V3(est.L.x, 1, est.L.z);
-    escena.camPos.lerp(ojo, Math.min(1, dt * 2.5));
-    escena.mirar(escena.camPos.clone(), mira);
-  } else escena.seguir({ x: k.x, y: k.y, z: k.z, h: k.h, v: 0 }, dt, camaraOpc());
+function mision() {
+  return tr(`Collect ${dif.min} gifts, then catch him before the castle!`, `¡Juntá ${dif.min} regalos y atrapalo antes del castillo!`);
 }
-const camaraOpc = () => (opciones.camara === 'trineo' ? { lejos: -1.5, alto: 5.4 + est.alto, adelante: 11 } : { lejos: -2.6, alto: 3.6 + est.alto, adelante: 8 });
+
+function suave(u) {
+  u = Math.min(1, Math.max(0, u));
+  return u * u * (3 - 2 * u);
+}
+
+// El encuadre se mide a partir del trineo. También sirve en los atajos.
+function local(k, adelante, lado, altura) {
+  return new V3(k.x - Math.sin(k.h) * adelante + Math.cos(k.h) * lado, altura,
+    k.z - Math.cos(k.h) * adelante - Math.sin(k.h) * lado);
+}
+
+function camaraIntro() {
+  const { k, t } = est;
+  if (est.intro === 'corta') return perseguir(k, 0);
+  const vertical = escena.camara.aspect < .95;
+  const u = suave((t - 1.1) / 1.85);
+  const sigue = suave((t - ROBO.corre2[0]) / 2.1);
+  const abre = suave((t - 5.95) / (ROBO.control - 5.95));
+  const ojo = local(k, 1.85 - t*.1, vertical ? 3.65 : 2.65, 1.9)
+    .lerp(local(k, -2.5, vertical ? 7 : 5.1, 1.95), u)
+    .lerp(local(k, -5.5, 4.6, 3.1), sigue);
+  const mira = local(k, -.1, 0, 1.48)
+    .lerp(local(k, -1.65, .18, 1.22), u)
+    .lerp(local(k, 7, 2, 1.2), sigue);
+  escena.mirar(ojo.lerp(local(k, vertical ? -7 : -6.4, 0, 4.1), abre),
+    mira.lerp(local(k, 10, 0, vertical ? -.95 : .45), abre));
+}
+
+// Amortiguar sólo el ángulo, no la posición. Con un resorte sobre la posición
+// el encuadre cambiaba varios metros según la velocidad y la tasa de cuadros.
+function perseguir(k, dt) {
+  const cerca = opciones.camara === 'cerca';
+  const turbo = k.turbo > 0;
+  const a = 1 - Math.exp(-dt * 7);
+  const h = est.rumboCam += angulo(k.h - est.rumboCam) * a;
+  const pose = { x: k.x, z: k.z, h };
+  const altura = k.y + est.alto;
+  const cam = escena.camara;
+  const fov = (turbo ? 69 : 61) + (cam.aspect < .9 ? 8 : 0);
+  cam.fov += (fov - cam.fov) * (dt ? a : 1);
+  cam.updateProjectionMatrix();
+  const vertical = cam.aspect < .9;
+  escena.mirar(local(pose, (cerca ? -4.4 : -6) - (vertical ? 1 : .4), 0, altura + (cerca ? 3.1 : 4.1)),
+    local(pose, cerca ? 8 : 10, est.giro * 1.3, altura * .6 + (vertical ? -.95 : .45)));
+  camaraEnLaCalle(k);
+  cam.rotateZ(est.giro * -.035);
+}
+
+// Las poses aditivas se quitan antes de avanzar el mixer, incluso en huesos
+// sin pista de animación. Así la inclinación nunca se acumula entre cuadros.
+const reposo = new Map();
+function restaurarPose() {
+  for (const [obj, q] of reposo) obj.quaternion.copy(q);
+  reposo.clear();
+}
+function actuar() {
+  const { fase, t, galleta: g, finalT } = est;
+  const guia = $('[data-guia]');
+  let texto = '';
+  if (fase === 'juego') {
+    if (g?.fase === 'aire') texto = tr('Gingerbread! Steer out of the ring', '¡Galletita! Salí del círculo');
+    else if (g?.fase === 'sale') texto = tr('Cookie KO!', '¡Chau, galletita!');
+    else if (!DEMO && est.k.s < 26 && est.k.v < 1) texto = tactil ? tr('Hold GO to accelerate','Mantené GO para acelerar') : tr('Hold W or ↑ to accelerate','Mantené W o ↑ para acelerar');
+    else if (t > 2 && t < 6 && est.junto === 0) texto = tr('Drive through the gifts!', '¡Pasá por encima de los regalos!');
+  }
+  if (guia.textContent !== texto) guia.textContent = texto;
+  guia.classList.toggle('peligro', g?.fase === 'aire');
+  const piloto = kF.piloto.grupo;
+  const posar = (nombre, x, y, z) => {
+    const o = nombre ? piloto.getObjectByName('mixamorig' + nombre) : piloto;
+    if (!o) return;
+    reposo.set(o, o.quaternion.clone());
+    o.rotateX(x); o.rotateY(y); o.rotateZ(z);
+  };
+  const duerme = fase === 'intro' && est.intro === 'larga' && t < 4.6;
+  const triste = fase === 'final' && est.final === 'escapo' && finalT > 2.35;
+  const gesto = duerme && t < ROBO.agarra ? 'z Z Z' : triste ? '💔' : '';
+  if ($('[data-gesto]').textContent !== gesto) $('[data-gesto]').textContent = gesto;
+  if (duerme || triste) {
+    const u = triste ? suave((finalT - 2.35) / 1.25) : 1 - suave((t-3.72)/.22);
+    const respiro = triste ? Math.sin(finalT * 12) * .026 : Math.sin(t * 3) * .05;
+    const salto = !triste && t > 3.72 ? Math.sin(suave((t - 3.72)/.65)*Math.PI) : 0;
+    posar('', (-.29 + respiro) * u + salto * .38, -.48 * salto, u * .08);
+    for (const [lado, signo] of [['Left', -1], ['Right', 1]]) {
+      posar(lado + 'Arm', 0, .24 * signo * u, .45 * signo * u);
+      posar(lado + 'ForeArm', 0, .4 * signo * u, 0);
+    }
+    posar('Head', .42 * u, triste ? .32 * Math.sin(finalT * 6) : 0, -.14 * u);
+  } else if (fase === 'juego' && g && g.fase !== 'aire') {
+    const u = g.fase === 'sale' ? 2 + g.t : g.t;
+    const gira = suave(u/.4) * (1 - suave((u-2.08)/.5));
+    const golpe = suave((u-1.81)/.19) * (1 - suave((u-2)/.25));
+    const lado = g.lado > 0 ? 'Right' : 'Left';
+    posar('', .16 * gira - .28 * golpe, -g.lado * (1.53 * gira + golpe * .55), .14 * Math.sin(15*u) * gira);
+    posar(lado + 'Arm', 0, g.lado * golpe, g.lado * (.72*gira + .4*golpe));
+    posar(lado + 'ForeArm', 0, g.lado * (gira - golpe) * .8, 0);
+  }
+}
 
 // ---------------------------------------------------------------- poderes
 function tirarBola() {
   if (est?.fase !== 'juego' || est.pausa) return;
-  if (est.bolasN <= 0) { if (!est.avisos.has('sinbolas')) { est.avisos.add('sinbolas'); aviso('No snowballs · grab a blue snow pile', true); } return; }
+  if (est.bolasN <= 0) { if (!est.avisos.has('sinbolas')) { est.avisos.add('sinbolas'); aviso(tr('No snowballs · grab a blue snow pile', 'Buscá nieve azul para recargar'), true); } return; }
   est.bolasN--;
   const b = lanzarBola(est.k, rec);
   est.bolas.push(b);
@@ -737,19 +867,18 @@ function tirarBola() {
 }
 function volar() {
   if (est?.fase !== 'juego' || est.pausa || est.vuelo > 0) return;
-  if (est.polvo < 1) { if (!DEMO) aviso(`Stardust ${Math.round(est.polvo * 100)}%`, true); return; }
+  if (est.polvo < 1) { if (!DEMO) aviso(`${tr('Stardust','Polvo de estrellas')} ${Math.round(est.polvo * 100)}%`, true); return; }
   est.polvo = 0;
   est.vuelo = 4;
   est.vuelos++;
   sonido.vuelo();
-  banda('FLY!');
-  escena.decir('ferchus', 'Up, reindeer! Ho ho ho!', 2.2);
+  aviso(tr('Flying · Gift magnet', 'Volando · Imán de regalos'));
   efectos.estallido(est.k.x, 1, est.k.z, { n: 60, colores: ['#ffe07a', '#ffffff', '#ffb84a'], fuerza: 7, tam: 0.7 });
 }
 function sumarPolvo(x) {
   if (est.polvo >= 1) return;
   est.polvo = Math.min(1, est.polvo + x);
-  if (est.polvo >= 1) { sonido.polvoLleno(); aviso(tactil ? 'Stardust full · tap FLY' : 'Stardust full · press Q to fly'); }
+  if (est.polvo >= 1) { sonido.polvoLleno(); aviso(tactil ? tr('Stardust full · tap FLY', 'Tocá VOLAR') : tr('Stardust full · press Q to fly', 'Apretá Q para volar')); }
 }
 
 // Un golpe al trineo: rebota, se sacude y coletea, pero sigue mirando para adelante (no hay trompo: el
@@ -784,15 +913,15 @@ function golpe(motivo, fuerte = 1, x = est.k.x, z = est.k.z) {
   sacudida.golpe(0.42 * fuerte);
   golpeVisual();
   sonido.golpe();
-  const textos = { carbon: 'Coal!', trampa: 'It’s a trap!', gigante: 'Giant smash!', roca: 'Ice rock!', pie: 'Stomped!', pinchos: 'Ice spikes!' };
-  aviso(`${textos[motivo] || 'Ouch!'}${n ? ` · −${n} gift${n > 1 ? 's' : ''}` : ''}`, true);
-  if (Math.random() < 0.5) escena.decir('ferchus', ['My presents!', 'Oh no no no!', 'That’s not on the list!'][Math.floor(Math.random() * 3)], 1.8);
+  const textos = { galleta: tr('Cookie bite!', '¡Mordisco!'), carbon: tr('Coal!', '¡Carbón!'), trampa: tr('It’s a trap!', '¡Trampa!'), gigante: tr('Giant smash!', '¡Golpe del gigante!'), roca: tr('Ice rock!', '¡Roca de hielo!'), pie: tr('Stomped!', '¡Pisotón!'), pinchos: tr('Ice spikes!', '¡Pinchos!') };
+  aviso(`${textos[motivo] || 'Ouch!'}${n ? ` · −${n} ${tr('gift','regalo')}${n > 1 ? 's' : ''}` : ''}`, true);
+  if (!tactil && motivo !== 'galleta' && Math.random() < 0.5) escena.decir('ferchus', es ? '¡Mis regalos!' : ['My presents!', 'Oh no no no!', 'That’s not on the list!'][Math.floor(Math.random() * 3)], 1.8);
   pulso('[data-regalos-chip]');
   return true;
 }
 
 // ---------------------------------------------------------------- la persecución
-const FRASES_ELIDI = ['This sack is mine!', 'Not even reindeer can catch me!', 'Merry Christmas to me!', 'Is that all, old man?', 'Ho ho... no!', 'Here, have a gift!'];
+const FRASES_ELIDI = es ? ['¡El saco es mío!', '¡Ni los renos me alcanzan!', '¡Feliz Navidad para mí!', '¿Eso es todo, viejo?', '¡Jo, jo… no!', '¡Tomá un regalo!'] : ['This sack is mine!', 'Not even reindeer can catch me!', 'Merry Christmas to me!', 'Is that all, old man?', 'Ho ho... no!', 'Here, have a gift!'];
 function juego(dt) {
   const { k, L } = est;
   est.t += dt;
@@ -802,7 +931,7 @@ function juego(dt) {
     est.vuelo -= dt;
     k.turbo = Math.max(k.turbo, 0.12);
     k.invencible = Math.max(k.invencible, 0.12);
-    if (est.vuelo <= 0) { aviso('Landing'); sonido.turbo(); }
+    if (est.vuelo <= 0) { aviso(tr('Landing', 'Aterrizando')); sonido.turbo(); }
   }
   k.vuela = est.vuelo > 0;
   est.alto += ((k.vuela ? 3.2 : 0) - est.alto) * Math.min(1, dt * 3);
@@ -813,36 +942,58 @@ function juego(dt) {
     if (est.choque.t >= est.choque.dur) est.choque = null;
   }
   vigilarContramano(dt);
-  for (const x of paso(k, e, rec)) {
+  for (const x of conducir(k, e, rec, dif, motor)) {
     if (x.startsWith('miniturbo')) sonido.turbo();
     else if (x === 'muro') sonido.muro();
   }
   // en qué acto y camino va
   const j = cualAtajo(k.s);
-  if (j >= 0 && !est.atajos.has(j)) { est.atajos.add(j); aviso(j === 0 ? `${NOMBRES_ATAJO[0]} · stars, no gifts` : `${NOMBRES_ATAJO[1]} · watch the rocks`); }
+  if (j >= 0 && !est.atajos.has(j)) { est.atajos.add(j); aviso(j === 0 ? `${NOMBRES_ATAJO[0]} · ${tr('stars, no gifts','estrellas, sin regalos')}` : `${NOMBRES_ATAJO[1]} · ${tr('watch the rocks','ojo con las rocas')}`); }
   const acto = rec.acto(k.s);
   if (acto !== est.acto) {
     const antes = est.acto;
     est.acto = acto;
     if (antes >= 0 || ACTO_INICIO > 0) { tarjetaActo(acto); sonido.acto(); }
-    else tarjetaActo(0);
+
     sonido.musica(acto, opciones.musica);
-    if (acto === 1) escena.decir('elidi', 'Mind the giants, old man!', 2.6);
-    if (acto === 2) escena.decir('elidi', 'I can see the castle!', 2.4);
+    if (!tactil && acto === 1) escena.decir('elidi', tr('Mind the giants, old man!', '¡Ojo con los gigantes!'), 2.6);
+    if (!tactil && acto === 2) escena.decir('elidi', tr('I can see the castle!', '¡Ya veo el castillo!'), 2.4);
   }
   for (const a of rec.atajos) {
     const id = 'bif' + a.j;
     if (!est.avisos.has(id) && j < 0 && k.s > a.sA - 110 && k.s < a.sA) {
       est.avisos.add(id);
-      subtitulo(a.j === 0 ? `Fork ahead · main road: gifts · ${NOMBRES_ATAJO[0]}: shortcut, stars only` : `Fork ahead · main road: gifts · ${NOMBRES_ATAJO[1]}: shortcut, falling rocks`, 4);
+      subtitulo(tr(`Main road · gifts   /   ${NOMBRES_ATAJO[a.j]} · shortcut`,
+        `Calle principal · regalos   /   ${NOMBRES_ATAJO[a.j]} · atajo`), 3);
     }
+  }
+  if (puedeFrenar() && !est.avisos.has('alcance')) {
+    est.avisos.add('alcance');
+    subtitulo(tr('Get close and bump his kart!', '¡Acercate y tocá su kart para recuperar el saco!'), 3.2);
   }
   if (!est.avisos.has('paso') && puedeFrenar() && L.s - rec.equivalente(k.s) < -8) {
     est.avisos.add('paso');
-    subtitulo('You passed him! Slow down and block his way', 3.5);
+    subtitulo(tr('You passed him! Slow down and block his way', '¡Lo pasaste! Frená y cerrale el paso'), 3.5);
   }
   ladron(dt);
   if (est.fase !== 'juego') return;
+  switch (ataqueGalleta(est, rec, dt)) {
+    case 'lanza':
+      sonido.tira();
+      escena.decir('elidi', tr('Sic ’em, Ginger!', '¡Al ataque, Jengibre!'), 1);
+      break;
+    case 'muerde':
+      golpe('galleta', .7);
+      break;
+    case 'esquiva':
+      aviso(tr('Cookie dodged!', '¡Esquivaste la galletita!'));
+      break;
+    case 'fuera':
+      efectos.estallido(k.x, k.y + est.alto + 1.6, k.z, { n: 26, colores: ['#ffcc70','#fff3cc','#cf632a'], fuerza: 5 });
+      sonido.bolaPega();
+      sacudida.golpe(.1);
+      break;
+  }
   peligros(dt);
   if (est.fase !== 'juego') return;
   recoger(dt);
@@ -853,8 +1004,8 @@ function juego(dt) {
       L.turbo = 0.9;
       k.v *= 0.6;
       sonido.zafa();
-      escena.decir('elidi', 'Ha! Too slow, old man!', 2);
-      aviso(est.junto < dif.min ? `He slipped away · ${dif.min - est.junto} gifts to go` : 'He slipped away · catch him on Castle Hill', true);
+      escena.decir('elidi', tr('Ha! Too slow, old man!', '¡Muy lento, viejo!'), 2);
+      aviso(es ? (est.junto < dif.min ? 'Faltan regalos para frenarlo' : 'Atrapalo al llegar al gigante') : est.junto < dif.min ? `He slipped away · ${dif.min - est.junto} gifts to go` : 'He slipped away · catch him on Castle Hill', true);
     }
   }
   est.zafo -= dt;
@@ -862,7 +1013,7 @@ function juego(dt) {
   est.frase -= dt;
   if (est.frase <= 0) {
     est.frase = 7 + Math.random() * 6;
-    if (Math.hypot(L.x - k.x, L.z - k.z) < 70) escena.decir('elidi', FRASES_ELIDI[Math.floor(Math.random() * FRASES_ELIDI.length)], 2);
+    if (!tactil && Math.hypot(L.x - k.x, L.z - k.z) < 70) escena.decir('elidi', FRASES_ELIDI[Math.floor(Math.random() * FRASES_ELIDI.length)], 2);
   }
 }
 
@@ -879,7 +1030,7 @@ function ladron(dt) {
       est.bolsas.push(ev.bolsa);
       escena.ponerCosa(ev.bolsa.id, 'carbon');
       sonido.tira();
-      if (Math.random() < 0.4) escena.decir('elidi', 'Have some coal!', 1.6);
+      if (Math.random() < 0.4) escena.decir('elidi', tr('Have some coal!', '¡Tomá carbón!'), 1.6);
     } else if (ev.tipo === 'meta' && est.fase === 'juego') terminar('escapo');
   }
   for (const g of est.regalos) {
@@ -888,7 +1039,30 @@ function ladron(dt) {
     escena.moverRegalo(g, dondeRegalo(g, rec), escena.reloj);
   }
   // se borran los que quedaron muy atrás
-  if (est.regalos.length > 140) est.regalos = est.regalos.filter((g) => { const viejo = g.tomado || g.s < rec.equivalente(k.s) - 160; if (viejo && !g.tomado) escena.quitarRegalo(g.id); return !viejo; });
+  if (est.regalos.length > 22) est.regalos = est.regalos.filter((g) => { const viejo = g.tomado || g.s < rec.equivalente(k.s) - 160; if (viejo && !g.tomado) escena.quitarRegalo(g.id); return !viejo; });
+}
+
+// El regalo recorre en pantalla el último tramo hasta el contador.
+const movimientoReducido = matchMedia('(prefers-reduced-motion: reduce)');
+function animarPremio(p) {
+  if (movimientoReducido.matches) return;
+  const pantalla = $('[data-juego]');
+  const punto = new V3(p.x, p.y + 1, p.z).project(escena.camara);
+  const caja = pantalla.getBoundingClientRect();
+  const destino = $('.saco-h-ico').getBoundingClientRect();
+  const x = (punto.x + 1) * caja.width / 2, y = (1 - punto.y) * caja.height / 2;
+  const icono = document.createElement('span');
+  icono.className = 'saco-premio';
+  icono.innerHTML = REGALO_SVG;
+  pantalla.append(icono);
+  const finX = destino.left - caja.left + destino.width / 2;
+  const finY = destino.top - caja.top + destino.height / 2;
+  const vuelo = icono.animate([
+    { transform: `translate(${x}px,${y}px) rotate(20deg) scale(1.1)` },
+    { transform: `translate(${x*.71}px,${y*.42}px) rotate(-15deg)`, offset: .45 },
+    { transform: `translate(${finX}px,${finY}px) scale(.48)`, opacity: .6 },
+  ], {duration: 470, easing: 'ease-out'});
+  vuelo.onfinish = vuelo.oncancel = () => icono.remove();
 }
 
 function recoger(dt) {
@@ -913,15 +1087,18 @@ function recoger(dt) {
         efectos.trampa(p.x, p.z);
         sonido.trampa();
         golpe('trampa', 0.8);
-        escena.decir('elidi', 'Hahaha! Gotcha!', 1.6);
+        escena.decir('elidi', tr('Hahaha! Gotcha!', '¡Ja! ¡Caíste!'), 1.6);
         continue;
       }
       est.junto++;
+      animarPremio(p);
       efectos.regalo(p.x, p.z);
       sonido.regalo(est.junto);
       sumarPolvo(0.04);
       pulso('[data-regalos-chip]');
-      if (est.junto === dif.min) { banda('ENOUGH GIFTS!'); escena.decir('ferchus', 'That’s it! Now give it back!', 2.4); }
+      if (est.junto === dif.min && !puedeFrenar()) {
+        aviso(tr('Target met · Catch him in Act III', 'Meta lista · Atrapalo en el acto III'));
+      }
     }
   }
   // estrellas de polvo mágico
@@ -942,14 +1119,14 @@ function recoger(dt) {
       if (m.tomado || Math.abs(m.s - k.s) > 6) continue;
       const p = rec.ruta.punto(m.s, m.d);
       if (Math.hypot(p.x - k.x, p.z - k.z) < 3.4) {
-        if (est.bolasN >= MAX_BOLAS) { if (!est.avisos.has('lleno' + m.id)) { est.avisos.add('lleno' + m.id); aviso('Snowballs full'); } continue; }
+        if (est.bolasN >= MAX_BOLAS) { if (!est.avisos.has('lleno' + m.id)) { est.avisos.add('lleno' + m.id); aviso(tr('Snowballs full', 'Bolas al máximo')); } continue; }
         m.tomado = true;
         est.bolasN++;
         escena.tomarMonton(m.id);
         efectos.nieve(p.x, p.z);
         sonido.monton();
         pulso('[data-bolas]');
-        if (!est.avisos.has('bola1')) { est.avisos.add('bola1'); aviso(tactil ? 'Snowball! Tap BALL to throw' : 'Snowball! Press E to throw'); }
+        if (!est.avisos.has('bola1')) { est.avisos.add('bola1'); aviso(tactil ? tr('Snowball! Tap BALL to throw', 'Tocá BOLA para lanzar') : tr('Snowball! Press E to throw', 'Apretá E para lanzar')); }
       }
     }
   }
@@ -977,7 +1154,7 @@ function peligros(dt) {
   for (const g of est.gigantes) {
     for (const ev of moverGigante(g, kk, rec, dif, dt, k.invencible > 0)) {
       const dist = Math.hypot(gigantes3d.get(g.id).p.x - k.x, gigantes3d.get(g.id).p.z - k.z);
-      if (ev.tipo === 'alza') { sonido.alza(); if (!est.avisos.has('gig')) { est.avisos.add('gig'); subtitulo('Ice giant! Get out of the red circle', 3); } }
+      if (ev.tipo === 'alza') { sonido.alza(); if (!est.avisos.has('gig')) { est.avisos.add('gig'); subtitulo(tr('Ice giant! Get out of the red circle', '¡Gigante! Salí del círculo rojo'), 3); } }
       else if (ev.tipo === 'golpe') {
         sonido.hielo();
         efectos.hielo(ev.x, ev.z);
@@ -1018,7 +1195,7 @@ function peligros(dt) {
     const t0 = est.granT, t1 = (est.granT += dt);
     const antes = piesGranGigante(t0, w), ahora = piesGranGigante(t1, w);
     const dCentro = Math.hypot(rec.ruta.punto(S_GRAN).x - k.x, rec.ruta.punto(S_GRAN).z - k.z);
-    if (!est.avisos.has('gran') && dCentro < 170) { est.avisos.add('gran'); sonido.rugido(); gran.rugir(); sacudida.golpe(0.25); subtitulo('The great giant! Drive between its feet', 3); est.granRuge = 7; }
+    if (!est.avisos.has('gran') && dCentro < 170) { est.avisos.add('gran'); sonido.rugido(); gran.rugir(); sacudida.golpe(0.25); subtitulo(tr('The great giant! Drive between its feet', '¡El gran gigante! Pasá entre sus pies'), 3); est.granRuge = 7; }
     est.granRuge = (est.granRuge ?? 7) - dt;
     if (est.granRuge <= 0 && dCentro < 140) { est.granRuge = 6 + Math.random() * 3; gran.rugir(); sonido.rugido(); sacudida.golpe(0.15); }
     ahora.pies.forEach((pie, i) => {
@@ -1050,13 +1227,13 @@ function peligros(dt) {
     efectos.bola(p.x, p.y, p.z);
     if (bolaPegaLadron(b, L)) {
       b.fuera = true;
-      L.aturdido = 1.6;
+      if (!impactoNieve(L)) continue;
       est.punteria++;
       efectos.nieve(L.x, L.z, 60);
       sonido.bolaPega();
-      escena.decir('elidi', ['Ow! My gifts!', 'That’s cheating!', 'Cold, cold, cold!'][est.punteria % 3], 1.8);
+      escena.decir('elidi', [tr('Ow! My gifts!', '¡Mis regalos!'), tr('That’s cheating!', '¡Eso es trampa!'), tr('Cold, cold, cold!', '¡Qué frío!')][est.punteria % 3], 1.8);
       for (let i = 0; i < 3; i++) { const g = soltarRegalo(L, rec, false); est.regalos.push(g); escena.ponerRegalo(g); }
-      aviso('Hit! He dropped 3 gifts');
+      aviso(tr('Hit! He dropped 3 gifts', '¡Acierto! Soltó 3 regalos'));
       continue;
     }
     if (!b.fuera) for (const g of est.gigantes) {
@@ -1071,7 +1248,7 @@ function peligros(dt) {
       for (let i = 0; i <= 8; i++) { const u = i / 8; efectos.bola(p.x + (g3.p.x - p.x) * u, p.y + (alto - p.y) * u, p.z + (g3.p.z - p.z) * u); }
       efectos.estallido(g3.p.x, alto, g3.p.z, { n: 70, colores: ['#ffffff', '#d8f0ff', '#9ff4ff'], fuerza: 8, tam: 1.1, dura: 1.2, grav: 8 });
       sonido.gigantePega();
-      aviso('Snowball to the face! The giant is stunned');
+      aviso(tr('Snowball to the face! The giant is stunned', '¡Gigante aturdido!'));
       break;
     }
     for (const x of est.bolsas) if (x.suelo && bolaPegaCosa(b, rec, ...xz(dondeRegalo(x, rec)), 1.2)) { x.fuera = true; b.fuera = true; escena.quitarCosa(x.id); efectos.carbon(...xz(dondeRegalo(x, rec))); }
@@ -1091,17 +1268,19 @@ function terminar(como) {
   mostrarHud(false);
   cine(true);
   sonido.bajarMusica(0.12);
+  $('[data-tarjeta]').classList.add('hidden');
+  $('[data-aviso]').replaceChildren();
   if (como === 'atrapado') {
     sonido.salto();
     est.salto = { desde: new V3(est.k.x, est.k.y + 0.6 + est.alto, est.k.z) };
     kF.piloto.grupo.visible = false;
     aF.grupo.visible = true;
     aF.clip(['Jump_Over_Obstacle_2', 'Jump_Over_Obstacle', 'Run_and_Leap', 'Run_and_Jump'], { dur: 0.9 }) || aF.animar('salto', 0);
-    subtitulo('Santa jumps!', 1.4);
+    subtitulo(tr('Santa jumps!', '¡Ferchus al rescate!'), 1.4);
   } else {
     sonido.pierde();
-    escena.decir('elidi', 'Merry Christmas, old man!', 3);
-    subtitulo('Elidiprimio made it into the castle', 2.6);
+    escena.decir('elidi', tr('Merry Christmas, old man!', '¡Feliz Navidad, viejo!'), 3);
+    subtitulo(tr('Elidiprimio reached the castle!', '¡Elidiprimio llegó al castillo!'), 2.3);
   }
 }
 
@@ -1109,7 +1288,7 @@ function final(dt) {
   const { k, L } = est;
   est.finalT += dt;
   const t = est.finalT;
-  paso(k, { freno: true }, rec);
+  conducir(k, { freno: true }, rec, dif, motor);
   est.alto += (0 - est.alto) * Math.min(1, dt * 3);
   if (est.final === 'atrapado') {
     L.v = Math.max(0, L.v - 22 * dt);
@@ -1134,12 +1313,14 @@ function final(dt) {
         aE.grupo.rotation.y = L.h + Math.PI / 2;
         aE.clip(['dying_backwards', 'Knock_Down', 'Fall1'], {}) || aE.animar('muerto', 0);
         ponerSacoEn('actorF');
-        aF.decir('Give that back! Ho ho ho!', 3);
+        aF.decir(tr('Give that back! Ho ho ho!', '¡Devolveme eso! ¡Jo, jo, jo!'), 3);
         escena.onda(L.x, 0, L.z, '#ffe07a', 10);
         efectos.estallido(L.x, 1.5, L.z, { n: 90, colores: ['#ffe07a', '#ffffff', '#ff6b5e', '#8affc8'], fuerza: 9, tam: 0.8 });
         sonido.gana();
       }
-      aF.grupo.position.set(L.x, 0, L.z);
+      const apoyo = suave((t - .9) / .23);
+      aF.grupo.position.set(L.x, .9 - .22 * apoyo, L.z);
+      saco.position.y = .81 + Math.sin((t - .9) * 6) * .06;
       aF.animar(t < 1.3 ? 'quieto' : 'festeja', dt);
       aE.animar('clip', dt);
       // fuegos artificiales arriba
@@ -1165,12 +1346,16 @@ function final(dt) {
     } else {
       // después gira alrededor de los dos, cerca
       const a = 0.9 + (t - 0.9) * 0.35;
-      centro = new V3(L.x, 1.1, L.z).lerp(aF.grupo.position.clone().setY(1.1), 0.5);
+      centro = new V3(L.x, 1.53, L.z);
       const dir = new V3(Math.sin(L.h + a), 0, Math.cos(L.h + a));
       ojo = enCalle(centro.clone().setY(0), dir, [5, 4, 3, 2]).setY(2 + Math.min(2.2, (t - 0.9) * 0.6));
       escena.camPos.lerp(ojo, Math.min(1, dt * 3));
     }
     escena.mirar(escena.camPos.clone(), centro);
+    if (s.cayo) {
+      const mira = Math.atan2(L.x - ojo.x, L.z - ojo.z);
+      aF.grupo.rotation.y += angulo(mira - aF.grupo.rotation.y) * (1 - Math.exp(-12 * dt));
+    }
     if (t > 4.6 && est.fase === 'final') resultado();
   } else {
     // entra al palacio y las puertas se cierran
@@ -1186,7 +1371,24 @@ function final(dt) {
     }
     const m = escena.lugarMeta;
     escena.mirar(new V3(m.x + Math.sin(m.rumbo) * 34 + Math.cos(m.rumbo) * 10, 7, m.z + Math.cos(m.rumbo) * 34 - Math.sin(m.rumbo) * 10), new V3(m.x, 4, m.z));
-    if (t > 3.4 && est.fase === 'final') resultado();
+    if (t > 2.35) {
+      if (!est.avisos.has('triste')) {
+        // Si frenó contra el portón, componer el contraplano fuera del castillo.
+        escena.limpiarSueltas();
+        if (k.s > rec.sMeta - 14 && cualAtajo(k.s) < 0) {
+          k.s = rec.sMeta - 14;
+          const p = rec.punto(k.s);
+          Object.assign(k, { x: p.x, z: p.z, d: 0, h: p.rumbo, i: null, lat: 0, v: 0 });
+        }
+        est.avisos.add('triste');
+        subtitulo(tr('Ferchus came home empty-handed…', 'Ferchus volvió sin los regalos…'), 2.6);
+      }
+      const u = suave((t-2.35)/2.7);
+      const lado = k.d < 0 ? -1 : 1;
+      const dist = escena.camara.aspect < .95 ? 4 : 3;
+      escena.mirar(local(k, 2.1, lado * (dist-u), 2.15-u*.45), local(k, -.12, 0, 1.35-u*.25));
+    }
+    if (t > 5.2 && est.fase === 'final') resultado();
   }
 }
 
@@ -1196,7 +1398,7 @@ function resultado() {
   const gano = est.final === 'atrapado';
   const faltan = dif.min - est.junto;
   const nota = estrellasDe({ gano, t: est.t, regalos: est.junto }, dif);
-  const motivo = gano
+  const motivo = es ? (gano ? 'Salvaste la Navidad' : faltan > 0 ? `Faltaron ${faltan} regalos` : 'Elidiprimio llegó al castillo') : gano
     ? 'Christmas is saved'
     : faltan > 0 && est.maxDist < 8
       ? `So close · ${faltan} gift${faltan > 1 ? 's' : ''} short`
@@ -1227,24 +1429,25 @@ function resultado() {
   if (!gano) sonido.callarMusica();
   const p = $('[data-final]');
   p.classList.toggle('gano', gano);
-  const pista = gano
+  const pista = es ? (gano ? 'Para las tres estrellas, mejorá el tiempo y juntá 10 regalos extra.' :
+    faltan > 0 ? 'Pegale con una bola de nieve para que suelte tres regalos.' : 'Guardá el vuelo para alcanzarlo en la última recta.') : gano
     ? (nota < 3 ? (est.t > dif.par ? `Next star: finish under ${reloj(dif.par)}` : `Next star: ${dif.min + 10}+ gifts`) : 'Perfect! Try a harder mode')
     : (faltan > 0 ? 'Tip: snowballs make him drop 3 gifts' : 'Tip: save stardust to fly at the end');
   const dato = (icono, n, txt, extra = '') => `<div><span>${icono}</span><b>${n}</b><small>${txt}</small>${extra}</div>`;
   p.innerHTML = `
-    <div class="saco-final-cab"><small>${dif.nombre}</small><h2>${gano ? 'Sack <em>recovered!</em>' : 'He got <em>away</em>'}</h2><p>${motivo}</p></div>
+    <div class="saco-final-cab"><small>${NIVEL[dif.id]}</small><h2>${gano ? tr('Sack <em>recovered!</em>','¡Saco <em>recuperado!</em>') : tr('He got <em>away</em>','¡Se <em>escapó!</em>')}</h2><p>${motivo}</p></div>
     ${gano ? `<div class="saco-nota">${[0, 1, 2].map((i) => `<span class="${i < nota ? 'on' : ''}" style="--i:${i}">${ESTRELLA_SVG}</span>`).join('')}</div>` : ''}
     <div class="saco-datos">
-      ${dato(REGALO_SVG, `${est.junto}<small>/${dif.min}</small>`, 'Gifts', est.junto >= dif.min ? '' : '<em class="malo">Short</em>')}
-      ${dato(IC.reloj, reloj(est.t), 'Time', nuevoRecord ? '<em>Best</em>' : '')}
-      ${dato(IC.golpe, est.golpes, 'Hits')}
-      ${dato(IC.bola, est.punteria, 'Snowballs')}
-      ${dato(IC.ala, est.vuelos, 'Flights')}
-      ${dato(IC.atajo, est.atajos.size, 'Shortcuts')}
+      ${dato(REGALO_SVG, `${est.junto}<small>/${dif.min}</small>`, tr('Gifts', 'Regalos'), est.junto >= dif.min ? '' : es ? '<em class="malo">Faltan</em>' : '<em class="malo">Short</em>')}
+      ${dato(IC.reloj, reloj(est.t), tr('Time', 'Tiempo'), nuevoRecord ? (es ? '<em>Récord</em>' : '<em>Best</em>') : '')}
+      ${dato(IC.golpe, est.golpes, tr('Hits', 'Golpes'))}
+      ${dato(IC.bola, est.punteria, tr('Snowballs', 'Bolas'))}
+      ${dato(IC.ala, est.vuelos, tr('Flights', 'Vuelos'))}
+      ${dato(IC.atajo, est.atajos.size, tr('Shortcuts', 'Atajos'))}
     </div>
     <p class="saco-pista">${pista}</p>
-    ${nuevos.length ? `<div class="saco-nuevos">${nuevos.map((l, i) => `<div style="--i:${i}"><span>${IC.copa}</span><small>Trophy unlocked</small><b>${l.nombre}</b></div>`).join('')}</div>` : ''}
-    <div class="saco-botones saco-botones-fila"><button class="saco-btn saco-btn-oro" data-otra>${IC.otra}<span>Retry</span><kbd>Enter</kbd></button><button class="saco-btn" data-cambiar>${IC.menu}<span>Menu</span></button><a class="saco-btn saco-btn-icono" href="/" title="Back to cadalado" aria-label="Back to cadalado">${IC.salir}</a></div>`;
+    ${nuevos.length ? `<div class="saco-nuevos">${nuevos.map((l, i) => `<div style="--i:${i}"><span>${IC.copa}</span><small>${tr('Trophy unlocked','Trofeo desbloqueado')}</small><b>${l.nombre}</b></div>`).join('')}</div>` : ''}
+    <div class="saco-botones saco-botones-fila"><button class="saco-btn saco-btn-oro" data-otra>${IC.otra}<span>${tr('Retry','Reintentar')}</span><kbd>Enter</kbd></button><button class="saco-btn" data-cambiar>${IC.menu}<span>${tr('Menu','Menú')}</span></button><a class="saco-btn saco-btn-icono" href="/" title="${tr('Back to cadalado','Volver a cadalado')}" aria-label="${tr('Back to cadalado','Volver a cadalado')}">${IC.salir}</a></div>`;
   p.classList.remove('hidden');
   p.querySelector('[data-otra]').onclick = reintentar;
   p.querySelector('[data-cambiar]').onclick = alMenu;
@@ -1253,40 +1456,37 @@ function resultado() {
 
 // ---------------------------------------------------------------- bucle
 let antes = performance.now(), acum = 0;
-const k0 = crearKart(rec, 1), L0 = crearLadron(rec);
+
 function bucle(ahora) {
   const dt = Math.min(0.1, (ahora - antes) / 1000);
   antes = ahora;
-  if (est && !est.pausa) {
+  if (!est || est.pausa || est.fase === 'resultado') {
+    requestAnimationFrame(bucle);
+    return;
+  }
+  {
     // cámara lenta en el salto final
     const escala = est.fase === 'final' && est.final === 'atrapado' && est.finalT < 0.9 ? 0.4 : 1;
     acum += dt * escala;
     while (acum >= DT) {
       acum -= DT;
       if (est.fase === 'intro') { intro(DT); ladron(DT); }
-      else if (est.fase === 'juego') juego(DT);
-      else if (est.fase === 'final' || est.fase === 'resultado') final(DT);
+      else if (est.fase === 'juego') {
+        copiarPose(est.anteriorK, est.k);
+        copiarPose(est.anteriorL, est.L);
+        juego(DT);
+      }
+      else if (est.fase === 'final') final(DT);
     }
     dibujar(dt * escala);
-  } else if (!est) {
-    // pantalla de inicio: el taller con el trineo, los renos y el saco; la cámara gira despacio
-    escena.moverKart('ferchus', { ...k0, incl: 0 }, dt, escena.camara.position);
-    const pl = rec.ruta.punto(L0.s);
-    escena.moverKart('elidi', { x: pl.x, y: 0, z: pl.z, h: pl.rumbo, v: 0, incl: 0 }, dt, escena.camara.position);
-    kE.piloto.grupo.visible = false;
-    if (!saco.parent || saco.parent === escena.scene) ponerSacoEn('ferchus');
-    const a = escena.reloj * 0.12;
-    const c = lugar(k0.s, 0);
-    escena.mirar(new V3(c.x + Math.sin(a) * 13, 4.5 + Math.sin(a * 0.7), c.z + Math.cos(a) * 13), c.clone().setY(1.2));
-    escena.ponerAmbiente(0);
   }
-  if (est && !est.pausa) animarGigantes(dt);
+  animarGigantes(dt);
   efectos.animar(dt);
-  renos?.animar(est ? est.k.v + (est.vuelo > 0 ? 8 : 0) : 0, dt);
+  renos?.animar(est.k.v, dt, est.k.giro, est.alto / 3.2);
   escena.animarEstrellas(escena.reloj, est?.k);
   sacudida.aplicar(escena.camara, dt);
   escena.render(dt);
-  if (subHasta && performance.now() > subHasta) { $('[data-sub]').classList.add('hidden'); subHasta = 0; }
+  if (subHasta && (subHasta -= dt * 1000) <= 0) { $('[data-sub]').classList.add('hidden'); subHasta = 0; }
   requestAnimationFrame(bucle);
 }
 
@@ -1338,6 +1538,11 @@ function animarTrineo(der) {
     ry += ch.lado * 0.7 * f * Math.sin(u * Math.PI * 3) * calma;
     rz += ch.lado * 0.38 * f * Math.sin(u * Math.PI * 2.2 + 0.4) * calma;
   }
+  const mov = Math.min(1, est.k.v / 12);
+  ry += est.giro * .19;
+  rz += est.giro * .085;
+  py += mov * .025 * (1 + Math.sin(escena.reloj * 9));
+  kF.cuerpo.rotation.x = -.03 * est.alto;
   c.position.y = py;
   c.rotation.set(rx, ry, rz);
 }
@@ -1377,15 +1582,36 @@ function flash(tipo) {
   f.classList.add('on');
 }
 
+// La física va a 60 Hz. Interpolar sólo el dibujo evita repetir cuadros en
+// pantallas de 90/120/144 Hz, sin alterar la detección de choques.
+function copiarPose(destino, obj) {
+  destino.x = obj.x;
+  destino.z = obj.z;
+  destino.h = obj.h;
+}
+function poseVisual(obj, anterior) {
+  if (est.fase !== 'juego' || anterior.x == null) return obj;
+  const u = acum / DT;
+  return { ...obj,
+    x: anterior.x + (obj.x - anterior.x) * u,
+    z: anterior.z + (obj.z - anterior.z) * u,
+    h: anterior.h + angulo(obj.h - anterior.h) * u,
+  };
+}
 function dibujar(dt) {
-  const { k, L } = est;
+  const k = poseVisual(est.k, est.anteriorK), L = poseVisual(est.L, est.anteriorL);
   const camPos = escena.camara.position;
   const der = derrapeVisible(k);
+  restaurarPose();
   const vuelo = { ...k, y: k.y + est.alto, incl: 0, aire: est.alto > 0.4, planea: false, derrape: der.dir * der.m, nivel: k.derrape ? k.nivel : 0 };
   escena.moverKart('ferchus', vuelo, dt, camPos);
+  est.giro += (k.giro * Math.min(1, k.v / 9) - est.giro) * (1 - Math.exp(-7 * dt));
   animarTrineo(der);
+  dibujarGalleta(est);
+  actuar();
   if (est.fase !== 'final' && est.fase !== 'resultado') {
-    escena.moverKart('elidi', { x: L.x, y: 0, z: L.z, h: L.h + (L.aturdido > 0 ? L.aturdido * 9 : 0), v: L.v, giro: 0, incl: 0, turbo: L.turbo > 0 ? 1 : 0 }, dt, camPos);
+    escena.moverKart('elidi', { x: L.x, y: 0, z: L.z, h: L.h + (L.aturdido > 0 ? Math.sin(L.aturdido * 14) * .22 : 0), v: L.v, giro: 0, incl: 0, turbo: L.turbo > 0 ? 1 : 0 }, dt, camPos);
+    kE.piloto.grupo.rotation.y = -1.85 * Math.sin(Math.PI * Math.min(1, Math.max(0,L.tira/.6)));
     if (est.fase === 'intro' && est.intro === 'larga' && est.t < ROBO.sube) kE.piloto.grupo.visible = false;
   } else if (est.final === 'atrapado') kF.piloto.grupo.visible = false;
   if (est.vuelo > 0) efectos.estela(k.x + Math.sin(k.h) * 1.5, k.y + est.alto + 0.6, k.z + Math.cos(k.h) * 1.5);
@@ -1396,9 +1622,7 @@ function dibujar(dt) {
   $('[data-helado]').classList.toggle('on', amb > 1.4);
   if (est.fase === 'intro') camaraIntro(dt);
   else if (est.fase === 'juego') {
-    // en el derrape la cámara acompaña: gira un poco hacia afuera para que se vea el trineo cruzado
-    escena.seguir({ ...k, y: k.y, h: k.h + der.dir * der.m * 0.14 }, dt, { turbo: k.turbo > 0, ...camaraOpc() });
-    camaraEnLaCalle(k);
+    perseguir(k, dt);
     camaraGolpe();
   }
   $('[data-rayas]').classList.toggle('on', est.fase === 'juego' && (est.vuelo > 0 || k.turbo > 0));
@@ -1408,21 +1632,27 @@ function dibujar(dt) {
   const ventaja = L.s - rec.equivalente(k.s);
   const dist = Math.hypot(L.x - k.x, L.z - k.z);
   est.maxDist = Math.min(est.maxDist, dist);
+  const meta = $('[data-meta]');
+  let objetivo = tr('Collect gifts', 'Juntá regalos');
+  if (puedeFrenar()) objetivo = tr('Catch him!', '¡Atrapalo!');
+  else if (est.junto >= dif.min) objetivo = est.acto === 2
+    ? tr('Reach the giant', 'Llegá al gigante') : tr('Race to Act III', 'Seguí al acto III');
+  if (meta.textContent !== objetivo) meta.textContent = objetivo;
   $('[data-regalos]').textContent = est.junto;
   $('[data-regalos-barra]').style.width = `${Math.min(100, (est.junto / dif.min) * 100)}%`;
   $('[data-regalos-chip]').classList.toggle('listo', est.junto >= dif.min);
   const d = $('[data-dist]');
   const loPaso = ventaja < -6;
   $('[data-dist-n]').textContent = Math.round(loPaso ? dist : Math.max(0, ventaja));
-  $('[data-dist-lbl]').textContent = loPaso ? 'Passed him' : 'Elidiprimio';
+  $('[data-dist-lbl]').textContent = loPaso ? tr('Passed him', 'Lo pasaste') : 'Elidiprimio';
   d.classList.toggle('cerca', ventaja < 25);
   d.classList.toggle('paso', loPaso);
   const falta = Math.max(0, rec.sMeta - L.s);
   d.parentElement.classList.toggle('urgente', falta < 250);
-  $('[data-crono]').textContent = falta < 250 ? `Castle ${Math.round(falta)} m` : reloj(est.t);
-  $('[data-acto-mini]').textContent = `Act ${ACTOS[est.acto]?.n || 'I'}`;
+  $('[data-crono]').textContent = `${tr('Castle','Castillo')} · ${Math.round(falta)} m`;
+  $('[data-acto-mini]').textContent = `${tr('Act','Acto')} ${ACTOS[est.acto]?.n || 'I'}`;
   const j = cualAtajo(k.s);
-  $('[data-camino]').textContent = j >= 0 ? NOMBRES_ATAJO[j] : ACTOS[est.acto]?.nombre || '';
+  $('[data-camino]').textContent = j >= 0 ? NOMBRES_ATAJO[j] : lugares[est.acto] || '';
   const v = $('[data-velo]');
   v.querySelector('b').textContent = Math.round(Math.abs(k.v) * 3.6);
   v.style.setProperty('--v', Math.min(1, Math.abs(k.v) / VMAX));

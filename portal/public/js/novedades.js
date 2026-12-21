@@ -26,7 +26,7 @@ let NOVEDADES = [
     id: 'robo-del-saco', etiqueta: 'Juego nuevo', color: '#c0392b',
     titulo: 'El robo del saco',
     puntos: ['Elidiprimio le robó el saco a Papá Noel: perseguilo en el trineo de seis renos', 'Tres actos: el pueblo, el valle de los gigantes de hielo y el glaciar de la aurora', 'Bolas de nieve, vuelo de los renos, atajos y regalos trampa', 'Tres dificultades, estrellas, récords y nueve logros'],
-    imagenes: ['/img/saco-poster.webp?v=2'], accion: { texto: 'Jugar', href: '/saco/' },
+    imagenes: ['/img/saco-poster.webp?v=3'], accion: { texto: 'Jugar', href: '/saco/' },
   },
   {
     id: 'stanca-dash-fichas', etiqueta: 'Juego renovado', color: '#39e4d4',
