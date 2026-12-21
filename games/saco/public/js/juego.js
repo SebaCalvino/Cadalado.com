@@ -710,8 +710,11 @@ function camaraIntro(dt) {
   const { k } = est;
   const t = est.t;
   if (est.intro === 'larga' && t < ROBO.arranca + 0.3) {
-    const ojo = lugar(k.s + 12, -7).setY(4.2), mira = lugar(k.s + 2, 4.5).setY(1.2);
-    escena.mirar(ojo.lerp(lugar(k.s + 14, -6).setY(3.6), Math.min(1, t / ROBO.arranca)), mira);
+    // desde la calle (no desde adentro de las casas, que ahora están pegadas): se acerca despacio al robo
+    const u = Math.min(1, t / ROBO.arranca), suave = u * u * (3 - 2 * u);
+    const ojo = lugar(k.s + 9, -2.5).setY(3).lerp(lugar(k.s + 7, -1.5).setY(2.2), suave);
+    const mira = lugar(k.s + 1, 3).setY(1.2).lerp(lugar(k.s, 2).setY(1.1), suave);
+    escena.mirar(ojo, mira);
   } else if (est.intro === 'larga' && t < ROBO.control - 0.6) {
     // vista alta: se ve a Elidiprimio escapándose con el saco
     const u = Math.min(1, (t - ROBO.arranca - 0.3) / 1.4);
@@ -1149,8 +1152,24 @@ function final(dt) {
     }
     escena.moverKart('elidi', { x: L.x, y: 0, z: L.z, h: L.h, v: L.v, incl: 0 }, dt, escena.camara.position);
     if (s.cayo) kE.piloto.grupo.visible = false;
-    const a = 0.6 + t * 0.45, centro = new V3(L.x, 1.4, L.z);
-    escena.camPos.lerp(new V3(L.x + Math.sin(L.h + a) * 8, 3.6 + Math.min(4, t), L.z + Math.cos(L.h + a) * 8), Math.min(1, dt * 3));
+    // cámara del final: en el salto, de costado y adelante, cerca de los dos; después gira alrededor
+    const enCalle = (base, dir, largos) => { for (const l of largos) { const p = base.clone().addScaledVector(dir, l); if (escena.adentro(p.x, p.z, -0.6)) return p; } return base.clone(); };
+    const frente = new V3(-Math.sin(L.h), 0, -Math.cos(L.h)), lado = new V3(Math.cos(L.h), 0, -Math.sin(L.h));
+    let ojo, centro;
+    if (t < 0.9) {
+      // sigue a Papá Noel en el aire, de costado y un poco adelante, con los dos en cuadro
+      const medio = s.desde.clone().lerp(destino, 0.6);
+      ojo = enCalle(medio.clone().addScaledVector(frente, 6).setY(0), lado, [5.5, 4, 2.5, 1]).setY(3);
+      centro = aF.grupo.position.clone().lerp(destino, 0.45).setY(Math.max(1.2, aF.grupo.position.y * 0.75));
+      escena.camPos.lerp(ojo, Math.min(1, dt * (t < 0.15 ? 20 : 6)));
+    } else {
+      // después gira alrededor de los dos, cerca
+      const a = 0.9 + (t - 0.9) * 0.35;
+      centro = new V3(L.x, 1.1, L.z).lerp(aF.grupo.position.clone().setY(1.1), 0.5);
+      const dir = new V3(Math.sin(L.h + a), 0, Math.cos(L.h + a));
+      ojo = enCalle(centro.clone().setY(0), dir, [5, 4, 3, 2]).setY(2 + Math.min(2.2, (t - 0.9) * 0.6));
+      escena.camPos.lerp(ojo, Math.min(1, dt * 3));
+    }
     escena.mirar(escena.camPos.clone(), centro);
     if (t > 4.6 && est.fase === 'final') resultado();
   } else {
