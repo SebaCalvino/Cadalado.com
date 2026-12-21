@@ -35,13 +35,17 @@ class Lote {
     if (!lote.has(mat)) lote.set(mat, []);
     lote.get(mat).push(copia);
   }
-  armar(padre) {
+  // fijo: el padre es el mundo y no se mueve, así que las matrices se congelan. Un lote armado
+  // adentro de un grupo que después se ubica (el castillo) tiene que seguir a su padre.
+  armar(padre, { fijo = true } = {}) {
     for (const lote of this.zonas.values()) {
       const zona = new THREE.Group();
       for (const [mat, partes] of lote) zona.add(new THREE.Mesh(unir(partes), mat));
-      zona.userData.limite = new THREE.Box3().setFromObject(zona);
-      zona.updateMatrixWorld(true);
-      zona.traverse(o => { o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; });
+      if (fijo) {
+        zona.userData.limite = new THREE.Box3().setFromObject(zona);
+        zona.updateMatrixWorld(true);
+        zona.traverse(o => { o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; });
+      }
       padre.add(zona);
     }
     this.zonas.clear();
@@ -886,18 +890,51 @@ export function castilloNavidad(azar) {
   for (let i = 0; i < 60; i++) { const y = 0.8 + azar() * 6.4, rr = (2.8 - y * 0.36) * 0.95, a = azar() * 6.28; focos.add(Math.cos(a) * rr, y, -4.5 + Math.sin(a) * rr, ['#ff4d5e', '#ffd36e', '#6ec8ff', '#ffffff'][i % 4], 0.14); }
   lote.add(BASE.esfera, oro, M(0, 8.4, -4.5, 0, 0.9, 0.9, 0.3));
   halos.add(0, 8.4, -4.4, '#ffe07a', 5);
-  // las hojas del portón (abiertas)
-  const madera = new THREE.MeshLambertMaterial({ color: '#6a3a22', emissive: '#22100a', emissiveIntensity: 0.4 });
+  // Cada hoja es medio arco (el borde de arriba sigue la curva del marco), con tablas, herrajes
+  // dorados y una corona. Cerradas, las dos tapan justo la luz del portón.
+  const R = 4.5, RECTO = 7;
+  const tablas = new THREE.MeshLambertMaterial({ map: lienzo(128, 256, (g, W, H) => {
+    g.fillStyle = '#6a3a22'; g.fillRect(0, 0, W, H);
+    for (let x = 0; x < W; x += 21) { g.fillStyle = 'rgba(30,12,4,.55)'; g.fillRect(x, 0, 3, H); g.fillStyle = 'rgba(255,190,130,.08)'; g.fillRect(x + 4, 0, 6, H); }
+    for (let i = 0; i < 90; i++) { g.fillStyle = 'rgba(40,18,8,.25)'; g.fillRect(Math.random() * W, Math.random() * H, 1.5, 12 + Math.random() * 30); }
+  }), emissive: '#22100a', emissiveIntensity: 0.45 });
   const hojas = [-1, 1].map((lado) => {
     const piv = new THREE.Group();
-    piv.position.set(lado * 4.6, 0, -1.6);
-    const hoja = new THREE.Mesh(new THREE.BoxGeometry(4.6, 10.5, 0.45), madera);
-    hoja.position.set(-lado * 2.3, 5.25, 0);
-    const corona = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.28, 8, 16), pino);
-    corona.position.set(-lado * 2.3, 6.4, 0.3);
+    piv.position.set(lado * R, 0, -1.6);
+    // en el espacio del pivote: x = 0 es la bisagra y x = -lado·R el centro del portón
+    const forma = new THREE.Shape();
+    const xs = (u) => -lado * u;
+    forma.moveTo(0, 0);
+    forma.lineTo(0, RECTO);
+    for (let i = 0; i <= 16; i++) {
+      const a = Math.PI * (lado < 0 ? 1 - i / 32 : i / 32);
+      const cx = Math.cos(a) * R, cy = Math.sin(a) * R;
+      forma.lineTo(xs(R) + cx, RECTO + cy);
+    }
+    forma.lineTo(xs(R), 0);
+    forma.lineTo(0, 0);
+    const geo = new THREE.ExtrudeGeometry(forma, { depth: 0.42, bevelEnabled: false, curveSegments: 1 });
+    geo.translate(0, 0, -0.21);
+    // uv planas: el ancho de la hoja y el alto total
+    const pos = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, Math.abs(pos.getX(i)) / R, pos.getY(i) / (RECTO + R));
+    const hoja = new THREE.Mesh(geo, tablas);
+    piv.add(hoja);
+    // herrajes: tres bandas doradas y la manija
+    for (const y of [1.6, 4.4, 7.2]) {
+      // a esa altura la hoja va del centro del portón hasta la curva del arco
+      const largo = y > RECTO ? Math.sqrt(R * R - (y - RECTO) ** 2) : R;
+      const banda = new THREE.Mesh(new THREE.BoxGeometry(largo - 0.2, 0.28, 0.08), oro);
+      banda.position.set(-lado * (R - largo / 2), y, 0.24);
+      piv.add(banda);
+    }
+    const manija = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.07, 6, 14), oro);
+    manija.position.set(xs(R - 0.55), 4.9, 0.3);
+    const corona = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.27, 8, 16), pino);
+    corona.position.set(xs(R / 2), 8.2, 0.3);
     const mono = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, 0.15), rojo);
-    mono.position.set(-lado * 2.3, 5.4, 0.42);
-    piv.add(hoja, corona, mono);
+    mono.position.set(xs(R / 2), 7.3, 0.42);
+    piv.add(manija, corona, mono);
     piv.rotation.y = lado * 1.45;
     grupo.add(piv);
     return piv;
@@ -929,7 +966,7 @@ export function castilloNavidad(azar) {
   };
   for (const l of [-1, 1]) for (let i = 0; i < 4; i++) pinoGrande(l * (8 + (i % 2) * 2.5), 6 + i * 7, 1.4 + (i % 2) * 0.4);
   for (const l of [-1, 1]) pinoGrande(l * 19, 3, 2.2);
-  lote.armar(grupo);
+  lote.armar(grupo, { fijo: false });
   focos.armar(grupo);
   halos.armar(grupo);
   const fase = azar() * 6;

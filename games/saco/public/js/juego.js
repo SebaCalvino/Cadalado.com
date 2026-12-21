@@ -831,19 +831,32 @@ function actuar() {
     o.rotateX(x); o.rotateY(y); o.rotateZ(z);
   };
   const duerme = fase === 'intro' && est.intro === 'larga' && t < 4.6;
-  const triste = fase === 'final' && est.final === 'escapo' && finalT > 2.35;
-  const gesto = duerme && t < ROBO.agarra ? 'z Z Z' : triste ? '💔' : '';
+  const gesto = duerme && t < ROBO.agarra ? 'z Z Z' : '';
   if ($('[data-gesto]').textContent !== gesto) $('[data-gesto]').textContent = gesto;
-  if (duerme || triste) {
-    const u = triste ? suave((finalT - 2.35) / 1.25) : 1 - suave((t-3.72)/.22);
-    const respiro = triste ? Math.sin(finalT * 12) * .026 : Math.sin(t * 3) * .05;
-    const salto = !triste && t > 3.72 ? Math.sin(suave((t - 3.72)/.65)*Math.PI) : 0;
+  if (duerme) {
+    const u = 1 - suave((t-3.72)/.22);
+    const respiro = Math.sin(t * 3) * .05;
+    const salto = t > 3.72 ? Math.sin(suave((t - 3.72)/.65)*Math.PI) : 0;
     posar('', (-.29 + respiro) * u + salto * .38, -.48 * salto, u * .08);
     for (const [lado, signo] of [['Left', -1], ['Right', 1]]) {
       posar(lado + 'Arm', 0, .24 * signo * u, .45 * signo * u);
       posar(lado + 'ForeArm', 0, .4 * signo * u, 0);
     }
-    posar('Head', .42 * u, triste ? .32 * Math.sin(finalT * 6) : 0, -.14 * u);
+    posar('Head', .42 * u, 0, -.14 * u);
+  } else if (fase === 'final' && est.final === 'escapo' && finalT > FUGA.portazo - .3) {
+    // Se para en el trineo mirando el portón, niega con la cabeza y se desinfla.
+    const r = finalT - (FUGA.portazo - .3);
+    const susto = Math.sin(suave(r / .35) * Math.PI) * (1 - suave((r - .35) / .4));
+    const r2 = finalT - FUGA.reaccion;
+    const niega = r2 > 0 ? Math.sin(suave(r2 / 1.5) * Math.PI * 3) * (1 - suave((r2 - 1.1) / .5)) : 0;
+    const baja = suave((r2 - 1.2) / .9);
+    const suspiro = Math.sin(suave((r2 - 1.4) / 1.2) * Math.PI);
+    posar('', -.12 * susto + .2 * baja + .05 * suspiro, 0, 0);
+    posar('Head', -.3 * susto - .18 * (1 - baja) * suave(r / .5) + .42 * baja, .38 * niega, 0);
+    for (const [lado, signo] of [['Left', -1], ['Right', 1]]) {
+      posar(lado + 'Arm', 0, .2 * signo * baja, signo * (.45 * baja - .7 * susto));
+      posar(lado + 'ForeArm', 0, signo * (.35 * baja - .6 * susto), 0);
+    }
   } else if (fase === 'juego' && g && g.fase !== 'aire') {
     const u = g.fase === 'sale' ? 2 + g.t : g.t;
     const gira = suave(u/.4) * (1 - suave((u-2.08)/.5));
@@ -1278,9 +1291,8 @@ function terminar(como) {
     aF.clip(['Jump_Over_Obstacle_2', 'Jump_Over_Obstacle', 'Run_and_Leap', 'Run_and_Jump'], { dur: 0.9 }) || aF.animar('salto', 0);
     subtitulo(tr('Santa jumps!', '¡Ferchus al rescate!'), 1.4);
   } else {
-    sonido.pierde();
-    escena.decir('elidi', tr('Merry Christmas, old man!', '¡Feliz Navidad, viejo!'), 3);
-    subtitulo(tr('Elidiprimio reached the castle!', '¡Elidiprimio llegó al castillo!'), 2.3);
+    est.fuga = null;
+    subtitulo(tr('Elidiprimio reached the castle!', '¡Elidiprimio llegó al castillo!'), 1.4);
   }
 }
 
@@ -1357,39 +1369,104 @@ function final(dt) {
       aF.grupo.rotation.y += angulo(mira - aF.grupo.rotation.y) * (1 - Math.exp(-12 * dt));
     }
     if (t > 4.6 && est.fase === 'final') resultado();
-  } else {
-    // entra al palacio y las puertas se cierran
-    const sigue = L.s < rec.ruta.L - 12;
-    if (sigue) { L.s += Math.max(14, L.v) * dt; const p = rec.ruta.punto(L.s, L.d * 0.6); L.x = p.x; L.z = p.z; L.h = p.rumbo; }
-    kE.grupo.visible = sigue && L.s < rec.sMeta + 16;
-    escena.moverKart('elidi', { x: L.x, y: 0, z: L.z, h: L.h, v: 20, incl: 0 }, dt, escena.camara.position);
-    if (t > 1.2 && escena.palacio) {
-      const u = Math.min(1, (t - 1.2) / 1.2);
-      if (!est.avisos.has('puerta')) { est.avisos.add('puerta'); sonido.puerta(); }
-      escena.palacio.hojas.forEach((p, i) => { p.rotation.y = (i ? 1 : -1) * 1.45 * (1 - u); });
-      if (u >= 1 && !est.avisos.has('cerro')) { est.avisos.add('cerro'); sacudida.golpe(0.25); efectos.hielo(escena.lugarMeta.x, escena.lugarMeta.z); }
-    }
-    const m = escena.lugarMeta;
-    escena.mirar(new V3(m.x + Math.sin(m.rumbo) * 34 + Math.cos(m.rumbo) * 10, 7, m.z + Math.cos(m.rumbo) * 34 - Math.sin(m.rumbo) * 10), new V3(m.x, 4, m.z));
-    if (t > 2.35) {
-      if (!est.avisos.has('triste')) {
-        // Si frenó contra el portón, componer el contraplano fuera del castillo.
-        escena.limpiarSueltas();
-        if (k.s > rec.sMeta - 14 && cualAtajo(k.s) < 0) {
-          k.s = rec.sMeta - 14;
-          const p = rec.punto(k.s);
-          Object.assign(k, { x: p.x, z: p.z, d: 0, h: p.rumbo, i: null, lat: 0, v: 0 });
-        }
-        est.avisos.add('triste');
-        subtitulo(tr('Ferchus came home empty-handed…', 'Ferchus volvió sin los regalos…'), 2.6);
-      }
-      const u = suave((t-2.35)/2.7);
-      const lado = k.d < 0 ? -1 : 1;
-      const dist = escena.camara.aspect < .95 ? 4 : 3;
-      escena.mirar(local(k, 2.1, lado * (dist-u), 2.15-u*.45), local(k, -.12, 0, 1.35-u*.25));
-    }
-    if (t > 5.2 && est.fase === 'final') resultado();
+  } else finalFuga(t, dt);
+}
+
+// La fuga, en tres planos: Elidiprimio frena en el umbral y se burla, mete el turbo de caramelo y
+// entra al castillo; el portón se cierra de un golpe; Ferchus se queda afuera con los renos.
+const FUGA = { frena: .55, turbo: 1.15, entra: 1.55, portazo: 2.2, reaccion: 2.85, fin: 6.4 };
+const PARA_AFUERA = 15; // los seis renos van adelante: el trineo frena bien antes del portón
+function finalFuga(t, dt) {
+  const { k, L } = est;
+  const m = { ...escena.lugarMeta, h: escena.lugarMeta.rumbo };
+  const vertical = escena.camara.aspect < .95;
+  if (!est.fuga) {
+    est.fuga = { s: L.s, d: L.d, v: Math.max(10, L.v) };
+    escena.limpiarSueltas();
+    est.choque = null;
   }
+  const { s: s0, d: d0, v: v0 } = est.fuga;
+  // cuánto avanzó desde la línea: frenada en seco, pausa y turbo hacia la luz del portón
+  const fr = Math.min(1, t / FUGA.frena);
+  let metros = Math.min(1.3, v0 * FUGA.frena * .5) * (1 - (1 - fr) ** 2);
+  if (t > FUGA.turbo) metros += 18 * (t - FUGA.turbo) ** 2 * 2.2;
+  const s = s0 + metros, d = d0 * (1 - suave(metros / 1.2));
+  const p = rec.ruta.punto(s, d);
+  L.v = t < FUGA.frena ? v0 * (1 - fr) : t > FUGA.turbo ? 30 : 0;
+  Object.assign(L, { s, d, x: p.x, z: p.z, h: p.rumbo });
+  const adentro = t >= FUGA.entra;
+  kE.grupo.visible = !adentro;
+  escena.moverKart('elidi', { x: L.x, y: 0, z: L.z, h: L.h, v: L.v, incl: 0 }, dt, escena.camara.position);
+  const av = est.avisos;
+  const una = (id, f) => { if (!av.has(id)) { av.add(id); f(); } };
+  if (t < FUGA.frena) {
+    est.fuego = (est.fuego || 0) - dt;
+    if (est.fuego <= 0) { est.fuego = .06; const q = local(L, -1, 0, 0); efectos.nieve(q.x, q.z, 8); }
+  }
+  una('burla', () => escena.decir('elidi', tr('So long, Santa!', '¡Chau, Papá Noel!'), 1.6));
+  if (t > FUGA.turbo) una('turbo', () => {
+    sonido.turbo();
+    const q = local(L, -1.2, 0, .5);
+    efectos.estallido(q.x, .5, q.z, { n: 40, colores: ['#ff4d5e', '#ffffff', '#ffd36e'], fuerza: 6, tam: .55, dura: .6, arriba: 2 });
+  });
+  if (adentro) una('entra', () => {
+    sonido.puerta();
+    escena.onda(m.x, 0, m.z, '#ffd7a0', 6);
+  });
+  // el portón: arranca despacio y se acelera hasta el golpe
+  const u = adentro ? Math.min(1, ((t - FUGA.entra) / (FUGA.portazo - FUGA.entra)) ** 2.2) : 0;
+  escena.palacio.hojas.forEach((h, i) => { h.rotation.y = (i ? 1 : -1) * 1.45 * (1 - u); });
+  if (u >= 1) una('portazo', () => {
+    sonido.portazo();
+    if (!movimientoReducido.matches) sacudida.golpe(.35);
+    for (const l of [-1, 1]) { const q = local(m, -.6, l * 3.4, 0); efectos.nieve(q.x, q.z, 45); }
+    const q = local(m, -.8, 0, 0);
+    efectos.estallido(q.x, 9, q.z, { n: 70, colores: ['#ffffff', '#d8f0ff'], fuerza: 4, tam: .7, dura: 1.4, grav: 4, arriba: 0 });
+    efectos.estallido(q.x, 4, q.z, { n: 50, colores: ['#ffd36e', '#ffbc63'], fuerza: 7, tam: .5, dura: .7 });
+    escena.onda(q.x, 0, q.z, '#ffffff', 12);
+    subtitulo(tr('Elidiprimio escaped with the sack!', '¡Elidiprimio se escapó con el saco!'), 2.4);
+  });
+  // los renos no pasan por el portón: el trineo frena afuera (si venía pegado, aparece ya frenado)
+  const tope = rec.sMeta - PARA_AFUERA;
+  const enLaCalle = cualAtajo(k.s) < 0;
+  if (enLaCalle && k.s > tope) {
+    const q = rec.punto(tope);
+    Object.assign(k, { s: tope, x: q.x, z: q.z, d: 0, h: q.rumbo, i: null, lat: 0, v: 0 });
+  }
+  const cerca = enLaCalle && Math.hypot(k.x - m.x, k.z - m.z) < 45;
+  // primer plano: de costado y adelante del umbral, con Elidiprimio y la luz del portón
+  if (t < FUGA.entra) {
+    // bajo y detrás de Elidiprimio, con el arco encendido de fondo; se acerca despacio
+    const w = suave(t / FUGA.entra);
+    const lado = d0 > 0 ? 1 : -1;
+    // si el trineo llegó pegado, la cámara va por delante de los renos
+    const desde = cerca ? -6.5 : -11;
+    escena.mirar(local(m, desde + 2.2 * w, lado * 1.3, 1.6 + .6 * w), local(m, 2, 0, 2.6 + .6 * w));
+  } else if (t < FUGA.reaccion) {
+    // el portazo: por encima del hombro de Ferchus si llegó cerca; si no, de frente al castillo
+    const w = suave((t - FUGA.entra) / (FUGA.reaccion - FUGA.entra));
+    if (cerca) escena.mirar(local(k, -4.5 - w, 1.4, 3.3 + .4 * w), local(m, 1, 0, 5));
+    else escena.mirar(local(m, -12 - 5 * w, 1.5, 3.5 + w), local(m, 1, 0, 5.5));
+  } else {
+    // la reacción: un tres cuartos que se acerca despacio
+    una('triste', () => {
+      sonido.pierde();
+      escena.decir('ferchus', tr('Ho… ho… no.', 'Jo… jo… no.'), 2.6);
+    });
+    const w = suave((t - FUGA.reaccion) / 3);
+    const lado = k.d < 0 ? 1 : -1;
+    const dist = (vertical ? 3.6 : 2.8) - w * .8;
+    escena.mirar(local(k, 2.3 - w * .5, lado * dist, 1.95 - w * .3), local(k, -.1, 0, 1.4 - w * .12));
+  }
+  if (t > FUGA.fin && est.fase === 'final') resultado();
+}
+// el punto más alejado hacia un costado que siga sobre la calle
+function calle(base, ref, lado, largos) {
+  for (const l of largos) {
+    const q = base.clone().add(new V3(Math.cos(ref.rumbo) * l * lado, 0, -Math.sin(ref.rumbo) * l * lado));
+    if (escena.adentro(q.x, q.z, -.6)) return q;
+  }
+  return base.clone();
 }
 
 function resultado() {

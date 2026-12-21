@@ -174,6 +174,7 @@ export const sonido = {
   fuegos() { ruido(0.6, 0.35, 1200, 0, 'bandpass', null, 200); tono(900, 0.4, 0.03, 'sine', 0, 300); },
   gana() { const n = [523, 659, 784, 1047, 784, 1047, 1319]; n.forEach((f, i) => tono(f, 0.26, 0.09, 'triangle', i * 0.13)); for (let i = 0; i < 14; i++) cascabel(0.2 + i * 0.07, 0.05); },
   pierde() { tono(392, 0.25, 0.08, 'triangle'); tono(330, 0.25, 0.08, 'triangle', 0.22); tono(262, 0.6, 0.08, 'triangle', 0.44); tono(196, 0.9, 0.06, 'sine', 0.7); },
-  puerta() { tono(50, 1.2, 0.2, 'sawtooth', 0, 35); ruido(1, 0.3, 300, 0, 'lowpass'); },
+  puerta() { tono(70, .7, .08, 'sawtooth', 0, 52); ruido(.7, .14, 420, 0, 'lowpass'); },
+  portazo() { tono(55, .9, .3, 'sine', 0, 28); ruido(.45, .5, 600, 0, 'lowpass'); ruido(.8, .12, 3000, .05, 'highpass'); for (let i = 0; i < 5; i++) cascabel(.1 + i * .06, .04); },
   parar() { try { motor?.osc.stop(); } catch {} motor = null; this.callarMusica(); },
 };
