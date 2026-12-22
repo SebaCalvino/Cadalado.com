@@ -485,7 +485,8 @@ export function armarCiudad(ctx) {
   // ---------------------------------------------------------------- faroles con su charco de luz
   const charcos = [];
   for (const f of faroles) {
-    if (enPlaza(f.x, f.z)) continue;
+    // en los cruces, la vereda de una calle puede caer en el medio de la otra
+    if (enPlaza(f.x, f.z) || adentro(f.x, f.z)) continue;
     lote.add(BASE.cilindro, matHierro, M(f.x, 2.2, f.z, 0, 0.16, 4.4, 0.16));
     lote.add(BASE.caja, matFarol, M(f.x, 4.55, f.z, 0, 0.42, 0.55, 0.42));
     lote.add(BASE.cono, matHierro, M(f.x, 5.0, f.z, 0, 0.7, 0.4, 0.7));
