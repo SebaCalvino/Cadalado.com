@@ -2,6 +2,7 @@
 import { json, readJson, serverError, subruta } from './http.js';
 import * as c from './cuenta.js';
 import * as muro from './muro.js';
+import { aptoParaPublico } from './nombres.js';
 import * as grupos from './grupos.js';
 import { voz } from './voz.js';
 import * as tienda from './tienda.js';
@@ -296,7 +297,7 @@ export async function handle(request) {
 async function chatGeneralAnonimo() {
   const { getStore } = await import('./store.js');
   const raw = await getStore().lrange('chat:general', 0, 59);
-  return raw.map((r) => JSON.parse(r)).reverse().map(({ de, ...m }) => m);
+  return raw.map((r) => JSON.parse(r)).filter((m) => aptoParaPublico(m.texto, m.nombre)).reverse().map(({ de, ...m }) => m);
 }
 
 const LISTAS_DE_SALAS = {

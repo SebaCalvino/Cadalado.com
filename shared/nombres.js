@@ -27,3 +27,11 @@ export function nombreFeo(texto) {
   }
   return false;
 }
+
+// Textos de la gente (muro, comentarios y chat general) que se muestran a quien entra SIN cuenta. Las páginas
+// públicas son responsabilidad del sitio, así que ahí no salen insultos, contenido sexual, odio ni incitaciones a
+// lastimar. Adentro del club no cambia nada: con cuenta se ve todo y siguen las denuncias y los admins.
+const FRASE_FEA = /\b(matense|matate|suicidate|colgate|pegate un tiro|cagon(es)?|ek orto|lpm|hdp|hijos? de puta)\b/;
+export function aptoParaPublico(...textos) {
+  return textos.every((t) => !nombreFeo(t) && !FRASE_FEA.test(base(t)));
+}

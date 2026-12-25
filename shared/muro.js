@@ -4,6 +4,7 @@
 import { getStore } from './store.js';
 import { ErrorCuenta, esAdmin, fichasDe, publico, listaAdmins, usuarioPorNombre } from './cuenta.js';
 import * as mod from './moderacion.js';
+import { aptoParaPublico } from './nombres.js';
 export { esAdmin };
 import { limpiarLook } from './public/look.js';
 import { sumar as sumarMision } from './misiones.js';
@@ -87,6 +88,9 @@ const vista = (p, u, extra = {}) => {
 };
 // ¿La ve esta persona? Las ocultas por denuncias, solo su autor y los admins.
 const visible = (p, u) => !p.oculto || esAdmin(u) || (u && p.uid === u.id);
+// Sin cuenta se ve una versión cuidada: nada de textos con insultos (ver aptoParaPublico).
+const paraVisita = (p, u) => !!u || aptoParaPublico(p.texto, p.nombre);
+const soloCuentas = (u, zona) => { if (zona === 'x' && !u) throw err('Entrá con tu cuenta para ver esta sección.', 401); };
 // Avisos de moderación (a la cuenta o a los admins)
 const avisoMod = (uids, texto, post = '', titulo = 'Moderación') => notificar(uids, { tipo: 'mod', ts: Date.now(), post, texto: texto.slice(0, 160), titulo, de: 'cadalado', usuario: '', foto: 0, look: null, admin: true });
 async function uidsAdmins() {
@@ -123,20 +127,21 @@ async function repasarFotos(s, todos, M) {
 
 // ---------------------------------------------------------------- muro
 export async function leerMuro(u, { antes, zona } = {}) {
+  soloCuentas(u, zona);
   const M = pre(zona);
   const s = getStore();
   const [todos, cuentas] = await Promise.all([s.hgetall(M + 'posts'), s.hgetall(M + 'cuentas')]);
   repasarFotos(s, todos, M).catch(() => null);
   const tope = Number(antes) || Infinity;
   // las fijadas por un admin van primero
-  const lista = Object.values(todos).map(parse).filter((p) => p && p.t < tope && visible(p, u)).sort((a, b) => !!b.fijado - !!a.fijado || b.t - a.t);
+  const lista = Object.values(todos).map(parse).filter((p) => p && p.t < tope && visible(p, u) && paraVisita(p, u)).sort((a, b) => !!b.fijado - !!a.fijado || b.t - a.t);
   const ver = lista.slice(0, MAX_VISTA);
   // los primeros comentarios de cada una (los de verificados adelante), con los autores al día
   const conResp = ver.filter((p) => Number(cuentas[`r:${p.id}`] || 0) > 0);
   const resps = await Promise.all(conResp.map(async (p) => (await s.lrange(`${M}resp:${p.id}`, 0, 99)).map(parse).filter(Boolean)));
   const todas = await alDia(resps.flat());
   let k = 0;
-  const primeras = new Map(conResp.map((p, i) => { const r = todas.slice(k, k + resps[i].length); k += resps[i].length; return [p.id, ordenar(r.filter((x) => !x.raiz)).slice(0, PRIMERAS).map((x) => vista(x, u))]; }));
+  const primeras = new Map(conResp.map((p, i) => { const r = todas.slice(k, k + resps[i].length); k += resps[i].length; return [p.id, ordenar(r.filter((x) => !x.raiz && paraVisita(x, u))).slice(0, PRIMERAS).map((x) => vista(x, u))]; }));
   return {
     posts: (await alDia(ver)).map((p) => vista(p, u, { likes: Number(cuentas[`l:${p.id}`] || 0), respuestas: Number(cuentas[`r:${p.id}`] || 0), primeras: primeras.get(p.id) || [] })),
     mas: false,
@@ -155,6 +160,7 @@ export async function avisarMenciones(u, texto, { post = '', con = '' } = {}) {
 }
 
 export async function publicar(request, u, { nombre, texto, foto, zona }) {
+  soloCuentas(u, zona);
   const M = pre(zona);
   const t = limpiarTexto(texto, 2000);
   let f = null;
@@ -240,6 +246,7 @@ async function borrarPost(s, p, M) {
 }
 
 export async function foto(id, u = null, zona = '') {
+  if (zona === 'x' && !u) return null;
   const M = pre(zona);
   if (!idOk(id)) return null;
   const s = getStore();
@@ -340,6 +347,7 @@ export async function likear(request, { id, dispositivo, zona }) {
 }
 
 export async function responder(request, u, { id, nombre, texto, zona, aId }) {
+  soloCuentas(u, zona);
   const M = pre(zona);
   const t = limpiarTexto(texto, 1000);
   if (!t) throw err('Escribí tu comentario.');
@@ -371,10 +379,11 @@ export async function responder(request, u, { id, nombre, texto, zona, aId }) {
 }
 
 export async function respuestas(u, id, zona = '') {
+  soloCuentas(u, zona);
   const M = pre(zona);
   if (!idOk(id)) throw err('No existe esa publicación.', 404);
   const raw = await getStore().lrange(`${M}resp:${id}`, 0, 99);
-  return { respuestas: ordenar(await alDia(raw.map(parse).filter(Boolean))).map((r) => vista(r, u)) };
+  return { respuestas: ordenar(await alDia(raw.map(parse).filter((r) => r && paraVisita(r, u)))).map((r) => vista(r, u)) };
 }
 
 export async function borrar(u, { id, clave, zona }) {
