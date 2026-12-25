@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stanca Dash: el servidor vuelve a jugar tu partida · cadalado</title>
+<meta name="description" content="Stanca Dash da fichas por pasar un nivel. Para que no se puedan inventar, el servidor repite cada partida con los mismos toques. Cómo funciona y cuánto tarda.">
+<link rel="canonical" href="https://cadalado.com/diario/stanca-dash-repeticion">
+<meta property="og:title" content="Stanca Dash: el servidor vuelve a jugar tu partida">
+<meta property="og:description" content="Stanca Dash da fichas por pasar un nivel. Para que no se puedan inventar, el servidor repite cada partida con los mismos toques. Cómo funciona y cuánto tarda.">
+<meta property="og:url" content="https://cadalado.com/diario/stanca-dash-repeticion">
+<meta property="og:image" content="https://cadalado.com/img/capturas/cadadash-1.webp">
+<meta name="theme-color" content="#0f0f0e">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/css/legal.css?v=3">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Stanca Dash: el servidor vuelve a jugar tu partida", "inLanguage": "es-AR", "description": "Stanca Dash da fichas por pasar un nivel. Para que no se puedan inventar, el servidor repite cada partida con los mismos toques. Cómo funciona y cuánto tarda.", "datePublished": "2026-12-25", "author": {"@type": "Organization", "name": "cadalado"}, "publisher": {"@type": "Organization", "name": "cadalado"}, "mainEntityOfPage": "https://cadalado.com/diario/stanca-dash-repeticion", "image": "https://cadalado.com/img/capturas/cadadash-1.webp"}</script>
+<script src="/comun/temporada.js" defer></script>
+</head>
+<body>
+<main class="lg">
+<article class="lg-doc">
+<p class="lg-kicker"><a href="/diario">Diario de desarrollo</a></p>
+<h1>Stanca Dash: el servidor vuelve a jugar tu partida</h1>
+<p class="lg-fecha">Los cambios son del <time datetime="2026-12-04">4 de diciembre de 2026</time>. Escrito el <time datetime="2026-12-25">25 de diciembre de 2026</time> por el equipo de cadalado, a partir del código y del registro de cambios.</p>
+<p>Stanca Dash da fichas virtuales por pasar un nivel y por encontrar sus monedas escondidas. El problema es que el juego corre entero en tu navegador, y cualquiera con un poco de curiosidad puede hacer que el navegador diga «gané» sin haber jugado.</p>
+<h2>La idea: mandar los toques, no el resultado</h2>
+<p>Cuando terminás un nivel, el juego no manda el puntaje. Manda la lista de momentos en los que apretaste y soltaste el botón. Con eso, el servidor juega el nivel de nuevo, con el mismo motor, y mira si de verdad se llega al final.</p>
+<p>Para que funcione, la misma lista de toques tiene que dar siempre la misma partida. Por eso el motor avanza en pasos fijos, 240 por segundo, y no usa el reloj ni números al azar. Que tu pantalla vaya a 60 o a 144 cuadros no cambia el resultado.</p>
+<figure><img src="/img/capturas/cadadash-1.webp" width="1280" height="720" loading="lazy" decoding="async" alt="El cubo de Stanca Dash saltando un pincho en el nivel Primer recreo"><figcaption>Cada salto queda anotado con el número de paso en que apretaste.</figcaption></figure>
+<h2>Cuánto cuesta repetir una partida</h2>
+<p>El 25 de diciembre medimos una partida ganada de cada nivel. Las juega un programa que busca un camino hasta el final; el mismo que usan las pruebas para asegurarse de que todos los niveles se puedan ganar. El tiempo es la mediana de nueve repeticiones en una computadora de prueba, así que en el servidor puede variar.</p>
+<table><tr><th scope="col">Nivel</th><th scope="col">Dura</th><th scope="col">Cambios anotados</th><th scope="col">Repetirla tarda</th></tr>
+<tr><th scope="row">Primer recreo</th><td>41,9 s</td><td>530</td><td>2,8 ms</td></tr>
+<tr><th scope="row">Pasillo eléctrico</th><td>47,7 s</td><td>486</td><td>2,9 ms</td></tr>
+<tr><th scope="row">Hora libre</th><td>28,8 s</td><td>136</td><td>1,7 ms</td></tr>
+<tr><th scope="row">Toma del patio</th><td>39,3 s</td><td>690</td><td>4,7 ms</td></tr>
+<tr><th scope="row">Último timbre</th><td>36,5 s</td><td>896</td><td>6,2 ms</td></tr></table>
+<p>La lista más larga ocupó unos 8 KB.</p>
+<h2>Qué se rechaza</h2>
+<ul><li>Listas desordenadas, con números que no existen o de más de 20.000 cambios.</li><li>Partidas de más de diez minutos.</li><li>Cualquier lista que, al repetirla, choque antes del final.</li></ul>
+<p>Si está todo bien, cada nivel paga una sola vez por persona: 500 fichas por cada estrella de dificultad, y 400 por cada una de sus tres monedas. Son fichas del club: no tienen valor en dinero.</p>
+<ul><li><a href="/cadadash/">Jugar a Stanca Dash</a> o <a href="/cadadash/como-jugar/">leer la guía</a>.</li>
+<li>El código: <a href="https://github.com/SebaCalvino/Cadalado.com/blob/main/shared/dash.js">la repetición en el servidor</a>, <a href="https://github.com/SebaCalvino/Cadalado.com/blob/main/games/cadadash/public/motor.js">el motor</a> y <a href="https://github.com/SebaCalvino/Cadalado.com/blob/main/games/cadadash/test/premio.test.js">las pruebas</a>.</li></ul>
+<h2>Más del diario</h2>
+<ul><li><a href="/diario/el-robo-del-saco">El robo del saco: de una pista vacía a una ciudad cerrada</a></li><li><a href="/diario/la-canchita-se-colgaba">La Canchita se colgaba apenas empezaba el partido</a></li><li><a href="/diario/podio-horas-reales">El podio contaba pestañas abiertas en vez de horas jugadas</a></li></ul>
+<p><a href="/guias">Guías de los juegos</a> · <a href="/">Volver al club</a></p>
+</article>
+</main>
+<footer class="lg-pie"><nav aria-label="Información del sitio"><a href="/">Cadalado</a><a href="/sobre">Sobre el club</a><a href="/guias">Guías</a><a href="/diario">Diario</a><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a><a href="/contacto">Contacto</a></nav><p>cadalado · Hecho entre amigos, en Argentina.</p></footer>
+</body>
+</html>

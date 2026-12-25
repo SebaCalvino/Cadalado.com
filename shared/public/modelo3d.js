@@ -291,7 +291,7 @@ function cargar(url) {
       // Esteban: su corrida empuja el cuerpo hacia adelante (el juego ya lo mueve): queda en el lugar
       for (const clip of g.animations) clip.tracks = clip.tracks.filter((t) => !/^Principal[^.]*\.position$/.test(t.name));
       // Una pista con más (o menos) valores que tiempos deja a three.js en un bucle infinito al animarla y
-      // se cuelga la pestaña (le pasó a Bruno Rot al caminar en La Canchita). Esas pistas no se usan.
+      // se cuelga la pestaña (le pasó a un personaje al caminar en La Canchita). Esas pistas no se usan.
       for (const clip of g.animations) clip.tracks = clip.tracks.filter((t) => {
         const ok = pistaSana(t);
         if (!ok) console.warn(`[modelo3d] pista rota en ${url.replace(/.*\//, '')} (${clip.name}): ${t.name}`);

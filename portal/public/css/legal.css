@@ -3,7 +3,7 @@
 html{background:var(--fondo)}
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--fondo);color:var(--tinta);font:400 17px/1.65 Barlow,system-ui,sans-serif}
 a{color:var(--lima)}
-.lg{flex:1;padding:28px 16px 48px}
+.lg{flex:1;padding:56px 16px 48px}
 .lg-doc{max-width:760px;margin:0 auto}
 .lg-kicker{margin:0 0 6px;color:var(--lima);font:700 13px/1 'Barlow Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase}
 .lg-doc h1{margin:0 0 12px;font:800 clamp(34px,6vw,54px)/1.02 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.01em}
@@ -18,3 +18,21 @@ a{color:var(--lima)}
 .lg-pie nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;margin-bottom:8px}
 .lg-pie a{color:var(--tinta);text-decoration:none;font-weight:600}
 .lg-pie a:hover{color:var(--lima)}
+.lg-doc figure{margin:20px 0 24px}
+.lg-doc img{display:block;width:100%;height:auto;border-radius:8px;background:#0c0c0b}
+.lg-doc figcaption{margin-top:8px;color:#b9b5a8;font-size:15px;line-height:1.5}
+.lg-doc table{width:100%;border-collapse:collapse;margin:14px 0 18px;font-size:16px}
+.lg-doc th,.lg-doc td{padding:8px 12px 8px 0;border-bottom:1px solid var(--linea);text-align:left;vertical-align:top;color:#dcd9cf}
+.lg-doc th{color:var(--tinta);font-weight:600}
+.lg-doc pre{margin:14px 0;padding:14px;overflow-x:auto;border:1px solid var(--linea);border-radius:8px;background:var(--panel);font-size:14.5px;line-height:1.5}
+.lg-notas{list-style:none;padding:0!important;margin:28px 0 0}
+.lg-notas li{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:6px 20px;margin:0!important;padding:20px 0;border-top:1px solid var(--linea)}
+.lg-notas li>div:only-child{grid-column:1/-1}
+.lg-notas h2{margin:0 0 4px;padding:0;border:0;font-size:24px;line-height:1.12}
+.lg-notas p{margin:0 0 6px}
+.lg-guias{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:26px 20px;margin:20px 0 10px;padding:0!important;list-style:none}
+.lg-guias li{margin:0!important}
+.lg-guias h3{margin:10px 0 2px}
+.lg-guias p{margin:0 0 4px;font-size:16px;line-height:1.45}
+a:focus-visible{outline:3px solid var(--lima);outline-offset:3px}
+@media (max-width:560px){.lg-notas li{grid-template-columns:minmax(0,1fr)}}

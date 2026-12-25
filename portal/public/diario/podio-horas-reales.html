@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El podio contaba pestañas abiertas en vez de horas jugadas · cadalado</title>
+<meta name="description" content="Dejar una pestaña abierta sumaba horas en el podio de cadalado. Qué cuenta ahora como jugar, cómo corregimos los totales y el error que cometimos en el medio.">
+<link rel="canonical" href="https://cadalado.com/diario/podio-horas-reales">
+<meta property="og:title" content="El podio contaba pestañas abiertas en vez de horas jugadas">
+<meta property="og:description" content="Dejar una pestaña abierta sumaba horas en el podio de cadalado. Qué cuenta ahora como jugar, cómo corregimos los totales y el error que cometimos en el medio.">
+<meta property="og:url" content="https://cadalado.com/diario/podio-horas-reales">
+<meta name="theme-color" content="#0f0f0e">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/css/legal.css?v=3">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "El podio contaba pestañas abiertas en vez de horas jugadas", "inLanguage": "es-AR", "description": "Dejar una pestaña abierta sumaba horas en el podio de cadalado. Qué cuenta ahora como jugar, cómo corregimos los totales y el error que cometimos en el medio.", "datePublished": "2026-12-25", "author": {"@type": "Organization", "name": "cadalado"}, "publisher": {"@type": "Organization", "name": "cadalado"}, "mainEntityOfPage": "https://cadalado.com/diario/podio-horas-reales"}</script>
+<script src="/comun/temporada.js" defer></script>
+</head>
+<body>
+<main class="lg">
+<article class="lg-doc">
+<p class="lg-kicker"><a href="/diario">Diario de desarrollo</a></p>
+<h1>El podio contaba pestañas abiertas en vez de horas jugadas</h1>
+<p class="lg-fecha">Los cambios son del <time datetime="2026-12-04">4 de diciembre de 2026</time>. Escrito el <time datetime="2026-12-25">25 de diciembre de 2026</time> por el equipo de cadalado, a partir del código y del registro de cambios.</p>
+<p>El podio ordena a la gente del club por tiempo de juego y los primeros de la semana se llevan fichas. En los primeros días tenía un agujero: contaba cualquier pestaña abierta. Con dejar un juego de fondo se sumaban horas sin tocar nada.</p>
+<h2>Qué cuenta ahora</h2>
+<p>Cada juego le avisa al servidor, cada pocos segundos, que seguís en la sala. Ese aviso ahora lleva un dato más: si estás jugando. Para que el rato sume tienen que cumplirse las tres cosas:</p>
+<ul><li>La pestaña se ve y es la que estás usando.</li><li>Tocaste una tecla, un botón o la pantalla en los últimos dos minutos.</li><li>Pasaron menos de 30 segundos desde el aviso anterior. Un hueco más largo no se rellena.</li></ul>
+<p>Además, a los ocho minutos sin jugar el servidor te saca de la sala y volvés a la portada del club. Mover el mouse solo no alcanza. Y si en una sala quedan nada más que bots y gente ausente, se cierra.</p>
+<h2>Corregir lo que ya estaba mal</h2>
+<p>Los totales viejos no se podían recalcular con exactitud, porque nadie había anotado qué rato fue jugado y cuál no. El 3 de diciembre aplicamos una regla para todas las cuentas: el tiempo del casino, que no guarda partidas, quedó en cero; en los demás juegos se recortó según las partidas que cada cuenta tenía registradas.</p>
+<h2>El error de la corrección</h2>
+<p>Al día siguiente apareció algo imposible: cuentas con menos horas en la semana que en toda su historia, cuando el podio llevaba menos de una semana midiendo. Le habíamos restado a la semana todo lo que sacamos del histórico, incluso ratos que nunca habían entrado en la cuenta semanal, porque la semana se empezó a anotar un día después. Lo arreglamos llevando la semana de esas cuentas, como mínimo, hasta su total histórico.</p>
+<p>También acortamos el tiempo entre guardados, de un minuto a 20 segundos, para no perder lo último cuando se cierra una sala.</p>
+<h2>Cómo sabemos que sigue andando</h2>
+<p>Hay pruebas que simulan una pestaña abierta sin nadie, a una persona que deja de jugar durante ocho minutos y una sala que queda llena de bots. Corren cada vez que cambiamos algo del podio o de las salas.</p>
+<ul><li><a href="/podio">Ver el podio y sus reglas</a>.</li>
+<li>El código: <a href="https://github.com/SebaCalvino/Cadalado.com/blob/main/shared/podio.js">el podio</a>, <a href="https://github.com/SebaCalvino/Cadalado.com/blob/main/shared/test/podio.test.js">sus pruebas</a> y <a href="https://github.com/SebaCalvino/Cadalado.com/blob/main/shared/test/salas-afk.test.js">las de gente ausente</a>.</li></ul>
+<h2>Más del diario</h2>
+<ul><li><a href="/diario/el-robo-del-saco">El robo del saco: de una pista vacía a una ciudad cerrada</a></li><li><a href="/diario/la-canchita-se-colgaba">La Canchita se colgaba apenas empezaba el partido</a></li><li><a href="/diario/stanca-dash-repeticion">Stanca Dash: el servidor vuelve a jugar tu partida</a></li></ul>
+<p><a href="/guias">Guías de los juegos</a> · <a href="/">Volver al club</a></p>
+</article>
+</main>
+<footer class="lg-pie"><nav aria-label="Información del sitio"><a href="/">Cadalado</a><a href="/sobre">Sobre el club</a><a href="/guias">Guías</a><a href="/diario">Diario</a><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a><a href="/contacto">Contacto</a></nav><p>cadalado · Hecho entre amigos, en Argentina.</p></footer>
+</body>
+</html>

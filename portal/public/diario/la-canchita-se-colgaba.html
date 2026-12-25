@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Canchita se colgaba apenas empezaba el partido · cadalado</title>
+<meta name="description" content="Un personaje con 14 tiempos y 15 giros en su animación dejaba la pestaña congelada. Cómo encontramos el error de La Canchita y qué control quedó puesto.">
+<link rel="canonical" href="https://cadalado.com/diario/la-canchita-se-colgaba">
+<meta property="og:title" content="La Canchita se colgaba apenas empezaba el partido">
+<meta property="og:description" content="Un personaje con 14 tiempos y 15 giros en su animación dejaba la pestaña congelada. Cómo encontramos el error de La Canchita y qué control quedó puesto.">
+<meta property="og:url" content="https://cadalado.com/diario/la-canchita-se-colgaba">
+<meta property="og:image" content="https://cadalado.com/img/capturas/futbol-1.webp">
+<meta name="theme-color" content="#0f0f0e">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/css/legal.css?v=3">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "La Canchita se colgaba apenas empezaba el partido", "inLanguage": "es-AR", "description": "Un personaje con 14 tiempos y 15 giros en su animación dejaba la pestaña congelada. Cómo encontramos el error de La Canchita y qué control quedó puesto.", "datePublished": "2026-12-25", "author": {"@type": "Organization", "name": "cadalado"}, "publisher": {"@type": "Organization", "name": "cadalado"}, "mainEntityOfPage": "https://cadalado.com/diario/la-canchita-se-colgaba", "image": "https://cadalado.com/img/capturas/futbol-1.webp"}</script>
+<script src="/comun/temporada.js" defer></script>
+</head>
+<body>
+<main class="lg">
+<article class="lg-doc">
+<p class="lg-kicker"><a href="/diario">Diario de desarrollo</a></p>
+<h1>La Canchita se colgaba apenas empezaba el partido</h1>
+<p class="lg-fecha">Los cambios son del <time datetime="2026-12-07">7 de diciembre de 2026</time>. Escrito el <time datetime="2026-12-25">25 de diciembre de 2026</time> por el equipo de cadalado, a partir del código y del registro de cambios.</p>
+<p>El problema se veía así: entrabas a La Canchita, arrancaba el partido y la pestaña quedaba congelada. Sin cartel de error, y no pasaba en todos los partidos.</p>
+<h2>Por qué pasaba solo a veces</h2>
+<p>Dependía de quién jugaba. Los personajes 3D del club guardan sus animaciones como pistas: una lista de momentos y, para cada momento, cómo está girado un hueso. Uno de los personajes tenía rotas las de caminar y correr. Si ese personaje estaba en la cancha, manejado por vos o por un bot, el partido se colgaba apenas se movía.</p>
+<table><tr><th scope="col">Pista</th><th scope="col">Momentos</th><th scope="col">Giros</th><th scope="col">Qué pasa</th></tr>
+<tr><th scope="row">Sana</th><td>14</td><td>14</td><td>Se anima bien</td></tr>
+<tr><th scope="row">Rota</th><td>14</td><td>15</td><td>El programa de animación no termina nunca</td></tr></table>
+<p>Eran doce pistas: seis huesos (columna, cuello, cabeza y hombros) en dos animaciones. Venían de un retoque anterior para enderezarle la espalda. Los giros nuevos se habían calculado con los tiempos de la columna, pero cada hueso había quedado con sus tiempos viejos. Con un giro de más, la biblioteca que usamos para el 3D, three.js, entraba en una vuelta sin fin.</p>
+<figure><img src="/img/capturas/futbol-1.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Partido de La Canchita con los dos equipos en la cancha del Barrio Chino"><figcaption>Un partido de La Canchita, con la versión de ahora.</figcaption></figure>
+<h2>Qué cambiamos</h2>
+<ol><li><b>El modelo.</b> Las doce pistas usan ahora los tiempos que les corresponden.</li>
+<li><b>El cargador.</b> Al abrir cualquier modelo, el juego cuenta los valores de cada pista y descarta las que no cierran. Un hueso queda quieto, pero el partido sigue. Esto también cubre a quien tenga guardada en su navegador la versión vieja del modelo.</li>
+<li><b>Un control automático.</b> Una prueba revisa todos los modelos 3D del repositorio (182 archivos al publicar esta nota) y falla si alguno tiene una pista mal armada.</li></ol>
+<p>La cuenta que hace el cargador es corta: cuatro números por cada giro y tres por cada posición.</p>
+<pre><code>const tam = tipo === 'quaternion' ? 4 : tipo === 'vector' ? 3 : 0;
+return tam ? valores === tiempos * tam : valores % tiempos === 0;</code></pre>
+<h2>Qué nos llevamos</h2>
+<p>Arreglar solo el modelo alcanzaba para que La Canchita anduviera ese día. El control quedó porque el mismo error podía volver con el próximo personaje retocado, y porque los modelos se comparten: el que colgaba el fútbol también podía colgar otro juego.</p>
+<ul><li><a href="/futbol/">Jugar a La Canchita</a> o <a href="/futbol/como-jugar/">leer la guía</a>.</li>
+<li>El código: <a href="https://github.com/SebaCalvino/Cadalado.com/blob/main/shared/test/modelos-glb.test.js">la prueba que revisa los modelos y el filtro del cargador</a>.</li></ul>
+<h2>Más del diario</h2>
+<ul><li><a href="/diario/el-robo-del-saco">El robo del saco: de una pista vacía a una ciudad cerrada</a></li><li><a href="/diario/stanca-dash-repeticion">Stanca Dash: el servidor vuelve a jugar tu partida</a></li><li><a href="/diario/podio-horas-reales">El podio contaba pestañas abiertas en vez de horas jugadas</a></li></ul>
+<p><a href="/guias">Guías de los juegos</a> · <a href="/">Volver al club</a></p>
+</article>
+</main>
+<footer class="lg-pie"><nav aria-label="Información del sitio"><a href="/">Cadalado</a><a href="/sobre">Sobre el club</a><a href="/guias">Guías</a><a href="/diario">Diario</a><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a><a href="/contacto">Contacto</a></nav><p>cadalado · Hecho entre amigos, en Argentina.</p></footer>
+</body>
+</html>

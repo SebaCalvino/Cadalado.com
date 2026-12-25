@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El robo del saco: de una pista vacía a una ciudad cerrada · cadalado</title>
+<meta name="description" content="Cómo cambió El robo del saco en cinco días: un recorrido más corto, un castillo que perdió las paredes y 16 faroles en el medio de la calle.">
+<link rel="canonical" href="https://cadalado.com/diario/el-robo-del-saco">
+<meta property="og:title" content="El robo del saco: de una pista vacía a una ciudad cerrada">
+<meta property="og:description" content="Cómo cambió El robo del saco en cinco días: un recorrido más corto, un castillo que perdió las paredes y 16 faroles en el medio de la calle.">
+<meta property="og:url" content="https://cadalado.com/diario/el-robo-del-saco">
+<meta property="og:image" content="https://cadalado.com/img/capturas/diario-castillo-despues.webp">
+<meta name="theme-color" content="#0f0f0e">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/css/legal.css?v=3">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "El robo del saco: de una pista vacía a una ciudad cerrada", "inLanguage": "es-AR", "description": "Cómo cambió El robo del saco en cinco días: un recorrido más corto, un castillo que perdió las paredes y 16 faroles en el medio de la calle.", "datePublished": "2026-12-25", "author": {"@type": "Organization", "name": "cadalado"}, "publisher": {"@type": "Organization", "name": "cadalado"}, "mainEntityOfPage": "https://cadalado.com/diario/el-robo-del-saco", "image": "https://cadalado.com/img/capturas/diario-castillo-despues.webp"}</script>
+<script src="/comun/temporada.js" defer></script>
+</head>
+<body>
+<main class="lg">
+<article class="lg-doc">
+<p class="lg-kicker"><a href="/diario">Diario de desarrollo</a></p>
+<h1>El robo del saco: de una pista vacía a una ciudad cerrada</h1>
+<p class="lg-fecha">Los cambios son del <time datetime="2026-12-22">22 de diciembre de 2026</time>. Escrito el <time datetime="2026-12-25">25 de diciembre de 2026</time> por el equipo de cadalado, a partir del código y del registro de cambios.</p>
+<p>El robo del saco salió el 18 de diciembre como un modo de los karts y ese mismo día pasó a ser un juego aparte. Entre esa versión y la del 22 cambiamos el mapa entero. Acá contamos tres cosas que salieron mal y cómo se arreglaron, con el código a la vista.</p>
+<h2>La pista era demasiado grande</h2>
+<p>La primera versión pasaba por un pueblo y un valle muy abiertos: la calle era tan ancha que las decoraciones quedaban lejos, y al final las montañas atravesaban la pista. El 20 de diciembre la reemplazamos por una ciudad con casas pegadas a la calle.</p>
+<table><tr><th scope="col">Medida</th><th scope="col">Primera versión</th><th scope="col">Ahora</th></tr>
+<tr><th scope="row">Largo hasta la meta</th><td>2.204 m</td><td>1.586 m</td></tr>
+<tr><th scope="row">Ancho de la calle principal</th><td>16 a 21 m</td><td>10 a 13 m</td></tr>
+<tr><th scope="row">A los costados</th><td>Nieve abierta y montañas</td><td>Casas, mercado y faroles</td></tr></table>
+<p>Las medidas salen del mismo archivo que usa el juego para armar el recorrido. Con la calle más angosta hubo que tocar también el manejo: en vez de girar como un trompo cuando chocás, el trineo rebota y sigue mirando para adelante, y si vas al revés más de un segundo aparece un cartel de contramano.</p>
+<figure><img src="/img/capturas/diario-calle.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Calle principal del pueblo nevado, con casas iluminadas a los dos lados y el trineo al fondo"><figcaption>La calle principal como está ahora.</figcaption></figure>
+<h2>El castillo sin paredes</h2>
+<p>El castillo es la meta. En una versión, quien llegaba al final veía el portón, el cartel y las luces flotando en la nieve, sin castillo.</p>
+<figure><img src="/img/capturas/diario-castillo-antes.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Portón con el cartel Santa’s Castle solo en la nieve, sin muros ni torres"><figcaption>Antes: el portón y las luces en su lugar, sin muros ni torres. La foto se sacó corriendo el código de esa versión.</figcaption></figure>
+<p>Las paredes existían, pero en otro lado. Para dibujar rápido, el juego junta muchas piezas quietas en un solo lote y congela la posición de cada una. El lote del castillo se armaba <em>antes</em> de llevar el castillo hasta la meta, así que los muros quedaban en el punto cero del mapa. Se arregló ubicando el grupo primero y juntando las piezas después.</p>
+<figure><img src="/img/capturas/diario-castillo-despues.webp" width="1280" height="720" loading="lazy" decoding="async" alt="El castillo completo de El robo del saco, con torres, ventanas encendidas y el portón en arco"><figcaption>Después: la misma cámara, con los muros y las torres donde van.</figcaption></figure>
+<h2>Los faroles en el medio de la calle</h2>
+<p>Lo vimos grabando el juego en primera persona: los renos atravesaban un farol. El programa pone faroles en la vereda cada 17 metros, pero solo miraba la calle que estaba decorando. Donde un atajo se cruza con la calle principal, la vereda de uno cae adentro de la otra.</p>
+<figure><img src="/img/capturas/diario-farol-antes.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Un farol negro parado en el medio de la calle nevada, donde se separa el atajo"><figcaption>Antes: uno de los cuatro faroles que pisaban la calle principal.</figcaption></figure>
+<p>De 230 faroles, 16 estaban mal: cuatro en la calle principal y doce en los atajos o en sus bordes. El arreglo es una condición más en una línea: si el lugar cae adentro de cualquier calle, el farol no se pone.</p>
+<pre><code>if (enPlaza(f.x, f.z) || adentro(f.x, f.z)) continue;</code></pre>
+<figure><img src="/img/capturas/diario-farol-despues.webp" width="1280" height="720" loading="lazy" decoding="async" alt="La misma curva con la calle libre, sin el farol"><figcaption>Después: la misma curva, libre.</figcaption></figure>
+<h2>Dónde verlo</h2>
+<ul><li><a href="/saco/">Jugar a El robo del saco</a> o <a href="/saco/como-jugar/">leer la guía</a>.</li>
+<li>Los cambios, uno por uno: <a href="https://github.com/SebaCalvino/Cadalado.com/commit/9b57ab4">la ciudad cerrada</a>, <a href="https://github.com/SebaCalvino/Cadalado.com/commit/728c4e6">el manejo del trineo</a>, <a href="https://github.com/SebaCalvino/Cadalado.com/commit/2eb6097">el castillo</a> y <a href="https://github.com/SebaCalvino/Cadalado.com/commit/8aba865">los faroles</a>.</li></ul>
+<h2>Más del diario</h2>
+<ul><li><a href="/diario/la-canchita-se-colgaba">La Canchita se colgaba apenas empezaba el partido</a></li><li><a href="/diario/stanca-dash-repeticion">Stanca Dash: el servidor vuelve a jugar tu partida</a></li><li><a href="/diario/podio-horas-reales">El podio contaba pestañas abiertas en vez de horas jugadas</a></li></ul>
+<p><a href="/guias">Guías de los juegos</a> · <a href="/">Volver al club</a></p>
+</article>
+</main>
+<footer class="lg-pie"><nav aria-label="Información del sitio"><a href="/">Cadalado</a><a href="/sobre">Sobre el club</a><a href="/guias">Guías</a><a href="/diario">Diario</a><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a><a href="/contacto">Contacto</a></nav><p>cadalado · Hecho entre amigos, en Argentina.</p></footer>
+</body>
+</html>
