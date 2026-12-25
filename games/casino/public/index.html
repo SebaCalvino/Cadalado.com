@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>El casino de Dobro · cadalado</title>
+  <link rel="canonical" href="https://cadalado.com/casino/">
   <meta name="description" content="Ruleta, blackjack y tragamonedas con fichas de mentira, en mesas compartidas con tus amigos.">
   <meta name="theme-color" content="#141413">
   <link rel="icon" href="/comun/favicon.svg" type="image/svg+xml">
@@ -13,11 +14,30 @@
   <link rel="stylesheet" href="/casino/css/casino.css?v=40">
 <link rel="stylesheet" href="/comun/animaciones.css"><script src="/comun/animar.js"></script>
   <script src="/comun/temporada.js" defer></script>
+  <link rel="stylesheet" href="/comun/guia-junto.css">
 </head>
 <body>
   <main id="app">
-    <section class="cl-ficha" aria-label="Sobre el juego"><style>.cl-ficha{max-width:720px;margin:40px auto;padding:0 16px;color:#e8e6e1;font:16px/1.6 Barlow,system-ui,sans-serif}.cl-ficha h1{font:800 40px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0 0 12px}.cl-ficha a{color:#c5f04a}.cl-ficha li{margin:4px 0}</style><h1>El casino de Dobro</h1><p>El casino es un salón 3D donde caminás con tu personaje entre una mesa de ruleta, una de blackjack y las tragamonedas. Se juega con las fichas del club, que son virtuales: no tienen valor en dinero y nunca se cambian por plata. Es solo para mayores de 18.</p><ul><li>Ruleta europea, blackjack contra la casa y tragamonedas de 5 líneas.</li><li>Se juega con fichas virtuales del club, sin valor en dinero.</li><li>Solo para mayores de 18.</li></ul><p><a href="/casino/como-jugar/">Leé cómo se juega</a> · <a href="/guias">Todas las guías</a> · <a href="/presentacion#juegos">Catálogo de juegos</a></p><noscript><p>El juego necesita JavaScript activado para cargar.</p></noscript></section>
+    <section data-espera style="max-width:1040px;margin:0 auto;padding:40px 18px;color:#dcd9cf;font:17px/1.6 Barlow,system-ui,sans-serif"><h1>El casino de Dobro</h1><p>Ruleta, blackjack y tragamonedas con fichas sin valor. Solo mayores de 18 · fichas virtuales.</p><noscript><p>Para jugar hace falta JavaScript. La guía de abajo se lee igual.</p></noscript></section>
   </main>
+  <!-- gj: guía que acompaña al juego; está en el HTML y el juego no la toca (ver /comun/guia-junto.js) -->
+  <section class="gj" id="guia" lang="es-AR" aria-labelledby="gj-t" data-raiz="/casino/" data-menu=".salon"><div class="gj-c">
+    <h2 id="gj-t">Cómo es El casino de Dobro</h2>
+    <div class="gj-g"><div>
+      <p>El casino de Dobro simula una ruleta, un blackjack y unas tragamonedas en mesas compartidas. Es para mayores de 18. Las fichas son virtuales: no tienen valor en dinero, no se cambian por plata y no dan premios reales.</p>
+      <h3>Para empezar</h3>
+      <ol><li>Leé el aviso y entrá solo si tenés 18 años o más.</li><li>Elegí una mesa. En la ruleta y el blackjack juegan todos los que están en la sala.</li><li>Poné un tope antes de empezar, aunque sean fichas de mentira.</li></ol>
+      <h3>Un consejo</h3>
+      <p>A la larga gana la casa. La ruleta tiene 37 casilleros y paga como si hubiera 36: esa diferencia, 1 de cada 37 fichas apostadas, es la ventaja que ninguna estrategia saca.</p>
+    </div><div>
+      <figure><img src="/img/capturas/casino-1.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Entrada del casino de Dobro con las tres mesas: ruleta, blackjack y tragamonedas"><figcaption>La entrada, con las tres mesas y el aviso de que las fichas no tienen valor. Captura del juego.</figcaption></figure>
+      <h3>Qué paga cada apuesta</h3>
+      <table><tr><th scope="row">Pleno</th><td>Un número: paga 35 a 1</td></tr><tr><th scope="row">Docena o columna</th><td>12 números: paga 2 a 1</td></tr><tr><th scope="row">Color, par o impar</th><td>Paga 1 a 1; con el cero, pierde</td></tr><tr><th scope="row">Blackjack</th><td>As y carta de 10: paga 3 a 2</td></tr></table>
+    </div></div>
+    <ul class="gj-l"><li><a href="/casino/como-jugar/">Guía completa de El casino de Dobro</a></li><li><a href="/guias">Guías de los 15 juegos</a></li><li><a href="/diario">Diario de desarrollo</a></li><li><a href="/">Volver al club</a></li></ul>
+  </div></section>
+  <script src="/comun/guia-junto.js"></script>
+  <!-- /gj -->
   <script type="module" src="/casino/js/app.js"></script>
 </body>
 </html>

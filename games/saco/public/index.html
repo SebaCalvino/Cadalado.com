@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Sack Heist · cadalado</title>
   <meta name="description" content="The Sack Heist: Elidiprimio steals Santa's sack and you chase him in a reindeer sleigh through a snowy Christmas city at night, past ice giants, all the way to Santa's Castle. Free 3D Christmas racing game for one player.">
   <meta property="og:image" content="https://cadalado.com/img/saco-poster.webp?v=3">
@@ -17,11 +17,31 @@
   <link rel="stylesheet" href="/saco/css/saco.css">
   <link rel="stylesheet" href="/comun/animaciones.css"><script src="/comun/animar.js"></script>
   <script src="/comun/temporada.js" defer></script>
+  <link rel="stylesheet" href="/comun/guia-junto.css">
 </head>
 <body>
   <main id="app">
-    <section class="cl-ficha" aria-label="About the game"><style>.cl-ficha{max-width:720px;margin:40px auto;padding:0 16px;color:#e8e6e1;font:16px/1.6 Barlow,system-ui,sans-serif}.cl-ficha h1{font:800 40px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0 0 12px}.cl-ficha a{color:#c5f04a}.cl-ficha li{margin:4px 0}</style><h1>The Sack Heist</h1><p>Elidiprimio steals Santa Ferchus's sack at the workshop and races off to Santa's Castle. Chase him in a sleigh pulled by six reindeer and grab the gifts he drops. Collect 14 gifts on Easy, 22 on Normal or 30 on Hard. Catch his kart in the final stretch of Act III before he reaches the castle.</p><ul><li>Three acts: Main Street, Frozen Square and Castle Hill.</li><li>Two shortcuts, Candy Lane and Icicle Alley: shorter and full of stars, but no gifts.</li><li>Snowballs to slow the thief briefly, and reindeer flight once your stardust is full.</li><li>Attacking gingerbread cookies, coal bags, trap gifts, ice rocks and a huge ice giant crossing the street.</li></ul><p><a href="/saco/como-jugar/">How to play (Spanish guide)</a> · <a href="/guias">All guides</a> · <a href="/presentacion#juegos">Game catalog</a></p><noscript><p>This game needs JavaScript enabled.</p></noscript></section>
+    <section data-espera style="max-width:1040px;margin:0 auto;padding:40px 18px;color:#dcd9cf;font:17px/1.6 Barlow,system-ui,sans-serif"><h1>The Sack Heist · El robo del saco</h1><p>Perseguí al ladrón de regalos en trineo. 1 persona · compu y celular.</p><noscript><p>Para jugar hace falta JavaScript. La guía de abajo se lee igual.</p></noscript></section>
   </main>
+  <!-- gj: guía que acompaña al juego; está en el HTML y el juego no la toca (ver /comun/guia-junto.js) -->
+  <a class="gj-chip" data-angosto="no" href="#guia">Guía, más abajo</a>
+  <section class="gj" id="guia" lang="es-AR" aria-labelledby="gj-t" data-raiz="/saco/" data-menu="[data-juego]:not(.jugando)" data-pantalla><div class="gj-c">
+    <h2 id="gj-t">Cómo es El robo del saco</h2>
+    <div class="gj-g"><div>
+      <p>El robo del saco es una persecución navideña para una persona. Elidiprimio se lleva los regalos en kart y vos manejás el trineo de Papá Noel, con seis renos, por una ciudad nevada hasta el castillo.</p><p lang="en">In The Sack Heist you drive Santa's sleigh through a snowy town, collect the gifts the thief drops and catch his kart before he reaches the castle. The game menu follows your browser language.</p>
+      <h3>Para empezar</h3>
+      <ol><li>Elegí Fácil: pide 14 regalos y no tiene regalos trampa.</li><li>Juntá los regalos que se le caen; en los atajos no hay ninguno.</li><li>En el tercer acto, con el mínimo completo, tocá su kart antes del castillo.</li></ol>
+      <h3>Un consejo</h3>
+      <p>Si te faltan regalos, andá por la ruta larga. Si ya tenés los que necesitás, el atajo te deja al lado del ladrón. El juego se ve en inglés si tu navegador no está en español.</p>
+    </div><div>
+      <figure><img src="/img/capturas/saco-1.webp" width="1280" height="720" loading="lazy" decoding="async" alt="El trineo de Papá Noel con seis renos en la calle principal del pueblo nevado"><figcaption>La persecución por Main Street, en el primer acto. Captura del juego.</figcaption></figure>
+      <h3>Controles</h3>
+      <table><tr><th scope="row">WASD o flechas</th><td>Manejar</td></tr><tr><th scope="row">Espacio</th><td>Derrapar y cargar el mini-turbo</td></tr><tr><th scope="row">E</th><td>Tirar una bola de nieve</td></tr><tr><th scope="row">Q</th><td>Volar con los renos</td></tr><tr><th scope="row">P</th><td>Pausa</td></tr></table>
+    </div></div>
+    <ul class="gj-l"><li><a href="/saco/como-jugar/">Guía completa de El robo del saco</a></li><li><a href="/diario/el-robo-del-saco">Cómo lo hicimos</a></li><li><a href="/guias">Guías de los 15 juegos</a></li><li><a href="/diario">Diario de desarrollo</a></li><li><a href="/">Volver al club</a></li></ul>
+  </div></section>
+  <script src="/comun/guia-junto.js"></script>
+  <!-- /gj -->
   <script type="module" src="/saco/js/juego.js"></script>
 </body>
 </html>

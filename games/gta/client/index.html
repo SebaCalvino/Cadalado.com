@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script type="importmap">{"imports":{"three":"/gta/vendor/three.module.js","/comun/vendor/three.module.min.js":"/gta/vendor/three.module.js"}}</script>
 <title>Ferchus City 6 · cadalado</title>
+  <link rel="canonical" href="https://cadalado.com/gta/">
 <meta name="description" content="Ferchus City 6: ciudad abierta multijugador de cadalado con Ferchus y Vicky. Misiones, autos, armas, tiendas y policía, hasta 8 jugadores.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -30,12 +31,32 @@
 <script src="/comun/activo.js" defer></script>
 
   <script src="/comun/temporada.js" defer></script>
+  <link rel="stylesheet" href="/comun/guia-junto.css">
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="hud"></div>
 <div id="boot"><h1></h1><div id="boot-bar"><div id="boot-fill"></div></div><div id="boot-msg">starting</div></div>
-<noscript><div style="position:fixed;inset:0;overflow:auto;background:#07080b;z-index:70;padding:40px 16px;font:16px/1.6 system-ui,sans-serif"><div style="max-width:720px;margin:0 auto"><h1 style="margin:0 0 12px">Ferchus City 6</h1><p>Ciudad abierta multijugador de cadalado para hasta 8 personas: misiones, autos, armas y seis tiendas, con los personajes del club. Se juega en el navegador, mejor en compu con teclado y mouse.</p><p>El juego necesita JavaScript activado para cargar la ciudad 3D.</p><p><a style="color:#ff9a3d" href="/gta/como-jugar/">Leé cómo se juega</a> · <a style="color:#ff9a3d" href="/guias">Todas las guías</a> · <a style="color:#ff9a3d" href="/presentacion#juegos">Catálogo de juegos</a></p></div></div></noscript>
-<script type="module" src="./src/entrada.js"></script>
+<noscript><p style="margin:0;padding:16px;background:#141413;color:#dcd9cf;font:17px/1.6 system-ui,sans-serif">Para jugar a Ferchus City 6 hace falta JavaScript. La guía de abajo se lee igual.</p></noscript>
+  <!-- gj: guía que acompaña al juego; está en el HTML y el juego no la toca (ver /comun/guia-junto.js) -->
+  <a class="gj-chip" href="#guia">Guía, más abajo</a>
+  <section class="gj" id="guia" lang="es-AR" aria-labelledby="gj-t" data-raiz="/gta/" data-menu=".menu.sobre-juego" data-pantalla><div class="gj-c">
+    <h2 id="gj-t">Cómo es Ferchus City 6</h2>
+    <div class="gj-g"><div>
+      <p>Ferchus City 6 es la ciudad abierta del club: hasta 8 personas comparten un mapa con misiones, autos y seis locales. No hay un objetivo único; cada uno arma su partida.</p>
+      <h3>Para empezar</h3>
+      <ol><li>Creá una sala, elegí personaje y tocá «Abrir la ciudad».</li><li>Hacé clic en la pantalla para usar el mouse; Esc lo suelta.</li><li>Abrí el mapa con M: marca las misiones y los locales.</li></ol>
+      <h3>Un consejo</h3>
+      <p>Es el juego más pesado del sitio. La primera carga baja los modelos 3D; si va lento, cerrá otras pestañas. La plata de la ciudad no tiene relación con las fichas del club.</p>
+    </div><div>
+      <figure><img src="/img/capturas/gta-1.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Plaza central de Ferchus City 6 decorada con árboles de Navidad, vista desde atrás del personaje"><figcaption>La plaza central, donde aparecés al entrar. En diciembre está decorada. Captura del juego.</figcaption></figure>
+      <h3>Controles</h3>
+      <table><tr><th scope="row">WASD</th><td>Caminar o manejar</td></tr><tr><th scope="row">F</th><td>Subir y bajar de un auto</td></tr><tr><th scope="row">E</th><td>Hablar, comprar, aceptar una misión</td></tr><tr><th scope="row">Shift</th><td>Correr; en auto, nitro</td></tr><tr><th scope="row">M</th><td>Mapa</td></tr></table>
+    </div></div>
+    <ul class="gj-l"><li><a href="/gta/como-jugar/">Guía completa de Ferchus City 6</a></li><li><a href="/guias">Guías de los 15 juegos</a></li><li><a href="/diario">Diario de desarrollo</a></li><li><a href="/">Volver al club</a></li></ul>
+  </div></section>
+  <script src="/comun/guia-junto.js"></script>
+  <!-- /gj -->
+  <script type="module" src="./src/entrada.js"></script>
 </body>
 </html>

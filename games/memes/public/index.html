@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Make it Meme · cadalado</title>
+  <link rel="canonical" href="https://cadalado.com/memes/">
   <meta name="description" content="Te toca una plantilla, le ponés el texto, todos votan. El meme más gracioso gana.">
   <meta name="theme-color" content="#141413">
   <link rel="icon" href="/comun/favicon.svg" type="image/svg+xml">
@@ -13,11 +14,30 @@
   <link rel="stylesheet" href="/memes/css/memes.css">
 <link rel="stylesheet" href="/comun/animaciones.css"><script src="/comun/animar.js"></script>
   <script src="/comun/temporada.js" defer></script>
+  <link rel="stylesheet" href="/comun/guia-junto.css">
 </head>
 <body>
   <main id="app">
-    <section class="cl-ficha" aria-label="Sobre el juego"><style>.cl-ficha{max-width:720px;margin:40px auto;padding:0 16px;color:#e8e6e1;font:16px/1.6 Barlow,system-ui,sans-serif}.cl-ficha h1{font:800 40px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0 0 12px}.cl-ficha a{color:#c5f04a}.cl-ficha li{margin:4px 0}</style><h1>Make it Meme</h1><p>Make it Meme es un juego de grupo: todos reciben una imagen, le escriben el texto más gracioso que se les ocurra y después votan, sin saber de quién es cada meme. Gana el que más puntos junta al final de las rondas.</p><ul><li>De 2 a 12 jugadores, con hasta 8 bots.</li><li>60 segundos para escribir el meme y votación anónima del 1 al 5.</li><li>Gana el que más puntos suma después de 2 a 5 rondas.</li></ul><p><a href="/memes/como-jugar/">Leé cómo se juega</a> · <a href="/guias">Todas las guías</a> · <a href="/presentacion#juegos">Catálogo de juegos</a></p><noscript><p>El juego necesita JavaScript activado para cargar.</p></noscript></section>
+    <section data-espera style="max-width:1040px;margin:0 auto;padding:40px 18px;color:#dcd9cf;font:17px/1.6 Barlow,system-ui,sans-serif"><h1>Make it Meme</h1><p>Escribí el texto y votá el más gracioso. 2 a 12 personas · con bots · compu y celular.</p><noscript><p>Para jugar hace falta JavaScript. La guía de abajo se lee igual.</p></noscript></section>
   </main>
+  <!-- gj: guía que acompaña al juego; está en el HTML y el juego no la toca (ver /comun/guia-junto.js) -->
+  <section class="gj" id="guia" lang="es-AR" aria-labelledby="gj-t" data-raiz="/memes/" data-menu="#app > .menu"><div class="gj-c">
+    <h2 id="gj-t">Cómo es Make it Meme</h2>
+    <div class="gj-g"><div>
+      <p>Make it Meme es un juego para reírse en grupo. A cada uno le toca una imagen, le escribe un texto y después todos votan sin saber quién lo hizo.</p>
+      <h3>Para empezar</h3>
+      <ol><li>Creá la sala, elegí de 2 a 5 rondas y pasá el link.</li><li>Tenés 60 segundos para escribir y mandar el tuyo.</li><li>Después se vota de 1 a 5, con 10 segundos por meme. El propio no se puede votar.</li></ol>
+      <h3>Un consejo</h3>
+      <p>Con diez segundos para votar, un texto corto que se lee de un vistazo tiene ventaja. Los autores se revelan recién al final de la ronda.</p>
+    </div><div>
+      <figure><img src="/img/capturas/memes-1.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Sala de espera de Make it Meme con el link para invitar y la cantidad de rondas"><figcaption>La sala antes de empezar: desde acá se invita y se suman bots. Captura del juego.</figcaption></figure>
+      <h3>Botones</h3>
+      <table><tr><th scope="row">+ Texto</th><td>Sumar otro texto a la imagen</td></tr><tr><th scope="row">Otra plantilla</th><td>Cambiar la imagen</td></tr><tr><th scope="row">¡Listo!</th><td>Mandar el meme</td></tr></table>
+    </div></div>
+    <ul class="gj-l"><li><a href="/memes/como-jugar/">Guía completa de Make it Meme</a></li><li><a href="/guias">Guías de los 15 juegos</a></li><li><a href="/diario">Diario de desarrollo</a></li><li><a href="/">Volver al club</a></li></ul>
+  </div></section>
+  <script src="/comun/guia-junto.js"></script>
+  <!-- /gj -->
   <script type="module" src="/memes/js/app.js"></script>
 </body>
 </html>

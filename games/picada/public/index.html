@@ -2,8 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>La Carrera de Elidiprimio · cadalado</title>
+  <link rel="canonical" href="https://cadalado.com/picada/">
   <meta name="description" content="La Carrera de Elidiprimio: carreras de karts en 3D con amigos y los personajes de cadalado. Derrapes con mini-turbo, saltos, ítems del club y NPC que hablan todo el tiempo.">
   <meta name="theme-color" content="#141413">
   <link rel="icon" href="/comun/favicon.svg" type="image/svg+xml">
@@ -14,11 +15,30 @@
   <link rel="stylesheet" href="/comun/animaciones.css"><script src="/comun/animar.js"></script>
 
   <script src="/comun/temporada.js" defer></script>
+  <link rel="stylesheet" href="/comun/guia-junto.css">
 </head>
 <body>
   <main id="app">
-    <section class="cl-ficha" aria-label="Sobre el juego"><style>.cl-ficha{max-width:720px;margin:40px auto;padding:0 16px;color:#e8e6e1;font:16px/1.6 Barlow,system-ui,sans-serif}.cl-ficha h1{font:800 40px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0 0 12px}.cl-ficha a{color:#c5f04a}.cl-ficha li{margin:4px 0}</style><h1>La Carrera de Elidiprimio</h1><p>La Carrera de Elidiprimio son los karts del club: hasta 12 corredores en 3D, con ítems inspirados en la gente del grupo. Se puede correr con amigos o completar la grilla con bots. Lo que más tiempo ahorra no son los ítems, sino aprender a derrapar bien.</p><ul><li>Karts 3D para hasta 12 corredores, con amigos o con bots.</li><li>Ítems inspirados en la gente del grupo.</li><li>Derrapar bien ahorra más tiempo que cualquier ítem.</li></ul><p><a href="/picada/como-jugar/">Leé cómo se juega</a> · <a href="/guias">Todas las guías</a> · <a href="/presentacion#juegos">Catálogo de juegos</a></p><noscript><p>El juego necesita JavaScript activado para cargar.</p></noscript></section>
+    <section data-espera style="max-width:1040px;margin:0 auto;padding:40px 18px;color:#dcd9cf;font:17px/1.6 Barlow,system-ui,sans-serif"><h1>La Carrera de Elidiprimio</h1><p>Karts en 3D con derrape, mini-turbo e ítems. 1 a 12 en la grilla · con bots · mejor en compu.</p><noscript><p>Para jugar hace falta JavaScript. La guía de abajo se lee igual.</p></noscript></section>
   </main>
+  <!-- gj: guía que acompaña al juego; está en el HTML y el juego no la toca (ver /comun/guia-junto.js) -->
+  <section class="gj" id="guia" lang="es-AR" aria-labelledby="gj-t" data-raiz="/picada/" data-menu="#app > .menu"><div class="gj-c">
+    <h2 id="gj-t">Cómo es La Carrera de Elidiprimio</h2>
+    <div class="gj-g"><div>
+      <p>La Carrera de Elidiprimio son los karts del club: hasta 12 en la grilla, dos pistas y diez vehículos. Los ítems ayudan, pero lo que más tiempo ahorra es derrapar bien.</p>
+      <h3>Para empezar</h3>
+      <ol><li>Creá la carrera y elegí vehículo, pista y vueltas (1, 2, 3 o 5).</li><li>Completá la grilla con bots o pasá el link.</li><li>En una notebook, probá el Circuito del Colegio: es la pista más liviana.</li></ol>
+      <h3>Un consejo</h3>
+      <p>Empezá el derrape antes de la curva y soltalo cuando el kart ya apunta a la salida. Si lo soltás mirando al borde, el turbo te manda contra la pared.</p>
+    </div><div>
+      <figure><img src="/img/capturas/picada-1.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Kart verde en la recta de largada del Estadio del Club, con el minimapa y el puesto en pantalla"><figcaption>El Estadio del Club, primera vuelta, contra siete bots. Captura del juego.</figcaption></figure>
+      <h3>Controles</h3>
+      <table><tr><th scope="row">↑ ↓ ← → o WASD</th><td>Manejar</td></tr><tr><th scope="row">Espacio</th><td>Derrapar; al soltar sale el mini-turbo</td></tr><tr><th scope="row">E</th><td>Usar el ítem</td></tr><tr><th scope="row">C</th><td>Mirar para atrás</td></tr></table>
+    </div></div>
+    <ul class="gj-l"><li><a href="/picada/como-jugar/">Guía completa de La Carrera de Elidiprimio</a></li><li><a href="/guias">Guías de los 15 juegos</a></li><li><a href="/diario">Diario de desarrollo</a></li><li><a href="/">Volver al club</a></li></ul>
+  </div></section>
+  <script src="/comun/guia-junto.js"></script>
+  <!-- /gj -->
   <script type="module" src="/picada/js/app.js"></script>
 </body>
 </html>

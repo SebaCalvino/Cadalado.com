@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Truco · cadalado</title>
+  <link rel="canonical" href="https://cadalado.com/truco/">
   <meta name="description" content="Truco argentino online en 3D en cadalado: 1 vs 1, 2 vs 2 y 3 vs 3, con señas de verdad, envido, flor, pica-pica y tus skins de cadalado en la mesa.">
   <meta name="theme-color" content="#121212">
   <link rel="icon" href="/truco/favicon.svg" type="image/svg+xml">
@@ -17,6 +18,7 @@
 <script src="/comun/activo.js" defer></script>
 
   <script src="/comun/temporada.js" defer></script>
+  <link rel="stylesheet" href="/comun/guia-junto.css">
 </head>
 <body>
   <!-- ============ MENÚ (cadalado) ============ -->
@@ -174,7 +176,25 @@
     <div id="help" class="overlay hidden"></div>
     <div id="wheel" class="hidden" role="dialog" aria-label="Frases"></div>
   </section>
-
+  <!-- gj: guía que acompaña al juego; está en el HTML y el juego no la toca (ver /comun/guia-junto.js) -->
+  <a class="gj-chip" href="#guia">Guía, más abajo</a>
+  <section class="gj" id="guia" lang="es-AR" aria-labelledby="gj-t" data-raiz="/truco/" data-menu="#menu:not(.hidden)" data-pantalla><div class="gj-c">
+    <h2 id="gj-t">Cómo es Trukeados</h2>
+    <div class="gj-g"><div>
+      <p>Trukeados es el truco argentino en una mesa 3D. Se juega 1 vs 1, 2 vs 2 o 3 vs 3, a 15 o a 30 puntos, contra bots, con amigos o con cualquiera que esté esperando mesa.</p>
+      <h3>Para empezar</h3>
+      <ol><li>Para practicar, elegí 1 vs 1, 2 vs 2 o 3 vs 3 en «Contra bots»: no hace falta cuenta ni que haya nadie conectado.</li><li>Para jugar con amigos, tocá «Armar una mesa» y pasales el código.</li><li>En pareja, mirá a tu compañero: las señas las hace el personaje con la cara y solo las ve quien lo está mirando.</li></ol>
+      <h3>Un consejo</h3>
+      <p>Una mano sin cantos vale un punto. Si tenés buen tanto, cantá envido antes de tirar la primera carta: después ya no se puede.</p>
+    </div><div>
+      <figure><img src="/img/capturas/truco-1.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Mesa de truco 2 vs 2 en Trukeados, con las cartas propias abajo y los rivales enfrente"><figcaption>Mesa de 2 vs 2 contra bots. Captura del juego.</figcaption></figure>
+      <h3>Cantos y teclas</h3>
+      <table><tr><th scope="row">Envido</th><td>2 puntos si lo quieren, 1 si no</td></tr><tr><th scope="row">Truco · retruco · vale cuatro</th><td>2, 3 y 4 puntos</td></tr><tr><th scope="row">Z</th><td>Acercar la vista</td></tr><tr><th scope="row">F</th><td>Tirar una frase</td></tr></table>
+    </div></div>
+    <ul class="gj-l"><li><a href="/truco/como-jugar/">Guía completa de Trukeados</a></li><li><a href="/guias">Guías de los 15 juegos</a></li><li><a href="/diario">Diario de desarrollo</a></li><li><a href="/">Volver al club</a></li></ul>
+  </div></section>
+  <script src="/comun/guia-junto.js"></script>
+  <!-- /gj -->
   <script type="module" src="/truco/js/main.js"></script>
   <script type="module">import { menuEsc } from "/comun/menu-esc.js"; menuEsc({ juego: "Truco", volver: "/truco/" });</script>
 </body>

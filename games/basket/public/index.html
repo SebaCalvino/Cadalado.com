@@ -2,8 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>El basket del club · cadalado</title>
+  <link rel="canonical" href="https://cadalado.com/basket/">
   <meta name="description" content="El basket del club: básquet 5 contra 5 en 3D con los personajes del club y tiros como el 2K.">
   <meta name="theme-color" content="#0b0d14">
   <link rel="icon" href="/comun/favicon.svg" type="image/svg+xml">
@@ -13,11 +14,30 @@
   <link rel="stylesheet" href="/basket/css/basket.css?v=5">
 <link rel="stylesheet" href="/comun/animaciones.css"><script src="/comun/animar.js"></script>
   <script src="/comun/temporada.js" defer></script>
+  <link rel="stylesheet" href="/comun/guia-junto.css">
 </head>
 <body>
   <main id="app">
-    <section class="cl-ficha" aria-label="Sobre el juego"><style>.cl-ficha{max-width:720px;margin:40px auto;padding:0 16px;color:#e8e6e1;font:16px/1.6 Barlow,system-ui,sans-serif}.cl-ficha h1{font:800 40px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0 0 12px}.cl-ficha a{color:#c5f04a}.cl-ficha li{margin:4px 0}</style><h1>El basket del club</h1><p>El basket del club es un cinco contra cinco en 3D con los personajes de cadalado. Se juega contra bots o en una sala online, y la clave está en el medidor de tiro: soltar en el momento justo vale más que tirar mucho.</p><ul><li>Cinco contra cinco en 3D, contra bots o en sala online.</li><li>El tiro depende de soltar el botón en la franja verde del medidor.</li><li>Bandejas, volcadas, tiros de media y triples: cada personaje tira distinto.</li></ul><p><a href="/basket/como-jugar/">Leé cómo se juega</a> · <a href="/guias">Todas las guías</a> · <a href="/presentacion#juegos">Catálogo de juegos</a></p><noscript><p>El juego necesita JavaScript activado para cargar.</p></noscript></section>
+    <section data-espera style="max-width:1040px;margin:0 auto;padding:40px 18px;color:#dcd9cf;font:17px/1.6 Barlow,system-ui,sans-serif"><h1>El basket del club</h1><p>Básquet 5 contra 5 con medidor de tiro. 1 o más personas · con bots · compu y celular.</p><noscript><p>Para jugar hace falta JavaScript. La guía de abajo se lee igual.</p></noscript></section>
   </main>
+  <!-- gj: guía que acompaña al juego; está en el HTML y el juego no la toca (ver /comun/guia-junto.js) -->
+  <section class="gj" id="guia" lang="es-AR" aria-labelledby="gj-t" data-raiz="/basket/" data-menu="#app > .menu"><div class="gj-c">
+    <h2 id="gj-t">Cómo es El basket del club</h2>
+    <div class="gj-g"><div>
+      <p>El basket del club es un cinco contra cinco en 3D. Cada tiro tiene un medidor: si soltás en la franja verde, entra casi siempre.</p>
+      <h3>Para empezar</h3>
+      <ol><li>Entrá en «Contra bots», elegí minutos y nivel, y tocá «Salto inicial».</li><li>Practicá el tiro siempre desde el mismo lugar hasta que el momento de soltar te salga solo.</li><li>Para jugar con amigos, armá una sala: los bots completan los equipos.</li></ol>
+      <h3>Un consejo</h3>
+      <p>El ancho de la franja verde depende del personaje. Un defensor parado entre vos y el aro baja las chances aunque sueltes bien, así que dos pases antes del triple valen más que un amague.</p>
+    </div><div>
+      <figure><img src="/img/capturas/basket-1.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Ataque en El basket del club: varios jugadores debajo del aro y el reloj de posesión en pantalla"><figcaption>Una jugada debajo del aro, contra bots. Captura del juego.</figcaption></figure>
+      <h3>Controles</h3>
+      <table><tr><th scope="row">WASD + Shift</th><td>Moverse y correr (gasta aire)</td></tr><tr><th scope="row">K</th><td>Tirar: mantener y soltar en la franja verde</td></tr><tr><th scope="row">J</th><td>Pase; en defensa, robar</td></tr><tr><th scope="row">L</th><td>Amague</td></tr><tr><th scope="row">I</th><td>Alley-oop</td></tr></table>
+    </div></div>
+    <ul class="gj-l"><li><a href="/basket/como-jugar/">Guía completa de El basket del club</a></li><li><a href="/guias">Guías de los 15 juegos</a></li><li><a href="/diario">Diario de desarrollo</a></li><li><a href="/">Volver al club</a></li></ul>
+  </div></section>
+  <script src="/comun/guia-junto.js"></script>
+  <!-- /gj -->
   <script type="module" src="/basket/js/app.js?v=5"></script>
 </body>
 </html>

@@ -1,0 +1,35 @@
+/* La guía que acompaña a cada juego: está en el HTML de la página, debajo del menú, y JavaScript no la borra.
+   Mientras se juega se esconde sola (ver guia-junto.js). */
+.gj{position:relative;z-index:35;background:#141413;border-top:1px solid #383531;color:#dcd9cf;font:400 17px/1.6 Barlow,system-ui,sans-serif;text-align:left;user-select:text;-webkit-user-select:text;cursor:auto;touch-action:pan-y}
+.gj *{box-sizing:border-box}
+.gj-c{max-width:1040px;margin:0 auto;padding:34px 18px 40px}
+.gj h2{margin:0 0 10px;color:#f4f1ea;font:800 clamp(28px,4.4vw,40px)/1.05 "Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:0}
+.gj h3{margin:24px 0 6px;color:#f4f1ea;font:800 21px/1.15 "Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.gj p{margin:0 0 12px;max-width:68ch}
+.gj a{color:#c5f04a;text-decoration:underline;text-underline-offset:3px}
+.gj a:focus-visible,.gj-chip:focus-visible{outline:3px solid #c5f04a;outline-offset:3px}
+.gj b{color:#fff}
+.gj ul,.gj ol{margin:0 0 12px;padding-left:22px;max-width:68ch}
+.gj li{margin:5px 0}
+.gj-g{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:8px 34px;align-items:start}
+.gj figure{margin:0 0 10px}
+.gj img{display:block;width:100%;height:auto;border-radius:8px;background:#0c0c0b}
+.gj figcaption{margin-top:7px;color:#b3aea2;font-size:14.5px;line-height:1.45}
+.gj table{width:100%;border-collapse:collapse;font-size:16px}
+.gj th,.gj td{padding:7px 10px 7px 0;border-bottom:1px solid #383531;text-align:left;vertical-align:top}
+.gj th{color:#f4f1ea;font-weight:600;white-space:nowrap}
+.gj-l{display:flex;flex-wrap:wrap;gap:6px 22px;margin:22px 0 0;padding:16px 0 0;border-top:1px solid #383531;list-style:none;max-width:none}
+.gj-l li{margin:0}
+.gj-l a{display:inline-block;padding:6px 0;font-weight:600}
+@media (max-width:760px){.gj-g{grid-template-columns:minmax(0,1fr)}.gj th{white-space:normal}}
+/* Mientras se juega no ocupa lugar. En los menús de pantalla completa la página se puede bajar. */
+html.gj-jugando .gj,html.gj-jugando .gj-chip{display:none}
+html.gj-menu,html.gj-menu body{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important;min-height:100%;touch-action:pan-y}
+.gj-chip{position:fixed;z-index:34;left:10px;bottom:10px;display:none;padding:9px 13px;border-radius:6px;background:#141413e8;color:#f4f1ea;font:600 14px/1.2 Barlow,system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+.gj-chip:hover{color:#c5f04a}
+html.gj-menu:not(.gj-bajo) .gj-chip{display:block}
+/* el ajedrez acomoda la página en columnas: la guía va abajo de todo, no como una columna más */
+.gj{flex:0 0 100%;width:100%}
+@media (min-width:761px){html.gj-menu body{flex-wrap:wrap}html.gj-menu body>.sidebar+*{min-width:0;max-width:calc(100% - var(--sidebar-w,0px))}}
+/* en el celular el menú de El robo del saco ya usa esa esquina */
+@media (max-width:760px){html.gj-menu .gj-chip[data-angosto=no]{display:none}}

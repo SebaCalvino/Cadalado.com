@@ -1,9 +1,9 @@
 // Cada juego tiene una guía estática en /<juego>/como-jugar/ que se lee sin JavaScript, figura en el
-// sitemap y en el índice de /guias. Las páginas de los juegos que arman todo con JavaScript traen un
-// texto propio adentro de <main id="app"> para quien no lo corre (la app lo reemplaza al arrancar).
+// sitemap y en el índice de /guias. Además, la página de cada juego trae una guía corta debajo del menú
+// (<section class="gj">): está en el HTML, afuera de lo que arma el juego, y se esconde mientras se juega.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
@@ -50,11 +50,20 @@ test('el build del GTA copia su guía', () => {
   assert.match(leer('scripts/build-gta.mjs'), /como-jugar/);
 });
 
-test('los juegos que se arman con JavaScript traen texto propio en <main id="app">', () => {
-  for (const carpeta of ['basket', 'carrera', 'casino', 'chessort', 'futbol', 'haxball', 'memes', 'pelea', 'picada', 'royale', 'saco']) {
-    const main = leer(`games/${carpeta}/public/index.html`).match(/<main id="app">([\s\S]*?)<\/main>/)?.[1] || '';
-    assert.ok(palabras(main) > 40, `${carpeta}: <main id="app"> casi vacío`);
-    assert.match(main, /como-jugar\//, `${carpeta}: sin enlace a la guía`);
+test('las 15 páginas de juego tienen la guía al lado del juego, donde JavaScript no la borra', () => {
+  for (const [ruta, guia] of Object.entries(GUIAS)) {
+    const archivo = ruta === 'gta' ? 'games/gta/client/index.html' : guia.replace('como-jugar/', '');
+    const h = leer(archivo);
+    const seccion = h.match(/<section class="gj"[\s\S]*?<\/section>/)?.[0] || '';
+    assert.ok(palabras(seccion) > 130, `${archivo}: la guía de al lado tiene poco texto`);
+    assert.ok(seccion.includes(`data-raiz="/${ruta}/"`), `${archivo}: data-raiz`);
+    assert.ok(seccion.includes(`href="/${ruta}/como-jugar/"`), `${archivo}: sin enlace a la guía completa`);
+    // el juego reemplaza lo de <main id="app">: la guía tiene que estar afuera
+    assert.doesNotMatch(h.match(/<main id="app">([\s\S]*?)<\/main>/)?.[1] || '', /class="gj"/, archivo);
+    const foto = seccion.match(/<img src="\/(img\/capturas\/[^"]+)"[^>]*alt="([^"]{20,})"/);
+    assert.ok(foto && existsSync(RAIZ + 'portal/public/' + foto[1]), `${archivo}: falta la captura o su texto alternativo`);
+    assert.ok(h.includes(`<link rel="canonical" href="https://cadalado.com/${ruta}/">`), `${archivo}: canonical`);
+    assert.match(h, /<h1/, archivo);
   }
 });
 

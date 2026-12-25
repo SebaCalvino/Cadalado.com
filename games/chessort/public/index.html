@@ -6,12 +6,14 @@
   <base href="/ajedrez/">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Chessort · cadalado</title>
+  <link rel="canonical" href="https://cadalado.com/ajedrez/">
   <meta name="description" content="Chessort: ajedrez online con amigos, de cadalado. Mandá el link y jugá.">
   <meta name="theme-color" content="#312e2b">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="/comun/animaciones.css"><script src="/comun/animar.js"></script>
   <script src="/comun/temporada.js" defer></script>
+  <link rel="stylesheet" href="/comun/guia-junto.css">
 </head>
 <body>
   <nav class="sidebar">
@@ -29,8 +31,27 @@
     <a class="sidebar-user" href="/perfil" title="Tu cuenta en cadalado"></a>
   </nav>
   <main id="app">
-    <section class="cl-ficha" aria-label="Sobre el juego"><style>.cl-ficha{max-width:720px;margin:40px auto;padding:0 16px;color:#e8e6e1;font:16px/1.6 Barlow,system-ui,sans-serif}.cl-ficha h1{font:800 40px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0 0 12px}.cl-ficha a{color:#c5f04a}.cl-ficha li{margin:4px 0}</style><h1>Chessort</h1><p>Chessort es el ajedrez del club. Se juega en el navegador, sin instalar nada: creás una partida, le pasás el link a tu rival y juegan con reloj. También se puede jugar de a dos en la misma compu.</p><ul><li>Ajedrez online con link de desafío o de a dos en la misma compu.</li><li>Ritmos de 1 minuto a 30 minutos, con o sin incremento, o sin reloj.</li><li>Se pueden mirar las partidas que se están jugando en vivo.</li></ul><p><a href="/ajedrez/como-jugar/">Leé cómo se juega</a> · <a href="/guias">Todas las guías</a> · <a href="/presentacion#juegos">Catálogo de juegos</a></p><noscript><p>El juego necesita JavaScript activado para cargar.</p></noscript></section>
+    <section data-espera style="max-width:1040px;margin:0 auto;padding:40px 18px;color:#dcd9cf;font:17px/1.6 Barlow,system-ui,sans-serif"><h1>Chessort</h1><p>Ajedrez con reloj, por link o en la misma compu. 2 personas · compu y celular.</p><noscript><p>Para jugar hace falta JavaScript. La guía de abajo se lee igual.</p></noscript></section>
   </main>
+  <!-- gj: guía que acompaña al juego; está en el HTML y el juego no la toca (ver /comun/guia-junto.js) -->
+  <a class="gj-chip" href="#guia">Guía, más abajo</a>
+  <section class="gj" id="guia" lang="es-AR" aria-labelledby="gj-t" data-raiz="/ajedrez/" data-menu=".home" data-pantalla><div class="gj-c">
+    <h2 id="gj-t">Cómo es Chessort</h2>
+    <div class="gj-g"><div>
+      <p>Chessort es el ajedrez del club. Creás una partida, mandás el link y juegan con reloj. También hay un tablero para dos personas frente a la misma pantalla.</p>
+      <h3>Para empezar</h3>
+      <ol><li>Elegí el ritmo: 10 minutos o 15|10 si recién empezás; 1 a 5 minutos si ya jugás seguido.</li><li>Elegí color y tocá «Crear partida». Te da un link para tu rival.</li><li>Si están juntos, entrá en «Local»: no pide cuenta ni otro jugador conectado.</li></ol>
+      <h3>Un consejo</h3>
+      <p>El juego no deja hacer jugadas ilegales y reconoce jaque mate, ahogado, repetición y material insuficiente, así que sirve para aprender las reglas jugando.</p>
+    </div><div>
+      <figure><img src="/img/capturas/ajedrez-1.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Tablero de Chessort en modo local después de cuatro jugadas de una apertura italiana"><figcaption>Tablero local tras 1. e4 e5 2. Cf3 Cc6 3. Ac4 Ac5 4. c3 Cf6: la apertura italiana. Captura del juego.</figcaption></figure>
+      <h3>Para tener a mano</h3>
+      <table><tr><th scope="row">Mover</th><td>Arrastrar la pieza, o tocar la pieza y después la casilla</td></tr><tr><th scope="row">15|10</th><td>15 minutos por lado y 10 segundos más por jugada</td></tr><tr><th scope="row">Coronar</th><td>Al llegar a la última fila elegís la pieza</td></tr></table>
+    </div></div>
+    <ul class="gj-l"><li><a href="/ajedrez/como-jugar/">Guía completa de Chessort</a></li><li><a href="/guias">Guías de los 15 juegos</a></li><li><a href="/diario">Diario de desarrollo</a></li><li><a href="/">Volver al club</a></li></ul>
+  </div></section>
+  <script src="/comun/guia-junto.js"></script>
+  <!-- /gj -->
   <script type="module" src="js/app.js"></script>
   <script type="module">import { menuEsc } from "/comun/menu-esc.js"; menuEsc({ juego: "Ajedrez", volver: "/ajedrez/" });</script>
 </body>

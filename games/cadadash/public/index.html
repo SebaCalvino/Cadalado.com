@@ -3,14 +3,16 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a0626"><title>Stanca Dash · cadalado</title>
+  <link rel="canonical" href="https://cadalado.com/cadadash/">
   <meta name="description" content="Stanca Dash: un juego de plataformas al ritmo de la música. Saltá pinchos, cruzá portales y volá con las caras del club en cinco niveles.">
   <link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="./dash.css?v=6">
   <script src="/comun/activo.js" defer></script>
 
   <script src="/comun/temporada.js" defer></script>
+  <link rel="stylesheet" href="/comun/guia-junto.css">
 </head>
 <body>
-<noscript><div style="max-width:720px;margin:40px auto;padding:0 16px;color:#fff;font:16px/1.6 system-ui,sans-serif"><p>Stanca Dash es el juego de plataformas rítmicas de cadalado: el personaje avanza solo al ritmo de la música y vos elegís cuándo saltar, con un solo botón. Tiene cinco niveles, de Primer recreo (fácil) a Último timbre (extremo), siete vehículos que cambian cómo responde el botón y tres monedas escondidas por nivel. El juego necesita JavaScript activado. <a style="color:#c5f04a" href="/cadadash/como-jugar/">Leé cómo se juega</a> · <a style="color:#c5f04a" href="/guias">Todas las guías</a></p></div></noscript>
+<noscript><p style="margin:0;padding:16px;background:#141413;color:#dcd9cf;font:17px/1.6 system-ui,sans-serif">Para jugar a Stanca Dash hace falta JavaScript. La guía de abajo se lee igual.</p></noscript>
 <canvas id="lienzo" aria-label="Stanca Dash. Usá espacio, flecha arriba, clic o tocá la pantalla para saltar."></canvas>
 
 <!-- menú principal -->
@@ -144,6 +146,24 @@
     <div class="pa-botones"><button class="b-verde" id="fi-repetir">↻ Otra vez</button><button class="b-gris" id="fi-menu">Niveles</button></div>
   </div>
 </section>
-
-<script type="module" src="./juego.js?v=6"></script>
+  <!-- gj: guía que acompaña al juego; está en el HTML y el juego no la toca (ver /comun/guia-junto.js) -->
+  <a class="gj-chip" href="#guia">Guía, más abajo</a>
+  <section class="gj" id="guia" lang="es-AR" aria-labelledby="gj-t" data-raiz="/cadadash/" data-menu="#p-menu:not([hidden])" data-pantalla><div class="gj-c">
+    <h2 id="gj-t">Cómo es Stanca Dash</h2>
+    <div class="gj-g"><div>
+      <p>Stanca Dash se juega con un solo botón. El personaje avanza al ritmo de la música y vos decidís cuándo saltar. Son cinco niveles y siete vehículos que cambian lo que hace ese botón.</p>
+      <h3>Para empezar</h3>
+      <ol><li>Empezá por Primer recreo, el nivel fácil.</li><li>Entrá en «Practicar» y poné un punto con Z antes de la parte que te cuesta.</li><li>Cuando te salga, hacelo entero en modo normal: ahí cuentan las monedas.</li></ol>
+      <h3>Un consejo</h3>
+      <p>Hay tres monedas escondidas por nivel y algunos bloques que parecen sólidos se atraviesan. Para dar las fichas, el servidor vuelve a jugar tu partida y comprueba que la ganaste. <a href="/diario/stanca-dash-repeticion">Contamos cómo en el diario</a>.</p>
+    </div><div>
+      <figure><img src="/img/capturas/cadadash-1.webp" width="1280" height="720" loading="lazy" decoding="async" alt="El cubo de Stanca Dash en el aire, saltando un pincho en el primer nivel"><figcaption>Primer recreo en modo práctica: un salto justo antes del pincho. Captura del juego.</figcaption></figure>
+      <h3>Controles</h3>
+      <table><tr><th scope="row">Espacio, ↑, clic o toque</th><td>Saltar</td></tr><tr><th scope="row">Z · X</th><td>En práctica, poner y sacar un punto</td></tr><tr><th scope="row">M</th><td>Sonido</td></tr><tr><th scope="row">Esc</th><td>Pausa</td></tr></table>
+    </div></div>
+    <ul class="gj-l"><li><a href="/cadadash/como-jugar/">Guía completa de Stanca Dash</a></li><li><a href="/diario/stanca-dash-repeticion">Cómo comprobamos cada partida</a></li><li><a href="/guias">Guías de los 15 juegos</a></li><li><a href="/diario">Diario de desarrollo</a></li><li><a href="/">Volver al club</a></li></ul>
+  </div></section>
+  <script src="/comun/guia-junto.js"></script>
+  <!-- /gj -->
+  <script type="module" src="./juego.js?v=6"></script>
 </body></html>

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>El escape del colegio · cadalado</title>
+  <link rel="canonical" href="https://cadalado.com/despacho/">
   <meta name="description" content="Te quedaste encerrado en la dirección y de noche la escuela se llena de gente del club. Aguantá hasta las 6 con dos puertas, dos luces, las cámaras del colegio y poca batería.">
   <meta name="theme-color" content="#050505">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -14,9 +15,10 @@
 <script src="/comun/activo.js" defer></script>
 
   <script src="/comun/temporada.js" defer></script>
+  <link rel="stylesheet" href="/comun/guia-junto.css">
 </head>
 <body class="cargando en-menu">
-<noscript><div style="max-width:720px;margin:40px auto;padding:0 16px;color:#e8e6e1;font:16px/1.6 system-ui,sans-serif"><h1>El escape del colegio</h1><p>Juego de supervivencia de cadalado: te quedaste encerrado de noche en la dirección del colegio y tenés que aguantar de las 00:00 a las 06:00, cuando llega el portero. Para defenderte tenés dos puertas, las luces de los pasillos, la ventilación y un sistema de cámaras, todo alimentado por una batería que no alcanza para usar todo a la vez. Son 6 noches, cada una más difícil.</p><p>El juego necesita JavaScript activado. <a style="color:#c5f04a" href="/despacho/como-jugar/">Leé cómo se juega</a> · <a style="color:#c5f04a" href="/guias">Todas las guías</a></p></div></noscript>
+<noscript><p style="margin:0;padding:16px;background:#141413;color:#dcd9cf;font:17px/1.6 system-ui,sans-serif">Para jugar a El escape del colegio hace falta JavaScript. La guía de abajo se lee igual.</p></noscript>
   <canvas class="dp-lienzo" data-lienzo></canvas>
   <div class="dp-cargando" data-cargando>Abriendo el colegio…</div>
 
@@ -87,7 +89,25 @@
     <button class="dp-boton" data-salir-menu>Menú del juego</button>
     <a class="dp-boton" href="/">Volver al club</a>
   </div>
-
+  <!-- gj: guía que acompaña al juego; está en el HTML y el juego no la toca (ver /comun/guia-junto.js) -->
+  <a class="gj-chip" href="#guia">Guía, más abajo</a>
+  <section class="gj" id="guia" lang="es-AR" aria-labelledby="gj-t" data-raiz="/despacho/" data-menu="body.en-menu" data-pantalla><div class="gj-c">
+    <h2 id="gj-t">Cómo es El escape del colegio</h2>
+    <div class="gj-g"><div>
+      <p>En El escape del colegio quedaste encerrado de noche en la dirección. Hay que aguantar de 00:00 a 06:00 con dos puertas, dos luces, las cámaras y una batería que no alcanza para todo. Tiene sustos, sin violencia explícita.</p>
+      <h3>Para empezar</h3>
+      <ol><li>Empezá la noche 1: dura unos 5 minutos reales.</li><li>Mirá una o dos cámaras, bajalas y prendé las luces en toques cortos.</li><li>Cerrá una puerta solo si viste a alguien al lado.</li></ol>
+      <h3>Un consejo</h3>
+      <p>Todo gasta batería, también las cámaras abiertas. Si llega a cero, las puertas se abren solas. Son seis noches y queda guardada la última que alcanzaste.</p>
+    </div><div>
+      <figure><img src="/img/capturas/despacho-1.webp" width="1280" height="720" loading="lazy" decoding="async" alt="La dirección a oscuras, con el reloj, el reglamento en la pared y el botón de las cámaras"><figcaption>La dirección a las 00:00 de la primera noche. Captura del juego.</figcaption></figure>
+      <h3>Controles</h3>
+      <table><tr><th scope="row">Q · E</th><td>Puerta izquierda y derecha</td></tr><tr><th scope="row">A · D</th><td>Luz izquierda y derecha (mantener)</td></tr><tr><th scope="row">W</th><td>Iluminar la ventilación (mantener)</td></tr><tr><th scope="row">Espacio</th><td>Cámaras</td></tr><tr><th scope="row">1 a 0</th><td>Cambiar de cámara</td></tr></table>
+    </div></div>
+    <ul class="gj-l"><li><a href="/despacho/como-jugar/">Guía completa de El escape del colegio</a></li><li><a href="/guias">Guías de los 15 juegos</a></li><li><a href="/diario">Diario de desarrollo</a></li><li><a href="/">Volver al club</a></li></ul>
+  </div></section>
+  <script src="/comun/guia-junto.js"></script>
+  <!-- /gj -->
   <script type="module" src="/despacho/js/app.js?v=3"></script>
 </body>
 </html>
