@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Podio · cadalado</title>
-  <meta name="description" content="El podio de cadalado: los que más horas jugaron en la historia del club y el podio semanal con premios.">
+  <title>Podio: premios de la semana y cómo se cuentan las horas · cadalado</title>
+  <link rel="canonical" href="https://cadalado.com/podio">
+  <meta name="description" content="El podio de cadalado: quiénes jugaron más esta semana y en la historia del club, qué premios hay y qué cuenta como tiempo de juego.">
   <meta name="theme-color" content="#141413">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,6 +16,7 @@
 <script src="/comun/activo.js" defer></script>
 
   <script src="/comun/temporada.js" defer></script>
+  <link rel="stylesheet" href="/comun/guia-junto.css">
 </head>
 <body class="pagina-podio">
   <div id="cabecera"></div>
@@ -49,6 +51,26 @@
       <div class="po-anterior" data-anterior hidden></div>
     </aside>
   </main>
+  <!-- gj -->
+  <section class="gj" id="guia" aria-labelledby="gj-t" data-raiz="/podio/" data-pantalla><div class="gj-c">
+    <h2 id="gj-t">Cómo funciona el podio</h2>
+    <div class="gj-g"><div>
+      <p>El podio ordena a la gente del club por tiempo de juego, no por partidas ganadas. Hay dos tablas: la de la semana y la histórica.</p>
+      <h3>Qué cuenta como jugar</h3>
+      <ul><li>La pestaña tiene que estar a la vista y vos tenés que haber tocado algo en los últimos dos minutos.</li><li>A los ocho minutos sin jugar, el servidor te saca de la sala.</li><li>Dejar un juego abierto de fondo no suma.</li></ul>
+      <p>No siempre fue así. En el diario contamos <a href="/diario/podio-horas-reales">qué estaba mal y cómo se corrigió</a>.</p>
+      <h3>La semana</h3>
+      <p>Va de lunes a domingo, en hora de Argentina. Al cerrar, los cinco primeros reciben fichas y los tres primeros llevan el verificado verde durante una semana.</p></div><div>
+      <h3>Premios de la semana</h3>
+      <table><tr><th scope="col">Puesto</th><th scope="col">Fichas</th><th scope="col">Verificado verde</th></tr>
+      <tr><th scope="row">1.º</th><td>100.000</td><td>Sí</td></tr><tr><th scope="row">2.º</th><td>75.000</td><td>Sí</td></tr><tr><th scope="row">3.º</th><td>50.000</td><td>Sí</td></tr><tr><th scope="row">4.º</th><td>35.000</td><td>No</td></tr><tr><th scope="row">5.º</th><td>35.000</td><td>No</td></tr></table>
+      <h3>La leyenda del club</h3>
+      <p>Una vez por mes, quien más jugó desde siempre recibe 50.000 fichas y el verificado verde por 30 días.</p>
+      <p>Las fichas son virtuales: no tienen valor en dinero ni se cambian por plata.</p></div></div>
+    <ul class="gj-l"><li><a href="/">Volver al club</a></li><li><a href="/guias">Guías de los 15 juegos</a></li><li><a href="/diario">Diario de desarrollo</a></li><li><a href="/sobre">Sobre cadalado</a></li><li><a href="/terminos">Términos</a></li></ul>
+  </div></section>
+  <script src="/comun/guia-junto.js"></script>
+  <!-- /gj -->
   <script type="module" src="/js/podio.js"></script>
 </body>
 </html>

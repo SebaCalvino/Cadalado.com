@@ -18,9 +18,9 @@
 .gj table{width:100%;border-collapse:collapse;font-size:16px}
 .gj th,.gj td{padding:7px 10px 7px 0;border-bottom:1px solid #383531;text-align:left;vertical-align:top}
 .gj th{color:#f4f1ea;font-weight:600;white-space:nowrap}
-.gj-l{display:flex;flex-wrap:wrap;gap:6px 22px;margin:22px 0 0;padding:16px 0 0;border-top:1px solid #383531;list-style:none;max-width:none}
-.gj-l li{margin:0}
-.gj-l a{display:inline-block;padding:6px 0;font-weight:600}
+.gj ul.gj-l{display:flex;flex-wrap:wrap;gap:6px 22px;margin:22px 0 0;padding:16px 0 0;border-top:1px solid #383531;list-style:none;max-width:none}
+.gj .gj-l li{margin:0}
+.gj .gj-l a{display:inline-block;padding:6px 0;font-weight:600}
 @media (max-width:760px){.gj-g{grid-template-columns:minmax(0,1fr)}.gj th{white-space:normal}}
 /* Mientras se juega no ocupa lugar. En los menús de pantalla completa la página se puede bajar. */
 html.gj-jugando .gj,html.gj-jugando .gj-chip{display:none}
