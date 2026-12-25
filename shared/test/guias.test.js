@@ -46,8 +46,10 @@ test('las guías figuran en el sitemap y en /guias', () => {
   }
 });
 
-test('el build del GTA copia su guía', () => {
+test('el build del GTA copia su guía y deja afuera la hoja de estilos compartida', () => {
   assert.match(leer('scripts/build-gta.mjs'), /como-jugar/);
+  // sin vite-ignore, el build convierte esta hoja en un import de JavaScript y el juego no arranca
+  assert.match(leer('games/gta/client/index.html'), /<link rel="stylesheet" vite-ignore href="\/comun\/guia-junto\.css">/);
 });
 
 test('las 15 páginas de juego tienen la guía al lado del juego, donde JavaScript no la borra', () => {
