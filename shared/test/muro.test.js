@@ -1,3 +1,4 @@
+import { aptoParaPublico } from '../nombres.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handle } from '../club-api.js';
@@ -276,4 +277,9 @@ test('muro: quien entra sin cuenta no ve textos con insultos; con cuenta se ve t
   assert.ok(adentro.some((p) => p.id === bien) && adentro.some((p) => p.id === mal));
   assert.deepEqual((await visita('GET', '/muro/respuestas?id=' + bien)).data.respuestas.map((r) => r.texto), ['de una, gracias']);
   assert.equal((await u('GET', '/muro/respuestas?id=' + bien)).data.respuestas.length, 2);
+});
+
+test('aptoParaPublico: amenazas, insultos y enlaces ajenos quedan afuera; lo demás pasa', () => {
+  for (const t of ['LOS VOY A VIOLAR A TODOS', 'te voy a matar', 'lptm', 'matense todos', 'mirá https://www.google.com/imgres?q=algo', 'https://cadalado.com.otro.sitio/x']) assert.equal(aptoParaPublico(t), false, t);
+  for (const t of ['¿Alguien para un truco?', 'Tráiler: https://youtu.be/abc123', 'https://cadalado.com/saco/', 'vamos a jugar', 'La violeta', '', undefined]) assert.equal(aptoParaPublico(t), true, String(t));
 });

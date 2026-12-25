@@ -31,7 +31,10 @@ export function nombreFeo(texto) {
 // Textos de la gente (muro, comentarios y chat general) que se muestran a quien entra SIN cuenta. Las páginas
 // públicas son responsabilidad del sitio, así que ahí no salen insultos, contenido sexual, odio ni incitaciones a
 // lastimar. Adentro del club no cambia nada: con cuenta se ve todo y siguen las denuncias y los admins.
-const FRASE_FEA = /\b(matense|matate|suicidate|colgate|pegate un tiro|cagon(es)?|ek orto|lpm|hdp|hijos? de puta)\b/;
+const FRASE_FEA = /\b(matense|matate|suicidate|colgate|pegate un tiro|(voy|vamos) a (matar|cagar)\w*|violar(te|l[aeo]s?|nos)?|cagon(es)?|ek orto|nepe|lpt?m|hdp|hijos? de puta)\b/;
+// Enlaces que puso la gente: a quien no tiene cuenta solo se le muestran los del club, YouTube y GitHub.
+const ENLACE = /https?:\/\/([^\s/?#]+)/gi, SITIOS = /(^|\.)(cadalado\.com|youtube\.com|youtu\.be|github\.com)$/i;
+const enlaceAjeno = (t) => [...String(t ?? '').matchAll(ENLACE)].some((m) => !SITIOS.test(m[1]));
 export function aptoParaPublico(...textos) {
-  return textos.every((t) => !nombreFeo(t) && !FRASE_FEA.test(base(t)));
+  return textos.every((t) => !nombreFeo(t) && !FRASE_FEA.test(base(t)) && !enlaceAjeno(t));
 }
