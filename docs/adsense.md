@@ -9,4 +9,15 @@ Si Google aprueba el sitio, **no volver a insertar el script global**. Antes de 
 - Configurar y probar el consentimiento de usuarios donde corresponda. Google exige una CMP certificada en EEE, Reino Unido y Suiza; mantener visible y actualizada la política de privacidad.
 - Probar en navegadores nuevos y con JS deshabilitado que portada, catálogo y guías sean legibles, que los enlaces no requieran sesión y que no haya solicitudes publicitarias en rutas excluidas.
 
+## Contenido propio: dónde está y cómo se mantiene
+
+Google rechazó el sitio el 24 de diciembre de 2026 por «Contenido de poco valor». Desde entonces:
+
+- **Portada** (`portal/public/index.html`): los 15 juegos, con captura y enlace a su guía, están en el HTML. A quien entra sin cuenta no se le abre la pantalla de novedades y el primer juego que se ofrece no es el casino.
+- **Página de cada juego**: la guía corta (`<section class="gj">`) va afuera de `<main id="app">`, porque el juego reemplaza lo de adentro. `shared/public/guia-junto.js` la esconde mientras se juega.
+- **Guías completas** (`games/*/public/como-jugar/`; la del GTA, en `games/gta/client/public/`): con capturas de partidas reales, guardadas en `portal/public/img/capturas/`. Si cambia un control o una regla, hay que cambiar la guía y la guía corta.
+- **Diario** (`portal/public/diario/`): solo cosas que pasaron y se pueden comprobar en el código o en el registro de cambios. No agregar cifras de uso, testimonios ni relleno.
+- **Textos de la gente**: `aptoParaPublico()` (`shared/nombres.js`) saca de la vista sin cuenta las publicaciones y los mensajes con insultos. Es un filtro de palabras: no reemplaza la moderación.
+- `shared/test/guias.test.js` y `shared/test/contenido.test.js` avisan si un juego nuevo queda sin guía, captura, lugar en la portada o entrada en el sitemap.
+
 Referencias: [Políticas para Editores](https://support.google.com/adsense/answer/10502938) · [Requisitos de la CMP](https://support.google.com/adsense/answer/13554116).
