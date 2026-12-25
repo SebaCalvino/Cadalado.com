@@ -26,7 +26,7 @@
   }
   const estilo = document.createElement('link');
   estilo.rel = 'stylesheet';
-  estilo.href = '/comun/navidad/tema.css?v=2';
+  estilo.href = '/comun/navidad/tema.css?v=3';
   document.head.append(estilo);
 
   // Pantalla de carga navideña: siempre al entrar a un juego y la primera vez por pestaña en la lobby.

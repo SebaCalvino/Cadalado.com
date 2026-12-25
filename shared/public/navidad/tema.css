@@ -268,7 +268,7 @@ html[data-temporada="navidad"] :is(.lg, .lg-pie) {
   background-color: var(--nav-noche);
 }
 
-html[data-temporada="navidad"] :is(.lg-kicker, .lg-doc a) {
+html[data-temporada="navidad"] :is(.lg-kicker, .lg-doc a:not(.lg-cta)) {
   color: var(--nav-oro);
 }
 
