@@ -287,6 +287,29 @@
 /* Acceso al catálogo y a las guías aun sin escena 3D. */
 .cd-portada p{margin:8px 0;color:var(--paper);text-shadow:0 1px 8px #000}
 .cd-portada a{pointer-events:auto;display:inline-block;margin:3px;padding:6px 10px;border-radius:5px;background:#171a16ee;color:var(--lima);font-weight:700;text-decoration:underline}
-.cd-inicio{max-width:800px;margin:auto;padding:24px 20px;line-height:1.6}
-.cd-inicio a{color:var(--lima);text-decoration:underline}
+.cd-inicio{max-width:1180px;margin:auto;padding:34px 20px 24px;line-height:1.55;font-size:17px;color:#dcd9cf}
+.cd-inicio h2{margin:0 0 8px;color:var(--paper);font:800 clamp(28px,3.4vw,38px)/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.cd-inicio p{margin:0 0 10px}
+.cd-inicio a{color:var(--lima);text-decoration:underline;text-underline-offset:3px}
+.cd-inicio a:focus-visible,.cd-portada a:focus-visible{outline:3px solid var(--lima);outline-offset:3px}
+.cd-entrada{max-width:70ch}
+.cd-juegos{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:30px 20px;margin:24px 0 44px;padding:0;list-style:none}
+.cd-foto{display:block}
+.cd-foto img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#0c0e0b}
+.cd-juegos h3{margin:11px 0 2px;font:800 23px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.cd-juegos h3 a{color:var(--paper);text-decoration:none}
+.cd-juegos h3 a:hover{color:var(--lima)}
+.cd-juegos p{margin:0 0 3px;font-size:16px;line-height:1.4}
+.cd-juegos .cd-datos{color:#b3b0a4;font-size:14.5px}
+.cd-ir{display:flex;gap:18px}
+.cd-ir a{padding:7px 0;font-weight:700}
+.cd-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px 44px;margin:0 0 44px}
+.cd-dos dl{margin:0}.cd-dos dt{margin-top:12px;color:var(--paper);font-weight:700}.cd-dos dd{margin:0}
+.cd-notas{margin:14px 0 10px;padding:0;list-style:none}
+.cd-notas li{padding:12px 0;border-top:1px solid var(--line)}
+.cd-notas a{display:block;font-weight:700}
+.cd-notas span{font-size:16px}
+.cd-pie{padding-top:18px;border-top:1px solid var(--line)}
+.cd-pie nav{display:flex;flex-wrap:wrap;gap:6px 22px}
+.cd-pie a{padding:6px 0}
 @media(max-width:680px){.cd-portada h1{font-size:32px}.cd-portada p{font-size:12px}.cd-portada a{font-size:12px}}

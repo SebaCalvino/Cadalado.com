@@ -23,7 +23,8 @@ export async function montarLobby(raiz) {
 
   // ---------------- modo de juego: a la derecha se ve el juego elegido y el botón JUGAR.
   // Flujo: tocás el modo de juego → elegís uno (solo se elige, no se entra) → JUGAR te mete directo a ese juego.
-  let modo = Math.max(0, JUEGOS.findIndex((j) => j.id === (localStorage.getItem('cadalado.modo') || 'casino')));
+  // El primer juego que se le ofrece a quien entra por primera vez es para todo público (el casino es para mayores).
+  let modo = Math.max(0, JUEGOS.findIndex((j) => j.id === (localStorage.getItem('cadalado.modo') || 'saco')));
   let grupoApi = null;
   const conteo = {}; // salas abiertas por juego
   const sigoAlLider = () => grupoApi?.grupo?.miembros.length > 1 && !grupoApi.grupo.soyLider;
@@ -35,7 +36,7 @@ export async function montarLobby(raiz) {
     $('[data-jugar-nombre]', raiz).textContent = j.nombre;
     const sub = $('[data-jugar] small', raiz);
     if (sub && !$('[data-jugar]', raiz).classList.contains('esperando')) sub.textContent = `Entrar a ${j.nombre}`;
-    $('[data-modo-linea]', raiz).textContent = j.datos?.[0]?.[1] || '';
+    $('[data-modo-linea]', raiz).textContent = (j.datos?.[0]?.[1] || '').replace(/^1$/, '1 jugador');
     $('[data-modo-img]', raiz).src = j.captura;
     $('[data-modo-caja]', raiz).style.setProperty('--c', j.color);
     // vista previa: el póster del juego de fondo, detrás de los personajes

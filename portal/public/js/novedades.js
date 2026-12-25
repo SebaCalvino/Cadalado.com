@@ -2,7 +2,7 @@ import { modeloVisual, navidadActiva } from '/comun/estilos-npc.js';
 // Novedades: una pantalla grande que tapa la lobby cuando hay algo nuevo (como las noticias de Fortnite):
 // un póster gigante que va rotando solo, la lista al costado y "Continuar". Se muestra sola una vez por
 // versión (si ya la viste, se abre desde el botón de la lobby). También la pantalla de misiones del evento.
-import { api, esc } from './comun.js';
+import { api, esc, yo } from './comun.js';
 import { visorSkin } from './visor-skin.js';
 import { fotoDe } from '/comun/foto.js';
 import { novedadCuenta, arteCuenta, arrancarReloj, montarPanelLobby, quitarPanelLobby, ID_NOVEDAD } from './cuenta-regresiva.js';
@@ -269,7 +269,8 @@ export async function montarNovedades() {
   arrancarReloj();
   let auto = true;
   try { auto = localStorage.getItem('cadalado.novedades.auto') !== 'no'; } catch {}
-  if (auto && hayNovedades()) setTimeout(abrirNovedades, 700);
+  // Solo a quien ya es del club: a quien entra por primera vez no se le tapa la portada (le queda el botón).
+  if (auto && hayNovedades() && await yo()) setTimeout(abrirNovedades, 700);
 }
 
 // ---------------------------------------------------------------- torneo de truco (ranking de dos semanas)
