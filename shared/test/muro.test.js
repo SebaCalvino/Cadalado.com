@@ -212,14 +212,17 @@ test('moderación: avisos por fotos que no pasan el filtro, revisión, denuncias
   const id = r.data.post.id;
   assert.equal(r.data.post.revision, true);
   assert.equal((await anon('GET', '/muro/foto?id=' + id)).status, 404);
-  const visto = (await anon('GET', '/muro')).data.posts.find((p) => p.id === id);
+  const otra = cliente('10.7.9.' + Math.floor(Math.random() * 200));
+  await otra('POST', '/registro', { usuario: 'ot' + rnd(), nombre: 'Otra', clave: 'secreta1' });
+  assert.equal((await otra('GET', '/muro/foto?id=' + id)).status, 404);
+  const visto = (await otra('GET', '/muro')).data.posts.find((p) => p.id === id);
   assert.equal(visto.foto, false);
   assert.equal(visto.fotoEnRevision, true);
   assert.equal((await a('GET', '/muro/foto?id=' + id)).status, 200);
   assert.equal((await ad('GET', '/muro/foto?id=' + id)).status, 200);
   assert.equal((await anon('POST', '/muro/moderar', { id, accion: 'aprobar' })).status, 403);
   assert.equal((await ad('POST', '/muro/moderar', { id, accion: 'aprobar' })).status, 200);
-  assert.equal((await anon('GET', '/muro/foto?id=' + id)).status, 200);
+  assert.equal((await otra('GET', '/muro/foto?id=' + id)).status, 200);
 
   // tres denuncias la ocultan (para todos menos el autor y los admins)
   assert.equal((await anon('POST', '/muro/denunciar', { id })).status, 401);
@@ -232,8 +235,8 @@ test('moderación: avisos por fotos que no pasan el filtro, revisión, denuncias
     if (i === 0) assert.equal((await d('POST', '/muro/denunciar', { id })).data.ya, true);
   }
   assert.equal(r.data.oculta, true);
-  assert.ok(!(await anon('GET', '/muro')).data.posts.some((p) => p.id === id));
-  assert.equal((await anon('GET', '/muro/foto?id=' + id)).status, 404);
+  assert.ok(!(await otra('GET', '/muro')).data.posts.some((p) => p.id === id));
+  assert.equal((await otra('GET', '/muro/foto?id=' + id)).status, 404);
   assert.ok((await a('GET', '/muro')).data.posts.some((p) => p.id === id));
   assert.equal((await ad('POST', '/muro/moderar', { id, accion: 'borrar' })).status, 200);
   assert.ok(!(await a('GET', '/muro')).data.posts.some((p) => p.id === id));
@@ -264,19 +267,47 @@ test('muro: responder un comentario queda colgado de ese comentario y le avisa a
   assert.equal(visto.respuestas, 3);
 });
 
-test('muro: quien entra sin cuenta no ve textos con insultos; con cuenta se ve todo', async () => {
-  const ip = '10.9.' + Math.floor(Math.random() * 200) + '.';
-  const u = cliente(ip + '1'), visita = cliente(ip + '2');
-  assert.equal((await u('POST', '/registro', { usuario: 'vis' + Math.random().toString(36).slice(2, 8), nombre: 'Lola', clave: 'clave123' })).status, 200);
-  const bien = (await u('POST', '/muro', { texto: 'Qué buenas quedaron las canchas nuevas' })).data.post.id;
-  const mal = (await u('POST', '/muro', { texto: 'son una mierda' })).data.post.id;
-  assert.equal((await u('POST', '/muro/responder', { id: bien, texto: 'forro' })).status, 200);
-  assert.equal((await u('POST', '/muro/responder', { id: bien, texto: 'de una, gracias' })).status, 200);
-  const afuera = (await visita('GET', '/muro')).data.posts, adentro = (await u('GET', '/muro')).data.posts;
-  assert.ok(afuera.some((p) => p.id === bien) && !afuera.some((p) => p.id === mal));
-  assert.ok(adentro.some((p) => p.id === bien) && adentro.some((p) => p.id === mal));
-  assert.deepEqual((await visita('GET', '/muro/respuestas?id=' + bien)).data.respuestas.map((r) => r.texto), ['de una, gracias']);
-  assert.equal((await u('GET', '/muro/respuestas?id=' + bien)).data.respuestas.length, 2);
+test('muro: sin cuenta se ve solo lo del equipo y lo propio; con cuenta, todo', async () => {
+  const ip = '10.9.' + Math.floor(Math.random() * 200) + '.', antes = process.env.CLUB_ADMINS, jefe = 'jefe' + rnd();
+  process.env.CLUB_ADMINS = jefe;
+  mod.ponerRevisor(async () => 'ok');
+  try {
+    const eq = cliente(ip + '1'), u = cliente(ip + '2'), visita = cliente(ip + '3');
+    assert.equal((await eq('POST', '/registro', { usuario: jefe, nombre: 'Jefe', clave: 'clave123' })).status, 200);
+    assert.equal((await u('POST', '/registro', { usuario: 'vis' + rnd(), nombre: 'Lola', clave: 'clave123' })).status, 200);
+    const equipo = (await eq('POST', '/muro', { texto: 'Canchas nuevas en Haxball', foto: PNG })).data.post.id;
+    const feo = (await eq('POST', '/muro', { texto: 'son una mierda' })).data.post.id;
+    const gente = (await u('POST', '/muro', { texto: 'Qué buenas quedaron', foto: PNG })).data.post.id;
+    const { post: propia, clave } = (await visita('POST', '/muro', { nombre: 'Nadie', texto: 'hola a todos' })).data;
+    await u('POST', '/muro/responder', { id: equipo, texto: 'de una' });
+    await eq('POST', '/muro/responder', { id: equipo, texto: 'gracias' });
+    const ids = (d) => d.data.posts.map((p) => p.id);
+
+    const afuera = await visita('GET', '/muro');
+    assert.equal(afuera.data.soloEquipo, true);
+    assert.ok(ids(afuera).includes(equipo));
+    for (const id of [feo, gente, propia.id]) assert.ok(!ids(afuera).includes(id));
+    const visto = afuera.data.posts.find((p) => p.id === equipo);
+    assert.equal(visto.respuestas, 1);
+    assert.deepEqual(visto.primeras.map((r) => r.texto), ['gracias']);
+    assert.deepEqual((await visita('GET', '/muro/respuestas?id=' + equipo)).data.respuestas.map((r) => r.texto), ['gracias']);
+    // las fotos de la gente tampoco se abren con el enlace directo
+    assert.equal((await visita('GET', '/muro/foto?id=' + equipo)).status, 200);
+    assert.equal((await visita('GET', '/muro/foto?id=' + gente)).status, 404);
+    assert.equal((await u('GET', '/muro/foto?id=' + gente)).status, 200);
+    // quien publicó sin cuenta ve lo suyo, y con esos ids no se abre lo que publicó una cuenta
+    const mias = ids(await visita('GET', `/muro?mias=${propia.id},${gente}`));
+    assert.ok(mias.includes(propia.id) && !mias.includes(gente));
+    assert.equal((await visita('POST', '/muro/borrar', { id: propia.id, clave })).status, 200);
+
+    const adentro = await u('GET', '/muro');
+    assert.equal(adentro.data.soloEquipo, false);
+    for (const id of [equipo, feo, gente]) assert.ok(ids(adentro).includes(id));
+    assert.equal((await u('GET', '/muro/respuestas?id=' + equipo)).data.respuestas.length, 2);
+  } finally {
+    mod.ponerRevisor(null);
+    if (antes === undefined) delete process.env.CLUB_ADMINS; else process.env.CLUB_ADMINS = antes;
+  }
 });
 
 test('aptoParaPublico: amenazas, insultos y enlaces ajenos quedan afuera; lo demás pasa', () => {

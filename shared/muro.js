@@ -88,8 +88,13 @@ const vista = (p, u, extra = {}) => {
 };
 // ¿La ve esta persona? Las ocultas por denuncias, solo su autor y los admins.
 const visible = (p, u) => !p.oculto || esAdmin(u) || (u && p.uid === u.id);
-// Sin cuenta se ve una versión cuidada: nada de textos con insultos (ver aptoParaPublico).
-const paraVisita = (p, u) => !!u || aptoParaPublico(p.texto, p.nombre);
+// Sin cuenta se ve solo lo que publica el equipo (las cuentas admin), y sin textos con insultos (ver
+// aptoParaPublico). Lo de la gente queda para quienes entraron. Devuelve el filtro para posts y comentarios.
+async function filtroVisita(u) {
+  if (u) return () => true;
+  const equipo = new Set(await uidsAdmins());
+  return (p) => !!p.uid && equipo.has(p.uid) && aptoParaPublico(p.texto, p.nombre);
+}
 const soloCuentas = (u, zona) => { if (zona === 'x' && !u) throw err('Entrá con tu cuenta para ver esta sección.', 401); };
 // Avisos de moderación (a la cuenta o a los admins)
 const avisoMod = (uids, texto, post = '', titulo = 'Moderación') => notificar(uids, { tipo: 'mod', ts: Date.now(), post, texto: texto.slice(0, 160), titulo, de: 'cadalado', usuario: '', foto: 0, look: null, admin: true });
@@ -126,25 +131,29 @@ async function repasarFotos(s, todos, M) {
 }
 
 // ---------------------------------------------------------------- muro
-export async function leerMuro(u, { antes, zona } = {}) {
+export async function leerMuro(u, { antes, zona, mias = '' } = {}) {
   soloCuentas(u, zona);
   const M = pre(zona);
   const s = getStore();
-  const [todos, cuentas] = await Promise.all([s.hgetall(M + 'posts'), s.hgetall(M + 'cuentas')]);
+  const [todos, cuentas, seVe] = await Promise.all([s.hgetall(M + 'posts'), s.hgetall(M + 'cuentas'), filtroVisita(u)]);
+  // quien publicó sin cuenta sigue viendo lo suyo (el navegador manda sus ids): lo puede leer y borrar
+  const propias = new Set(u ? [] : String(mias).split(',').filter(idOk).slice(0, 20));
   repasarFotos(s, todos, M).catch(() => null);
   const tope = Number(antes) || Infinity;
   // las fijadas por un admin van primero
-  const lista = Object.values(todos).map(parse).filter((p) => p && p.t < tope && visible(p, u) && paraVisita(p, u)).sort((a, b) => !!b.fijado - !!a.fijado || b.t - a.t);
+  const lista = Object.values(todos).map(parse).filter((p) => p && p.t < tope && visible(p, u) && (seVe(p) || (!p.uid && propias.has(p.id)))).sort((a, b) => !!b.fijado - !!a.fijado || b.t - a.t);
   const ver = lista.slice(0, MAX_VISTA);
   // los primeros comentarios de cada una (los de verificados adelante), con los autores al día
   const conResp = ver.filter((p) => Number(cuentas[`r:${p.id}`] || 0) > 0);
   const resps = await Promise.all(conResp.map(async (p) => (await s.lrange(`${M}resp:${p.id}`, 0, 99)).map(parse).filter(Boolean)));
   const todas = await alDia(resps.flat());
+  if (!u) conResp.forEach((p, i) => { cuentas[`r:${p.id}`] = resps[i].filter(seVe).length; }); // la cuenta, igual a lo que se ve
   let k = 0;
-  const primeras = new Map(conResp.map((p, i) => { const r = todas.slice(k, k + resps[i].length); k += resps[i].length; return [p.id, ordenar(r.filter((x) => !x.raiz && paraVisita(x, u))).slice(0, PRIMERAS).map((x) => vista(x, u))]; }));
+  const primeras = new Map(conResp.map((p, i) => { const r = todas.slice(k, k + resps[i].length); k += resps[i].length; return [p.id, ordenar(r.filter((x) => !x.raiz && seVe(x))).slice(0, PRIMERAS).map((x) => vista(x, u))]; }));
   return {
     posts: (await alDia(ver)).map((p) => vista(p, u, { likes: Number(cuentas[`l:${p.id}`] || 0), respuestas: Number(cuentas[`r:${p.id}`] || 0), primeras: primeras.get(p.id) || [] })),
     mas: false,
+    soloEquipo: !u,
     admin: esAdmin(u),
     restriccion: u ? await mod.restriccion(u.id) : {},
   };
@@ -254,10 +263,12 @@ export async function foto(id, u = null, zona = '') {
   if (!p) return null;
   const privada = !!(p.revision || p.oculto);
   if (privada && !(esAdmin(u) || (u && p.uid === u.id))) return null;
+  const equipo = (await filtroVisita(null))(p); // la del equipo la ve cualquiera; las demás, solo quien entró
+  if (!u && !equipo) return null;
   const f = await s.get(`${M}foto:${id}`);
   const m = f && FOTO_OK.exec(f);
   if (!m) return null;
-  return { tipo: `image/${m[1]}`, bytes: Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)), privada };
+  return { tipo: `image/${m[1]}`, bytes: Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)), privada, soloCuentas: !equipo };
 }
 
 // ---------------------------------------------------------------- denuncias y moderación
@@ -382,8 +393,8 @@ export async function respuestas(u, id, zona = '') {
   soloCuentas(u, zona);
   const M = pre(zona);
   if (!idOk(id)) throw err('No existe esa publicación.', 404);
-  const raw = await getStore().lrange(`${M}resp:${id}`, 0, 99);
-  return { respuestas: ordenar(await alDia(raw.map(parse).filter((r) => r && paraVisita(r, u)))).map((r) => vista(r, u)) };
+  const [raw, seVe] = await Promise.all([getStore().lrange(`${M}resp:${id}`, 0, 99), filtroVisita(u)]);
+  return { respuestas: ordenar(await alDia(raw.map(parse).filter((r) => r && seVe(r)))).map((r) => vista(r, u)) };
 }
 
 export async function borrar(u, { id, clave, zona }) {

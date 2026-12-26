@@ -176,7 +176,7 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
       form.texto.value = '';
       form.texto.dispatchEvent(new Event('input'));
       $('[data-quitar]').click();
-      if (!r.post.revision) aviso($('[data-aviso]'), '');
+      if (!r.post.revision) aviso($('[data-aviso]'), u ? '' : PUBLICADO, false);
       pintar();
     } catch (err) {
       aviso($('[data-aviso]'), err.message);
@@ -186,6 +186,10 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
     }
   };
 
+  // sin cuenta, el servidor manda lo del equipo y lo que publicaste desde este navegador
+  const pedir = () => { const mias = u ? '' : Object.keys(claves).slice(-20).join(','); return api('/api/club/muro?' + [Z, mias && 'mias=' + mias].filter(Boolean).join('&')); };
+  const PUBLICADO = 'Listo. Lo ven quienes entraron con su cuenta.';
+  const misComs = {}; // comentarios sin cuenta de esta visita, por publicación
   let posts = [];
   let hayMas = false;
   let visibles = Infinity; // se muestran todas (el servidor manda las últimas 100)
@@ -220,6 +224,7 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
     const lista = $('[data-lista]');
     const ver = posts.slice(0, visibles);
     lista.innerHTML = ver.length ? ver.map(tarjeta).join('') : '<p class="mu-vacio">Todavía no publicó nadie. ¡Estrenalo vos!</p>';
+    if (!u) lista.insertAdjacentHTML('beforeend', '<p class="mu-vacio mu-entrar"><a href="/entrar">Entrá con tu cuenta</a> para ver lo que publica el resto del club.</p>');
     for (const id of abiertos) abrirHilo(id, false);
   }
 
@@ -242,7 +247,7 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
   window.addEventListener('hashchange', irAlPost);
   async function cargar() {
     try {
-      const d = await api('/api/club/muro' + (Z ? '?' + Z : ''));
+      const d = await pedir();
       posts = d.posts;
       const r = zona === 'x' ? {} : d.restriccion || {};
       const hasta = (ts) => new Date(ts).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -259,7 +264,7 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
   async function refrescar() {
     if (document.hidden || raiz.contains(document.activeElement)) return;
     try {
-      const d = await api('/api/club/muro' + (Z ? '?' + Z : ''));
+      const d = await pedir();
       const ids = new Set(posts.map((p) => p.id));
       const nuevos = d.posts.filter((p) => !ids.has(p.id));
       const porId = Object.fromEntries(d.posts.map((p) => [p.id, p]));
@@ -287,8 +292,10 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
         try {
           const r = await api('/api/club/muro/responder', conZ({ id, nombre, texto: form.texto.value, ...(form.dataset.a ? { aId: form.dataset.a } : {}) }));
           const p = posts.find((x) => x.id === id);
-          if (p) p.respuestas = r.respuestas;
-          art.querySelector('[data-resp] span').textContent = r.respuestas;
+          if (u) {
+            if (p) p.respuestas = r.respuestas;
+            art.querySelector('[data-resp] span').textContent = r.respuestas;
+          } else (misComs[id] ??= []).push(r.respuesta);
           form.texto.value = '';
           responderA(form, null);
           cargarResps(id, hilo);
@@ -310,6 +317,8 @@ export async function montarMuro(raiz, { zona = '', alVolver = null } = {}) {
   async function cargarResps(id, hilo) {
     try {
       const { respuestas } = await api('/api/club/muro/respuestas?id=' + id + (Z ? '&' + Z : ''));
+      const vistas = new Set(respuestas.map((r) => r.id));
+      respuestas.push(...(misComs[id] || []).filter((r) => !vistas.has(r.id)));
       hilo.querySelector('.mu-resps').innerHTML = respuestas.length
         ? hiloHtml(respuestas)
         : '<p class="mu-meta">Sin comentarios todavía.</p>';
