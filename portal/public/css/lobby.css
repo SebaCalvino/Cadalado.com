@@ -290,3 +290,12 @@
 .cd-inicio{max-width:800px;margin:auto;padding:24px 20px;line-height:1.6}
 .cd-inicio a{color:var(--lima);text-decoration:underline}
 @media(max-width:680px){.cd-portada h1{font-size:32px}.cd-portada p{font-size:12px}.cd-portada a{font-size:12px}}
+/* catálogo de la portada */
+.cd-inicio h3{margin:26px 0 10px;color:var(--paper);font:800 24px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.cd-catalogo{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:10px}
+.cd-catalogo li{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--line);border-radius:8px}
+.cd-catalogo b{color:var(--paper)}
+.cd-catalogo p{margin:0;flex:1;font-size:14px;line-height:1.45}
+.cd-catalogo small{opacity:.75}
+.cd-catalogo span{display:flex;gap:8px}
+.cd-catalogo a{display:inline-block;padding:8px 0;margin-right:10px;font-weight:700}

@@ -105,7 +105,8 @@ function menu() {
   app.innerHTML = `
   <div class="menu">
     <div class="menu-hero"><div><span class="etq">Karts 3D · hasta 12 · con los personajes del club</span><h1>La Carrera de <em>Elidiprimio.</em></h1>
-      <p>Elidiprimio organizó una carrera y te invitó (no sabe a quién más invitó). Elegí con qué correr, derrapá para cargar el mini-turbo y agarrá las <b>cajas del club</b> para tirar tizas, medialunas, resúmenes y el WOOOP. Los NPC corren, pelean y hablan todo el tiempo. WOOOP.</p></div></div>
+      <p>Elidiprimio organizó una carrera y te invitó (no sabe a quién más invitó). Elegí con qué correr, derrapá para cargar el mini-turbo y agarrá las <b>cajas del club</b> para tirar tizas, medialunas, resúmenes y el WOOOP. Los NPC corren, pelean y hablan todo el tiempo. WOOOP.</p>
+      <p><a href="/picada/como-jugar/" style="color:#c5f04a;font-weight:700;text-decoration:underline;pointer-events:auto">Cómo se juega: guía de la carrera</a></p></div></div>
     <section class="panel">
       <h2>Armar una carrera</h2>
       <form data-crear style="display:grid;gap:12px">
