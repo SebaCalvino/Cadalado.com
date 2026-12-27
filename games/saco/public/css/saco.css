@@ -205,6 +205,14 @@ body:has(.juego.saco.jugando) .cl-esc-btn { display: none; }
 .saco-pi-circulo { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #ff4a5c; background: radial-gradient(circle, rgba(255, 74, 92, .45), transparent 70%); box-shadow: 0 0 14px rgba(255, 74, 92, .7); animation: saco-titila .8s steps(2) infinite; }
 .saco-pi-trampa { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(190, 90, 255, .75), transparent 70%); }
 .saco-pi-trampa + svg { position: relative; }
+.saco-actos { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .12); font-size: 14px; line-height: 1.45; }
+.saco-actos h3 { font-size: 22px; color: var(--saco-oro); }
+.saco-actos ol { margin: 8px 0 10px; padding-left: 20px; }
+.saco-actos li { margin: 4px 0; }
+.saco-actos-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.saco-actos a { padding: 10px 0; color: var(--saco-oro); font-weight: 700; text-decoration: underline; }
+.saco-actos a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (max-width: 600px) { .saco-actos-pie { flex-direction: column; align-items: flex-start; } }
 .saco-medallas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .saco-medallas > div { display: grid; justify-items: center; gap: 3px; padding: 12px 8px; border-radius: 14px; text-align: center; background: rgba(255, 255, 255, .04); color: rgba(255, 255, 255, .45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
 .saco-medallas span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(0, 0, 0, .35); }

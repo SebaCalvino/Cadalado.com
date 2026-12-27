@@ -186,6 +186,18 @@ app.innerHTML = `
     <h2>${tr('How to play','Cómo jugar')}</h2>
     <div class="saco-teclas">${teclasHtml(tactil ? TOQUES : TECLAS)}</div>
     <div class="saco-pistas">${PISTAS.map(([i, b, t]) => `<div><span class="saco-pi-ico">${i}</span><b>${b}</b><small>${t}</small></div>`).join('')}</div>
+    <section class="saco-actos">
+      <h3>${tr('The three acts','Los tres actos')}</h3>
+      <ol>
+        <li><b>${lugares[0]}:</b> ${tr('learn the sleigh and collect the gifts Elidiprimio drops. Watch for gingerbread cookies and coal bags.', 'aprendé a manejar el trineo y juntá los regalos que se le caen a Elidiprimio. Ojo con las galletitas y las bolsas de carbón.')}</li>
+        <li><b>${lugares[1]}:</b> ${tr('ice giants appear. Leave the red circle before they strike; some throw ice rocks that stay on the road.', 'aparecen los gigantes de hielo. Salí del círculo rojo antes del golpe; algunos tiran rocas de hielo que quedan en la calle.')}</li>
+        <li><b>${lugares[2]}:</b> ${tr('get past the great giant without being stomped. With enough gifts, bump the thief’s kart before he reaches the castle.', 'pasá al gran gigante sin que te pise. Con los regalos necesarios, tocá el kart del ladrón antes de que llegue al castillo.')}</li>
+      </ol>
+      <div class="saco-actos-pie">
+        <a href="/saco/como-jugar/">${tr('Full guide (in Spanish)','Guía completa de El robo del saco')}</a>
+        <button class="saco-btn" data-cerrar>${tr('Close','Cerrar')}</button>
+      </div>
+    </section>
   </div>
   <div class="capa saco-panel saco-logros hidden" data-logros>
     <button class="saco-cerrar" data-cerrar aria-label="${tr('Close','Cerrar')}">${IC.cerrar}</button>
@@ -542,7 +554,7 @@ addEventListener('keydown', (e) => {
   sonido.encender();
   if (e.repeat) return;
   if (k === 'enter') {
-    if (e.target.closest?.('button:not(.hidden)') && e.target.getClientRects().length && !e.target.closest('[data-dif]')) return;
+    if (e.target.closest?.('button:not(.hidden), a[href]') && e.target.getClientRects().length && !e.target.closest('[data-dif]')) return;
     e.preventDefault();
     if (panelAbierto()) cerrarPaneles();
     else if (est?.fase === 'resultado') reintentar();
